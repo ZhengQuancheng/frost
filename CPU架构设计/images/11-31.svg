@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="270" viewBox="0 0 960 270" role="img">
+<title>不能按退休行的 val 判断 CSR 读数</title>
+<rect x="23" y="67" width="253.33" height="90" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="149.67" y="105.78" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">retire</text>
+<text x="149.67" y="134.78" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">PC 68　x6　val 0</text>
+<polygon points="348.33,112 339.62,107.68 339.62,116.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="280.33,112 341.33,112" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="353.33" y="67" width="253.33" height="90" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="480" y="105.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">提交信息</text>
+<text x="480" y="134.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">读 mcause</text>
+<polygon points="678.67,112 669.96,107.68 669.96,116.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="610.67,112 671.67,112" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="683.67" y="67" width="253.33" height="90" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="810.33" y="105.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">0 号写口</text>
+<text x="810.33" y="134.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">x6 ← 13</text>
+<text x="149.67" y="38.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">t＝128</text>
+<text x="480" y="38.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">t＝129</text>
+<text x="810.33" y="38.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">t＝130</text>
+<polygon points="810.33,160 806.34,168.06 814.33,168.06" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="480,159 480,216 810.33,216 810.33,166.48" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="566.21" y="204.8" width="135.58" height="22.4" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="634" y="223.2" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">留下目的号 x6</text>
+<text x="149.67" y="223.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">这次打印未取 CSR 数据</text>
+</svg>

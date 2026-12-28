@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="306" viewBox="0 0 960 306" role="img">
+<title>读口可分，两个写口却仍要到达两份副本</title>
+<rect x="21" y="9" width="354" height="54" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="198" y="43.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">A₂　读 x10</text>
+<rect x="586" y="9" width="354" height="54" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="763" y="43.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">B₂　读 x10</text>
+<polygon points="198,99 202,90.94 194,90.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="198,65 198,92.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="40" y="101" width="316" height="72" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="198" y="144.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">左副本　读出 P33</text>
+<polygon points="763,99 767,90.94 759,90.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="763,65 763,92.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="605" y="101" width="316" height="72" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="763" y="144.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">右副本　读出 P33</text>
+<rect x="185" y="244" width="270" height="50" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="320" y="276.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">A₂　x5 ← P35</text>
+<polygon points="151,175 147,183.06 155,183.06" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="320,242 320,197 151,197 151,181.48" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="713,175 709,183.06 717,183.06" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="320,242 320,197 713,197 713,181.48" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="508" y="244" width="270" height="50" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="643" y="276.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">B₂　x10 ← P36</text>
+<polygon points="248,175 244,183.06 252,183.06" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="643,242 643,221 248,221 248,181.48" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="810,175 806,183.06 814,183.06" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="643,242 643,221 810,221 810,181.48" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

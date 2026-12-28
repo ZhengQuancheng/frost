@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="281" viewBox="0 0 960 281" role="img">
+<title>J3 的两个操作数在两处分头准备</title>
+<text x="90.5" y="33.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">周期</text>
+<text x="279.88" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<text x="469.62" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">2</text>
+<polyline points="374.75,49 374.75,206" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="659.38" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">3</text>
+<polyline points="564.5,49 564.5,206" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="754.25" y="5" width="189.75" height="201" rx="5" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="849.12" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">4</text>
+<polyline points="754.25,49 754.25,206" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="12,49 946,49" fill="none" stroke="#98acb7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="15" y="86.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">J₁ → P33</text>
+<rect x="376.75" y="56" width="185.75" height="45" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="469.62" y="85.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">加法</text>
+<rect x="566.5" y="56" width="185.75" height="45" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="659.38" y="85.7" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">写回</text>
+<rect x="756.25" y="56" width="185.75" height="45" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="849.12" y="85.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">保留一拍</text>
+<text x="15" y="137.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">J₂ → P34</text>
+<polyline points="12,104 946,104" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="566.5" y="107" width="185.75" height="45" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="659.38" y="136.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">加法</text>
+<rect x="756.25" y="107" width="185.75" height="45" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="849.12" y="136.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">刚出结果</text>
+<text x="15" y="188.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">J₃</text>
+<polyline points="12,155 946,155" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="566.5" y="158" width="185.75" height="45" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="659.38" y="187.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">早读 PRF</text>
+<rect x="756.25" y="158" width="185.75" height="45" rx="3" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="849.12" y="187.7" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">加法</text>
+<text x="480" y="247.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">第 4 拍 J₃ 的源一选 P34，源二选 P33，均覆盖原来从 PRF 预读的候选值。</text>
+</svg>

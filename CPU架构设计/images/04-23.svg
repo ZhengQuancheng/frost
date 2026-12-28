@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="307" viewBox="0 0 960 307" role="img">
+<title>每千条提交指令引起的重定向</title>
+<rect x="39" y="58" width="631.6" height="51" rx="2" fill="#285ea0" stroke="none" stroke-width="1.8"/>
+<text x="354.8" y="90.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">3.6</text>
+<polyline points="355.8,114 355.8,130 126,162" fill="none" stroke="#285ea0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="126" y="195.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">方向错误</text>
+<rect x="672.6" y="58" width="121.2" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="733.2" y="90.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">0.7</text>
+<polyline points="734.2,114 734.2,130 361,162" fill="none" stroke="#00746b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="361" y="195.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">条件目标错</text>
+<rect x="795.8" y="58" width="50.8" height="51" rx="2" fill="#765190" stroke="none" stroke-width="1.8"/>
+<text x="821.2" y="90.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">0.3</text>
+<polyline points="822.2,114 822.2,130 596,162" fill="none" stroke="#765190" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="596" y="195.56" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">其他转移</text>
+<rect x="848.6" y="58" width="68.4" height="51" rx="2" fill="#ad4326" stroke="none" stroke-width="1.8"/>
+<text x="882.8" y="90.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">0.4</text>
+<polyline points="883.8,114 883.8,130 831,162" fill="none" stroke="#ad4326" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="831" y="195.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">漏认</text>
+<text x="480" y="32.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">每 1 000 条提交指令，合计 5 次</text>
+<rect x="132" y="226" width="696" height="64" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="480" y="266.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">5 × 14 拍 ÷ 1 000 条 = 每条指令多 0.07 拍</text>
+</svg>

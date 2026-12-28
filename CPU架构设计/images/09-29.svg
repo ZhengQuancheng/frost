@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="362" viewBox="0 0 960 362" role="img">
+<title>MSI 稳定状态间的若干转移</title>
+<rect x="16" y="140" width="166" height="74" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="99" y="185.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">I　无效</text>
+<rect x="397" y="140" width="166" height="74" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="480" y="185.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">S　可读</text>
+<rect x="778" y="140" width="166" height="74" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="861" y="185.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">M　可写</text>
+<polygon points="393,152 384.94,148 384.94,156" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="186,152 386.52,152" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="289" y="126.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">本地读，取数</text>
+<polygon points="186,201 194.06,205 194.06,197" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="393,201 192.48,201" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="289" y="241.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">他核取写权</text>
+<polygon points="774,152 765.94,148 765.94,156" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="567,152 767.52,152" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="670" y="126.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">本地写，升级</text>
+<polygon points="567,201 575.06,205 575.06,197" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="774,201 573.48,201" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="670" y="241.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">他核读，交新数</text>
+<polygon points="861,137 865,128.94 857,128.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="99,137 99,52 861,52 861,130.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="318.5" y="40.24" width="323" height="23.52" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="480" y="59.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">本地写缺失，取得写权和所需的行</text>
+<polygon points="99,217 95,225.06 103,225.06" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="861,217 861,309 99,309 99,223.48" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="308" y="297.24" width="344" height="23.52" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="480" y="316.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">他核取写权或本地换出，交出新数据</text>
+</svg>

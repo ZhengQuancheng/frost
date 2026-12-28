@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="274" viewBox="0 0 960 274" role="img">
+<title>CSR 读改写分开前后的累积标志</title>
+<rect x="14" y="88" width="160.25" height="60" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="94.12" y="126.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">UF</text>
+<polygon points="266.25,118 257.54,113.68 257.54,122.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="178.25,118 259.25,118" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="271.25" y="88" width="160.25" height="60" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="351.38" y="126.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">UF、NX</text>
+<polygon points="523.5,118 514.79,113.68 514.79,122.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="435.5,118 516.5,118" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="528.5" y="88" width="160.25" height="60" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="608.62" y="126.28" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">空</text>
+<polygon points="780.75,118 772.04,113.68 772.04,122.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="692.75,118 773.75,118" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="785.75" y="88" width="160.25" height="60" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="865.88" y="126.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">DZ</text>
+<text x="222" y="51.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">浮点计算置 NX</text>
+<polygon points="222,105 226,96.94 218,96.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="222,64 222,98.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="480" y="51.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">读后清零</text>
+<polygon points="480,105 484,96.94 476,96.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="480,64 480,98.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="738" y="51.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">除法置 DZ</text>
+<polygon points="738,105 742,96.94 734,96.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="738,64 738,98.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="465,210 456.94,206 456.94,214" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="354,151 354,210 458.52,210" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="469" y="180" width="271" height="60" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="604.5" y="218.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">x6 得 UF、NX</text>
+</svg>

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="296" viewBox="0 0 960 296" role="img">
+<title>LH 由字节偏移 2、3 组成带符号数</title>
+<rect x="14" y="46" width="113" height="55" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="70.5" y="82.14" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">12</text>
+<rect x="131" y="46" width="113" height="55" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="187.5" y="82.14" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">34</text>
+<rect x="248" y="46" width="113" height="55" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="304.5" y="82.14" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">56</text>
+<rect x="365" y="46" width="113" height="55" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="421.5" y="82.14" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">78</text>
+<rect x="482" y="46" width="113" height="55" rx="4" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="538.5" y="82.14" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">ff</text>
+<rect x="599" y="46" width="113" height="55" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="655.5" y="82.14" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">fe</text>
+<rect x="716" y="46" width="113" height="55" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="772.5" y="82.14" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">80</text>
+<rect x="833" y="46" width="113" height="55" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="889.5" y="82.14" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">01</text>
+<text x="70.5" y="30.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">p＋7</text>
+<text x="187.5" y="30.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">p＋6</text>
+<text x="304.5" y="30.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">p＋5</text>
+<text x="421.5" y="30.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">p＋4</text>
+<text x="538.5" y="30.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">p＋3</text>
+<text x="655.5" y="30.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">p＋2</text>
+<text x="772.5" y="30.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">p＋1</text>
+<text x="889.5" y="30.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">p</text>
+<rect x="430" y="144" width="205" height="47" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="532.5" y="175.78" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">11111111</text>
+<polygon points="532,142 537.27,134.7 529.38,133.39" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="538.5,103 533.07,135.61" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="640" y="144" width="205" height="47" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="742.5" y="175.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">11111110</text>
+<polygon points="742,142 736.29,135.04 733.01,142.33" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="655.5,103 736.09,139.34" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="392" y="174.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="end">取出半字</text>
+<rect x="14" y="229" width="618" height="54" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="323" y="263.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">ffffffffffff　（符号位复制 48 次）</text>
+<rect x="637" y="229" width="152" height="54" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="713" y="264.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">ff</text>
+<rect x="794" y="229" width="152" height="54" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="870" y="264.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">fe</text>
+<polygon points="265,227 273.66,229.46 272.2,221.6" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="448,193 271.37,225.82" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="713,227 705.81,221.58 704.34,229.44" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="532,193 706.63,225.8" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="870,227 863.23,221.07 861.18,228.79" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="742,193 863.74,225.34" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

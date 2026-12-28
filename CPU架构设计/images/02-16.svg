@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="311" viewBox="0 0 960 311" role="img">
+<title>局部缺失率和全部请求的去向</title>
+<rect x="16" y="89" width="216" height="72" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="124" y="132.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">L1　10 000 次</text>
+<polygon points="124,225 128,216.94 120,216.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="124,167 124,218.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="124" y="262.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">9 500 次命中</text>
+<polygon points="366,125 357.94,121 357.94,129" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="237,125 359.52,125" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="301" y="103.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">5%</text>
+<text x="301" y="161.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">500 次</text>
+<rect x="372" y="89" width="216" height="72" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="480" y="132.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">L2　500 次</text>
+<polygon points="480,225 484,216.94 476,216.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="480,167 480,218.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="480" y="262.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">400 次命中</text>
+<polygon points="722,125 713.94,121 713.94,129" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="593,125 715.52,125" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="657" y="103.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">20%</text>
+<text x="657" y="161.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">100 次</text>
+<rect x="728" y="89" width="216" height="72" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="836" y="132.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">主存　100 次</text>
+<polygon points="836,225 840,216.94 832,216.94" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="836,167 836,218.52" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="836" y="262.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">占最初的 1%</text>
+<text x="480" y="41.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">只有上一级未能满足的请求才进入下一级</text>
+</svg>

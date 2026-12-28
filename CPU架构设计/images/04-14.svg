@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="310" viewBox="0 0 960 310" role="img">
+<title>返回地址的后进先出</title>
+<text x="118" y="38.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">调用 f</text>
+<rect x="25" y="75" width="186" height="56" rx="5" fill="#f8fafb" stroke="#98acb7" stroke-width="1.5" stroke-dasharray="6 5"/>
+<rect x="25" y="136" width="186" height="56" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="118" y="171.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0x2010</text>
+<polygon points="256,133 247.94,129 247.94,137" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="215,133 249.52,133" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="118" y="233.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">压入 2010</text>
+<text x="356" y="38.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">调用 g</text>
+<rect x="263" y="75" width="186" height="56" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="356" y="110.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0x301c</text>
+<rect x="263" y="136" width="186" height="56" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="356" y="171.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0x2010</text>
+<polygon points="494,133 485.94,129 485.94,137" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="453,133 487.52,133" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="356" y="233.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">压入 301c</text>
+<text x="594" y="38.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">g 返回</text>
+<rect x="501" y="75" width="186" height="56" rx="5" fill="#f8fafb" stroke="#98acb7" stroke-width="1.5" stroke-dasharray="6 5"/>
+<rect x="501" y="136" width="186" height="56" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="594" y="171.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0x2010</text>
+<polygon points="732,133 723.94,129 723.94,137" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="691,133 725.52,133" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="594" y="233.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">弹出 301c</text>
+<text x="832" y="38.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">f 返回</text>
+<rect x="739" y="75" width="186" height="56" rx="5" fill="#f8fafb" stroke="#98acb7" stroke-width="1.5" stroke-dasharray="6 5"/>
+<rect x="739" y="136" width="186" height="56" rx="5" fill="#f8fafb" stroke="#98acb7" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="832" y="233.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">弹出 2010</text>
+<text x="480" y="287.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">栈底在下。压入的是调用指令的顺序后继，两个返回依次取得各自的目标。</text>
+</svg>

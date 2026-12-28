@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="308" viewBox="0 0 960 308" role="img">
+<title>同一 SQ 项的地址和数据</title>
+<rect x="15" y="108" width="180" height="84" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="105" y="143.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">F   SD</text>
+<text x="105" y="171.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">分配 SQ 3</text>
+<polygon points="270,57 261.94,53 261.94,61" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="198,150 231,150 231,57 263.52,57" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="274" y="22" width="220" height="70" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="384" y="64.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">等 x11 和位移</text>
+<polygon points="589,57 580.94,53 580.94,61" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="498,57 582.52,57" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="592" y="22" width="344" height="70" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="764" y="64.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">SQ 3  地址、掩码</text>
+<text x="544" y="39.84" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">先到</text>
+<polygon points="270,242 261.94,238 261.94,246" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="198,150 231,150 231,242 263.52,242" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="274" y="207" width="220" height="70" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="384" y="249.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">等 x12</text>
+<polygon points="589,242 580.94,238 580.94,246" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="498,242 582.52,242" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="592" y="207" width="344" height="70" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="764" y="249.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">SQ 3  数据</text>
+<text x="544" y="224.84" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">后到</text>
+<polyline points="940,58 949,58 949,242 940,242" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="760" y="157.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">一项 SQ，一个提交资格</text>
+</svg>

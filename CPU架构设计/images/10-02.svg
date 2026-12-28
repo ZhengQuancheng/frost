@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="328" viewBox="0 0 960 328" role="img">
+<title>三件消息到达的先后和处理顺序</title>
+<rect x="95" y="12" width="230" height="53" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="210" y="46.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">①  除法</text>
+<polygon points="210,186 214,177.94 206,177.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="210,68 210,179.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="103" y="189" width="214" height="45" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="210" y="219.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">最迟给出商</text>
+<rect x="367" y="12" width="230" height="53" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="482" y="46.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">②  取数</text>
+<polygon points="482,137 486,128.94 478,128.94" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="482,68 482,130.52" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="375" y="140" width="214" height="45" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="482" y="170.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">查出缺页</text>
+<rect x="639" y="12" width="230" height="53" rx="6" fill="#ad284f" stroke="#ad284f" stroke-width="2"/>
+<text x="754" y="46.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">③  非法指令</text>
+<polygon points="754,88 758,79.94 750,79.94" fill="#ad284f" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="754,68 754,81.52" fill="none" stroke="#ad284f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="647" y="91" width="214" height="45" rx="6" fill="#faeaf0" stroke="#ad284f" stroke-width="2"/>
+<text x="754" y="121.06" fill="#ad284f" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">最早发现</text>
+<polygon points="39,237 43,228.94 35,228.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="39,23 39,230.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="25.5" y="100.36" width="27" height="21.28" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="39" y="117.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="400" text-anchor="middle">时</text>
+<rect x="25.5" y="132.36" width="27" height="21.28" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="39" y="149.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="400" text-anchor="middle">间</text>
+<rect x="82" y="263" width="236" height="52" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="200" y="297.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">留下商</text>
+<polygon points="357,289 348.29,284.68 348.29,293.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="322,289 350,289" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="362" y="263" width="236" height="52" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="480" y="297.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">接受故障</text>
+<polygon points="637,289 628.29,284.68 628.29,293.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="602,289 630,289" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="642" y="263" width="236" height="52" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="760" y="297.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">撤销 ③</text>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="283" viewBox="0 0 960 283" role="img">
+<title>中间乘积的尾数是否保留到加法以后</title>
+<rect x="230" y="8" width="500" height="57" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="480" y="44.78" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">精确积　(1＋2⁻²³)(1−2⁻²³)＝1−2⁻⁴⁶</text>
+<polygon points="228,115 232,106.94 224,106.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="354,67 354,93 228,93 228,108.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="728,115 732,106.94 724,106.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="617,67 617,93 728,93 728,108.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="16" y="118" width="432" height="59" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="232" y="155.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">先舍入为 1，再加 −1</text>
+<rect x="512" y="118" width="432" height="59" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="728" y="155.78" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">把完整乘积同 −1 相加</text>
+<polygon points="232,210 236,201.94 228,201.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="232,179 232,203.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="16" y="212" width="432" height="57" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="232" y="248.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">分开计算　+0，置 NX</text>
+<polygon points="728,210 732,201.94 724,201.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="728,179 728,203.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="512" y="212" width="432" height="57" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="728" y="248.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">融合计算　−2⁻⁴⁶，精确</text>
+</svg>

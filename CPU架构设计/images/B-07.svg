@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="390" viewBox="0 0 960 390" role="img">
+<title>用基例和保持两步检查同步电路</title>
+<rect x="21" y="15" width="217" height="64" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="129.5" y="55.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">任意初态</text>
+<polygon points="286,47 277.29,42.68 277.29,51.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="242,47 279,47" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="291" y="15" width="246" height="64" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="414" y="55.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">同步复位</text>
+<polygon points="585,47 576.29,42.68 576.29,51.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="541,47 578,47" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="590" y="15" width="338" height="64" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="759" y="55.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">五组都与参照相等</text>
+<polyline points="17,103 939,103" fill="none" stroke="#d4dee2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="21" y="127" width="232" height="69" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="137" y="155.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">拍初相符</text>
+<text x="137" y="182.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">H、F 均相等</text>
+<rect x="21" y="226" width="232" height="69" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="137" y="254.56" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">若要恢复</text>
+<text x="137" y="281.56" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">检查点也须相符</text>
+<rect x="339" y="127" width="265" height="69" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="471.5" y="169.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">五种实现各走一拍</text>
+<rect x="339" y="226" width="265" height="69" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="471.5" y="254.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">参照只移动 H</text>
+<text x="471.5" y="281.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">随后重新折叠</text>
+<polyline points="255,161 293,161" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="335,161 326.94,157 326.94,165" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="293,161 328.52,161" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="684,211 675.94,207 675.94,215" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="606,161 650,161 650,211 677.52,211" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="255,261 293,261" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="335,261 326.94,257 326.94,265" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="293,261 328.52,261" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="684,211 675.94,207 675.94,215" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="606,261 650,261 650,211 677.52,211" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="293,161 293,261" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="293" cy="211" r="4" fill="#324f62" stroke="none" stroke-width="0"/>
+<rect x="687" y="169" width="244" height="84" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="809" y="204.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">比较五份 H、F</text>
+<text x="809" y="232.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">拍末仍然相符</text>
+<polygon points="18,161 9.94,157 9.94,165" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="809,256 809,332 8,332 8,161 11.52,161" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="480" y="368.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">将这一拍末的相符关系用作下一拍的条件</text>
+</svg>

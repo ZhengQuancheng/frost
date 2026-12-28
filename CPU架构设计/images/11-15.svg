@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="363" viewBox="0 0 960 363" role="img">
+<title>以 ROB 号表示尚待提交的新值</title>
+<text x="94" y="46.28" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">RAT</text>
+<rect x="196" y="13" width="163" height="48" rx="3" fill="#324f62" stroke="none" stroke-width="1.8"/>
+<text x="277.5" y="44.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">分派前</text>
+<rect x="196" y="88" width="163" height="48" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="277.5" y="119.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">寄存器堆</text>
+<text x="94" y="119.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">x5</text>
+<rect x="196" y="152" width="163" height="48" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="277.5" y="183.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">寄存器堆</text>
+<text x="94" y="183.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">x10</text>
+<rect x="196" y="216" width="163" height="48" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="277.5" y="247.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">寄存器堆</text>
+<text x="94" y="247.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">x12</text>
+<rect x="386" y="13" width="163" height="48" rx="3" fill="#285ea0" stroke="none" stroke-width="1.8"/>
+<text x="467.5" y="44.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">A₁、B₁ 后</text>
+<rect x="386" y="88" width="163" height="48" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="467.5" y="119.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">25</text>
+<polygon points="383,112 374.94,108 374.94,116" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="362,112 376.52,112" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="386" y="152" width="163" height="48" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="467.5" y="183.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">26</text>
+<polygon points="383,176 374.94,172 374.94,180" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="362,176 376.52,176" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="386" y="216" width="163" height="48" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="467.5" y="247.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">寄存器堆</text>
+<polygon points="383,240 374.94,236 374.94,244" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="362,240 376.52,240" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="576" y="13" width="163" height="48" rx="3" fill="#765190" stroke="none" stroke-width="1.8"/>
+<text x="657.5" y="44.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">C₁ 检查点</text>
+<rect x="576" y="88" width="163" height="48" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="657.5" y="119.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">25</text>
+<polygon points="573,112 564.94,108 564.94,116" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="552,112 566.52,112" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="576" y="152" width="163" height="48" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="657.5" y="183.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">26</text>
+<polygon points="573,176 564.94,172 564.94,180" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="552,176 566.52,176" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="576" y="216" width="163" height="48" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="657.5" y="247.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">寄存器堆</text>
+<polygon points="573,240 564.94,236 564.94,244" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="552,240 566.52,240" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="766" y="13" width="163" height="48" rx="3" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="847.5" y="44.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">D₁ 后</text>
+<rect x="766" y="88" width="163" height="48" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="847.5" y="119.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">25</text>
+<polygon points="763,112 754.94,108 754.94,116" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="742,112 756.52,112" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="766" y="152" width="163" height="48" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="847.5" y="183.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">26</text>
+<polygon points="763,176 754.94,172 754.94,180" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="742,176 756.52,176" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="766" y="216" width="163" height="48" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="847.5" y="247.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">28</text>
+<polygon points="763,240 754.94,236 754.94,244" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="742,240 756.52,240" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="754,7 754,283" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4"/>
+<text x="475" y="324.92" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">若 C₁ 改向，不能把同包 D₁ 的 28 号留下。</text>
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="296" viewBox="0 0 960 296" role="img">
+<title>旧标签和请求标签的用途</title>
+<text x="15" y="95.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="start">旧行写回</text>
+<rect x="142" y="55" width="216.8" height="64" rx="0" fill="#fff0e6" stroke="#ad4326" stroke-width="1.8"/>
+<text x="250.4" y="94.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">标签 4</text>
+<rect x="358.8" y="55" width="162.6" height="64" rx="0" fill="#eff3f5" stroke="#324f62" stroke-width="1.8"/>
+<text x="440.1" y="94.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">组 63</text>
+<rect x="521.4" y="55" width="162.6" height="64" rx="0" fill="#eff3f5" stroke="#324f62" stroke-width="1.8"/>
+<text x="602.7" y="94.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">偏移 0</text>
+<polygon points="762,88 753.94,84 753.94,92" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="689,88 755.52,88" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="769" y="55" width="173" height="64" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="855.5" y="94.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0x4fc0</text>
+<text x="15" y="215.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="start">请求读行</text>
+<rect x="142" y="175" width="216.8" height="64" rx="0" fill="#e9f1fc" stroke="#285ea0" stroke-width="1.8"/>
+<text x="250.4" y="214.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">标签 9</text>
+<rect x="358.8" y="175" width="162.6" height="64" rx="0" fill="#eff3f5" stroke="#324f62" stroke-width="1.8"/>
+<text x="440.1" y="214.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">组 63</text>
+<rect x="521.4" y="175" width="162.6" height="64" rx="0" fill="#eff3f5" stroke="#324f62" stroke-width="1.8"/>
+<text x="602.7" y="214.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">偏移 0</text>
+<polygon points="762,208 753.94,204 753.94,212" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="689,208 755.52,208" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="769" y="175" width="173" height="64" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="855.5" y="214.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0x9fc0</text>
+<text x="480" y="280.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">取出旧数据的同时保存旧标签，不能让新标签抢先覆盖。</text>
+</svg>

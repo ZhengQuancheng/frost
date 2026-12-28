@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="327" viewBox="0 0 960 327" role="img">
+<title>从两个机器字抽取 −4 和 −8</title>
+<text x="33" y="64.28" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">I</text>
+<rect x="63" y="33" width="330.75" height="46" rx="0" fill="#e3f3ed" stroke="#00746b" stroke-width="1.8"/>
+<text x="69" y="21.48" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="start">31</text>
+<text x="387.75" y="21.48" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="end">20</text>
+<text x="228.38" y="63.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">111111111100</text>
+<rect x="393.75" y="33" width="551.25" height="46" rx="0" fill="#eff3f5" stroke="#324f62" stroke-width="1.8"/>
+<text x="399.75" y="21.48" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="start">19</text>
+<text x="939" y="21.48" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="end">0</text>
+<text x="669.38" y="63.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">rs1、funct3、rd、opcode</text>
+<rect x="63" y="114" width="233" height="43" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="179.5" y="143.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">高 52 位全补 1</text>
+<rect x="303" y="114" width="325" height="43" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="465.5" y="143.78" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">111111111100</text>
+<polygon points="719,136 710.94,132 710.94,140" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="634,136 712.52,136" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="725" y="114" width="220" height="43" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="835" y="143.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">−4</text>
+<polygon points="466,112 458.54,106.96 457.47,114.88" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="228.38,80 459.58,111.14" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="33" y="225.28" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">S</text>
+<rect x="63" y="194" width="192.94" height="46" rx="0" fill="#e3f3ed" stroke="#00746b" stroke-width="1.8"/>
+<text x="69" y="182.48" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="start">31</text>
+<text x="249.94" y="182.48" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="end">25</text>
+<text x="159.47" y="224.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1111111</text>
+<rect x="255.94" y="194" width="358.31" height="46" rx="0" fill="#eff3f5" stroke="#324f62" stroke-width="1.8"/>
+<text x="261.94" y="182.48" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="start">24</text>
+<text x="608.25" y="182.48" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="end">12</text>
+<text x="435.09" y="224.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">rs2、rs1、funct3</text>
+<rect x="614.25" y="194" width="137.81" height="46" rx="0" fill="#e9f1fc" stroke="#285ea0" stroke-width="1.8"/>
+<text x="620.25" y="182.48" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="start">11</text>
+<text x="746.06" y="182.48" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="end">7</text>
+<text x="683.16" y="224.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">11000</text>
+<rect x="752.06" y="194" width="192.94" height="46" rx="0" fill="#eff3f5" stroke="#324f62" stroke-width="1.8"/>
+<text x="758.06" y="182.48" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="start">6</text>
+<text x="939" y="182.48" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="end">0</text>
+<text x="848.53" y="224.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">opcode</text>
+<rect x="63" y="275" width="233" height="43" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="179.5" y="304.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">高 52 位全补 1</text>
+<rect x="303" y="275" width="325" height="43" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="465.5" y="304.78" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">1111111   11000</text>
+<polygon points="719,297 710.94,293 710.94,301" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="634,297 712.52,297" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="725" y="275" width="220" height="43" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="835" y="304.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">−8</text>
+<polygon points="392,273 384.56,267.94 383.47,275.86" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="159.47,241 385.58,272.12" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="551,273 559.78,274.99 557.9,267.22" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="683.16,241 557.3,271.48" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

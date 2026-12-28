@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="317" viewBox="0 0 960 317" role="img">
+<title>检查和写数据的次序</title>
+<text x="16" y="38.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="start">先写出第一段</text>
+<rect x="676" y="8" width="268" height="47" rx="6" fill="#ad284f" stroke="#ad284f" stroke-width="2"/>
+<text x="810" y="39.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">已改了两个字节</text>
+<rect x="15" y="71" width="193.5" height="65" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="111.75" y="111.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">查低段</text>
+<polygon points="255.5,103.5 246.79,99.18 246.79,107.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="212.5,103.5 248.5,103.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="260.5" y="71" width="193.5" height="65" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="357.25" y="111.78" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">写低段</text>
+<polygon points="501,103.5 492.29,99.18 492.29,107.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="458,103.5 494,103.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="506" y="71" width="193.5" height="65" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="602.75" y="111.78" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">查高段</text>
+<polygon points="746.5,103.5 737.79,99.18 737.79,107.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="703.5,103.5 739.5,103.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="751.5" y="71" width="193.5" height="65" rx="6" fill="#faeaf0" stroke="#ad284f" stroke-width="2"/>
+<text x="848.25" y="111.78" fill="#ad284f" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">写保护</text>
+<polygon points="848,57 844,65.06 852,65.06" fill="#ad284f" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="848,68 848,63.48" fill="none" stroke="#ad284f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="16" y="196.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="start">等两段查完</text>
+<rect x="676" y="166" width="268" height="47" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="810" y="197.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">保留全部原值</text>
+<rect x="15" y="229" width="193.5" height="65" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="111.75" y="269.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">查低段</text>
+<polygon points="255.5,261.5 246.79,257.18 246.79,265.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="212.5,261.5 248.5,261.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="260.5" y="229" width="193.5" height="65" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="357.25" y="269.78" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">查高段</text>
+<polygon points="501,261.5 492.29,257.18 492.29,265.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="458,261.5 494,261.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="506" y="229" width="193.5" height="65" rx="6" fill="#faeaf0" stroke="#ad284f" stroke-width="2"/>
+<text x="602.75" y="269.78" fill="#ad284f" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">写保护</text>
+<polygon points="746.5,261.5 737.79,257.18 737.79,265.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="703.5,261.5 739.5,261.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="751.5" y="229" width="193.5" height="65" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="848.25" y="269.78" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">不发写</text>
+<polygon points="848,215 844,223.06 852,223.06" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="848,226 848,221.48" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="15,146 945,146" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

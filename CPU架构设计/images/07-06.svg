@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="327" viewBox="0 0 960 327" role="img">
+<title>推测表和提交表分别寻找 x5</title>
+<rect x="12" y="41" width="212" height="67" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="118" y="82.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">后继读 x5</text>
+<polygon points="275,74 266.94,70 266.94,78" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="228,74 268.52,74" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="278" y="41" width="194" height="67" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="375" y="82.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">S 表　P34</text>
+<polygon points="695,74 686.94,70 686.94,78" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="476,74 688.52,74" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="12" y="219" width="212" height="67" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="118" y="260.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">已提交的 x5</text>
+<polygon points="275,252 266.94,248 266.94,256" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="228,252 268.52,252" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="278" y="219" width="194" height="67" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="375" y="260.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">C 表　P32</text>
+<polygon points="695,252 686.94,248 686.94,256" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="476,252 688.52,252" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="822" y="24.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">PRF 中的几个位置</text>
+<rect x="700" y="41" width="242" height="67" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="821" y="82.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">P34   I₂ 的差</text>
+<rect x="700" y="130" width="242" height="67" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="821" y="171.42" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">P33   I₁ 的和</text>
+<rect x="700" y="219" width="242" height="67" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="821" y="260.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">P32   I₀ 的数</text>
+<text x="345" y="170.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">改名向前走，提交随后跟上</text>
+</svg>

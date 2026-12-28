@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="316" viewBox="0 0 960 316" role="img">
+<title>E₁ 的两个反馈时刻</title>
+<text x="86" y="45.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">−23</text>
+<rect x="20" y="66" width="132" height="63" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="86" y="105.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">F0 未转向</text>
+<polygon points="172,98 163.94,94 163.94,102" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="153,98 165.52,98" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="241" y="45.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">−20</text>
+<rect x="175" y="66" width="132" height="63" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="241" y="105.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">分配 29</text>
+<polygon points="327,98 318.94,94 318.94,102" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="308,98 320.52,98" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="396" y="45.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">−18</text>
+<rect x="330" y="66" width="132" height="63" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="396" y="105.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">提前恢复</text>
+<polygon points="482,98 473.94,94 473.94,102" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="463,98 475.52,98" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="551" y="45.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">−17</text>
+<rect x="485" y="66" width="132" height="63" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="551" y="105.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">改快表</text>
+<polygon points="637,98 628.94,94 628.94,102" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="618,98 630.52,98" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="706" y="45.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">−15</text>
+<rect x="640" y="66" width="132" height="63" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="706" y="105.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">F0 命中</text>
+<polygon points="792,98 783.94,94 783.94,102" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="773,98 785.52,98" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="861" y="45.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">−12</text>
+<rect x="795" y="66" width="132" height="63" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="861" y="105.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">分配 2</text>
+<polyline points="17,153 603,153" fill="none" stroke="#285ea0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="637,153 941,153" fill="none" stroke="#00746b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="402" y="186.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">E₁ 第一次回头</text>
+<text x="792" y="186.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">E₂ 已有目标</text>
+<polygon points="739,239 730.94,235 730.94,243" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="241,130 241,239 732.52,239" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<rect x="401" y="226.8" width="168" height="22.4" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="485" y="245.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">还要等较老的取数</text>
+<rect x="743" y="211" width="196" height="58" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="841" y="247.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">110　E₁ 退休</text>
+<text x="297" y="296.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">从改快表到退休相隔 127 拍</text>
+</svg>

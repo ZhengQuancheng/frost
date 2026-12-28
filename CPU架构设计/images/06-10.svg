@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="304" viewBox="0 0 960 304" role="img">
+<title>新旧响应不能拼接</title>
+<text x="94" y="33.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">周期</text>
+<text x="286" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<text x="474" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">2</text>
+<polyline points="380,49 380,261" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="662" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">3</text>
+<polyline points="568,49 568,261" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="850" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">4</text>
+<polyline points="756,49 756,261" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="12,49 946,49" fill="none" stroke="#98acb7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="15" y="86.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">取指请求</text>
+<rect x="194" y="56" width="184" height="46" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="286" y="86.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">段 6 · 2000</text>
+<rect x="570" y="56" width="184" height="46" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="662" y="86.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">段 7 · 200c</text>
+<text x="15" y="138.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">控制动作</text>
+<polyline points="12,105 946,105" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="194" y="108" width="184" height="46" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="286" y="138.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">留 2283</text>
+<rect x="382" y="108" width="184" height="46" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="474" y="138.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">改道，清除</text>
+<text x="15" y="190.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">返回的数据</text>
+<polyline points="12,157 946,157" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="570" y="160" width="184" height="46" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="662" y="190.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">6 · 0005</text>
+<rect x="758" y="160" width="184" height="46" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="850" y="190.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">7 · 9082</text>
+<text x="15" y="242.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">交给译码</text>
+<polyline points="12,209 946,209" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="570" y="212" width="184" height="46" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="662" y="242.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">丢弃旧响应</text>
+<rect x="758" y="212" width="184" height="46" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="850" y="242.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">200c：C.JALR</text>
+<text x="480" y="292.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">表中地址和半字均为十六进制。6、7 为路径代号。</text>
+</svg>

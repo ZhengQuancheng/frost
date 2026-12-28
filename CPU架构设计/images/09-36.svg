@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="318" viewBox="0 0 960 318" role="img">
+<title>DMA 地址和 CPU 虚拟地址</title>
+<rect x="14" y="17" width="246" height="72" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="137" y="60.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">CPU 虚拟地址</text>
+<polygon points="331,53 322.94,49 322.94,57" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="263,53 324.52,53" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="335" y="17" width="231" height="72" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="450.5" y="60.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">MMU</text>
+<polygon points="697,105 691.05,98.25 688.02,105.64" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="570,53 691,102.54" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="14" y="161" width="246" height="72" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="137" y="204.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">设备 DMA 地址</text>
+<polygon points="331,197 322.94,193 322.94,201" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="263,197 324.52,197" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="335" y="161" width="231" height="72" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="450.5" y="204.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">IOMMU 或直达</text>
+<polygon points="697,143 688.02,142.48 691.14,149.83" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="570,197 691.04,145.54" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="700" y="60" width="241" height="129" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="820.5" y="118.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">同一片</text>
+<text x="820.5" y="147.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">物理缓冲区</text>
+<rect x="16" y="256" width="925" height="49" rx="3" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="478.5" y="288.06" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">另有通知通路　CPU 对设备寄存器写门铃，须符合平台的次序约定</text>
+</svg>

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="310" viewBox="0 0 960 310" role="img">
+<title>推进、恢复和停顿</title>
+<rect x="10" y="106" width="154" height="77" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="87" y="138.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">x、y</text>
+<text x="87" y="166.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">有效个数</text>
+<polygon points="255,145 246.94,141 246.94,149" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="167,145 248.52,145" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="259" y="105" width="238" height="79" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="378" y="152.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">推进一位或两位</text>
+<rect x="264" y="12" width="227" height="52" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="377.5" y="45.92" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">检查点 H、F</text>
+<rect x="260" y="230" width="235" height="54" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="377.5" y="264.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">当前 H、F</text>
+<polygon points="378,101 382,92.94 374,92.94" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="378,67 378,94.52" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="378,188 374,196.06 382,196.06" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="378,226 378,194.48" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="577,144 568.94,140 568.94,148" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="500,144 570.52,144" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="580" y="105" width="181" height="79" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="670.5" y="152.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">沿后状态</text>
+<rect x="812" y="73" width="136" height="53" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="880" y="107.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">H  长 L</text>
+<rect x="812" y="164" width="136" height="53" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="880" y="198.42" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">F  长 K</text>
+<polygon points="808,99 799.94,95 799.94,103" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="764,144 787,144 787,99 801.52,99" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="808,191 799.94,187 799.94,195" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="764,144 787,144 787,191 801.52,191" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="499,257 507.06,261 507.06,253" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="671,187 671,257 505.48,257" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="590" y="286.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">下一拍</text>
+<text x="573" y="37.56" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">恢复时选用</text>
+<text x="565" y="210.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">通常选用</text>
+<text x="87" y="233.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">优先次序</text>
+<text x="87" y="266.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">复位、恢复、推进</text>
+</svg>

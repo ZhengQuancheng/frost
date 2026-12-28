@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="315" viewBox="0 0 960 315" role="img">
+<title>两种查找的组合延迟</title>
+<text x="26" y="84.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="start">PIPT</text>
+<text x="26" y="203.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="start">VIPT</text>
+<rect x="132" y="51" width="266" height="52" rx="3" fill="#285ea0" stroke="none" stroke-width="1.8"/>
+<text x="265" y="84.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">TLB　190</text>
+<rect x="399" y="51" width="350" height="52" rx="3" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="574" y="84.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">读阵列　250</text>
+<rect x="750" y="51" width="147" height="52" rx="3" fill="#765190" stroke="none" stroke-width="1.8"/>
+<text x="823.5" y="84.2" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">比较　105</text>
+<rect x="132" y="140" width="266" height="51" rx="3" fill="#285ea0" stroke="none" stroke-width="1.8"/>
+<text x="265" y="173.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">TLB　190</text>
+<rect x="132" y="200" width="350" height="51" rx="3" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="307" y="233.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">读阵列　250</text>
+<rect x="485" y="140" width="147" height="111" rx="3" fill="#765190" stroke="none" stroke-width="1.8"/>
+<text x="558.5" y="202.7" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">比较　105</text>
+<polyline points="402,166 481,166" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<text x="896" y="32.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">545 ps</text>
+<text x="719" y="200.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">355 ps</text>
+<text x="480" y="295.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">两路并行时，较晚到达的候选数据决定何时能开始最后的比较和选择。</text>
+</svg>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="302" viewBox="0 0 960 302" role="img">
+<title>每拍进行一次试减</title>
+<rect x="14" y="81" width="201.5" height="68" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="114.75" y="123.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">部分余数 r</text>
+<polygon points="252.5,115 243.79,110.68 243.79,119.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="219.5,115 245.5,115" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="257.5" y="81" width="201.5" height="68" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="358.25" y="123.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">t＝2r＋b</text>
+<polygon points="496,115 487.29,110.68 487.29,119.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="463,115 489,115" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="501" y="81" width="201.5" height="68" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="601.75" y="123.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">算 t−D</text>
+<polygon points="739.5,115 730.79,110.68 730.79,119.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="706.5,115 732.5,115" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="744.5" y="81" width="201.5" height="68" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="845.25" y="123.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">选择新余数</text>
+<polygon points="114.75,152 109.96,161.68 119.54,161.68" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="845.25,152 845.25,246 114.75,246 114.75,159.78" fill="none" stroke="#00746b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="368" y="233.68" width="206" height="24.64" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="471" y="253.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">下一个时钟周期使用</text>
+<text x="358.25" y="27.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">下一位 b</text>
+<polygon points="358.25,77 362.25,68.94 354.25,68.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="358.25,38 358.25,70.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="601.75" y="27.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">除数 D</text>
+<polygon points="601.75,77 605.75,68.94 597.75,68.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="601.75,38 601.75,70.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="601.75,181 605.75,172.94 597.75,172.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="601.75,152 601.75,174.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="432.75" y="184" width="338" height="46" rx="6" fill="#fff5db" stroke="#965c00" stroke-width="2"/>
+<text x="601.75" y="214.56" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">无借位时本次商位为 1</text>
+<text x="480" y="293.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">新余数在 t 和 t−D 之间选。商每拍向左移一位，低端接新商位。</text>
+</svg>

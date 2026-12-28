@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="234" viewBox="0 0 960 234" role="img">
+<title>D2 等候的两个源</title>
+<rect x="13" y="39" width="67.93" height="63" rx="0" fill="#e3f3ed" stroke="#00746b" stroke-width="1.8"/>
+<text x="19" y="27.48" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="start">有效</text>
+<text x="46.96" y="78.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">1</text>
+<rect x="80.93" y="39" width="118.87" height="63" rx="0" fill="#eff3f5" stroke="#324f62" stroke-width="1.8"/>
+<text x="86.93" y="27.48" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="start">操作</text>
+<text x="140.36" y="78.42" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">ADD</text>
+<rect x="199.8" y="39" width="152.84" height="63" rx="0" fill="#e9f1fc" stroke="#285ea0" stroke-width="1.8"/>
+<text x="205.8" y="27.48" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="start">源一</text>
+<text x="276.22" y="78.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">P34</text>
+<rect x="352.64" y="39" width="84.91" height="63" rx="0" fill="#fff0e6" stroke="#ad4326" stroke-width="1.8"/>
+<text x="358.64" y="27.48" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="start">就绪</text>
+<text x="395.09" y="78.42" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0</text>
+<rect x="437.55" y="39" width="152.84" height="63" rx="0" fill="#e9f1fc" stroke="#285ea0" stroke-width="1.8"/>
+<text x="443.55" y="27.48" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="start">源二</text>
+<text x="513.96" y="78.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">P35</text>
+<rect x="590.38" y="39" width="84.91" height="63" rx="0" fill="#fff0e6" stroke="#ad4326" stroke-width="1.8"/>
+<text x="596.38" y="27.48" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="start">就绪</text>
+<text x="632.84" y="78.42" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0</text>
+<rect x="675.29" y="39" width="135.85" height="63" rx="0" fill="#e3f3ed" stroke="#00746b" stroke-width="1.8"/>
+<text x="681.29" y="27.48" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="start">目的</text>
+<text x="743.22" y="78.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">P37</text>
+<rect x="811.15" y="39" width="135.85" height="63" rx="0" fill="#f3edf9" stroke="#765190" stroke-width="1.8"/>
+<text x="817.15" y="27.48" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="start">顺序号</text>
+<text x="879.07" y="78.42" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">9</text>
+<text x="480" y="140.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">上例中 P34、P35 均未就绪</text>
+<rect x="13" y="168" width="934" height="50" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="480" y="200.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">D₂     P37 ← P34 ＋ P35             结果将送到 P37，并通知第 9 条的记录</text>
+</svg>

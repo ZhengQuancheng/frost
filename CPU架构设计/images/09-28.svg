@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="260" viewBox="0 0 960 260" role="img">
+<title>独写和共享以及数值的传递</title>
+<rect x="14" y="36" width="233.33" height="98" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="130.67" y="78.78" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">甲乙可读</text>
+<text x="130.67" y="107.78" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">都是 6</text>
+<polygon points="358.33,85 349.62,80.68 349.62,89.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="251.33,85 351.33,85" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="363.33" y="36" width="233.33" height="98" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="480" y="78.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">甲独自可写</text>
+<text x="480" y="107.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">改为 7</text>
+<polygon points="707.67,85 698.96,80.68 698.96,89.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="600.67,85 700.67,85" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="712.67" y="36" width="233.33" height="98" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="829.33" y="78.78" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">甲乙可读</text>
+<text x="829.33" y="107.78" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">都是 7</text>
+<text x="305.33" y="34.84" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">收回读权</text>
+<text x="654.67" y="34.84" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">交出 7</text>
+<polygon points="829.33,137 824.54,146.68 834.13,146.68" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="480,137 480,208 829.33,208 829.33,144.78" fill="none" stroke="#00746b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="564" y="196.24" width="176" height="23.52" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="652" y="215.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">最新数据必须跟上</text>
+<text x="216" y="215.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">同一位置的三个阶段</text>
+</svg>

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="433" viewBox="0 0 960 433" role="img">
+<title>预测和取指能否分别前进</title>
+<text x="20" y="36.28" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="start">耦合式</text>
+<rect x="82" y="70" width="128" height="61" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="146" y="109.14" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">PC</text>
+<polyline points="213,100 267,100" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="267" cy="100" r="4" fill="#324f62" stroke="none" stroke-width="0"/>
+<polygon points="328,45 319.94,41 319.94,49" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="267,100 267,45 321.52,45" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="335" y="17" width="204" height="57" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="437" y="53.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">分支预测</text>
+<polygon points="661,100 652.94,96 652.94,104" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="541,45 596,45 596,100 654.52,100" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="328,149 319.94,145 319.94,153" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="267,100 267,149 321.52,149" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="335" y="121" width="204" height="57" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="437" y="157.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">指令 Cache</text>
+<polygon points="661,100 652.94,96 652.94,104" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="541,149 596,149 596,100 654.52,100" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="668" y="71" width="235" height="60" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="785.5" y="108.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">共同推进</text>
+<polygon points="146,135 142,143.06 150,143.06" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="784,135 784,204 146,204 146,141.48" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="372.5" y="193.36" width="217" height="21.28" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="481" y="210.84" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">取指停止时，预测也保持</text>
+<polyline points="20,234 938,234" fill="none" stroke="#d4dee2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="20" y="269.28" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="start">解耦式</text>
+<rect x="14" y="304" width="96" height="62" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="62" y="342.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">PC</text>
+<polygon points="147,335 138.29,330.68 138.29,339.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="114,335 140,335" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="152" y="304" width="153" height="62" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="228.5" y="342.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">分支预测</text>
+<polygon points="342,335 333.29,330.68 333.29,339.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="309,335 335,335" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="347" y="304" width="143" height="62" rx="6" fill="#765190" stroke="#765190" stroke-width="2"/>
+<text x="418.5" y="342.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">FTQ</text>
+<polygon points="527,335 518.29,330.68 518.29,339.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="494,335 520,335" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="532" y="304" width="200" height="62" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="632" y="342.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">指令 Cache</text>
+<polygon points="769,335 760.29,330.68 760.29,339.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="736,335 762,335" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="774" y="304" width="163" height="62" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="855.5" y="342.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">取指缓冲</text>
+<polygon points="62,370 58,378.06 66,378.06" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="229,369 229,408 62,408 62,376.48" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="432" y="411.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">队列有空位即可继续预测</text>
+<text x="756" y="277.84" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">取指端按自己的节奏取走地址</text>
+</svg>

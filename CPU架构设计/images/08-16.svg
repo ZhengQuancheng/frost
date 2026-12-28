@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="242" viewBox="0 0 960 242" role="img">
+<title>推测发射后等待确认</title>
+<rect x="14" y="37" width="226" height="70" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="127" y="80.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">等源就绪</text>
+<polygon points="362,72 353.29,67.68 353.29,76.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="244,72 355,72" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="367" y="37" width="226" height="70" rx="6" fill="#965c00" stroke="#965c00" stroke-width="2"/>
+<text x="480" y="80.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">已送出，待证实</text>
+<polygon points="715,72 706.29,67.68 706.29,76.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="597,72 708,72" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="720" y="37" width="226" height="70" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="833" y="80.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">释放本项</text>
+<text x="303.5" y="41.56" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">推测发出</text>
+<text x="656.5" y="41.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">命中证实</text>
+<polygon points="127,109 122.21,118.68 131.79,118.68" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="480,109 480,180 127,180 127,116.78" fill="none" stroke="#ad4326" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="220" y="168.24" width="176" height="23.52" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="308" y="187.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">未命中，原项重等</text>
+<text x="777" y="187.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">未证实时不再选中</text>
+</svg>

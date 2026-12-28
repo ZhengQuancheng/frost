@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="325" viewBox="0 0 960 325" role="img">
+<title>跳转指令本身仍需后半</title>
+<text x="83" y="45.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">原块</text>
+<rect x="169" y="12" width="187.25" height="52" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="262.62" y="45.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1ff8</text>
+<rect x="364.25" y="12" width="187.25" height="52" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="457.88" y="45.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1ffa</text>
+<rect x="559.5" y="12" width="187.25" height="52" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="653.12" y="45.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1ffc</text>
+<rect x="754.75" y="12" width="187.25" height="52" rx="4" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="848.38" y="45.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1ffe　前半</text>
+<text x="83" y="143.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">续块</text>
+<rect x="169" y="110" width="187.25" height="52" rx="4" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="262.62" y="143.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">2000　后半</text>
+<rect x="364.25" y="110" width="187.25" height="52" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="457.88" y="143.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">2002</text>
+<rect x="559.5" y="110" width="187.25" height="52" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="653.12" y="143.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">2004</text>
+<rect x="754.75" y="110" width="187.25" height="52" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="848.38" y="143.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">2006</text>
+<text x="83" y="241.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">目标块</text>
+<rect x="169" y="208" width="187.25" height="52" rx="4" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="262.62" y="241.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">目标 T</text>
+<rect x="364.25" y="208" width="187.25" height="52" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="457.88" y="241.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">T＋2</text>
+<rect x="559.5" y="208" width="187.25" height="52" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="653.12" y="241.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">T＋4</text>
+<rect x="754.75" y="208" width="187.25" height="52" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="848.38" y="241.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">T＋6</text>
+<polygon points="260,107 264.79,97.32 255.21,97.32" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="850,66 850,85 260,85 260,99.22" fill="none" stroke="#285ea0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="260,205 264.79,195.32 255.21,195.32" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="260,164 260,197.22" fill="none" stroke="#00746b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="591" y="191.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">舍去 2002 起的顺序后继</text>
+<text x="480" y="301.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">沿程序次序先把分支的两个半字拼齐，再接入目标处的指令。</text>
+</svg>

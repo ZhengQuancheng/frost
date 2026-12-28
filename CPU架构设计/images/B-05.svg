@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="413" viewBox="0 0 960 413" role="img">
+<title>读折叠输出与写寄存器的路径</title>
+<rect x="15" y="54" width="81" height="49" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="55.5" y="86.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0</text>
+<rect x="124" y="54" width="169" height="49" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="208.5" y="85.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">H 与检查点</text>
+<polygon points="324,78.5 315.29,74.18 315.29,82.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="297,78.5 317,78.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="329" y="54" width="151" height="49" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="404.5" y="85.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">选取、移位</text>
+<polygon points="511,78.5 502.29,74.18 502.29,82.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="484,78.5 504,78.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="516" y="54" width="143" height="49" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="587.5" y="85.7" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">H 寄存器</text>
+<polygon points="690,78.5 681.29,74.18 681.29,82.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="663,78.5 683,78.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="695" y="54" width="155" height="49" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="772.5" y="85.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">直接逐位求值</text>
+<polygon points="881,78.5 872.29,74.18 872.29,82.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="854,78.5 874,78.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="886" y="54" width="52" height="49" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="912" y="85.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">F</text>
+<rect x="15" y="119" width="81" height="49" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="55.5" y="151.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">3</text>
+<rect x="124" y="119" width="169" height="49" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="208.5" y="150.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">H 与检查点</text>
+<polygon points="324,143.5 315.29,139.18 315.29,147.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="297,143.5 317,143.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="329" y="119" width="151" height="49" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="404.5" y="150.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">选取、移位</text>
+<polygon points="511,143.5 502.29,139.18 502.29,147.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="484,143.5 504,143.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="516" y="119" width="143" height="49" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="587.5" y="150.7" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">H 寄存器</text>
+<polygon points="690,143.5 681.29,139.18 681.29,147.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="663,143.5 683,143.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="695" y="119" width="155" height="49" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="772.5" y="150.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">五位一组</text>
+<polygon points="881,143.5 872.29,139.18 872.29,147.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="854,143.5 874,143.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="886" y="119" width="52" height="49" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="912" y="150.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">F</text>
+<rect x="15" y="184" width="81" height="49" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="55.5" y="216.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">4</text>
+<rect x="124" y="184" width="169" height="49" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="208.5" y="215.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">H 与检查点</text>
+<polygon points="324,208.5 315.29,204.18 315.29,212.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="297,208.5 317,208.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="329" y="184" width="151" height="49" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="404.5" y="215.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">选取、移位</text>
+<polygon points="511,208.5 502.29,204.18 502.29,212.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="484,208.5 504,208.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="516" y="184" width="143" height="49" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="587.5" y="215.7" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">H 寄存器</text>
+<polygon points="690,208.5 681.29,204.18 681.29,212.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="663,208.5 683,208.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="695" y="184" width="155" height="49" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="772.5" y="215.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">末级留输入</text>
+<polygon points="881,208.5 872.29,204.18 872.29,212.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="854,208.5 874,208.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="886" y="184" width="52" height="49" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="912" y="215.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">F</text>
+<rect x="15" y="249" width="81" height="49" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="55.5" y="281.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">1</text>
+<rect x="124" y="249" width="169" height="49" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="208.5" y="280.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">检查点带 F</text>
+<polygon points="324,273.5 315.29,269.18 315.29,277.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="297,273.5 317,273.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="329" y="249" width="151" height="49" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="404.5" y="280.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">递推与选择</text>
+<polygon points="511,273.5 502.29,269.18 502.29,277.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="484,273.5 504,273.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="516" y="249" width="143" height="49" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="587.5" y="280.7" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">F 寄存器</text>
+<polygon points="690,273.5 681.29,269.18 681.29,277.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="663,273.5 683,273.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="695" y="249" width="155" height="49" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="772.5" y="280.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">直接引出 Q</text>
+<polygon points="881,273.5 872.29,269.18 872.29,277.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="854,273.5 874,273.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="886" y="249" width="52" height="49" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="912" y="280.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">F</text>
+<rect x="15" y="314" width="81" height="49" rx="6" fill="#765190" stroke="#765190" stroke-width="2"/>
+<text x="55.5" y="346.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">2</text>
+<rect x="124" y="314" width="169" height="49" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="208.5" y="345.7" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">从 H 重算 F</text>
+<polygon points="324,338.5 315.29,334.18 315.29,342.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="297,338.5 317,338.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="329" y="314" width="151" height="49" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="404.5" y="345.7" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">递推与选择</text>
+<polygon points="511,338.5 502.29,334.18 502.29,342.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="484,338.5 504,338.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="516" y="314" width="143" height="49" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="587.5" y="345.7" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">F 寄存器</text>
+<polygon points="690,338.5 681.29,334.18 681.29,342.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="663,338.5 683,338.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="695" y="314" width="155" height="49" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="772.5" y="345.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">直接引出 Q</text>
+<polygon points="881,338.5 872.29,334.18 872.29,342.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="854,338.5 874,338.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="886" y="314" width="52" height="49" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="912" y="345.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">F</text>
+<text x="55" y="31.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">STYLE</text>
+<text x="289" y="32.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">到寄存器 D 端</text>
+<text x="782" y="32.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">到读端 F</text>
+<polyline points="506,9 506,376" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6"/>
+<polyline points="680,9 680,376" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6"/>
+<text x="480" y="404.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">下两种做法也要更新 H。为看清恢复路径，图中只画出附加的 F 寄存器。</text>
+</svg>

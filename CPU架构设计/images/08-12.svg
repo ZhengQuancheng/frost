@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="280" viewBox="0 0 960 280" role="img">
+<title>一拍内的唤醒和选择通路</title>
+<rect x="14" y="26" width="161.6" height="92" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="94.8" y="66.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">获选寄存器</text>
+<text x="94.8" y="93.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">35 ps</text>
+<polygon points="201.6,72 192.89,67.68 192.89,76.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="179.6,72 194.6,72" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="206.6" y="26" width="161.6" height="92" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="287.4" y="66.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">读标记、送出</text>
+<text x="287.4" y="93.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">80 ps</text>
+<polygon points="394.2,72 385.49,67.68 385.49,76.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="372.2,72 387.2,72" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="399.2" y="26" width="161.6" height="92" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="480" y="66.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">比较、合并</text>
+<text x="480" y="93.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">65 ps</text>
+<polygon points="586.8,72 578.09,67.68 578.09,76.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="564.8,72 579.8,72" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="591.8" y="26" width="161.6" height="92" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="672.6" y="66.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">检查就绪</text>
+<text x="672.6" y="93.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">30 ps</text>
+<polygon points="779.4,72 770.69,67.68 770.69,76.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="757.4,72 772.4,72" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="784.4" y="26" width="161.6" height="92" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="865.2" y="66.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">选择</text>
+<text x="865.2" y="93.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">105 ps</text>
+<polygon points="94.8,120 90.01,129.68 99.59,129.68" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="865.2,120 865.2,175 94.8,175 94.8,127.78" fill="none" stroke="#ad4326" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="314.06" y="162.68" width="323.88" height="24.64" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="476" y="182.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">下一次获选的位置　合计 315 ps</text>
+<text x="480" y="248.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">寄存器的 35 ps 已包括输出和建立时间。数值只用于这一例机。</text>
+</svg>

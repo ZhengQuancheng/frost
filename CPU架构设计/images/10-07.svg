@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="315" viewBox="0 0 960 315" role="img">
+<title>同拍提交四项和两项的差别</title>
+<rect x="12" y="11" width="163" height="57" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="93.5" y="47.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">本拍提交</text>
+<rect x="177" y="11" width="302" height="57" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="328" y="47.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">C 表改写</text>
+<rect x="481" y="11" width="262" height="57" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="612" y="47.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">归还物理号</text>
+<rect x="745" y="11" width="205" height="57" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="847.5" y="47.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">尚未提交</text>
+<rect x="12" y="70" width="163" height="57" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="93.5" y="106.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">J₀ 至 J₃</text>
+<rect x="177" y="70" width="302" height="57" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="328" y="106.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">x5 → P35，x6 → P33</text>
+<rect x="481" y="70" width="262" height="57" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="612" y="106.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">5、6、32、34</text>
+<rect x="745" y="70" width="205" height="57" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="847.5" y="106.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">无</text>
+<rect x="12" y="129" width="163" height="57" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="93.5" y="165.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">J₀ 和 J₁</text>
+<rect x="177" y="129" width="302" height="57" rx="2" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="328" y="165.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">x5 → P32，x6 → P33</text>
+<rect x="481" y="129" width="262" height="57" rx="2" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="612" y="165.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">5、6</text>
+<rect x="745" y="129" width="205" height="57" rx="2" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="847.5" y="165.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">J₂、J₃</text>
+<rect x="14" y="224" width="194" height="60" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="111" y="261.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">x5 原为 P5</text>
+<polygon points="255,254 246.29,249.68 246.29,258.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="212,254 248,254" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="260" y="224" width="194" height="60" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="357" y="261.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">J₀ 写 P32</text>
+<polygon points="501,254 492.29,249.68 492.29,258.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="458,254 494,254" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="506" y="224" width="194" height="60" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="603" y="261.92" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">J₂ 写 P34</text>
+<polygon points="747,254 738.29,249.68 738.29,258.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="704,254 740,254" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="752" y="224" width="194" height="60" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="849" y="261.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">J₃ 写 P35</text>
+</svg>

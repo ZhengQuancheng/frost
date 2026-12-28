@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="304" viewBox="0 0 960 304" role="img">
+<title>把下级页表换成一个大页</title>
+<text x="148" y="39.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">旧的指针</text>
+<rect x="27" y="73" width="242" height="59" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="148" y="110.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">指向第 0 级</text>
+<polygon points="343,102 334.94,98 334.94,106" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="275,102 336.52,102" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="471" y="39.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">先撤销</text>
+<rect x="350" y="73" width="242" height="59" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="471" y="110.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">V = 0</text>
+<polygon points="666,102 657.94,98 657.94,106" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="598,102 659.52,102" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="794" y="39.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">安装叶项</text>
+<rect x="673" y="73" width="242" height="59" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="794" y="110.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">映射 2 MiB</text>
+<polygon points="147,185 151,176.94 143,176.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="147,137 147,178.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="17" y="192" width="62.75" height="57" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="48.38" y="227.34" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">0</text>
+<rect x="83.75" y="192" width="62.75" height="57" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="115.12" y="227.34" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">1</text>
+<rect x="150.5" y="192" width="62.75" height="57" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="181.88" y="227.34" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">…</text>
+<rect x="217.25" y="192" width="62.75" height="57" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="248.62" y="227.34" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">511</text>
+<text x="149" y="284.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">512 个小页</text>
+<rect x="351" y="187" width="242" height="71" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="472" y="216.7" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">同步并排除</text>
+<text x="472" y="242.7" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">旧的转换记录</text>
+<polygon points="472,181 476,172.94 468,172.94" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="472,137 472,174.52" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="797,181 801,172.94 793,172.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="797,137 797,174.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="674" y="187" width="242" height="71" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="795" y="230.78" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">一个大页</text>
+</svg>

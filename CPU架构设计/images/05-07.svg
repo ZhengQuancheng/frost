@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="313" viewBox="0 0 960 313" role="img">
+<title>双段数相乘的四个部分积</title>
+<text x="168" y="49.36" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="26" font-weight="700" text-anchor="middle">X × Y</text>
+<rect x="320" y="12" width="309" height="56" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="474.5" y="48.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">Y₁　有符号</text>
+<rect x="637" y="12" width="309" height="56" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="791.5" y="48.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">Y₀　无符号</text>
+<rect x="14" y="76" width="298" height="87" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="163" y="127.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">X₁　有符号</text>
+<rect x="14" y="171" width="298" height="87" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="163" y="222.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">X₀　无符号</text>
+<rect x="320" y="76" width="309" height="87" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="474.5" y="113.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">X₁Y₁ × b²</text>
+<text x="474.5" y="141.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">MULH</text>
+<rect x="637" y="76" width="309" height="87" rx="6" fill="#fff5db" stroke="#965c00" stroke-width="2"/>
+<text x="791.5" y="113.42" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">X₁Y₀ × b</text>
+<text x="791.5" y="141.42" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">MULHSU</text>
+<rect x="320" y="171" width="309" height="87" rx="6" fill="#fff5db" stroke="#965c00" stroke-width="2"/>
+<text x="474.5" y="208.42" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">Y₁X₀ × b</text>
+<text x="474.5" y="236.42" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">MULHSU</text>
+<rect x="637" y="171" width="309" height="87" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="791.5" y="208.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">独立的低段乘积 X₀Y₀</text>
+<text x="791.5" y="236.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">MULHU</text>
+<text x="480" y="292.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">方格中列出取每个乘积高 n 位时的指令，低 n 位均可用 MUL。</text>
+</svg>

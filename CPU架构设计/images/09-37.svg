@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="295" viewBox="0 0 960 295" role="img">
+<title>半行由设备写，另一半由 CPU 更新</title>
+<rect x="14" y="10" width="275" height="98" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="151.5" y="52.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">设备写后主存</text>
+<text x="151.5" y="80.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">A′，B</text>
+<rect x="14" y="156" width="275" height="98" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="151.5" y="198.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">CPU 的脏行</text>
+<text x="151.5" y="226.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">A，B′</text>
+<rect x="405" y="14" width="184" height="90" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="497" y="66.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">整行写回</text>
+<polygon points="681,59 672.94,55 672.94,63" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="592,59 674.52,59" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="684" y="14" width="260" height="90" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="814" y="66.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">A，B′　丢了 A′</text>
+<polygon points="402,59 393.97,63.07 400.38,67.85" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="293,205 398.12,64.19" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="405" y="157" width="184" height="90" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="497" y="209.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">整行丢弃</text>
+<polygon points="681,202 672.94,198 672.94,206" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="592,202 674.52,202" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="684" y="157" width="260" height="90" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="814" y="209.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">A′，B　丢了 B′</text>
+<polygon points="402,202 400.29,193.16 393.93,198.01" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="293,59 398.07,196.85" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="480" y="281.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">正确内容应当是 A′、B′。交接时维护的是整行，不能分别保留两半。</text>
+</svg>

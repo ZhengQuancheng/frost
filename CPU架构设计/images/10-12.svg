@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="291" viewBox="0 0 960 291" role="img">
+<title>存数提交和送出分开</title>
+<rect x="14" y="23" width="191" height="64" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="109.5" y="63.28" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">推测 SQ</text>
+<polygon points="256,55 247.29,50.68 247.29,59.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="209,55 249,55" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="261" y="23" width="191" height="64" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="356.5" y="63.28" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">移送级</text>
+<polygon points="503,55 494.29,50.68 494.29,59.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="456,55 496,55" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="508" y="23" width="191" height="64" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="603.5" y="63.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">存数缓冲器</text>
+<polygon points="750,55 741.29,50.68 741.29,59.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="703,55 743,55" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="755" y="23" width="191" height="64" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="850.5" y="63.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">数据 Cache</text>
+<text x="236" y="119.84" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">取得许可</text>
+<polygon points="110,168 114,159.94 106,159.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="110,90 110,161.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="355,168 359,159.94 351,159.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="355,90 355,161.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="602,168 606,159.94 598,159.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="602,90 602,161.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="16" y="171" width="687" height="53" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="359.5" y="205.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">同址取数逐字节找出比自己老的最近写者</text>
+<polygon points="836,167 840,158.94 832,158.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="836,90 836,160.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="735" y="171" width="211" height="53" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="840.5" y="205.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">补足其余字节</text>
+<text x="480" y="269.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">若上一处已经不保留，下一处还未接过来，就会漏掉中间这一拍。</text>
+</svg>

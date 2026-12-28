@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="299" viewBox="0 0 960 299" role="img">
+<title>从三个起点恢复到 C3 以后</title>
+<rect x="10" y="115" width="193" height="67" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="106.5" y="156.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">已提交表</text>
+<rect x="751" y="115" width="197" height="67" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="849.5" y="156.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">出错时的表</text>
+<rect x="338" y="8" width="274" height="59" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="475" y="45.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">C₃ 留下的检查点</text>
+<rect x="338" y="115" width="274" height="67" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="475" y="156.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">C₃ 之后的 S 表</text>
+<polygon points="335,148 325.32,143.21 325.32,152.79" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="205,148 327.22,148" fill="none" stroke="#285ea0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="616,148 625.68,152.79 625.68,143.21" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="750,148 623.78,148" fill="none" stroke="#ad4326" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="475,112 479.79,102.32 470.21,102.32" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="475,69 475,104.22" fill="none" stroke="#00746b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="264" y="108.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">重放 12 项</text>
+<text x="681" y="108.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">撤销 4 项</text>
+<rect x="129" y="222" width="702" height="58" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="480" y="259.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">x5 → P38　　　　x10 → P39　　　　x12 → P37</text>
+</svg>

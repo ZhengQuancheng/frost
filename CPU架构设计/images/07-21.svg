@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="282" viewBox="0 0 960 282" role="img">
+<title>两份空闲表都没有 P5</title>
+<rect x="15" y="11" width="188" height="50" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="109" y="43.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">时刻</text>
+<rect x="205" y="11" width="180" height="50" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="295" y="43.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">经过 C₃</text>
+<rect x="387" y="11" width="180" height="50" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="477" y="43.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">A₁ 提交后</text>
+<rect x="569" y="11" width="180" height="50" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="659" y="43.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">D₃ 取得 P5</text>
+<rect x="751" y="11" width="195" height="50" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="848.5" y="43.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">发现错误</text>
+<rect x="15" y="63" width="188" height="50" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="109" y="95.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">P5 的作用</text>
+<rect x="205" y="63" width="180" height="50" rx="2" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="295" y="95.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">旧 x5</text>
+<rect x="387" y="63" width="180" height="50" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="477" y="95.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">空闲</text>
+<rect x="569" y="63" width="180" height="50" rx="2" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="659" y="95.56" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">D₃ 的结果</text>
+<rect x="751" y="63" width="195" height="50" rx="2" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="848.5" y="95.56" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">D₃ 的结果</text>
+<rect x="15" y="115" width="188" height="50" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="109" y="147.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">空闲位</text>
+<rect x="205" y="115" width="180" height="50" rx="2" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="295" y="147.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">0</text>
+<rect x="387" y="115" width="180" height="50" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="477" y="147.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">1</text>
+<rect x="569" y="115" width="180" height="50" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="659" y="147.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">0</text>
+<rect x="751" y="115" width="195" height="50" rx="2" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="848.5" y="147.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">0</text>
+<rect x="15" y="167" width="188" height="50" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="109" y="199.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">分配记录位</text>
+<rect x="205" y="167" width="180" height="50" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="295" y="199.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">0</text>
+<rect x="387" y="167" width="180" height="50" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="477" y="199.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">0</text>
+<rect x="569" y="167" width="180" height="50" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="659" y="199.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">1</text>
+<rect x="751" y="167" width="195" height="50" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="848.5" y="199.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1</text>
+<text x="480" y="256.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">旧空闲位 0 或 现空闲位 0 ＝ 0。须从分配记录中找回这一位。</text>
+</svg>

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="329" viewBox="0 0 960 329" role="img">
+<title>沿着 F 追踪页表访问的相对次序</title>
+<text x="162" y="41.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">送入 F</text>
+<rect x="117" y="65" width="90" height="51" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="162" y="98.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">72</text>
+<polygon points="236,90 227.94,86 227.94,94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="209,90 229.52,90" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="117" y="146" width="90" height="51" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="162" y="179.78" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">73</text>
+<polygon points="236,171 227.94,167 227.94,175" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="209,171 229.52,171" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="117" y="216" width="90" height="44" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="162" y="245.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">＋1</text>
+<text x="284" y="41.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">第 5 页答复</text>
+<rect x="239" y="65" width="90" height="51" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="284" y="98.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">80</text>
+<polygon points="358,90 349.94,86 349.94,94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="331,90 351.52,90" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="239" y="146" width="90" height="51" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="284" y="179.78" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">77</text>
+<polygon points="358,171 349.94,167 349.94,175" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="331,171 351.52,171" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="239" y="216" width="90" height="44" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="284" y="245.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">−3</text>
+<text x="406" y="41.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">查第 8 页</text>
+<rect x="361" y="65" width="90" height="51" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="406" y="98.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">81</text>
+<polygon points="480,90 471.94,86 471.94,94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="453,90 473.52,90" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="361" y="146" width="90" height="51" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="406" y="179.78" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">78</text>
+<polygon points="480,171 471.94,167 471.94,175" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="453,171 473.52,171" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="361" y="216" width="90" height="44" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="406" y="245.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">−3</text>
+<text x="528" y="41.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">AR 接受</text>
+<rect x="483" y="65" width="90" height="51" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="528" y="98.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">97</text>
+<polygon points="602,90 593.94,86 593.94,94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="575,90 595.52,90" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="483" y="146" width="90" height="51" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="528" y="179.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">92</text>
+<polygon points="602,171 593.94,167 593.94,175" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="575,171 595.52,171" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="483" y="216" width="90" height="44" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="528" y="245.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">−5</text>
+<text x="650" y="41.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">R 返回</text>
+<rect x="605" y="65" width="90" height="51" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="650" y="98.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">132</text>
+<polygon points="724,90 715.94,86 715.94,94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="697,90 717.52,90" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="605" y="146" width="90" height="51" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="650" y="179.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">128</text>
+<polygon points="724,171 715.94,167 715.94,175" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="697,171 717.52,171" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="605" y="216" width="90" height="44" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="650" y="245.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">−4</text>
+<text x="772" y="41.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">转换完成</text>
+<rect x="727" y="65" width="90" height="51" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="772" y="98.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">157</text>
+<polygon points="846,90 837.94,86 837.94,94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="819,90 839.52,90" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="727" y="146" width="90" height="51" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="772" y="179.78" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">153</text>
+<polygon points="846,171 837.94,167 837.94,175" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="819,171 839.52,171" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="727" y="216" width="90" height="44" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="772" y="245.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">−4</text>
+<text x="894" y="41.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">G 退休</text>
+<rect x="849" y="65" width="90" height="51" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="894" y="98.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">159</text>
+<rect x="849" y="146" width="90" height="51" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="894" y="179.78" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">155</text>
+<rect x="849" y="216" width="90" height="44" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="894" y="245.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">−4</text>
+<text x="55" y="97.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">34</text>
+<text x="55" y="178.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">35</text>
+<text x="55" y="245.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">差数</text>
+<text x="480" y="307.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">读请求提早 5 拍送出，数据提早 4 拍回来。两次访问的行都是 80012040。</text>
+</svg>

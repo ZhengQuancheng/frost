@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="298" viewBox="0 0 960 298" role="img">
+<title>同一对 ROB 位置的两次分配</title>
+<text x="79" y="44.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">ROB 号</text>
+<rect x="162" y="12" width="125.33" height="49" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="224.67" y="44.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">27</text>
+<rect x="292.33" y="12" width="125.33" height="49" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="355" y="44.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">28</text>
+<rect x="422.67" y="12" width="125.33" height="49" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="485.33" y="44.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">29</text>
+<rect x="553" y="12" width="125.33" height="49" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="615.67" y="44.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">30</text>
+<rect x="683.33" y="12" width="125.33" height="49" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="746" y="44.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">31</text>
+<rect x="813.67" y="12" width="125.33" height="49" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="876.33" y="44.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">0</text>
+<text x="79" y="104.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">t＝−19</text>
+<rect x="162" y="72" width="125.33" height="49" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="224.67" y="104.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">C₁</text>
+<rect x="292.33" y="72" width="125.33" height="49" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="355" y="104.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">D₁</text>
+<rect x="422.67" y="72" width="125.33" height="49" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="485.33" y="104.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">E₁</text>
+<rect x="553" y="72" width="125.33" height="49" rx="4" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="615.67" y="104.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">F</text>
+<rect x="683.33" y="72" width="125.33" height="49" rx="4" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="746" y="104.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">G</text>
+<rect x="813.67" y="72" width="125.33" height="49" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="876.33" y="104.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">空</text>
+<text x="79" y="164.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">t＝−17</text>
+<rect x="162" y="132" width="125.33" height="49" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="224.67" y="164.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">C₁</text>
+<rect x="292.33" y="132" width="125.33" height="49" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="355" y="164.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">D₁</text>
+<rect x="422.67" y="132" width="125.33" height="49" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="485.33" y="164.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">E₁</text>
+<rect x="553" y="132" width="125.33" height="49" rx="4" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="615.67" y="164.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">撤销</text>
+<rect x="683.33" y="132" width="125.33" height="49" rx="4" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="746" y="164.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">撤销</text>
+<rect x="813.67" y="132" width="125.33" height="49" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="876.33" y="164.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">空</text>
+<text x="79" y="224.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">t＝−14</text>
+<rect x="162" y="192" width="125.33" height="49" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="224.67" y="224.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">C₁</text>
+<rect x="292.33" y="192" width="125.33" height="49" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="355" y="224.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">D₁</text>
+<rect x="422.67" y="192" width="125.33" height="49" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="485.33" y="224.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">E₁</text>
+<rect x="553" y="192" width="125.33" height="49" rx="4" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="615.67" y="224.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">A₂</text>
+<rect x="683.33" y="192" width="125.33" height="49" rx="4" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="746" y="224.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">B₂</text>
+<rect x="813.67" y="192" width="125.33" height="49" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="876.33" y="224.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">空</text>
+<polyline points="550,5 550,255" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<text x="479" y="280.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">E₁ 改向时，分界在 29 和 30 之间。</text>
+</svg>

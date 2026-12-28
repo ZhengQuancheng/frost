@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="323" viewBox="0 0 960 323" role="img">
+<title>推测历史和检查点</title>
+<text x="20" y="35.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="start">原有的八位历史</text>
+<text x="800" y="35.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">三位暂定结果</text>
+<polyline points="18,54 675,54" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="699,54 940,54" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="19" y="77" width="80.18" height="62" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="59.09" y="116.64" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">1</text>
+<rect x="103.18" y="77" width="80.18" height="62" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="143.27" y="116.64" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">0</text>
+<rect x="187.36" y="77" width="80.18" height="62" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="227.45" y="116.64" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">1</text>
+<rect x="271.55" y="77" width="80.18" height="62" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="311.64" y="116.64" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">1</text>
+<rect x="355.73" y="77" width="80.18" height="62" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="395.82" y="116.64" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">0</text>
+<rect x="439.91" y="77" width="80.18" height="62" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="480" y="116.64" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">1</text>
+<rect x="524.09" y="77" width="80.18" height="62" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="564.18" y="116.64" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">0</text>
+<rect x="608.27" y="77" width="80.18" height="62" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="648.36" y="116.64" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">0</text>
+<rect x="692.45" y="77" width="80.18" height="62" rx="4" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="732.55" y="116.64" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">0</text>
+<rect x="776.64" y="77" width="80.18" height="62" rx="4" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="816.73" y="116.64" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">1</text>
+<rect x="860.82" y="77" width="80.18" height="62" rx="4" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="900.91" y="116.64" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">0</text>
+<polyline points="687,54 687,290" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<polygon points="682,142 673.06,143.08 677.44,149.76" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="624,180 676.58,145.55" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="611" y="200.2" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="end">预测 X 以前保存这个位置</text>
+<rect x="695.55" y="208" width="74" height="62" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="732.55" y="247.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">1</text>
+<polygon points="732.55,202 736.54,193.94 728.55,193.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="732.55,145 732.55,195.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="849" y="247.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">X 的实际方向</text>
+<polyline points="106.27,278 769.55,278" fill="none" stroke="#00746b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="390" y="311.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">恢复后取原来的后七位，再接上 1</text>
+</svg>

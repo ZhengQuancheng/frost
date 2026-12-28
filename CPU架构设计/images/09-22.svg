@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="285" viewBox="0 0 960 285" role="img">
+<title>同一取数两次转换，其中后一段缺页</title>
+<rect x="15" y="80" width="175" height="96" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="102.5" y="121.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">从 4ffe</text>
+<text x="102.5" y="149.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">取四字节</text>
+<polygon points="274,43 265.94,39 265.94,47" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="193,128 227,128 227,43 267.52,43" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="277" y="11" width="172" height="64" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="363" y="50.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">4ffe、4fff</text>
+<polygon points="500,43 491.94,39 491.94,47" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="452,43 493.52,43" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="503" y="11" width="171" height="64" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="588.5" y="50.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">暂存 00 00</text>
+<polygon points="754,103 750.04,94.92 745.17,101.25" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="676,43 748.86,99.05" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="274,200 265.94,196 265.94,204" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="193,128 227,128 227,200 267.52,200" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="277" y="168" width="172" height="64" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="363" y="207.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">5000、5001</text>
+<polygon points="500,200 491.94,196 491.94,204" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="452,200 493.52,200" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="503" y="168" width="171" height="64" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="588.5" y="207.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">报告缺页</text>
+<polygon points="754,150 745.05,150.99 749.37,157.72" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="676,200 748.54,153.5" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="757" y="78" width="184" height="102" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="849" y="122.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">不给目的值</text>
+<text x="849" y="150.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">记一次故障</text>
+<text x="480" y="269.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">由例机的执行环境决定先作两段转换。前一段成功不能代替整条成功。</text>
+</svg>

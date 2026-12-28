@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="381" viewBox="0 0 960 381" role="img">
+<title>s0 两次尝试时的查页和取数</title>
+<text x="61" y="79.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">首次</text>
+<text x="170" y="31.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">t = 0</text>
+<rect x="121" y="48" width="97" height="51" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="169.5" y="81.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">接手</text>
+<polygon points="238,74 229.94,70 229.94,78" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="219,74 231.52,74" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="289" y="31.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">t = 13</text>
+<rect x="240" y="48" width="97" height="51" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="288.5" y="81.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">查页 4</text>
+<polygon points="357,74 348.94,70 348.94,78" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="338,74 350.52,74" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="408" y="31.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">t = 15</text>
+<rect x="359" y="48" width="97" height="51" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="407.5" y="81.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">回答</text>
+<polygon points="476,74 467.94,70 467.94,78" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="457,74 469.52,74" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="527" y="31.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">t = 17</text>
+<rect x="478" y="48" width="97" height="51" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="526.5" y="81.06" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">查页 5</text>
+<polygon points="595,74 586.94,70 586.94,78" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="576,74 588.52,74" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="646" y="31.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">t = 42</text>
+<rect x="597" y="48" width="97" height="51" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="645.5" y="81.06" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">回答</text>
+<polygon points="714,74 705.94,70 705.94,78" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="695,74 707.52,74" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="765" y="31.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">t = 43</text>
+<rect x="716" y="48" width="97" height="51" rx="6" fill="#ad284f" stroke="#ad284f" stroke-width="2"/>
+<text x="764.5" y="81.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">缺页</text>
+<polygon points="833,74 824.94,70 824.94,78" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="814,74 826.52,74" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="884" y="31.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">t = 45</text>
+<rect x="835" y="48" width="97" height="51" rx="6" fill="#faeaf0" stroke="#ad284f" stroke-width="2"/>
+<text x="883.5" y="81.06" fill="#ad284f" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">陷阱</text>
+<polyline points="18,123 941,123" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="61" y="198.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">重做</text>
+<text x="170" y="150.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">t = 306</text>
+<rect x="121" y="167" width="97" height="51" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="169.5" y="200.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">接手</text>
+<polygon points="238,193 229.94,189 229.94,197" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="219,193 231.52,193" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="289" y="150.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">t = 309</text>
+<rect x="240" y="167" width="97" height="51" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="288.5" y="200.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">查页 4</text>
+<polygon points="357,193 348.94,189 348.94,197" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="338,193 350.52,193" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="408" y="150.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">t = 311</text>
+<rect x="359" y="167" width="97" height="51" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="407.5" y="200.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">回答</text>
+<polygon points="476,193 467.94,189 467.94,197" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="457,193 469.52,193" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="527" y="150.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">t = 313</text>
+<rect x="478" y="167" width="97" height="51" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="526.5" y="200.06" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">查页 5</text>
+<polygon points="595,193 586.94,189 586.94,197" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="576,193 588.52,193" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="646" y="150.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">t = 371</text>
+<rect x="597" y="167" width="97" height="51" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="645.5" y="200.06" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">回答</text>
+<polygon points="714,193 705.94,189 705.94,197" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="695,193 707.52,193" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="765" y="150.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">t = 372</text>
+<rect x="716" y="167" width="97" height="51" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="764.5" y="200.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">通过</text>
+<text x="61" y="315.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">取数</text>
+<text x="170" y="267.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">t = 373</text>
+<rect x="121" y="284" width="97" height="51" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="169.5" y="317.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">发 0</text>
+<polygon points="238,310 229.94,306 229.94,314" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="219,310 231.52,310" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="289" y="267.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">t = 374</text>
+<rect x="240" y="284" width="97" height="51" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="288.5" y="317.06" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">发 1</text>
+<polygon points="357,310 348.94,306 348.94,314" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="338,310 350.52,310" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="408" y="267.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">t = 389</text>
+<rect x="359" y="284" width="97" height="51" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="407.5" y="317.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">收 0</text>
+<polygon points="476,310 467.94,306 467.94,314" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="457,310 469.52,310" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="527" y="267.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">t = 393</text>
+<rect x="478" y="284" width="97" height="51" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="526.5" y="317.06" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">收 1</text>
+<polygon points="595,310 586.94,306 586.94,314" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="576,310 588.52,310" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="646" y="267.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">t = 394</text>
+<rect x="597" y="284" width="97" height="51" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="645.5" y="317.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">完成</text>
+<polygon points="714,310 705.94,306 705.94,314" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="695,310 707.52,310" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="765" y="267.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">t = 395</text>
+<rect x="716" y="284" width="97" height="51" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="764.5" y="317.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">写 x5</text>
+<polygon points="118,309 109.94,305 109.94,313" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="765,221 765,236 102,236 102,309 111.52,309" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="480" y="367.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">横向依次列出事件，间隔不按时间比例。两次取数请求在两页均已查过之后。</text>
+</svg>

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="356" viewBox="0 0 960 356" role="img">
+<title>一个操作数的选择</title>
+<rect x="18" y="18" width="175" height="76" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="105.5" y="50.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">MEM 中的 J</text>
+<text x="105.5" y="77.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">x10，较新</text>
+<polygon points="288,56 279.94,52 279.94,60" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="198,56 281.52,56" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="296" y="25" width="209" height="62" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="400.5" y="63.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">先比较目的编号</text>
+<polygon points="580,56 571.94,52 571.94,60" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="509,56 573.52,56" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="18" y="123" width="175" height="76" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="105.5" y="155.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">WB 中的 I</text>
+<text x="105.5" y="182.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">x10，较旧</text>
+<polygon points="288,161 279.94,157 279.94,165" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="198,161 281.52,161" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="296" y="130" width="209" height="62" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="400.5" y="168.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">再比较目的编号</text>
+<polygon points="580,161 571.94,157 571.94,165" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="509,161 573.52,161" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="18" y="228" width="175" height="76" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="105.5" y="260.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">寄存器堆</text>
+<text x="105.5" y="287.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">已读出的值</text>
+<polygon points="288,266 279.94,262 279.94,270" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="198,266 281.52,266" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="296" y="235" width="209" height="62" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="400.5" y="273.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">无匹配时取原值</text>
+<polygon points="580,266 571.94,262 571.94,270" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="509,266 573.52,266" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="588,18 716,98 716,223 588,303" fill="#eff3f5" stroke="#324f62" stroke-width="2" stroke-linejoin="round"/>
+<text x="642" y="144.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">优先</text>
+<text x="642" y="186.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">选择</text>
+<polygon points="805,160 793.39,154.25 793.39,165.75" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="719,160 795.67,160" fill="none" stroke="#00746b" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="811" y="124" width="132" height="72" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="877" y="167.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">K 的输入</text>
+<text x="478" y="338.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">先确定最近的写者，再检查它的数据是否已到。若尚未到达，K 必须等。</text>
+</svg>

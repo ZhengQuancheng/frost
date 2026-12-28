@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="295" viewBox="0 0 960 295" role="img">
+<title>跟踪一次读取的直接和间接使用者</title>
+<rect x="14" y="79" width="188" height="67" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="108" y="120.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">L　取数</text>
+<polygon points="319,113 310.94,109 310.94,117" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="205,113 312.52,113" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="323" y="79" width="202" height="67" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="424" y="120.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">U　加 1</text>
+<polygon points="668,46 658.32,41.21 658.32,50.79" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="528,112 592,112 592,46 660.22,46" fill="none" stroke="#ad4326" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="671" y="13" width="273" height="66" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="807.5" y="53.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">V　比较是否为零</text>
+<polygon points="668,178 658.32,173.21 658.32,182.79" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="528,112 592,112 592,178 660.22,178" fill="none" stroke="#ad4326" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="671" y="145" width="273" height="66" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="807.5" y="185.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">W　形成存数地址</text>
+<rect x="14" y="203" width="316" height="68" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="172" y="244.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">X　独立乘法</text>
+<text x="408" y="246.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">与 L 无关</text>
+</svg>

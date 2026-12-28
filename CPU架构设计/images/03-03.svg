@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="394" viewBox="0 0 960 394" role="img">
+<title>由三个九位索引选择三级页表</title>
+<text x="104" y="115.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">根表</text>
+<rect x="22" y="132" width="164" height="39" rx="3" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="104" y="158.7" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">PTE</text>
+<rect x="22" y="175" width="164" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="104" y="201.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle"></text>
+<rect x="22" y="218" width="164" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="104" y="244.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle"></text>
+<rect x="22" y="261" width="164" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="104" y="287.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">⋮</text>
+<rect x="22" y="304" width="164" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="104" y="330.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle"></text>
+<polygon points="284,152 275.94,148 275.94,156" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="190,152 277.52,152" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="235" y="135.48" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="middle">VPN[2]</text>
+<text x="371" y="73.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">第 1 级表</text>
+<rect x="289" y="90" width="164" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="371" y="116.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle"></text>
+<rect x="289" y="133" width="164" height="39" rx="3" fill="#285ea0" stroke="none" stroke-width="1.8"/>
+<text x="371" y="159.7" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">PTE</text>
+<rect x="289" y="176" width="164" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="371" y="202.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle"></text>
+<rect x="289" y="219" width="164" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="371" y="245.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">⋮</text>
+<rect x="289" y="262" width="164" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="371" y="288.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle"></text>
+<polygon points="551,153 542.94,149 542.94,157" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="457,153 544.52,153" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="502" y="136.48" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="middle">VPN[1]</text>
+<text x="636" y="28.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">第 0 级表</text>
+<rect x="554" y="45" width="164" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="636" y="71.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle"></text>
+<rect x="554" y="88" width="164" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="636" y="114.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle"></text>
+<rect x="554" y="131" width="164" height="39" rx="3" fill="#ad4326" stroke="none" stroke-width="1.8"/>
+<text x="636" y="157.7" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">PTE</text>
+<rect x="554" y="174" width="164" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="636" y="200.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">⋮</text>
+<rect x="554" y="217" width="164" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="636" y="243.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle"></text>
+<polygon points="816,151 807.94,147 807.94,155" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="722,151 809.52,151" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="767" y="134.48" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="middle">VPN[0]</text>
+<rect x="821" y="102" width="122" height="95" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="882" y="143.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">物理</text>
+<text x="882" y="170.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">页框</text>
+<text x="663" y="313.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">每页表有 512 项，每项 8 字节</text>
+<text x="480" y="379.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">高位相同的虚拟页可以共用从根出发的一段查找路径。</text>
+</svg>

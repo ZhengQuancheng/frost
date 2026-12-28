@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="367" viewBox="0 0 960 367" role="img">
+<title>一个存数入口和两个入口</title>
+<text x="97" y="100.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">一个入口</text>
+<rect x="195" y="68" width="57.17" height="50" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="223.58" y="100.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">加</text>
+<rect x="257.17" y="68" width="57.17" height="50" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="285.75" y="100.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">存</text>
+<rect x="319.33" y="68" width="57.17" height="50" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="347.92" y="100.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">存</text>
+<rect x="381.5" y="68" width="57.17" height="50" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="410.08" y="100.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">转</text>
+<rect x="443.67" y="68" width="57.17" height="50" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="472.25" y="100.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">加</text>
+<rect x="505.83" y="68" width="57.17" height="50" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="534.42" y="100.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">存</text>
+<rect x="568" y="68" width="57.17" height="50" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="596.58" y="100.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">存</text>
+<rect x="630.17" y="68" width="57.17" height="50" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="658.75" y="100.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">转</text>
+<rect x="692.33" y="68" width="57.17" height="50" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="720.92" y="100.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">加</text>
+<rect x="754.5" y="68" width="57.17" height="50" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="783.08" y="100.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">存</text>
+<rect x="816.67" y="68" width="57.17" height="50" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="845.25" y="100.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">存</text>
+<rect x="878.83" y="68" width="57.17" height="50" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="907.42" y="100.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">转</text>
+<polyline points="197.58,63 197.58,52 311.75,52 311.75,63" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="254.67" y="39.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1</text>
+<text x="254.67" y="149.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">2 条</text>
+<polyline points="321.92,63 321.92,52 498.25,52 498.25,63" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="410.08" y="39.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">2</text>
+<text x="410.08" y="149.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">3 条</text>
+<polyline points="508.42,63 508.42,52 560.42,52 560.42,63" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="534.42" y="39.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">3</text>
+<text x="534.42" y="149.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1 条</text>
+<polyline points="570.58,63 570.58,52 746.92,52 746.92,63" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="658.75" y="39.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">4</text>
+<text x="658.75" y="149.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">3 条</text>
+<polyline points="757.08,63 757.08,52 809.08,52 809.08,63" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="783.08" y="39.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">5</text>
+<text x="783.08" y="149.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1 条</text>
+<polyline points="819.25,63 819.25,52 933.42,52 933.42,63" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="876.33" y="39.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">6</text>
+<text x="876.33" y="149.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">2 条</text>
+<text x="98" y="39.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">提交拍号</text>
+<text x="97" y="258.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">两个入口</text>
+<rect x="195" y="226" width="57.17" height="50" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="223.58" y="258.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">加</text>
+<rect x="257.17" y="226" width="57.17" height="50" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="285.75" y="258.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">存</text>
+<rect x="319.33" y="226" width="57.17" height="50" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="347.92" y="258.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">存</text>
+<rect x="381.5" y="226" width="57.17" height="50" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="410.08" y="258.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">转</text>
+<rect x="443.67" y="226" width="57.17" height="50" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="472.25" y="258.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">加</text>
+<rect x="505.83" y="226" width="57.17" height="50" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="534.42" y="258.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">存</text>
+<rect x="568" y="226" width="57.17" height="50" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="596.58" y="258.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">存</text>
+<rect x="630.17" y="226" width="57.17" height="50" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="658.75" y="258.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">转</text>
+<rect x="692.33" y="226" width="57.17" height="50" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="720.92" y="258.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">加</text>
+<rect x="754.5" y="226" width="57.17" height="50" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="783.08" y="258.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">存</text>
+<rect x="816.67" y="226" width="57.17" height="50" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="845.25" y="258.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">存</text>
+<rect x="878.83" y="226" width="57.17" height="50" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="907.42" y="258.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">转</text>
+<polyline points="197.58,221 197.58,210 436.08,210 436.08,221" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="316.83" y="197.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1</text>
+<text x="316.83" y="307.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">4 条</text>
+<polyline points="446.25,221 446.25,210 684.75,210 684.75,221" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="565.5" y="197.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">2</text>
+<text x="565.5" y="307.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">4 条</text>
+<polyline points="694.92,221 694.92,210 933.42,210 933.42,221" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="814.17" y="197.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">3</text>
+<text x="814.17" y="307.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">4 条</text>
+<text x="98" y="197.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">提交拍号</text>
+<text x="480" y="352.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">画到第三组为止。若后面还有指令，一个入口的第 6 拍还可交下一条加法。</text>
+</svg>

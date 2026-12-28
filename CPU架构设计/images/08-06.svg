@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="293" viewBox="0 0 960 293" role="img">
+<title>发射项中是数还是名字</title>
+<text x="89" y="68.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">捕捉数据</text>
+<rect x="182" y="12" width="163.5" height="98" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="263.75" y="68.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">等 P35</text>
+<polygon points="375.5,61 366.79,56.68 366.79,65.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="349.5,61 368.5,61" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="380.5" y="12" width="163.5" height="98" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="462.25" y="55.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">接收 −2</text>
+<text x="462.25" y="82.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">存在队列</text>
+<polygon points="574,61 565.29,56.68 565.29,65.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="548,61 567,61" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="579" y="12" width="163.5" height="98" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="660.75" y="68.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">获选</text>
+<polygon points="772.5,61 763.79,56.68 763.79,65.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="746.5,61 765.5,61" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="777.5" y="12" width="163.5" height="98" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="859.25" y="68.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">直接送数</text>
+<text x="89" y="210.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">只存标记</text>
+<rect x="182" y="154" width="163.5" height="98" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="263.75" y="210.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">等 P35</text>
+<polygon points="375.5,203 366.79,198.68 366.79,207.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="349.5,203 368.5,203" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="380.5" y="154" width="163.5" height="98" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="462.25" y="197.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">置就绪位</text>
+<text x="462.25" y="224.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">仍记 P35</text>
+<polygon points="574,203 565.29,198.68 565.29,207.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="548,203 567,203" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="579" y="154" width="163.5" height="98" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="660.75" y="210.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">获选</text>
+<polygon points="772.5,203 763.79,198.68 763.79,207.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="746.5,203 765.5,203" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="777.5" y="154" width="163.5" height="98" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="859.25" y="197.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">读 PRF</text>
+<text x="859.25" y="224.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">或接旁路</text>
+<text x="480" y="280.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">两条路最后都要把数值交给使用它的执行部件。</text>
+</svg>

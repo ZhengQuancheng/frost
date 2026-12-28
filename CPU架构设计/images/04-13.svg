@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="380" viewBox="0 0 960 380" role="img">
+<title>方向表与目标表的并行查询</title>
+<rect x="20" y="128" width="120" height="68" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="80" y="170.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">PC</text>
+<polyline points="143,162 182,162" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="182" cy="162" r="4" fill="#324f62" stroke="none" stroke-width="0"/>
+<polygon points="278,55 269.94,51 269.94,59" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="182,162 182,55 271.52,55" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="285" y="27" width="312" height="58" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="441" y="63.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">方向表　给出 N 或 T</text>
+<polygon points="241,233 232.94,229 232.94,237" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="182,162 182,233 234.52,233" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="441" y="142.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">BTB　按组读出两路</text>
+<rect x="248" y="162" width="72" height="46" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="284" y="192.2" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">组</text>
+<rect x="322" y="162" width="162" height="46" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="403" y="192.2" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">路 0</text>
+<rect x="486" y="162" width="162" height="46" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="567" y="192.2" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">路 1</text>
+<rect x="248" y="210" width="72" height="46" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="284" y="240.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">2</text>
+<rect x="322" y="210" width="162" height="46" rx="2" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="403" y="240.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">C → 1014</text>
+<rect x="486" y="210" width="162" height="46" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="567" y="240.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">另一个标签</text>
+<rect x="248" y="258" width="72" height="46" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="284" y="288.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">4</text>
+<rect x="322" y="258" width="162" height="46" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="403" y="288.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">另一个标签</text>
+<rect x="486" y="258" width="162" height="46" rx="2" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="567" y="288.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">E → 1000</text>
+<polygon points="822,134 826,125.94 818,125.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="601,55 822,55 822,127.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="721" y="141" width="202" height="91" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="822" y="180.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">类型、方向</text>
+<text x="822" y="207.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">和标签比较</text>
+<polygon points="714,185 705.94,181 705.94,189" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="654,232 683,232 683,185 707.52,185" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="822,272 826,263.94 818,263.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="822,235 822,265.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="729" y="277" width="186" height="52" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="822" y="310.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">后继 PC</text>
+<text x="480" y="361.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="400" text-anchor="middle">C 和 E 的索引分别为 2 和 4。一次查找只需读出其中一组。</text>
+</svg>

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="337" viewBox="0 0 960 337" role="img">
+<title>三种不同的计算途径共用结果口</title>
+<rect x="12" y="14" width="143" height="61" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="83.5" y="52.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">整数乘法</text>
+<polygon points="193,44.5 184.29,40.18 184.29,48.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="159,44.5 186,44.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="198" y="14" width="205" height="61" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="300.5" y="52.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">4 个 32 位乘积</text>
+<polygon points="441,44.5 432.29,40.18 432.29,48.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="407,44.5 434,44.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="446" y="14" width="150" height="61" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="521" y="52.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">高半修正</text>
+<polygon points="731,142 722.94,138 722.94,146" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="599,44 684,44 684,142 724.52,142" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="12" y="112" width="143" height="61" rx="6" fill="#765190" stroke="#765190" stroke-width="2"/>
+<text x="83.5" y="150.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">整数除法</text>
+<polygon points="193,142.5 184.29,138.18 184.29,146.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="159,142.5 186,142.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="198" y="112" width="205" height="61" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="300.5" y="150.06" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">比较 1～15 倍</text>
+<polygon points="441,142.5 432.29,138.18 432.29,146.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="407,142.5 434,142.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="446" y="112" width="150" height="61" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="521" y="150.06" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">更新余数</text>
+<polygon points="731,142 722.94,138 722.94,146" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="599,142 684,142 684,142 724.52,142" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="12" y="210" width="143" height="61" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="83.5" y="248.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">浮点乘加</text>
+<polygon points="193,240.5 184.29,236.18 184.29,244.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="159,240.5 186,240.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="198" y="210" width="205" height="61" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="300.5" y="248.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">七级流水</text>
+<polygon points="441,240.5 432.29,236.18 432.29,244.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="407,240.5 434,240.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="446" y="210" width="150" height="61" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="521" y="248.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">结果 FIFO</text>
+<polygon points="731,142 722.94,138 722.94,146" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="599,240 684,240 684,142 724.52,142" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="305,176 301,184.06 309,184.06" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="523,175 523,192 305,192 305,182.48" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="371.6" y="179.92" width="80.79" height="20.16" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="412" y="196.48" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="middle">每次 4 位</text>
+<rect x="734" y="60" width="95" height="166" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="781.5" y="108.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">结</text>
+<text x="781.5" y="136.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">果</text>
+<text x="781.5" y="164.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">仲</text>
+<text x="781.5" y="192.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">裁</text>
+<polygon points="868,97 859.94,93 859.94,101" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="831,97 861.52,97" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="871" y="71" width="82" height="52" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="912" y="104.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">口 0</text>
+<polygon points="868,186 859.94,182 859.94,190" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="831,186 861.52,186" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="871" y="160" width="82" height="52" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="912" y="193.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">口 1</text>
+<text x="479" y="317.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">仅画三条结果通路。算完时若两个口都已占用，还须暂留结果。</text>
+</svg>

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="344" viewBox="0 0 960 344" role="img">
+<title>分类和候选字段并行产生</title>
+<rect x="15" y="127" width="148" height="73" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="89" y="171.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">指令字 w</text>
+<polygon points="267,50 258.94,46 258.94,54" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="165,164 212,164 212,50 260.52,50" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="270" y="14" width="244" height="72" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="392" y="57.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">按掩码比较</text>
+<polygon points="681,50 672.94,46 672.94,54" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="517,50 674.52,50" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="685" y="14" width="258" height="72" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="814" y="57.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">是哪种运算</text>
+<polygon points="267,168 258.94,164 258.94,172" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="165,164 212,164 212,168 260.52,168" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="270" y="132" width="244" height="72" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="392" y="175.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">取 rs1、rs2、rd</text>
+<polygon points="681,168 672.94,164 672.94,172" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="517,168 674.52,168" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="685" y="132" width="258" height="72" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="814" y="175.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">使用哪些编号</text>
+<polygon points="267,286 258.94,282 258.94,290" fill="#965c00" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="165,164 212,164 212,286 260.52,286" fill="none" stroke="#965c00" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="270" y="250" width="244" height="72" rx="6" fill="#fff5db" stroke="#965c00" stroke-width="2"/>
+<text x="392" y="293.92" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">拼 I、S、B、U、J</text>
+<polygon points="681,286 672.94,282 672.94,290" fill="#965c00" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="517,286 674.52,286" fill="none" stroke="#965c00" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="685" y="250" width="258" height="72" rx="6" fill="#965c00" stroke="#965c00" stroke-width="2"/>
+<text x="814" y="293.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">选择一种立即数</text>
+<circle cx="592" cy="50" r="4" fill="#00746b" stroke="none" stroke-width="0"/>
+<polygon points="681,137 672.94,133 672.94,141" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="592,50 592,137 674.52,137" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="681,253 672.94,249 672.94,257" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="592,137 592,253 674.52,253" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

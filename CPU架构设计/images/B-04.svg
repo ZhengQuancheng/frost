@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="305" viewBox="0 0 960 305" role="img">
+<title>长历史恢复正确，折叠值也须一同恢复</title>
+<text x="480" y="28.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">恢复以前    H = a2，F = 100　　　X 的检查点    H = b4，F = 000</text>
+<text x="69" y="93.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">取回两项</text>
+<rect x="141" y="55" width="133.8" height="69" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="207.9" y="83.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">H = b4</text>
+<text x="207.9" y="109.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">F = 000</text>
+<polygon points="303.8,89.5 295.09,85.18 295.09,93.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="278.8,89.5 296.8,89.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="308.8" y="55" width="133.8" height="69" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="375.7" y="83.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">循环左移</text>
+<text x="375.7" y="109.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">000</text>
+<polygon points="471.6,89.5 462.89,85.18 462.89,93.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="446.6,89.5 464.6,89.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="476.6" y="55" width="133.8" height="69" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="543.5" y="83.7" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">去掉旧位</text>
+<text x="543.5" y="109.7" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">⊕ 100</text>
+<polygon points="639.4,89.5 630.69,85.18 630.69,93.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="614.4,89.5 632.4,89.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="644.4" y="55" width="133.8" height="69" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="711.3" y="83.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">添入新位</text>
+<text x="711.3" y="109.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">⊕ 001</text>
+<polygon points="807.2,89.5 798.49,85.18 798.49,93.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="782.2,89.5 800.2,89.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="812.2" y="55" width="133.8" height="69" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="879.1" y="83.7" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">H = 69</text>
+<text x="879.1" y="109.7" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">F = 101</text>
+<text x="69" y="193.2" fill="#ad284f" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">只取回 H</text>
+<rect x="141" y="155" width="133.8" height="69" rx="6" fill="#faeaf0" stroke="#ad284f" stroke-width="2"/>
+<text x="207.9" y="183.7" fill="#ad284f" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">H = b4</text>
+<text x="207.9" y="209.7" fill="#ad284f" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">F = 100</text>
+<polygon points="303.8,189.5 295.09,185.18 295.09,193.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="278.8,189.5 296.8,189.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="308.8" y="155" width="133.8" height="69" rx="6" fill="#faeaf0" stroke="#ad284f" stroke-width="2"/>
+<text x="375.7" y="183.7" fill="#ad284f" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">循环左移</text>
+<text x="375.7" y="209.7" fill="#ad284f" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">001</text>
+<polygon points="471.6,189.5 462.89,185.18 462.89,193.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="446.6,189.5 464.6,189.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="476.6" y="155" width="133.8" height="69" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="543.5" y="183.7" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">去掉旧位</text>
+<text x="543.5" y="209.7" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">⊕ 100</text>
+<polygon points="639.4,189.5 630.69,185.18 630.69,193.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="614.4,189.5 632.4,189.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="644.4" y="155" width="133.8" height="69" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="711.3" y="183.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">添入新位</text>
+<text x="711.3" y="209.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">⊕ 001</text>
+<polygon points="807.2,189.5 798.49,185.18 798.49,193.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="782.2,189.5 800.2,189.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="812.2" y="155" width="133.8" height="69" rx="6" fill="#ad284f" stroke="#ad284f" stroke-width="2"/>
+<text x="879.1" y="183.7" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">H = 69</text>
+<text x="879.1" y="209.7" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">F = 100</text>
+<polyline points="9,242 947,242" fill="none" stroke="#d4dee2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="480" y="283.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">两次都补进 1。下一次以同一个 PC 查表，将读到相邻的两行。</text>
+</svg>

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="345" viewBox="0 0 960 345" role="img">
+<title>从双字中取出 32 位，再作符号扩展</title>
+<text x="233" y="35.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">位 63～32</text>
+<text x="433" y="35.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">位 31～0</text>
+<text x="784" y="35.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">送往 ROB 的 64 位数</text>
+<text x="67" y="97.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">编号 0</text>
+<rect x="137" y="64" width="192.5" height="52" rx="4" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="233.25" y="97.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">00000007</text>
+<rect x="335.5" y="64" width="192.5" height="52" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="431.75" y="97.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">00000000</text>
+<polygon points="615,90 606.94,86 606.94,94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="534,90 608.52,90" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="575" y="77.48" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="middle">高半</text>
+<rect x="620" y="64" width="322" height="52" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="781" y="97.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">0000000000000007</text>
+<text x="67" y="183.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">编号 1</text>
+<rect x="137" y="150" width="192.5" height="52" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="233.25" y="183.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">00000000</text>
+<rect x="335.5" y="150" width="192.5" height="52" rx="4" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="431.75" y="183.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">fffffffe</text>
+<polygon points="615,176 606.94,172 606.94,180" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="534,176 608.52,176" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="575" y="163.48" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="middle">低半</text>
+<rect x="620" y="150" width="322" height="52" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="781" y="183.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">fffffffffffffffe</text>
+<text x="67" y="269.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">编号 2</text>
+<rect x="137" y="236" width="192.5" height="52" rx="4" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="233.25" y="269.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">00000000</text>
+<rect x="335.5" y="236" width="192.5" height="52" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="431.75" y="269.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">fffffffe</text>
+<polygon points="615,262 606.94,258 606.94,266" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="534,262 608.52,262" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="575" y="249.48" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="middle">高半</text>
+<rect x="620" y="236" width="322" height="52" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="781" y="269.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">0000000000000000</text>
+<text x="478" y="326.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">编号 1 和 2 返回的双字相同，地址的第 2 位决定取哪一半。</text>
+</svg>

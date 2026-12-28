@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="278" viewBox="0 0 960 278" role="img">
+<title>入口和出口各舍掉一端</title>
+<text x="106" y="44.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">字地址</text>
+<rect x="218" y="10" width="175.75" height="54" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="305.88" y="45.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">1010</text>
+<rect x="400.75" y="10" width="175.75" height="54" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="488.62" y="45.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">1014</text>
+<rect x="583.5" y="10" width="175.75" height="54" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="671.38" y="45.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">1018</text>
+<rect x="766.25" y="10" width="175.75" height="54" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="854.12" y="45.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">101c</text>
+<text x="106" y="111.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">自入口起</text>
+<rect x="218" y="77" width="175.75" height="54" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="305.88" y="112.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">0</text>
+<rect x="400.75" y="77" width="175.75" height="54" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="488.62" y="112.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">0</text>
+<rect x="583.5" y="77" width="175.75" height="54" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="671.38" y="112.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">1</text>
+<rect x="766.25" y="77" width="175.75" height="54" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="854.12" y="112.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">1</text>
+<text x="106" y="178.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">到预测出口</text>
+<rect x="218" y="144" width="175.75" height="54" rx="4" fill="#fff5db" stroke="#965c00" stroke-width="2"/>
+<text x="305.88" y="179.28" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">1</text>
+<rect x="400.75" y="144" width="175.75" height="54" rx="4" fill="#fff5db" stroke="#965c00" stroke-width="2"/>
+<text x="488.62" y="179.28" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">1</text>
+<rect x="583.5" y="144" width="175.75" height="54" rx="4" fill="#fff5db" stroke="#965c00" stroke-width="2"/>
+<text x="671.38" y="179.28" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">1</text>
+<rect x="766.25" y="144" width="175.75" height="54" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="854.12" y="179.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">0</text>
+<text x="106" y="245.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">相与后</text>
+<rect x="218" y="211" width="175.75" height="54" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="305.88" y="246.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">—</text>
+<rect x="400.75" y="211" width="175.75" height="54" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="488.62" y="246.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">—</text>
+<rect x="583.5" y="211" width="175.75" height="54" rx="4" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="671.38" y="246.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">G　返回</text>
+<rect x="766.25" y="211" width="175.75" height="54" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="854.12" y="246.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">—</text>
+</svg>

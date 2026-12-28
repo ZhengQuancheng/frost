@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="303" viewBox="0 0 960 303" role="img">
+<title>取数和存数的两次交叉检查</title>
+<rect x="16" y="86" width="254" height="115" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="143" y="137.14" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">SQ</text>
+<text x="143" y="167.14" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">较老的 S</text>
+<rect x="689" y="86" width="254" height="115" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="816" y="137.14" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">LQ</text>
+<text x="816" y="167.14" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">较年轻的 L</text>
+<polygon points="149,84 153.79,74.32 144.21,74.32" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="815,84 815,39 149,39 149,76.22" fill="none" stroke="#00746b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="346.15" y="26.68" width="267.71" height="24.64" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="480" y="46.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">L 的地址先到，查早先的写</text>
+<polygon points="814,204 809.21,213.68 818.79,213.68" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="149,204 149,251 814,251 814,211.78" fill="none" stroke="#285ea0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="325.79" y="238.68" width="308.43" height="24.64" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="480" y="258.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">S 的地址后来才有，查已读的 L</text>
+<text x="480" y="151.28" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">是否读早了？</text>
+</svg>

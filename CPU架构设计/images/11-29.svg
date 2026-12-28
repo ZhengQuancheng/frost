@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="295" viewBox="0 0 960 295" role="img">
+<title>普通存数的应答和取得权限</title>
+<rect x="14" y="21" width="152.8" height="76" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="90.4" y="52.78" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">F 退休</text>
+<text x="90.4" y="81.78" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">240</text>
+<polygon points="203.8,59 195.09,54.68 195.09,63.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="170.8,59 196.8,59" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="208.8" y="21" width="152.8" height="76" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="285.2" y="52.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">接收写</text>
+<text x="285.2" y="81.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">249</text>
+<polygon points="398.6,59 389.89,54.68 389.89,63.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="365.6,59 391.6,59" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="403.6" y="21" width="152.8" height="76" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="480" y="52.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">应答</text>
+<text x="480" y="81.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">250</text>
+<polygon points="593.4,59 584.69,54.68 584.69,63.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="560.4,59 586.4,59" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="598.4" y="21" width="152.8" height="76" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="674.8" y="52.78" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">GetM</text>
+<text x="674.8" y="81.78" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">260</text>
+<polygon points="788.2,59 779.49,54.68 779.49,63.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="755.2,59 781.2,59" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="793.2" y="21" width="152.8" height="76" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="869.6" y="52.78" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">AXI 读</text>
+<text x="869.6" y="81.78" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">268</text>
+<polygon points="714,205 722.06,209 722.06,201" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="867,100 867,205 720.48,205" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="528" y="165" width="182" height="80" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="619" y="198.92" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">读回</text>
+<text x="619" y="226.92" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">349</text>
+<polygon points="373,205 381.06,209 381.06,201" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="525,205 379.48,205" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="169" y="165" width="201" height="80" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="269.5" y="198.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">取得授权</text>
+<text x="269.5" y="226.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">353</text>
+<polyline points="479,100 479,127 27,127 27,205 166,205" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4"/>
+<rect x="176.15" y="114.24" width="117.7" height="23.52" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="235" y="133.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">仍隔 103 拍</text>
+<text x="486" y="280.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">没有测量其他 hart 第一次能读到 5 的时刻。</text>
+</svg>

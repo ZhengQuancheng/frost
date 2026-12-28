@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="376" viewBox="0 0 960 376" role="img">
+<title>局部译码树</title>
+<rect x="12" y="147" width="151" height="78" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="87.5" y="193.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">opcode</text>
+<polygon points="234,37 225.94,33 225.94,41" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="166,186 194,186 194,37 227.52,37" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="236" y="10" width="115" height="54" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="293.5" y="45.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">03</text>
+<polygon points="400,37 391.94,33 391.94,41" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="354,37 393.52,37" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="405" y="10" width="206" height="54" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="508" y="44.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">funct3 ＝ 010</text>
+<polygon points="775,37 766.94,33 766.94,41" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="614,37 768.52,37" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="780" y="10" width="155" height="54" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="857.5" y="44.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">LW</text>
+<polygon points="234,117 225.94,113 225.94,121" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="166,186 194,186 194,117 227.52,117" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="236" y="90" width="115" height="54" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="293.5" y="125.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">13</text>
+<polygon points="400,117 391.94,113 391.94,121" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="354,117 393.52,117" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="405" y="90" width="206" height="54" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="508" y="124.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">funct3 ＝ 000</text>
+<polygon points="775,117 766.94,113 766.94,121" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="614,117 768.52,117" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="780" y="90" width="155" height="54" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="857.5" y="124.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">ADDI</text>
+<polygon points="234,267 225.94,263 225.94,271" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="166,186 194,186 194,267 227.52,267" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="236" y="240" width="115" height="54" rx="6" fill="#765190" stroke="#765190" stroke-width="2"/>
+<text x="293.5" y="275.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">33</text>
+<polygon points="400,267 391.94,263 391.94,271" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="354,267 393.52,267" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="405" y="240" width="206" height="54" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="508" y="274.92" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">funct3 ＝ 000</text>
+<polygon points="752,190 743.94,186 743.94,194" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="615,267 678,267 678,190 745.52,190" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="757" y="163" width="179" height="54" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="846.5" y="197.92" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">00   ADD</text>
+<polygon points="752,262 743.94,258 743.94,266" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="615,267 678,267 678,262 745.52,262" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="757" y="235" width="179" height="54" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="846.5" y="269.92" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">20   SUB</text>
+<polygon points="752,334 743.94,330 743.94,338" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="615,267 678,267 678,334 745.52,334" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="757" y="307" width="179" height="54" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="846.5" y="341.92" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">01   MUL</text>
+<rect x="650.83" y="176.36" width="68.34" height="21.28" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="685" y="193.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">funct7</text>
+<text x="196" y="358.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">opcode 和 funct7 记为十六进制</text>
+</svg>

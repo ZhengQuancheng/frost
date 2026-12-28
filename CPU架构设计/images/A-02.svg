@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="326" viewBox="0 0 960 326" role="img">
+<title>在接收端统计 GetS 请求</title>
+<text x="85" y="33.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">周期</text>
+<text x="251" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<text x="405" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">2</text>
+<polyline points="328,49 328,283" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="559" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">3</text>
+<polyline points="482,49 482,283" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="713" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">4</text>
+<polyline points="636,49 636,283" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="867" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">5</text>
+<polyline points="790,49 790,283" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="12,49 946,49" fill="none" stroke="#98acb7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="15" y="83.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">valid</text>
+<rect x="176" y="56" width="150" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="251" y="83.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<rect x="330" y="56" width="150" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="405" y="83.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<rect x="484" y="56" width="150" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="559" y="83.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<rect x="638" y="56" width="150" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="713" y="83.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<rect x="792" y="56" width="150" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="867" y="83.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<text x="15" y="129.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">ready</text>
+<polyline points="12,99 946,99" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="176" y="102" width="150" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="251" y="129.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">0</text>
+<rect x="330" y="102" width="150" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="405" y="129.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">0</text>
+<rect x="484" y="102" width="150" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="559" y="129.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<rect x="638" y="102" width="150" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="713" y="129.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<rect x="792" y="102" width="150" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="867" y="129.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<text x="15" y="175.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">操作</text>
+<polyline points="12,145 946,145" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="176" y="148" width="150" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="251" y="175.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">GetS</text>
+<rect x="330" y="148" width="150" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="405" y="175.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">GetS</text>
+<rect x="484" y="148" width="150" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="559" y="175.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">GetS</text>
+<rect x="638" y="148" width="150" height="40" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="713" y="175.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">GetM</text>
+<rect x="792" y="148" width="150" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="867" y="175.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">GetS</text>
+<text x="15" y="221.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">本次计数</text>
+<polyline points="12,191 946,191" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="176" y="194" width="150" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="251" y="221.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">0</text>
+<rect x="330" y="194" width="150" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="405" y="221.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">0</text>
+<rect x="484" y="194" width="150" height="40" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="559" y="221.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<rect x="638" y="194" width="150" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="713" y="221.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">0</text>
+<rect x="792" y="194" width="150" height="40" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="867" y="221.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<text x="15" y="267.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">拍末累计</text>
+<polyline points="12,237 946,237" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="176" y="240" width="150" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="251" y="267.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">0</text>
+<rect x="330" y="240" width="150" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="405" y="267.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">0</text>
+<rect x="484" y="240" width="150" height="40" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="559" y="267.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<rect x="638" y="240" width="150" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="713" y="267.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<rect x="792" y="240" width="150" height="40" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="867" y="267.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">2</text>
+<text x="480" y="314.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">各拍的地址都相同。第 4 拍传送成功，操作种类不在计数范围内。</text>
+</svg>

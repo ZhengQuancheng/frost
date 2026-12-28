@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="286" viewBox="0 0 960 286" role="img">
+<title>顺序记录中的字段</title>
+<rect x="14" y="109" width="142.65" height="63" rx="0" fill="#e9f1fc" stroke="#285ea0" stroke-width="1.8"/>
+<text x="85.33" y="148.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">有效、身份</text>
+<rect x="156.65" y="109" width="142.65" height="63" rx="0" fill="#f3edf9" stroke="#765190" stroke-width="1.8"/>
+<text x="227.98" y="148.06" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">PC 或索引</text>
+<rect x="299.31" y="109" width="199.71" height="63" rx="0" fill="#e9f1fc" stroke="#285ea0" stroke-width="1.8"/>
+<text x="399.16" y="148.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">rd、新号、旧号</text>
+<rect x="499.02" y="109" width="161.67" height="63" rx="0" fill="#e3f3ed" stroke="#00746b" stroke-width="1.8"/>
+<text x="579.86" y="148.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">各完成位</text>
+<rect x="660.69" y="109" width="142.65" height="63" rx="0" fill="#fff0e6" stroke="#ad4326" stroke-width="1.8"/>
+<text x="732.02" y="148.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">故障标记</text>
+<rect x="803.35" y="109" width="142.65" height="63" rx="0" fill="#f3edf9" stroke="#765190" stroke-width="1.8"/>
+<text x="874.67" y="148.06" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">队列索引</text>
+<rect x="21.33" y="14" width="128" height="53" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="85.33" y="47.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">本次分配</text>
+<polygon points="85.33,106 89.32,97.94 81.33,97.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="85.33,69 85.33,99.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="163.98" y="215" width="128" height="53" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="227.98" y="248.7" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">取指记录</text>
+<polygon points="227.98,212 231.98,203.94 223.98,203.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="227.98,176 227.98,205.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="335.16" y="14" width="128" height="53" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="399.16" y="47.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">改名表</text>
+<polygon points="399.16,106 403.16,97.94 395.17,97.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="399.16,69 399.16,99.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="515.86" y="215" width="128" height="53" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="579.86" y="248.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">执行部件</text>
+<polygon points="579.86,176 575.86,184.06 583.85,184.06" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="579.86,212 579.86,182.48" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="668.02" y="14" width="128" height="53" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="732.02" y="47.7" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">异常详情</text>
+<polygon points="732.02,69 728.02,77.06 736.02,77.06" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="732.02,106 732.02,75.48" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="810.67" y="215" width="128" height="53" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="874.67" y="248.7" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">存数队列</text>
+<polygon points="874.67,212 878.67,203.94 870.68,203.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="874.67,176 874.67,205.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

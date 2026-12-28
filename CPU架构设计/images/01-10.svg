@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="366" viewBox="0 0 960 366" role="img">
+<title>分支跳转造成的冲刷</title>
+<text x="71" y="33.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">周期</text>
+<text x="185.9" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<text x="265.7" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">2</text>
+<polyline points="225.8,49 225.8,323" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="345.5" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">3</text>
+<polyline points="305.6,49 305.6,323" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="425.3" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">4</text>
+<polyline points="385.4,49 385.4,323" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="465.2" y="5" width="79.8" height="318" rx="5" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="505.1" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">5</text>
+<polyline points="465.2,49 465.2,323" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="584.9" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">6</text>
+<polyline points="545,49 545,323" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="664.7" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">7</text>
+<polyline points="624.8,49 624.8,323" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="744.5" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">8</text>
+<polyline points="704.6,49 704.6,323" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="824.3" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">9</text>
+<polyline points="784.4,49 784.4,323" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="904.1" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">10</text>
+<polyline points="864.2,49 864.2,323" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="12,49 946,49" fill="none" stroke="#98acb7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="15" y="83.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">A₃　取数</text>
+<rect x="148" y="56" width="75.8" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="185.9" y="82.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">IF</text>
+<rect x="227.8" y="56" width="75.8" height="39" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="265.7" y="82.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">ID</text>
+<rect x="307.6" y="56" width="75.8" height="39" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="345.5" y="82.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">EX</text>
+<rect x="387.4" y="56" width="75.8" height="39" rx="3" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="425.3" y="82.7" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">MEM</text>
+<rect x="467.2" y="56" width="75.8" height="39" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="505.1" y="82.7" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">WB</text>
+<text x="15" y="128.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">B₃　加 4</text>
+<polyline points="12,98 946,98" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="227.8" y="101" width="75.8" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="265.7" y="127.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">IF</text>
+<rect x="307.6" y="101" width="75.8" height="39" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="345.5" y="127.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">ID</text>
+<rect x="387.4" y="101" width="75.8" height="39" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="425.3" y="127.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">EX</text>
+<rect x="467.2" y="101" width="75.8" height="39" rx="3" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="505.1" y="127.7" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">MEM</text>
+<rect x="547" y="101" width="75.8" height="39" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="584.9" y="127.7" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">WB</text>
+<text x="15" y="173.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">C₃　判零</text>
+<polyline points="12,143 946,143" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="307.6" y="146" width="75.8" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="345.5" y="172.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">IF</text>
+<rect x="387.4" y="146" width="75.8" height="39" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="425.3" y="172.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">ID</text>
+<rect x="467.2" y="146" width="75.8" height="39" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="505.1" y="172.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">EX</text>
+<rect x="547" y="146" width="75.8" height="39" rx="3" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="584.9" y="172.7" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">MEM</text>
+<rect x="626.8" y="146" width="75.8" height="39" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="664.7" y="172.7" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">WB</text>
+<text x="15" y="218.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">D₃　累加</text>
+<polyline points="12,188 946,188" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="387.4" y="191" width="75.8" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="425.3" y="217.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">IF</text>
+<rect x="467.2" y="191" width="75.8" height="39" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="505.1" y="217.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">ID</text>
+<rect x="547" y="191" width="75.8" height="39" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="584.9" y="217.7" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">失效</text>
+<text x="15" y="263.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">E₃　跳转</text>
+<polyline points="12,233 946,233" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="467.2" y="236" width="75.8" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="505.1" y="262.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">IF</text>
+<rect x="547" y="236" width="75.8" height="39" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="584.9" y="262.7" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">失效</text>
+<text x="15" y="308.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">F　写出</text>
+<polyline points="12,278 946,278" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="547" y="281" width="75.8" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="584.9" y="307.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">IF</text>
+<rect x="626.8" y="281" width="75.8" height="39" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="664.7" y="307.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">ID</text>
+<rect x="706.6" y="281" width="75.8" height="39" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="744.5" y="307.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">EX</text>
+<rect x="786.4" y="281" width="75.8" height="39" rx="3" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="824.3" y="307.7" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">MEM</text>
+<rect x="866.2" y="281" width="75.8" height="39" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="904.1" y="307.7" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">WB</text>
+<text x="480" y="354.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">第 5 拍末确定跳转。第 6 拍取回目标 F，前面误取的两个位置均无效。</text>
+</svg>

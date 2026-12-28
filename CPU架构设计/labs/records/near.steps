@@ -1,0 +1,527 @@
+STEP 90000 ar addr=0 id=34 len=0
+STEP 96000 ar addr=20 id=35 len=0
+STEP 111000 r id=34
+STEP 135000 r id=35
+STEP 135000 cdb port=0 tag=0 ex=0 cause=0 val=0
+STEP 138000 cdb port=0 tag=1 ex=0 cause=0 val=68
+STEP 141000 cdb port=0 tag=2 ex=0 cause=0 val=68
+STEP 144000 ar addr=40 id=34 len=0
+STEP 162000 cdb port=0 tag=3 ex=0 cause=0 val=0
+STEP 165000 r id=34
+STEP 183000 cdb port=0 tag=4 ex=0 cause=0 val=ffffffffffffffff
+STEP 186000 cdb port=0 tag=5 ex=0 cause=0 val=fffff00000000000
+STEP 189000 cdb port=0 tag=6 ex=0 cause=0 val=fffff00000000001
+STEP 192000 cdb port=0 tag=7 ex=0 cause=0 val=8000000000080000
+STEP 195000 cdb port=0 tag=8 ex=0 cause=0 val=8000000000080010
+STEP 198000 cdb port=0 tag=9 ex=0 cause=0 val=8000000000080010
+STEP 213000 recover early=0 etag=0 partial=0 tag=0 full=1 head=10 n=0 live=00000000 done=000003ff
+STEP 228000 ar addr=20 id=35 len=0
+STEP 234000 ar addr=40 id=34 len=0
+STEP 249000 r id=35
+STEP 273000 r id=34
+STEP 291000 recover early=0 etag=0 partial=0 tag=0 full=1 head=11 n=0 live=00000000 done=000007ff
+STEP 306000 ar addr=20 id=35 len=0
+STEP 312000 ar addr=40 id=34 len=0
+STEP 327000 r id=35
+STEP 351000 r id=34
+STEP 351000 cdb port=0 tag=11 ex=0 cause=0 val=2000
+STEP 354000 cdb port=0 tag=12 ex=0 cause=0 val=1800
+STEP 357000 cdb port=0 tag=13 ex=0 cause=0 val=1800
+STEP 372000 recover early=0 etag=0 partial=0 tag=0 full=1 head=14 n=0 live=00000000 done=00003fff
+STEP 387000 ar addr=20 id=35 len=0
+STEP 393000 ar addr=40 id=34 len=0
+STEP 408000 r id=35
+STEP 432000 ar addr=60 id=35 len=0
+STEP 432000 r id=34
+STEP 432000 cdb port=0 tag=14 ex=0 cause=0 val=1000
+STEP 435000 cdb port=0 tag=15 ex=0 cause=0 val=800
+STEP 456000 r id=35
+STEP 456000 cdb port=0 tag=16 ex=0 cause=0 val=800
+STEP 471000 recover early=0 etag=0 partial=0 tag=0 full=1 head=17 n=0 live=00000000 done=0001ffff
+STEP 486000 ar addr=40 id=34 len=0
+STEP 492000 ar addr=60 id=35 len=0
+STEP 507000 r id=34
+STEP 531000 r id=35
+STEP 531000 cdb port=0 tag=17 ex=0 cause=0 val=1000
+STEP 534000 cdb port=0 tag=18 ex=0 cause=0 val=1000
+STEP 540000 ar addr=80 id=34 len=0
+STEP 555000 cdb port=0 tag=19 ex=0 cause=0 val=2000
+STEP 555000 cdb port=1 tag=20 ex=0 cause=0 val=5000
+STEP 558000 cdb port=0 tag=21 ex=0 cause=0 val=4ff4
+STEP 558000 cdb port=1 tag=22 ex=0 cause=0 val=6000
+STEP 561000 r id=34
+STEP 561000 cdb port=0 tag=23 ex=0 cause=0 val=0
+STEP 561000 cdb port=1 tag=24 ex=0 cause=0 val=0
+STEP 567000 recover early=0 etag=0 partial=0 tag=0 full=1 head=25 n=1 live=02000000 done=03ffffff
+STEP 579000 pte addr=80010000 id=0
+STEP 585000 demand addr=80010000 op=6
+STEP 609000 ar addr=80010000 id=0 len=0
+STEP 852000 r id=0
+STEP 915000 grant addr=80010000
+STEP 924000 pte addr=80011000 id=0
+STEP 930000 demand addr=80011000 op=6
+STEP 954000 ar addr=80011000 id=0 len=0
+STEP 1197000 r id=0
+STEP 1260000 grant addr=80011000
+STEP 1269000 pte addr=80012000 id=0
+STEP 1275000 demand addr=80012000 op=6
+STEP 1299000 ar addr=80012000 id=0 len=0
+STEP 1542000 r id=0
+STEP 1605000 grant addr=80012000
+STEP 1641000 demand addr=80001000 op=5
+STEP 1647000 demand addr=80001020 op=5
+STEP 1665000 ar addr=80001000 id=0 len=0
+STEP 1908000 r id=0
+STEP 1968000 grant addr=80001020
+STEP 1974000 grant addr=80001000
+STEP 1998000 f0 pc=1008 predict=0 steer=0 pos=2 dest=0
+STEP 2001000 f0 pc=1010 predict=0 steer=0 pos=2 dest=0
+STEP 2001000 new port=0 tag=25 pc=1000 pred=0 count=0 head=25
+STEP 2001000 new port=1 tag=26 pc=1004 pred=0 count=0 head=25
+STEP 2004000 save row=0 bank=0 valid=1 jalr=0 hist=0 hit=0
+STEP 2004000 f0 pc=1018 predict=0 steer=0 pos=2 dest=0
+STEP 2007000 save row=1 bank=0 valid=0 jalr=0 hist=0 hit=0
+STEP 2007000 f0 pc=1020 predict=0 steer=0 pos=2 dest=0
+STEP 2007000 new port=0 tag=27 pc=1008 pred=0 count=2 head=25
+STEP 2007000 new port=1 tag=28 pc=100c pred=0 count=2 head=25
+STEP 2010000 save row=2 bank=0 valid=1 jalr=1 hist=0 hit=0
+STEP 2010000 link row=0 tag=27
+STEP 2010000 f0 pc=1028 predict=0 steer=0 pos=2 dest=0
+STEP 2010000 new port=0 tag=29 pc=1010 pred=0 count=4 head=25
+STEP 2010000 cdb port=0 tag=26 ex=0 cause=0 val=4ff8
+STEP 2013000 link row=1 tag=29
+STEP 2013000 new port=0 tag=30 pc=1014 pred=0 count=5 head=25
+STEP 2013000 new port=1 tag=31 pc=1018 pred=0 count=5 head=25
+STEP 2016000 link row=2 tag=31
+STEP 2016000 rewind row=1 wr=3 disp=2 ret=0
+STEP 2016000 recover early=1 etag=29 partial=0 tag=0 full=0 head=25 n=7 live=fe000000 done=25ffffff
+STEP 2019000 pte addr=80012020 id=0
+STEP 2019000 f0 pc=1000 predict=0 steer=0 pos=2 dest=0
+STEP 2019000 btb pc=1010 dest=1000 early=1 taken=1 jump=1
+STEP 2019000 recover early=0 etag=29 partial=1 tag=29 full=0 head=25 n=7 live=fe000000 done=25ffffff
+STEP 2022000 f0 pc=1008 predict=0 steer=0 pos=2 dest=0
+STEP 2025000 demand addr=80012020 op=6
+STEP 2025000 f0 pc=1010 predict=1 steer=1 pos=0 dest=1000
+STEP 2028000 save row=2 bank=0 valid=1 jalr=0 hist=0 hit=0
+STEP 2028000 f0 pc=1000 predict=0 steer=0 pos=2 dest=0
+STEP 2028000 new port=0 tag=30 pc=1000 pred=0 count=5 head=25
+STEP 2028000 new port=1 tag=31 pc=1004 pred=0 count=5 head=25
+STEP 2031000 save row=3 bank=0 valid=0 jalr=0 hist=0 hit=0
+STEP 2031000 demand addr=80001040 op=5
+STEP 2031000 f0 pc=1008 predict=0 steer=0 pos=2 dest=0
+STEP 2031000 new port=0 tag=0 pc=1008 pred=0 count=7 head=25
+STEP 2031000 new port=1 tag=1 pc=100c pred=0 count=7 head=25
+STEP 2034000 link row=2 tag=0
+STEP 2034000 f0 pc=1010 predict=1 steer=1 pos=0 dest=1000
+STEP 2034000 new port=0 tag=2 pc=1010 pred=1 count=9 head=25
+STEP 2037000 save row=4 bank=0 valid=1 jalr=0 hist=0 hit=0
+STEP 2037000 link row=3 tag=2
+STEP 2037000 f0 pc=1000 predict=0 steer=0 pos=2 dest=0
+STEP 2037000 new port=0 tag=3 pc=1000 pred=0 count=10 head=25
+STEP 2037000 new port=1 tag=4 pc=1004 pred=0 count=10 head=25
+STEP 2040000 save row=5 bank=0 valid=0 jalr=0 hist=0 hit=0
+STEP 2040000 f0 pc=1008 predict=0 steer=0 pos=2 dest=0
+STEP 2040000 new port=0 tag=5 pc=1008 pred=0 count=12 head=25
+STEP 2040000 new port=1 tag=6 pc=100c pred=0 count=12 head=25
+STEP 2040000 cdb port=0 tag=31 ex=0 cause=0 val=4ffc
+STEP 2043000 link row=4 tag=5
+STEP 2043000 f0 pc=1010 predict=1 steer=1 pos=0 dest=1000
+STEP 2043000 new port=0 tag=7 pc=1010 pred=1 count=14 head=25
+STEP 2046000 save row=6 bank=0 valid=1 jalr=0 hist=0 hit=0
+STEP 2046000 link row=5 tag=7
+STEP 2046000 f0 pc=1000 predict=0 steer=0 pos=2 dest=0
+STEP 2046000 new port=0 tag=8 pc=1000 pred=0 count=15 head=25
+STEP 2046000 new port=1 tag=9 pc=1004 pred=0 count=15 head=25
+STEP 2046000 cdb port=0 tag=4 ex=0 cause=0 val=5000
+STEP 2049000 save row=7 bank=0 valid=0 jalr=0 hist=0 hit=0
+STEP 2049000 f0 pc=1008 predict=0 steer=0 pos=2 dest=0
+STEP 2049000 new port=0 tag=10 pc=1008 pred=0 count=17 head=25
+STEP 2049000 new port=1 tag=11 pc=100c pred=0 count=17 head=25
+STEP 2052000 link row=6 tag=10
+STEP 2052000 grant addr=80012020
+STEP 2052000 f0 pc=1010 predict=1 steer=1 pos=0 dest=1000
+STEP 2052000 new port=0 tag=12 pc=1010 pred=1 count=19 head=25
+STEP 2055000 save row=8 bank=0 valid=1 jalr=0 hist=0 hit=0
+STEP 2055000 link row=7 tag=12
+STEP 2055000 f0 pc=1000 predict=0 steer=0 pos=2 dest=0
+STEP 2055000 new port=0 tag=13 pc=1000 pred=0 count=20 head=25
+STEP 2055000 new port=1 tag=14 pc=1004 pred=0 count=20 head=25
+STEP 2058000 save row=9 bank=0 valid=0 jalr=0 hist=0 hit=0
+STEP 2058000 f0 pc=1008 predict=0 steer=0 pos=2 dest=0
+STEP 2058000 new port=0 tag=15 pc=1008 pred=0 count=22 head=25
+STEP 2058000 new port=1 tag=16 pc=100c pred=0 count=22 head=25
+STEP 2058000 cdb port=0 tag=9 ex=0 cause=0 val=5004
+STEP 2061000 ar addr=80001040 id=0 len=0
+STEP 2061000 link row=8 tag=15
+STEP 2061000 f0 pc=1010 predict=1 steer=1 pos=0 dest=1000
+STEP 2061000 new port=0 tag=17 pc=1010 pred=1 count=24 head=25
+STEP 2064000 save row=10 bank=0 valid=1 jalr=0 hist=0 hit=0
+STEP 2064000 link row=9 tag=17
+STEP 2064000 f0 pc=1000 predict=0 steer=0 pos=2 dest=0
+STEP 2064000 new port=0 tag=18 pc=1000 pred=0 count=25 head=25
+STEP 2064000 new port=1 tag=19 pc=1004 pred=0 count=25 head=25
+STEP 2064000 cdb port=0 tag=14 ex=0 cause=0 val=5008
+STEP 2067000 save row=11 bank=0 valid=0 jalr=0 hist=0 hit=0
+STEP 2067000 cachein addr=80024ff4 id=0
+STEP 2067000 load addr=80024ff4 id=0
+STEP 2067000 f0 pc=1008 predict=0 steer=0 pos=2 dest=0
+STEP 2067000 new port=0 tag=20 pc=1008 pred=0 count=27 head=25
+STEP 2067000 new port=1 tag=21 pc=100c pred=0 count=27 head=25
+STEP 2070000 link row=10 tag=20
+STEP 2070000 cachein addr=80024ff8 id=1
+STEP 2070000 load addr=80024ff8 id=1
+STEP 2070000 f0 pc=1010 predict=1 steer=1 pos=0 dest=1000
+STEP 2070000 new port=0 tag=22 pc=1010 pred=1 count=29 head=25
+STEP 2073000 save row=12 bank=0 valid=1 jalr=0 hist=0 hit=0
+STEP 2073000 link row=11 tag=22
+STEP 2073000 cachein addr=80024ffc id=2
+STEP 2073000 load addr=80024ffc id=2
+STEP 2073000 f0 pc=1000 predict=0 steer=0 pos=2 dest=0
+STEP 2073000 new port=0 tag=23 pc=1000 pred=0 count=30 head=25
+STEP 2073000 new port=1 tag=24 pc=1004 pred=0 count=30 head=25
+STEP 2076000 save row=13 bank=0 valid=0 jalr=0 hist=0 hit=0
+STEP 2076000 f0 pc=1008 predict=0 steer=0 pos=2 dest=0
+STEP 2076000 cdb port=0 tag=19 ex=0 cause=0 val=500c
+STEP 2079000 f0 pc=1010 predict=1 steer=1 pos=0 dest=1000
+STEP 2082000 ar addr=80001080 id=1 len=0
+STEP 2082000 save row=14 bank=0 valid=1 jalr=0 hist=0 hit=0
+STEP 2082000 pte addr=80012020 id=0
+STEP 2082000 f0 pc=1000 predict=0 steer=0 pos=2 dest=0
+STEP 2082000 cdb port=0 tag=24 ex=0 cause=0 val=5010
+STEP 2085000 save row=15 bank=0 valid=0 jalr=0 hist=0 hit=0
+STEP 2085000 f0 pc=1008 predict=0 steer=0 pos=2 dest=0
+STEP 2088000 demand addr=80012020 op=6
+STEP 2088000 f0 pc=1010 predict=1 steer=1 pos=0 dest=1000
+STEP 2091000 f0 pc=1000 predict=0 steer=0 pos=2 dest=0
+STEP 2094000 demand addr=80024fe0 op=0
+STEP 2094000 f0 pc=1008 predict=0 steer=0 pos=2 dest=0
+STEP 2115000 grant addr=80012020
+STEP 2124000 ar addr=80024fc0 id=2 len=0
+STEP 2136000 pte addr=80012020 id=0
+STEP 2136000 cdb port=0 tag=8 ex=1 cause=13 val=5000
+STEP 2139000 compare pc=1008 tag=10 a=5000 b=0 chk=1 id=5
+STEP 2142000 demand addr=80012020 op=6
+STEP 2145000 ar addr=800010c0 id=3 len=0
+STEP 2169000 grant addr=80012020
+STEP 2190000 pte addr=80012020 id=0
+STEP 2190000 cdb port=0 tag=13 ex=1 cause=13 val=5004
+STEP 2193000 compare pc=1008 tag=15 a=5004 b=0 chk=1 id=7
+STEP 2196000 demand addr=80012020 op=6
+STEP 2208000 ar addr=80001100 id=4 len=0
+STEP 2226000 grant addr=80012020
+STEP 2247000 pte addr=80012020 id=0
+STEP 2247000 cdb port=0 tag=18 ex=1 cause=13 val=5008
+STEP 2250000 compare pc=1008 tag=20 a=5008 b=0 chk=1 id=9
+STEP 2253000 demand addr=80012020 op=6
+STEP 2271000 ar addr=80001140 id=5 len=0
+STEP 2286000 grant addr=80012020
+STEP 2304000 r id=0
+STEP 2307000 cdb port=0 tag=23 ex=1 cause=13 val=500c
+STEP 2325000 r id=1
+STEP 2367000 r id=2
+STEP 2367000 grant addr=80001040
+STEP 2379000 grant addr=80024fe0
+STEP 2388000 ar addr=80001180 id=0 len=0
+STEP 2388000 r id=3
+STEP 2388000 cacheout id=0
+STEP 2388000 read id=0 val=700000000
+STEP 2391000 cacheout id=1
+STEP 2391000 read id=1 val=fffffffe
+STEP 2394000 compare pc=1008 tag=27 a=7 b=0 chk=1 id=0
+STEP 2394000 cacheout id=2
+STEP 2394000 read id=2 val=fffffffe
+STEP 2394000 cdb port=0 tag=25 ex=0 cause=0 val=7
+STEP 2397000 compare pc=1008 tag=0 a=fffffffffffffffe b=0 chk=1 id=1
+STEP 2397000 cdb port=0 tag=30 ex=0 cause=0 val=fffffffffffffffe
+STEP 2397000 cdb port=1 tag=28 ex=0 cause=0 val=7
+STEP 2397000 rob port=0 tag=25 pc=1000 ex=0 pred=0 taken=0 miss=0 early=0
+STEP 2397000 rob port=1 tag=26 pc=1004 ex=0 pred=0 taken=0 miss=0 early=0
+STEP 2400000 select row=0 ret=0
+STEP 2400000 new port=0 tag=25 pc=1008 pred=0 count=28 head=29
+STEP 2400000 new port=1 tag=26 pc=100c pred=0 count=28 head=29
+STEP 2400000 cdb port=0 tag=3 ex=0 cause=0 val=0
+STEP 2400000 cdb port=1 tag=1 ex=0 cause=0 val=5
+STEP 2400000 rob port=0 tag=27 pc=1008 ex=0 pred=0 taken=0 miss=0 early=0
+STEP 2400000 rob port=1 tag=28 pc=100c ex=0 pred=0 taken=0 miss=0 early=0
+STEP 2403000 link row=12 tag=25
+STEP 2403000 train bank=0 hit=0 own=0 prov=0 alt=0 actual=0 miss=0 alloc=0 down=0 altupd=0 we=0
+STEP 2403000 compare pc=1008 tag=5 a=0 b=0 chk=1 id=3
+STEP 2403000 btb pc=1008 dest=1014 early=0 taken=0 jump=0
+STEP 2403000 new port=0 tag=27 pc=1010 pred=1 count=29 head=30
+STEP 2403000 rob port=0 tag=29 pc=1010 ex=0 pred=0 taken=1 miss=1 early=1
+STEP 2406000 save row=16 bank=0 valid=1 jalr=0 hist=0 hit=0
+STEP 2406000 link row=13 tag=27
+STEP 2406000 rewind row=4 wr=16 disp=13 ret=2
+STEP 2406000 cdb port=0 tag=6 ex=0 cause=0 val=5
+STEP 2406000 rob port=0 tag=30 pc=1000 ex=0 pred=0 taken=0 miss=0 early=0
+STEP 2406000 rob port=1 tag=31 pc=1004 ex=0 pred=0 taken=0 miss=0 early=0
+STEP 2406000 recover early=1 etag=5 partial=0 tag=0 full=0 head=0 n=28 live=0fffffff done=f9def7bf
+STEP 2409000 f0 pc=1014 predict=0 steer=0 pos=2 dest=0
+STEP 2409000 btb pc=1008 dest=1014 early=1 taken=1 jump=0
+STEP 2409000 recover early=0 etag=5 partial=1 tag=5 full=0 head=0 n=28 live=0fffffff done=f9def7ff
+STEP 2412000 f0 pc=101c predict=0 steer=0 pos=2 dest=0
+STEP 2415000 save row=5 bank=0 valid=1 jalr=1 hist=1 hit=0
+STEP 2415000 select row=2 ret=2
+STEP 2415000 f0 pc=1024 predict=0 steer=0 pos=2 dest=0
+STEP 2415000 rob port=0 tag=0 pc=1008 ex=0 pred=0 taken=0 miss=0 early=0
+STEP 2415000 rob port=1 tag=1 pc=100c ex=0 pred=0 taken=0 miss=0 early=0
+STEP 2418000 train bank=0 hit=0 own=0 prov=0 alt=0 actual=0 miss=0 alloc=0 down=0 altupd=0 we=0
+STEP 2418000 btb pc=1008 dest=1014 early=0 taken=0 jump=0
+STEP 2418000 new port=0 tag=6 pc=1014 pred=0 count=2 head=4
+STEP 2418000 new port=1 tag=7 pc=1018 pred=0 count=2 head=4
+STEP 2418000 rob port=0 tag=2 pc=1010 ex=0 pred=1 taken=1 miss=0 early=0
+STEP 2418000 rob port=1 tag=3 pc=1000 ex=0 pred=0 taken=0 miss=0 early=0
+STEP 2421000 link row=5 tag=7
+STEP 2421000 btb pc=1010 dest=1000 early=0 taken=1 jump=1
+STEP 2421000 new port=0 tag=8 pc=101c pred=0 count=3 head=5
+STEP 2421000 rob port=0 tag=4 pc=1004 ex=0 pred=0 taken=0 miss=0 early=0
+STEP 2424000 select row=4 ret=4
+STEP 2424000 rob port=0 tag=5 pc=1008 ex=0 pred=0 taken=1 miss=1 early=1
+STEP 2427000 rewind row=5 wr=6 disp=6 ret=5
+STEP 2427000 train bank=0 hit=0 own=0 prov=0 alt=0 actual=1 miss=1 alloc=3 down=0 altupd=0 we=3
+STEP 2427000 edit table=0 row=0 key=002 old=0000 next=8050
+STEP 2427000 edit table=1 row=0 key=002 old=0000 next=8050
+STEP 2427000 cdb port=0 tag=7 ex=0 cause=0 val=101c
+STEP 2427000 recover early=1 etag=7 partial=0 tag=0 full=0 head=6 n=3 live=000001c0 done=f9def6bf
+STEP 2430000 write mask=3
+STEP 2430000 btb pc=1018 dest=2000 early=1 taken=1 jump=1
+STEP 2430000 recover early=0 etag=7 partial=1 tag=7 full=0 head=6 n=3 live=000001c0 done=f9def6bf
+STEP 2436000 pte addr=80012020 id=0
+STEP 2442000 demand addr=80012020 op=6
+STEP 2451000 r id=4
+STEP 2454000 ar addr=800011c0 id=1 len=0
+STEP 2472000 grant addr=80012020
+STEP 2490000 rob port=0 tag=6 pc=1014 ex=0 pred=0 taken=0 miss=0 early=0
+STEP 2493000 select row=5 ret=5
+STEP 2493000 pte addr=80012000 id=0
+STEP 2493000 rob port=0 tag=7 pc=1018 ex=0 pred=0 taken=1 miss=1 early=1
+STEP 2499000 demand addr=80012000 op=6
+STEP 2514000 r id=5
+STEP 2514000 cachewr addr=80038000 mask=ff
+STEP 2514000 store addr=80038000 data=5 mask=ff ack=0
+STEP 2517000 ar addr=80001200 id=2 len=0
+STEP 2517000 cachedone ok=1
+STEP 2541000 demand addr=80038000 op=1
+STEP 2547000 grant addr=80012000
+STEP 2565000 ar addr=80038000 id=3 len=0
+STEP 2580000 ar addr=80001240 id=4 len=0
+STEP 2583000 demand addr=80002000 op=5
+STEP 2589000 demand addr=80002020 op=5
+STEP 2607000 ar addr=80002000 id=5 len=0
+STEP 2631000 r id=0
+STEP 2697000 r id=1
+STEP 2760000 r id=2
+STEP 2808000 r id=3
+STEP 2820000 grant addr=80038000
+STEP 2823000 r id=4
+STEP 2850000 r id=5
+STEP 2910000 grant addr=80002020
+STEP 2916000 grant addr=80002000
+STEP 2952000 cdb port=0 tag=8 ex=1 cause=11 val=0
+STEP 2961000 recover early=0 etag=7 partial=0 tag=0 full=1 head=8 n=1 live=00000100 done=f9def7ff
+STEP 2985000 cdb port=0 tag=8 ex=0 cause=0 val=0
+STEP 2991000 ar addr=a0 id=35 len=0
+STEP 3009000 cdb port=0 tag=9 ex=0 cause=0 val=0
+STEP 3012000 r id=35
+STEP 3033000 cdb port=0 tag=10 ex=0 cause=0 val=0
+STEP 3045000 ar addr=c0 id=34 len=0
+STEP 3051000 save row=6 bank=0 valid=1 jalr=0 hist=2 hit=0
+STEP 3054000 save row=7 bank=0 valid=1 jalr=0 hist=4 hit=0
+STEP 3057000 save row=8 bank=0 valid=1 jalr=0 hist=8 hit=0
+STEP 3057000 link row=6 tag=16
+STEP 3057000 cdb port=0 tag=11 ex=0 cause=0 val=10000
+STEP 3060000 save row=9 bank=1 valid=1 jalr=0 hist=10 hit=0
+STEP 3060000 link row=7 tag=18
+STEP 3060000 cdb port=0 tag=12 ex=0 cause=0 val=10007
+STEP 3063000 save row=10 bank=0 valid=1 jalr=0 hist=20 hit=0
+STEP 3063000 link row=8 tag=20
+STEP 3063000 cdb port=0 tag=13 ex=0 cause=0 val=80038000
+STEP 3063000 cdb port=1 tag=15 ex=0 cause=0 val=6000
+STEP 3066000 r id=34
+STEP 3066000 save row=11 bank=0 valid=1 jalr=0 hist=40 hit=0
+STEP 3066000 link row=9 tag=21
+STEP 3066000 cdb port=0 tag=17 ex=0 cause=0 val=2000
+STEP 3069000 save row=12 bank=0 valid=1 jalr=0 hist=80 hit=0
+STEP 3069000 link row=10 tag=22
+STEP 3069000 cdb port=0 tag=19 ex=0 cause=0 val=9
+STEP 3072000 save row=13 bank=1 valid=1 jalr=0 hist=100 hit=0
+STEP 3072000 link row=11 tag=24
+STEP 3072000 cdb port=0 tag=14 ex=0 cause=0 val=5
+STEP 3075000 link row=12 tag=26
+STEP 3075000 cdb port=0 tag=23 ex=0 cause=0 val=5000
+STEP 3078000 ar addr=e0 id=35 len=0
+STEP 3078000 save row=14 bank=0 valid=0 jalr=0 hist=200 hit=0
+STEP 3078000 link row=13 tag=27
+STEP 3078000 select row=6 ret=6
+STEP 3078000 cdb port=0 tag=25 ex=0 cause=0 val=5
+STEP 3081000 select row=7 ret=7
+STEP 3081000 train bank=0 hit=0 own=0 prov=0 alt=0 actual=0 miss=0 alloc=0 down=0 altupd=0 we=0
+STEP 3084000 link row=14 tag=30
+STEP 3084000 select row=8 ret=8
+STEP 3084000 train bank=0 hit=0 own=0 prov=0 alt=0 actual=0 miss=0 alloc=0 down=0 altupd=0 we=0
+STEP 3084000 cdb port=0 tag=28 ex=0 cause=0 val=b8
+STEP 3087000 save row=15 bank=1 valid=1 jalr=0 hist=400 hit=0
+STEP 3087000 select row=10 ret=10
+STEP 3087000 train bank=0 hit=0 own=0 prov=0 alt=0 actual=0 miss=0 alloc=0 down=0 altupd=0 we=0
+STEP 3087000 cdb port=0 tag=29 ex=0 cause=0 val=e8
+STEP 3090000 select row=11 ret=11
+STEP 3090000 rewind row=14 wr=16 disp=15 ret=11
+STEP 3090000 train bank=0 hit=0 own=0 prov=0 alt=0 actual=0 miss=0 alloc=0 down=0 altupd=0 we=0
+STEP 3090000 recover early=1 etag=30 partial=0 tag=0 full=0 head=26 n=9 live=fc000007 done=7ffffff8
+STEP 3093000 select row=9 ret=12
+STEP 3093000 train bank=0 hit=0 own=0 prov=0 alt=0 actual=0 miss=0 alloc=0 down=0 altupd=0 we=0
+STEP 3093000 recover early=0 etag=30 partial=1 tag=30 full=0 head=26 n=9 live=fc000007 done=7ffffff8
+STEP 3096000 ar addr=100 id=34 len=0
+STEP 3096000 train bank=1 hit=0 own=0 prov=0 alt=0 actual=0 miss=0 alloc=0 down=0 altupd=0 we=0
+STEP 3099000 r id=35
+STEP 3099000 select row=12 ret=12
+STEP 3102000 select row=13 ret=14
+STEP 3102000 train bank=0 hit=0 own=0 prov=0 alt=0 actual=0 miss=0 alloc=0 down=0 altupd=0 we=0
+STEP 3105000 train bank=1 hit=0 own=0 prov=0 alt=0 actual=0 miss=0 alloc=0 down=0 altupd=0 we=0
+STEP 3108000 save row=15 bank=1 valid=1 jalr=0 hist=401 hit=0
+STEP 3111000 save row=16 bank=0 valid=0 jalr=0 hist=802 hit=0
+STEP 3114000 save row=17 bank=1 valid=0 jalr=0 hist=1004 hit=0
+STEP 3114000 link row=15 tag=1
+STEP 3114000 cdb port=0 tag=31 ex=0 cause=0 val=40000000
+STEP 3117000 link row=16 tag=4
+STEP 3120000 link row=17 tag=5
+STEP 3120000 rewind row=16 wr=18 disp=17 ret=15
+STEP 3120000 recover early=1 etag=4 partial=0 tag=0 full=0 head=0 n=6 live=0000003f done=fffffff0
+STEP 3123000 ar addr=e8 id=32 len=0
+STEP 3123000 r id=34
+STEP 3123000 recover early=0 etag=4 partial=1 tag=4 full=0 head=0 n=6 live=0000003f done=fffffff0
+STEP 3126000 cdb port=0 tag=3 ex=0 cause=0 val=e9
+STEP 3132000 r id=32
+STEP 3132000 save row=17 bank=1 valid=1 jalr=0 hist=1004 hit=0
+STEP 3138000 link row=17 tag=6
+STEP 3141000 save row=18 bank=0 valid=0 jalr=0 hist=2008 hit=0
+STEP 3144000 save row=19 bank=1 valid=1 jalr=0 hist=4010 hit=0
+STEP 3144000 cdb port=0 tag=0 ex=0 cause=0 val=3c
+STEP 3147000 link row=18 tag=9
+STEP 3150000 save row=20 bank=0 valid=0 jalr=0 hist=8020 hit=0
+STEP 3150000 link row=19 tag=11
+STEP 3150000 select row=15 ret=15
+STEP 3153000 save row=21 bank=1 valid=1 jalr=0 hist=10040 hit=0
+STEP 3153000 train bank=1 hit=0 own=0 prov=0 alt=0 actual=0 miss=0 alloc=0 down=0 altupd=0 we=0
+STEP 3153000 cdb port=0 tag=8 ex=0 cause=0 val=ea
+STEP 3156000 link row=20 tag=14
+STEP 3159000 save row=22 bank=0 valid=0 jalr=0 hist=20080 hit=0
+STEP 3159000 link row=21 tag=16
+STEP 3159000 cdb port=0 tag=5 ex=0 cause=0 val=3c
+STEP 3159000 cdb port=1 tag=13 ex=0 cause=0 val=eb
+STEP 3162000 save row=23 bank=1 valid=1 jalr=0 hist=40100 hit=0
+STEP 3165000 link row=22 tag=19
+STEP 3168000 save row=24 bank=0 valid=0 jalr=0 hist=80200 hit=0
+STEP 3168000 link row=23 tag=21
+STEP 3171000 save row=25 bank=1 valid=1 jalr=0 hist=100400 hit=0
+STEP 3171000 cdb port=0 tag=10 ex=0 cause=0 val=50
+STEP 3171000 cdb port=1 tag=18 ex=0 cause=0 val=ec
+STEP 3174000 link row=24 tag=24
+STEP 3177000 link row=25 tag=26
+STEP 3177000 cdb port=0 tag=15 ex=0 cause=0 val=41
+STEP 3177000 cdb port=1 tag=23 ex=0 cause=0 val=ed
+STEP 3180000 save row=27 bank=1 valid=1 jalr=0 hist=401000 hit=0
+STEP 3183000 link row=26 tag=29
+STEP 3183000 cdb port=0 tag=20 ex=0 cause=0 val=53
+STEP 3186000 save row=28 bank=0 valid=0 jalr=0 hist=802000 hit=0
+STEP 3186000 link row=27 tag=31
+STEP 3189000 save row=29 bank=1 valid=1 jalr=0 hist=1004000 hit=0
+STEP 3189000 cdb port=0 tag=28 ex=0 cause=0 val=ee
+STEP 3192000 cdb port=0 tag=2 ex=0 cause=0 val=0
+STEP 3195000 save row=30 bank=0 valid=0 jalr=0 hist=2008000 hit=0
+STEP 3195000 cdb port=0 tag=25 ex=0 cause=0 val=53
+STEP 3195000 cdb port=1 tag=1 ex=0 cause=0 val=ef
+STEP 3198000 save row=31 bank=1 valid=1 jalr=0 hist=4010000 hit=0
+STEP 3201000 link row=28 tag=2
+STEP 3201000 select row=17 ret=17
+STEP 3201000 cdb port=0 tag=30 ex=0 cause=0 val=3e
+STEP 3204000 save row=32 bank=0 valid=0 jalr=0 hist=8020000 hit=0
+STEP 3204000 train bank=1 hit=0 own=0 prov=0 alt=0 actual=0 miss=0 alloc=0 down=0 altupd=0 we=0
+STEP 3207000 link row=29 tag=4
+STEP 3210000 save row=33 bank=1 valid=1 jalr=0 hist=10040000 hit=0
+STEP 3219000 cdb port=0 tag=6 ex=0 cause=0 val=f0
+STEP 3225000 cdb port=0 tag=3 ex=0 cause=0 val=3e
+STEP 3252000 select row=19 ret=19
+STEP 3255000 link row=30 tag=7
+STEP 3255000 train bank=1 hit=0 own=0 prov=0 alt=0 actual=0 miss=0 alloc=0 down=0 altupd=0 we=0
+STEP 3258000 save row=34 bank=0 valid=0 jalr=0 hist=20080000 hit=0
+STEP 3258000 link row=31 tag=9
+STEP 3261000 save row=35 bank=1 valid=1 jalr=0 hist=40100000 hit=0
+STEP 3270000 cdb port=0 tag=11 ex=0 cause=0 val=f1
+STEP 3297000 ar addr=f0 id=32 len=0
+STEP 3303000 r id=32
+STEP 3303000 select row=21 ret=21
+STEP 3306000 link row=32 tag=12
+STEP 3306000 train bank=1 hit=0 own=0 prov=0 alt=0 actual=0 miss=0 alloc=0 down=0 altupd=0 we=0
+STEP 3309000 save row=36 bank=0 valid=0 jalr=0 hist=80200000 hit=0
+STEP 3309000 link row=33 tag=14
+STEP 3312000 save row=37 bank=1 valid=1 jalr=0 hist=100400000 hit=0
+STEP 3315000 cdb port=0 tag=8 ex=0 cause=0 val=a
+STEP 3321000 cdb port=0 tag=16 ex=0 cause=0 val=f2
+STEP 3327000 cdb port=0 tag=13 ex=0 cause=0 val=0
+STEP 3330000 recover early=1 etag=14 partial=0 tag=0 full=0 head=17 n=32 live=ffffffff done=f7bd7bde
+STEP 3333000 recover early=0 etag=14 partial=1 tag=14 full=0 head=17 n=32 live=ffffffff done=f7bd7bde
+STEP 3339000 save row=34 bank=1 valid=0 jalr=0 hist=20080001 hit=0
+STEP 3345000 link row=34 tag=15
+STEP 3345000 cdb port=0 tag=17 ex=0 cause=0 val=0
+STEP 3348000 rewind row=34 wr=35 disp=35 ret=22
+STEP 3348000 recover early=1 etag=15 partial=0 tag=0 full=0 head=19 n=29 live=fff8ffff done=f7bffbde
+STEP 3351000 recover early=0 etag=15 partial=1 tag=15 full=0 head=19 n=29 live=fff8ffff done=f7bffbde
+STEP 3357000 ar addr=120 id=35 len=0
+STEP 3357000 save row=35 bank=1 valid=0 jalr=0 hist=40100003 hit=0
+STEP 3360000 select row=23 ret=23
+STEP 3363000 link row=35 tag=16
+STEP 3363000 train bank=1 hit=0 own=0 prov=0 alt=0 actual=0 miss=0 alloc=0 down=0 altupd=0 we=0
+STEP 3366000 rewind row=35 wr=36 disp=36 ret=24
+STEP 3366000 recover early=1 etag=16 partial=0 tag=0 full=0 head=22 n=29 live=ffc7ffff done=f7b9fbde
+STEP 3369000 recover early=0 etag=16 partial=1 tag=16 full=0 head=22 n=29 live=ffc7ffff done=f7b9fbde
+STEP 3375000 save row=36 bank=1 valid=0 jalr=0 hist=80200007 hit=0
+STEP 3378000 r id=35
+STEP 3378000 save row=37 bank=1 valid=0 jalr=0 hist=10040000f hit=0
+STEP 3381000 save row=38 bank=1 valid=0 jalr=0 hist=20080001f hit=0
+STEP 3381000 link row=36 tag=17
+STEP 3384000 save row=39 bank=1 valid=0 jalr=0 hist=40100003f hit=0
+STEP 3384000 link row=37 tag=18
+STEP 3387000 save row=40 bank=1 valid=0 jalr=0 hist=80200007f hit=0
+STEP 3387000 link row=38 tag=19
+STEP 3390000 save row=41 bank=1 valid=0 jalr=0 hist=10040000ff hit=0
+STEP 3393000 save row=42 bank=1 valid=0 jalr=0 hist=20080001ff hit=0
+STEP 3396000 save row=43 bank=1 valid=0 jalr=0 hist=40100003ff hit=0
+STEP 3414000 cdb port=0 tag=22 ex=0 cause=0 val=0
+STEP 3423000 select row=25 ret=25
+STEP 3426000 link row=39 tag=20
+STEP 3426000 train bank=1 hit=0 own=0 prov=0 alt=0 actual=0 miss=0 alloc=0 down=0 altupd=0 we=0
+STEP 3429000 save row=45 bank=1 valid=0 jalr=0 hist=10040000fff hit=0
+STEP 3429000 link row=40 tag=21
+STEP 3432000 save row=46 bank=1 valid=0 jalr=0 hist=20080001fff hit=0
+STEP 3474000 select row=27 ret=27
+STEP 3477000 link row=41 tag=22
+STEP 3477000 train bank=1 hit=0 own=0 prov=0 alt=0 actual=0 miss=0 alloc=0 down=0 altupd=0 we=0
+STEP 3480000 save row=47 bank=1 valid=0 jalr=0 hist=40100003fff hit=0
+STEP 3480000 link row=42 tag=23
+STEP 3483000 save row=48 bank=1 valid=0 jalr=0 hist=80200007fff hit=0
+STEP 3525000 select row=29 ret=29
+STEP 3528000 link row=43 tag=24
+STEP 3528000 train bank=1 hit=0 own=0 prov=0 alt=0 actual=0 miss=0 alloc=0 down=0 altupd=0 we=0
+STEP 3531000 save row=49 bank=1 valid=0 jalr=0 hist=10040000ffff hit=0
+STEP 3531000 link row=44 tag=25
+STEP 3534000 save row=50 bank=1 valid=0 jalr=0 hist=20080001ffff hit=0
+STEP 3576000 select row=31 ret=31
+STEP 3579000 link row=45 tag=26
+STEP 3579000 train bank=1 hit=0 own=0 prov=0 alt=0 actual=0 miss=0 alloc=0 down=0 altupd=0 we=0
+STEP 3582000 save row=51 bank=1 valid=0 jalr=0 hist=40100003ffff hit=0
+STEP 3582000 link row=46 tag=27
+STEP 3585000 save row=52 bank=1 valid=0 jalr=0 hist=80200007ffff hit=0
+STEP 3618000 cdb port=0 tag=10 ex=0 cause=0 val=0
+STEP 3627000 select row=33 ret=33
+STEP 3630000 link row=47 tag=28
+STEP 3630000 train bank=1 hit=0 own=0 prov=0 alt=0 actual=1 miss=1 alloc=3 down=0 altupd=0 we=3
+STEP 3630000 edit table=0 row=26 key=035 old=0000 next=86b0
+STEP 3630000 edit table=1 row=282 key=2b5 old=0000 next=d6b0
+STEP 3633000 save row=53 bank=1 valid=0 jalr=0 hist=10040000fffff hit=0
+STEP 3633000 write mask=3
+STEP 3642000 link row=48 tag=29
+STEP 3645000 save row=54 bank=1 valid=0 jalr=0 hist=20080001fffff hit=0
+STEP 3645000 link row=49 tag=30
+STEP 3648000 save row=55 bank=1 valid=0 jalr=0 hist=40100003fffff hit=0
+STEP 3648000 link row=50 tag=31

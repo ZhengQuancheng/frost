@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="329" viewBox="0 0 960 329" role="img">
+<title>分开的 L1 和统一的 L2</title>
+<rect x="16" y="36" width="123" height="69" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="77.5" y="78.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">取指口</text>
+<polygon points="144,71 152.06,75 152.06,67" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="207,71 198.94,67 198.94,75" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="150.48,71 200.52,71" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="214" y="23" width="147" height="94" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="287.5" y="77.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">L1 I-Cache</text>
+<polygon points="365,70 373.06,74 373.06,66" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="462,127 453.94,123 453.94,131" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="371.48,70 399,70 399,127 455.52,127" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="16" y="198" width="123" height="69" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="77.5" y="240.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">访存口</text>
+<polygon points="144,233 152.06,237 152.06,229" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="207,233 198.94,229 198.94,237" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="150.48,233 200.52,233" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="214" y="185" width="147" height="94" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="287.5" y="239.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">L1 D-Cache</text>
+<polygon points="365,232 373.06,236 373.06,228" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="462,179 453.94,175 453.94,183" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="371.48,232 399,232 399,179 455.52,179" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="470" y="85" width="183" height="134" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="561.5" y="145.78" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">统一的</text>
+<text x="561.5" y="174.78" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">L2 Cache</text>
+<polygon points="658,152 666.06,156 666.06,148" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="730,77 721.94,73 721.94,81" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="664.48,152 694,152 694,77 723.52,77" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="736" y="38" width="201" height="79" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="836.5" y="85.42" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">存储器控制器</text>
+<polygon points="836,122 832,130.06 840,130.06" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="836,186 840,177.94 832,177.94" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="836,128.48 836,179.52" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="736" y="193" width="201" height="79" rx="6" fill="#765190" stroke="#765190" stroke-width="2"/>
+<text x="836.5" y="240.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">主存</text>
+<text x="480" y="314.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="400" text-anchor="middle">双向线表示请求和返回通路，图中省去其他层次。</text>
+</svg>

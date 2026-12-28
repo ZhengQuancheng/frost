@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="323" viewBox="0 0 960 323" role="img">
+<title>按字节列选择最近的年长存数</title>
+<rect x="15" y="100" width="154" height="111" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="92" y="149.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">L 的地址</text>
+<text x="92" y="177.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">和年龄</text>
+<polygon points="224,155 215.94,151 215.94,159" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="172,155 217.52,155" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="228" y="100" width="221" height="111" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="338.5" y="135.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">双字地址相同</text>
+<text x="338.5" y="163.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">属于年长存数</text>
+<text x="338.5" y="191.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">读写掩码相交</text>
+<polygon points="528,39 519.61,42.25 525.5,47.65" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="452,122 523.62,43.78" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="531" y="14" width="164" height="50" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="613" y="46.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">字节 0</text>
+<polygon points="773,122 770.56,113.34 764.63,118.7" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="698,39 768.66,117.19" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="528,109 519,108.84 522.42,116.06" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="452,145 522.14,111.77" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="531" y="84" width="164" height="50" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="613" y="116.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">字节 1</text>
+<polygon points="773,145 767.46,137.91 764,145.11" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="698,109 767.16,142.2" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="528,179 520.59,173.89 519.45,181.8" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="452,168 521.59,178.07" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="531" y="154" width="164" height="50" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="613" y="186.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">…</text>
+<polygon points="773,168 764.44,165.22 765.6,173.12" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="698,179 766.59,168.94" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="528,249 524.01,240.93 519.17,247.28" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="452,191 522.85,245.07" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="531" y="224" width="164" height="50" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="613" y="256.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">字节 7</text>
+<polygon points="773,191 764.18,192.77 769.06,199.09" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="698,249 767.87,194.96" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="777" y="100" width="169" height="111" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="861.5" y="149.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">按地址拼接</text>
+<text x="861.5" y="177.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">再作扩展</text>
+<text x="480" y="308.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">每一列先判定提供者，再检查该数据是否到达。没有写者的列取 Cache。</text>
+</svg>

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="381" viewBox="0 0 960 381" role="img">
+<title>处理器和共享存储层的层次</title>
+<rect x="63" y="14" width="230" height="49" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="178" y="46.78" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">frost</text>
+<polygon points="360,38.5 351.29,34.18 351.29,42.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="297,38.5 353,38.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="365" y="14" width="230" height="49" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="480" y="46.78" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">platform_top</text>
+<polygon points="662,38.5 653.29,34.18 653.29,42.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="599,38.5 655,38.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="667" y="14" width="230" height="49" rx="6" fill="#765190" stroke="#765190" stroke-width="2"/>
+<text x="782" y="46.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">cpu_top</text>
+<polygon points="263,110 267,101.94 259,101.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="784,64 784,83 263,83 263,103.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="784,110 788,101.94 780,101.94" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="784,82 784,103.52" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="784" cy="83" r="4" fill="#765190" stroke="none" stroke-width="0"/>
+<rect x="14" y="112" width="536" height="252" rx="5" fill="#ffffff" stroke="#285ea0" stroke-width="2"/>
+<text x="278" y="149.64" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">frost_hart</text>
+<rect x="34" y="170" width="226" height="101" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="147" y="214.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">cpu_ooo</text>
+<text x="147" y="243.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">乱序执行与提交</text>
+<rect x="306" y="170" width="226" height="45" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="419" y="200.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">私有指令 Cache</text>
+<polygon points="262,193 270.06,197 270.06,189" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="303,193 294.94,189 294.94,197" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="268.48,193 296.52,193" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="306" y="226" width="226" height="45" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="419" y="256.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">私有数据 Cache</text>
+<polygon points="262,249 270.06,253 270.06,245" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="303,249 294.94,245 294.94,253" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="268.48,249 296.52,249" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="284" y="316.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">本次只展开一个 hart</text>
+<rect x="636" y="113" width="303" height="157" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="787.5" y="171.42" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">frost_cluster_memory</text>
+<text x="787.5" y="199.42" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">共享存储层</text>
+<text x="787.5" y="227.42" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">L2 Cache</text>
+<polygon points="552,204 560.06,208 560.06,200" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="633,204 624.94,200 624.94,208" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="558.48,204 626.52,204" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="787,306 791,297.94 783,297.94" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="787,273 787,299.52" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="637" y="309" width="302" height="55" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="788" y="344.42" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">内存及外设接口</text>
+</svg>

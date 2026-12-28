@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="288" viewBox="0 0 960 288" role="img">
+<title>先返回所需的分段</title>
+<text x="255" y="38.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">第 1 拍</text>
+<text x="448" y="38.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">第 2 拍</text>
+<text x="641" y="38.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">第 3 拍</text>
+<text x="834" y="38.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">第 4 拍</text>
+<text x="17" y="102.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">按地址返回</text>
+<rect x="166" y="63" width="183" height="62" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="257.5" y="101.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">0 ～ 15</text>
+<rect x="359" y="63" width="183" height="62" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="450.5" y="101.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">16 ～ 31</text>
+<rect x="552" y="63" width="183" height="62" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="643.5" y="101.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">32 ～ 47</text>
+<rect x="745" y="63" width="183" height="62" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="836.5" y="101.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">48 ～ 63</text>
+<text x="17" y="185.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">关键段优先</text>
+<rect x="166" y="146" width="183" height="62" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="257.5" y="184.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">48 ～ 63</text>
+<rect x="359" y="146" width="183" height="62" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="450.5" y="184.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">0 ～ 15</text>
+<rect x="552" y="146" width="183" height="62" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="643.5" y="184.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">16 ～ 31</text>
+<rect x="745" y="146" width="183" height="62" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="836.5" y="184.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">32 ～ 47</text>
+<text x="480" y="263.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">框中为字节偏移范围。三个字分别从 52、56 和 60 开始。</text>
+</svg>

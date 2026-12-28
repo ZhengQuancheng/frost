@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="313" viewBox="0 0 960 313" role="img">
+<title>同一只计数器受两条分支轮流干扰</title>
+<rect x="16" y="38" width="208" height="64" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="120" y="77.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">0x1008　总为 T</text>
+<polygon points="370,135 361.94,131 361.94,139" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="226,70 298,70 298,135 363.52,135" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="298" y="50.84" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">索引 2</text>
+<rect x="16" y="168" width="208" height="64" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="120" y="207.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">0x2008　总为 N</text>
+<polygon points="370,135 361.94,131 361.94,139" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="226,200 298,200 298,135 363.52,135" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="298" y="232.84" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">索引 2</text>
+<rect x="378" y="92" width="144" height="86" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="450" y="128.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">同一项</text>
+<text x="450" y="156.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">初值 01</text>
+<polygon points="572,135 563.94,131 563.94,139" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="525,135 565.52,135" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="580" y="104" width="82" height="62" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="621" y="143.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">01</text>
+<polygon points="712,135 703.94,131 703.94,139" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="665,135 705.52,135" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="689" y="115.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">T</text>
+<rect x="717" y="104" width="82" height="62" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="758" y="143.28" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">10</text>
+<polygon points="849,135 840.94,131 840.94,139" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="802,135 842.52,135" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="826" y="115.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">N</text>
+<rect x="854" y="104" width="82" height="62" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="895" y="143.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">01</text>
+<text x="758" y="52.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">轮流访问</text>
+<polyline points="16,254 943,254" fill="none" stroke="#d4dee2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="480" y="290.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">若各占一项，前者可走到 11，后者可走到 00。</text>
+</svg>

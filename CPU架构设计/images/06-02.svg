@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="364" viewBox="0 0 960 364" role="img">
+<title>入口改变时同一半字有不同的归属</title>
+<text x="91" y="41.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">地址</text>
+<rect x="168" y="11" width="124.83" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="230.42" y="42.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">1ff8</text>
+<rect x="297.83" y="11" width="124.83" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="360.25" y="42.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">1ffa</text>
+<rect x="427.67" y="11" width="124.83" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="490.08" y="42.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">1ffc</text>
+<rect x="557.5" y="11" width="124.83" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="619.92" y="42.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">1ffe</text>
+<rect x="687.33" y="11" width="124.83" height="48" rx="4" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="749.75" y="42.92" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">2000</text>
+<rect x="817.17" y="11" width="124.83" height="48" rx="4" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="879.58" y="42.92" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">2002</text>
+<text x="91" y="97.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">半字</text>
+<rect x="168" y="67" width="124.83" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="230.42" y="98.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0511</text>
+<rect x="297.83" y="67" width="124.83" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="360.25" y="98.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0313</text>
+<rect x="427.67" y="67" width="124.83" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="490.08" y="98.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0113</text>
+<rect x="557.5" y="67" width="124.83" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="619.92" y="98.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">2283</text>
+<rect x="687.33" y="67" width="124.83" height="48" rx="4" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="749.75" y="98.92" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0005</text>
+<rect x="817.17" y="67" width="124.83" height="48" rx="4" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="879.58" y="98.92" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">9616</text>
+<text x="91" y="184.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">入口 1ff8</text>
+<rect x="168" y="150" width="124.83" height="54" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="230.42" y="185.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">0511</text>
+<rect x="297.83" y="150" width="254.67" height="54" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="425.17" y="185.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">01130313</text>
+<rect x="557.5" y="150" width="254.67" height="54" rx="6" fill="#fff5db" stroke="#965c00" stroke-width="2"/>
+<text x="684.83" y="185.28" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">00052283</text>
+<rect x="817.17" y="150" width="124.83" height="54" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="879.58" y="185.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">9616</text>
+<polygon points="230.42,147 234.41,138.94 226.42,138.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="230.42,118 230.42,140.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="360.25,147 364.25,138.94 356.25,138.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="360.25,118 360.25,140.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="490.08,147 494.08,138.94 486.09,138.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="490.08,118 490.08,140.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="619.92,147 623.91,138.94 615.92,138.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="619.92,118 619.92,140.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="749.75,147 753.75,138.94 745.75,138.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="749.75,118 749.75,140.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="879.58,147 883.58,138.94 875.59,138.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="879.58,118 879.58,140.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="91" y="283.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">入口 1ffc</text>
+<rect x="168" y="249" width="254.67" height="54" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="295.33" y="284.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">舍去</text>
+<rect x="427.67" y="249" width="254.67" height="54" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="555" y="284.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">22830113</text>
+<rect x="687.33" y="249" width="124.83" height="54" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="749.75" y="284.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">0005</text>
+<rect x="817.17" y="249" width="124.83" height="54" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="879.58" y="284.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">9616</text>
+<polyline points="684.83,6 684.83,136" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4"/>
+<text x="480" y="343.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">从 1ffc 进入，红色的四个字节可以组成 addi x2, x6, 552。</text>
+</svg>

@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="491" viewBox="0 0 960 491" role="img">
+<title>地址访问的时间分布</title>
+<text x="94" y="71.9" fill="#486075" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="end">1000</text>
+<polyline points="120,65 945,65" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="94" y="105.9" fill="#486075" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="end">1004</text>
+<polyline points="120,99 945,99" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="94" y="139.9" fill="#486075" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="end">1008</text>
+<polyline points="120,133 945,133" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="94" y="173.9" fill="#486075" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="end">100c</text>
+<polyline points="120,167 945,167" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="94" y="207.9" fill="#486075" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="end">1010</text>
+<polyline points="120,201 945,201" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="94" y="241.9" fill="#486075" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="end">1014</text>
+<polyline points="120,235 945,235" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="94" y="275.9" fill="#486075" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="end">1018</text>
+<polyline points="120,269 945,269" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="94" y="325.9" fill="#486075" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="end">4ff4</text>
+<polyline points="120,319 945,319" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="94" y="359.9" fill="#486075" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="end">4ff8</text>
+<polyline points="120,353 945,353" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="94" y="393.9" fill="#486075" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="end">4ffc</text>
+<polyline points="120,387 945,387" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="94" y="427.9" fill="#486075" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="end">8000</text>
+<polyline points="120,421 945,421" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="153" y="32.84" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">1</text>
+<circle cx="153" cy="65" r="11" fill="#285ea0" stroke="none" stroke-width="0"/>
+<polyline points="153,78 153,306" fill="none" stroke="#98acb7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+<rect x="143" y="309" width="20" height="20" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="207.2" y="32.84" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">2</text>
+<circle cx="207.2" cy="99" r="11" fill="#285ea0" stroke="none" stroke-width="0"/>
+<text x="261.4" y="32.84" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">3</text>
+<circle cx="261.4" cy="133" r="11" fill="#285ea0" stroke="none" stroke-width="0"/>
+<text x="315.6" y="32.84" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">4</text>
+<circle cx="315.6" cy="167" r="11" fill="#285ea0" stroke="none" stroke-width="0"/>
+<text x="369.8" y="32.84" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">5</text>
+<circle cx="369.8" cy="201" r="11" fill="#285ea0" stroke="none" stroke-width="0"/>
+<text x="424" y="32.84" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">6</text>
+<polyline points="397,10 397,442" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+<circle cx="424" cy="65" r="11" fill="#285ea0" stroke="none" stroke-width="0"/>
+<polyline points="424,78 424,340" fill="none" stroke="#98acb7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+<rect x="414" y="343" width="20" height="20" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="478.2" y="32.84" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">7</text>
+<circle cx="478.2" cy="99" r="11" fill="#285ea0" stroke="none" stroke-width="0"/>
+<text x="532.4" y="32.84" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">8</text>
+<circle cx="532.4" cy="133" r="11" fill="#285ea0" stroke="none" stroke-width="0"/>
+<text x="586.6" y="32.84" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">9</text>
+<circle cx="586.6" cy="167" r="11" fill="#285ea0" stroke="none" stroke-width="0"/>
+<text x="640.8" y="32.84" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">10</text>
+<circle cx="640.8" cy="201" r="11" fill="#285ea0" stroke="none" stroke-width="0"/>
+<text x="695" y="32.84" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">11</text>
+<polyline points="668,10 668,442" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+<circle cx="695" cy="65" r="11" fill="#285ea0" stroke="none" stroke-width="0"/>
+<polyline points="695,78 695,374" fill="none" stroke="#98acb7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+<rect x="685" y="377" width="20" height="20" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="749.2" y="32.84" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">12</text>
+<circle cx="749.2" cy="99" r="11" fill="#285ea0" stroke="none" stroke-width="0"/>
+<text x="803.4" y="32.84" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">13</text>
+<circle cx="803.4" cy="133" r="11" fill="#285ea0" stroke="none" stroke-width="0"/>
+<text x="857.6" y="32.84" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">14</text>
+<circle cx="857.6" cy="235" r="11" fill="#285ea0" stroke="none" stroke-width="0"/>
+<polyline points="857.6,248 857.6,408" fill="none" stroke="#98acb7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+<rect x="847.6" y="411" width="20" height="20" rx="2" fill="#ad4326" stroke="none" stroke-width="1.8"/>
+<text x="911.8" y="32.84" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">15</text>
+<circle cx="911.8" cy="269" r="11" fill="#285ea0" stroke="none" stroke-width="0"/>
+<text x="66" y="32.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">序号</text>
+<text x="480" y="472.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">圆点表示取指，方块表示读、写数据。横向每一列对应一条动态指令。</text>
+</svg>

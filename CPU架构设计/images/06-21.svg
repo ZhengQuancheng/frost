@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="300" viewBox="0 0 960 300" role="img">
+<title>分派时使用同一批已接收指令</title>
+<rect x="15" y="90" width="195" height="105" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="112.5" y="136.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">提出 A 和 B</text>
+<text x="112.5" y="165.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">只收 A</text>
+<rect x="345" y="16" width="281" height="63" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="485.5" y="55.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">半字队首　＋2</text>
+<rect x="345" y="109" width="281" height="63" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="485.5" y="148.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">ROB 尾　＋1</text>
+<rect x="345" y="202" width="281" height="63" rx="6" fill="#fff5db" stroke="#965c00" stroke-width="2"/>
+<text x="485.5" y="241.42" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">空闲物理寄存器数　−1</text>
+<rect x="664" y="16" width="281" height="63" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="804.5" y="55.42" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">IQ 尾　＋1</text>
+<rect x="664" y="109" width="281" height="63" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="804.5" y="148.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">LQ 尾　＋1</text>
+<rect x="664" y="202" width="281" height="63" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="804.5" y="241.42" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">SQ 尾　不变</text>
+<polygon points="298,142 289.94,138 289.94,146" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="213,142 291.52,142" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="301" y="5" width="653" height="271" rx="8" fill="none" stroke="#00746b" stroke-width="2" stroke-dasharray="6 5"/>
+</svg>

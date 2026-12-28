@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="326" viewBox="0 0 960 326" role="img">
+<title>同一条短指令在三拍中的位置</title>
+<text x="58" y="31.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">拍</text>
+<text x="196" y="31.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">位置 0</text>
+<text x="387" y="31.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">位置 1</text>
+<text x="555" y="31.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">接收</text>
+<text x="785" y="31.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">队首余下的半字</text>
+<text x="58" y="85.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">2</text>
+<rect x="111" y="53" width="171" height="50" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="196.5" y="85.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">1ffe</text>
+<rect x="302" y="53" width="171" height="50" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="387.5" y="85.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">2002</text>
+<text x="555" y="86.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">1</text>
+<rect x="632" y="53" width="306" height="50" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="785" y="85.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">9616  8363  0002</text>
+<text x="58" y="190.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">3</text>
+<rect x="111" y="158" width="171" height="50" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="196.5" y="190.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">2002</text>
+<rect x="302" y="158" width="171" height="50" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="387.5" y="190.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">2004</text>
+<text x="555" y="191.28" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">0</text>
+<rect x="632" y="158" width="306" height="50" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="785" y="190.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">9616  8363  0002  …</text>
+<text x="58" y="295.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">4</text>
+<rect x="111" y="263" width="171" height="50" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="196.5" y="295.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">2002</text>
+<rect x="302" y="263" width="171" height="50" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="387.5" y="295.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">2004</text>
+<text x="555" y="296.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">2</text>
+<rect x="632" y="263" width="306" height="50" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="785" y="295.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">167d  8082</text>
+<polygon points="196,154 207.99,156.48 205.23,145.97" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="387,104 204.53,151.77" fill="none" stroke="#00746b" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="196,261 201.43,250.03 190.57,250.03" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="196,209 196,252.19" fill="none" stroke="#00746b" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

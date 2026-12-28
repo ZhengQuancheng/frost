@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="293" viewBox="0 0 960 293" role="img">
+<title>真正需要在指令之间传递的值</title>
+<rect x="14" y="28" width="195" height="77" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="111.5" y="60.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">I₀   取数</text>
+<text x="111.5" y="88.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">T₀</text>
+<rect x="360" y="28" width="213" height="77" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="466.5" y="60.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">I₁   T₀＋x7</text>
+<text x="466.5" y="88.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">T₁</text>
+<rect x="360" y="188" width="213" height="77" rx="6" fill="#765190" stroke="#765190" stroke-width="2"/>
+<text x="466.5" y="220.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">I₂   x8−x9</text>
+<text x="466.5" y="248.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">T₂</text>
+<rect x="724" y="108" width="222" height="77" rx="6" fill="#965c00" stroke="#965c00" stroke-width="2"/>
+<text x="835" y="140.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">I₃   T₂＋T₁</text>
+<text x="835" y="168.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">T₃</text>
+<polygon points="358,66 348.32,61.21 348.32,70.79" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="211,66 350.22,66" fill="none" stroke="#285ea0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="720,128 710.32,123.21 710.32,132.79" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="576,66 644,66 644,128 712.22,128" fill="none" stroke="#00746b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="720,165 710.32,160.21 710.32,169.79" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="576,226 644,226 644,165 712.22,165" fill="none" stroke="#765190" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="285" y="45.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">T₀</text>
+<text x="641" y="45.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">T₁</text>
+<text x="641" y="263.28" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">T₂</text>
+<text x="146" y="234.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">I₂ 可以同 I₀ 并行</text>
+</svg>

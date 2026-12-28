@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="306" viewBox="0 0 960 306" role="img">
+<title>存数集合 3 和动态等待关系</title>
+<rect x="14" y="9" width="167" height="67" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="97.5" y="50.42" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">S₀ 的 PC</text>
+<polygon points="233,43 224.94,39 224.94,47" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="184,43 226.52,43" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="237" y="9" width="171" height="67" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="322.5" y="50.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">SSIT → 3</text>
+<polygon points="455,43 446.94,39 446.94,47" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="412,43 448.52,43" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="460" y="9" width="231" height="67" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="575.5" y="50.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">LFST[3] ← 17</text>
+<rect x="777" y="9" width="154" height="67" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="854" y="50.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">S₀　17</text>
+<polygon points="774,43 765.94,39 765.94,47" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="695,43 767.52,43" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="855,100 859,91.94 851,91.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="855,78 855,93.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="14" y="103" width="167" height="67" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="97.5" y="144.42" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">S₁ 的 PC</text>
+<polygon points="233,137 224.94,133 224.94,141" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="184,137 226.52,137" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="237" y="103" width="171" height="67" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="322.5" y="144.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">SSIT → 3</text>
+<polygon points="455,137 446.94,133 446.94,141" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="412,137 448.52,137" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="460" y="103" width="231" height="67" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="575.5" y="144.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">等 17，登记 26</text>
+<rect x="777" y="103" width="154" height="67" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="854" y="144.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">S₁　26</text>
+<polygon points="774,137 765.94,133 765.94,141" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="695,137 767.52,137" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="855,194 859,185.94 851,185.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="855,172 855,187.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="14" y="197" width="167" height="67" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="97.5" y="238.42" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">L 的 PC</text>
+<polygon points="233,231 224.94,227 224.94,235" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="184,231 226.52,231" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="237" y="197" width="171" height="67" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="322.5" y="238.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">SSIT → 3</text>
+<polygon points="455,231 446.94,227 446.94,235" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="412,231 448.52,231" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="460" y="197" width="231" height="67" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="575.5" y="238.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">读 LFST[3] 得 26</text>
+<rect x="777" y="197" width="154" height="67" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="854" y="238.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">L　等 26</text>
+<polygon points="774,231 765.94,227 765.94,235" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="695,231 767.52,231" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="480" y="293.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="400" text-anchor="middle">不同行的 PC 都可查到同一个集合号。右边的箭头从较老者指向等待者。</text>
+</svg>

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="328" viewBox="0 0 960 328" role="img">
+<title>完成和提交的次序</title>
+<rect x="32" y="108" width="105.88" height="72" rx="4" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="84.94" y="152.64" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">A₁</text>
+<rect x="144.88" y="108" width="105.88" height="72" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="197.81" y="152.64" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">B₁</text>
+<rect x="257.75" y="108" width="105.88" height="72" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="310.69" y="152.64" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">C₁</text>
+<rect x="370.62" y="108" width="105.88" height="72" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="423.56" y="152.64" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">D₁</text>
+<rect x="483.5" y="108" width="105.88" height="72" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="536.44" y="152.64" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">E₁</text>
+<rect x="596.38" y="108" width="105.88" height="72" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="649.31" y="152.64" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">A₂</text>
+<rect x="709.25" y="108" width="105.88" height="72" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="762.19" y="152.64" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">B₂</text>
+<rect x="822.12" y="108" width="105.88" height="72" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="875.06" y="152.64" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">C₂</text>
+<text x="84.94" y="214.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">等待取数</text>
+<text x="197.81" y="214.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">已完成</text>
+<text x="310.69" y="214.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">等 A₁</text>
+<text x="423.56" y="214.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">等 A₁</text>
+<text x="536.44" y="214.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">已完成</text>
+<text x="649.31" y="214.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">访存中</text>
+<text x="762.19" y="214.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">已完成</text>
+<text x="875.06" y="214.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">等 A₂</text>
+<text x="32" y="47.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="start">最老</text>
+<polygon points="846,40 837.94,36 837.94,44" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="104,40 839.52,40" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="926" y="47.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="end">最年轻</text>
+<polygon points="197.81,103 203.89,90.74 191.74,90.74" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="197.81,76 197.81,93.15" fill="none" stroke="#00746b" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="536.44,103 542.51,90.74 530.36,90.74" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="536.44,76 536.44,93.15" fill="none" stroke="#00746b" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="762.19,103 768.26,90.74 756.11,90.74" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="762.19,76 762.19,93.15" fill="none" stroke="#00746b" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="84.94,239 84.94,272 677,272" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="84.94" cy="239" r="5" fill="#ad4326" stroke="none" stroke-width="0"/>
+<rect x="206.47" y="260.24" width="619.05" height="23.52" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="516" y="279.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">先看 A₁。即使 B₁ 的结果已经回来，本拍也不能越过 A₁ 提交。</text>
+</svg>

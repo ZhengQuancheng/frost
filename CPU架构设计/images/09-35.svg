@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="250" viewBox="0 0 960 250" role="img">
+<title>用同一锁字串起两个线程的先后</title>
+<rect x="14" y="28" width="197" height="86" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="112.5" y="79.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">甲写数据</text>
+<polygon points="254,71 245.29,66.68 245.29,75.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="215,71 247,71" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="259" y="28" width="197" height="86" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="357.5" y="64.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">甲交还锁</text>
+<text x="357.5" y="93.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">写入 0，rl</text>
+<polygon points="499,71 490.29,66.68 490.29,75.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="460,71 492,71" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="504" y="28" width="197" height="86" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="602.5" y="64.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">乙取得锁</text>
+<text x="602.5" y="93.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">读到 0，aq</text>
+<polygon points="744,71 735.29,66.68 735.29,75.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="705,71 737,71" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="749" y="28" width="197" height="86" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="847.5" y="79.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">乙读数据</text>
+<polyline points="259,129 259,163 698,163 698,129" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="360.5" y="151.24" width="239" height="23.52" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="480" y="170.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">同一个锁字上的原子交接</text>
+<text x="480" y="227.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">这里是乙成功取得锁的那一次，两边数据都在同一普通内存地址域。</text>
+</svg>

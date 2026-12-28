@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="385" viewBox="0 0 960 385" role="img">
+<title>程序与数据的页映射</title>
+<rect x="12" y="10" width="938" height="47" rx="3" fill="#324f62" stroke="none" stroke-width="1.8"/>
+<text x="481" y="41.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">M 模式　低地址启动，设好 satp、mepc 和陷阱入口</text>
+<text x="174" y="101.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">S 模式虚拟地址</text>
+<text x="548" y="101.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">物理位置</text>
+<text x="828" y="101.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">内容</text>
+<rect x="16" y="117" width="307" height="42" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="169.5" y="145.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">1000～101b</text>
+<polygon points="397,138 388.94,134 388.94,142" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="328,138 390.52,138" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="403" y="117" width="283" height="42" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="544.5" y="145.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">80001000～8000101b</text>
+<text x="824" y="144.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">A～G</text>
+<rect x="16" y="170" width="307" height="42" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="169.5" y="198.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">2000</text>
+<polygon points="397,191 388.94,187 388.94,195" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="328,191 390.52,191" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="403" y="170" width="283" height="42" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="544.5" y="198.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">80002000</text>
+<text x="824" y="197.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">ECALL</text>
+<rect x="16" y="223" width="307" height="42" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="169.5" y="251.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">4ff4～4fff</text>
+<polygon points="397,244 388.94,240 388.94,248" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="328,244 390.52,244" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="403" y="223" width="283" height="42" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="544.5" y="251.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">80024ff4～80024fff</text>
+<text x="824" y="250.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">三个字</text>
+<rect x="16" y="276" width="307" height="42" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="169.5" y="304.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">5000</text>
+<polygon points="397,297 388.94,293 388.94,301" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="328,297 390.52,297" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<rect x="403" y="276" width="283" height="42" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="544.5" y="304.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">80025000</text>
+<text x="824" y="303.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">仅 2 号补页后可读</text>
+<rect x="16" y="329" width="307" height="42" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="169.5" y="357.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">8000</text>
+<polygon points="397,350 388.94,346 388.94,354" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="328,350 390.52,350" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="403" y="329" width="283" height="42" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="544.5" y="357.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">80038000</text>
+<text x="824" y="356.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">输出双字</text>
+</svg>

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="336" viewBox="0 0 960 336" role="img">
+<title>设备在第三拍接收一次读请求</title>
+<text x="91.5" y="33.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">周期</text>
+<text x="234.31" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<text x="328.94" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">2</text>
+<polyline points="281.62,49 281.62,293" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="423.56" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">3</text>
+<polyline points="376.25,49 376.25,293" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="518.19" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">4</text>
+<polyline points="470.88,49 470.88,293" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="612.81" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">5</text>
+<polyline points="565.5,49 565.5,293" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="707.44" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">6</text>
+<polyline points="660.12,49 660.12,293" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="802.06" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">7</text>
+<polyline points="754.75,49 754.75,293" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="896.69" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">8</text>
+<polyline points="849.38,49 849.38,293" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="12,49 946,49" fill="none" stroke="#98acb7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="15" y="84.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">读在队首</text>
+<rect x="283.62" y="56" width="185.25" height="42" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="376.25" y="84.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">已获准，等接收</text>
+<rect x="472.88" y="56" width="374.5" height="42" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="660.12" y="84.2" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">已发，等应答</text>
+<rect x="851.38" y="56" width="90.62" height="42" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="896.69" y="84.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">完成</text>
+<text x="15" y="132.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">valid</text>
+<polyline points="12,101 946,101" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="283.62" y="104" width="90.62" height="42" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="328.94" y="132.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<rect x="378.25" y="104" width="90.62" height="42" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="423.56" y="132.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<rect x="472.88" y="104" width="90.62" height="42" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="518.19" y="132.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">0</text>
+<rect x="567.5" y="104" width="90.62" height="42" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="612.81" y="132.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">0</text>
+<rect x="662.12" y="104" width="90.62" height="42" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="707.44" y="132.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">0</text>
+<rect x="756.75" y="104" width="90.62" height="42" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="802.06" y="132.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">0</text>
+<rect x="851.38" y="104" width="90.62" height="42" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="896.69" y="132.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">0</text>
+<text x="15" y="180.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">ready</text>
+<polyline points="12,149 946,149" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="283.62" y="152" width="90.62" height="42" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="328.94" y="180.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">0</text>
+<rect x="378.25" y="152" width="90.62" height="42" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="423.56" y="180.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<rect x="472.88" y="152" width="90.62" height="42" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="518.19" y="180.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<text x="15" y="228.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">设备动作</text>
+<polyline points="12,197 946,197" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="378.25" y="200" width="90.62" height="42" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="423.56" y="228.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">弹出 K</text>
+<rect x="472.88" y="200" width="90.62" height="42" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="518.19" y="228.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">无</text>
+<rect x="567.5" y="200" width="90.62" height="42" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="612.81" y="228.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">无</text>
+<rect x="662.12" y="200" width="90.62" height="42" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="707.44" y="228.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">无</text>
+<rect x="756.75" y="200" width="90.62" height="42" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="802.06" y="228.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">无</text>
+<rect x="851.38" y="200" width="90.62" height="42" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="896.69" y="228.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">回 K</text>
+<text x="15" y="276.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">已发位（拍初）</text>
+<polyline points="12,245 946,245" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="283.62" y="248" width="90.62" height="42" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="328.94" y="276.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">0</text>
+<rect x="378.25" y="248" width="90.62" height="42" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="423.56" y="276.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">0</text>
+<rect x="472.88" y="248" width="90.62" height="42" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="518.19" y="276.2" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<rect x="567.5" y="248" width="90.62" height="42" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="612.81" y="276.2" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<rect x="662.12" y="248" width="90.62" height="42" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="707.44" y="276.2" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<rect x="756.75" y="248" width="90.62" height="42" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="802.06" y="276.2" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<rect x="851.38" y="248" width="90.62" height="42" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="896.69" y="276.2" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<text x="480" y="324.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">第 3 拍末置已发位，第 4 拍 ready 虽高，valid 已经撤去。</text>
+</svg>

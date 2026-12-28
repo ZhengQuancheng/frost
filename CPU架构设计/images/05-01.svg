@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="310" viewBox="0 0 960 310" role="img">
+<title>两种给存储器内的数加一的办法</title>
+<text x="90" y="51.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">一条指令</text>
+<rect x="184" y="14" width="756" height="60" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="562" y="52.64" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">把 M[p] 中的数增加 1</text>
+<text x="90" y="160.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">内部操作</text>
+<rect x="184" y="121" width="222.67" height="64" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="295.33" y="161.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">从 p 读出</text>
+<polygon points="445.67,153 436.96,148.68 436.96,157.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="410.67,153 438.67,153" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="450.67" y="121" width="222.67" height="64" rx="6" fill="#fff5db" stroke="#965c00" stroke-width="2"/>
+<text x="562" y="161.28" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">加 1</text>
+<polygon points="712.33,153 703.62,148.68 703.62,157.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="677.33,153 705.33,153" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="717.33" y="121" width="222.67" height="64" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="828.67" y="161.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">写回 p</text>
+<text x="90" y="270.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">三条指令</text>
+<rect x="184" y="233" width="222.67" height="60" rx="4" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="295.33" y="271.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">ld  t, 0(p)</text>
+<rect x="450.67" y="233" width="222.67" height="60" rx="4" fill="#965c00" stroke="#965c00" stroke-width="2"/>
+<text x="562" y="271.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">addi  t, t, 1</text>
+<rect x="717.33" y="233" width="222.67" height="60" rx="4" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="828.67" y="271.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">sd  t, 0(p)</text>
+<polygon points="295.33,118 299.33,109.94 291.34,109.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="295.33,75 295.33,111.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="295.33,188 291.34,196.06 299.33,196.06" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="295.33,231 295.33,194.48" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="562,118 566,109.94 558,109.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="562,75 562,111.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="562,188 558,196.06 566,196.06" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="562,231 562,194.48" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="828.67,118 832.66,109.94 824.67,109.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="828.67,75 828.67,111.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="828.67,188 824.67,196.06 832.66,196.06" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="828.67,231 828.67,194.48" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

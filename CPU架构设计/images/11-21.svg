@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="364" viewBox="0 0 960 364" role="img">
+<title>数据地址转换和页表遍历</title>
+<rect x="14" y="15" width="172" height="56" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="100" y="51.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">访存保留站</text>
+<polygon points="247,43 238.29,38.68 238.29,47.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="190,43 240,43" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="252" y="15" width="232" height="56" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="368" y="51.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">S1　等候、检查</text>
+<polygon points="545,43 536.29,38.68 536.29,47.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="488,43 538,43" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="550" y="15" width="151" height="56" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="625.5" y="51.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">S2　送出</text>
+<polygon points="762,43 753.29,38.68 753.29,47.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="705,43 755,43" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="767" y="15" width="172" height="56" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="853" y="51.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">LQ / SQ</text>
+<rect x="28" y="137" width="182" height="68" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="119" y="165.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">DTLB</text>
+<text x="119" y="191.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">16 项</text>
+<rect x="279" y="137" width="184" height="68" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="371" y="165.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">4 KiB 小页</text>
+<text x="371" y="191.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">128 组 × 2 路</text>
+<polygon points="370,74 366,82.06 374,82.06" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="370,133 374,124.94 366,124.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="370,80.48 370,126.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="119,134 123,125.94 115,125.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="336,74 332,82.06 340,82.06" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="119,127.52 119,104 336,104 336,80.48" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="542,242 546,233.94 538,233.94" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="405,74 405,104 542,104 542,235.52" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="514.21" y="146.24" width="57.57" height="23.52" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="543" y="165.56" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">walk</text>
+<rect x="414" y="246" width="239" height="96" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="533.5" y="275.84" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">共享 L2 TLB</text>
+<text x="533.5" y="300.84" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">小页 512 组 × 4 路</text>
+<text x="533.5" y="325.84" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">大页另有 32 项</text>
+<rect x="729" y="257" width="202" height="70" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="830" y="285.92" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">PTW</text>
+<text x="830" y="313.92" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">读页表</text>
+<polygon points="657,292 665.06,296 665.06,288" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="726,292 717.94,288 717.94,296" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="663.48,292 719.52,292" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="292,74 288,82.06 296,82.06" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="412,295 249,295 249,88 292,88 292,80.48" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="292" y="280.8" width="88" height="22.4" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="336" y="299.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">转换应答</text>
+<rect x="657" y="141" width="283" height="61" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="798.5" y="178.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">物理地址或故障信息</text>
+<polygon points="655,171 646.94,167 646.94,175" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="597,74 597,171 648.52,171" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

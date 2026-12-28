@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="365" viewBox="0 0 960 365" role="img">
+<title>先屏蔽入口以前的分支，再选第一条跳转</title>
+<text x="236" y="35.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">位置 0</text>
+<text x="365" y="35.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">位置 1</text>
+<text x="494" y="35.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">位置 2</text>
+<text x="623" y="35.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">位置 3</text>
+<text x="752" y="35.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">位置 4</text>
+<text x="881" y="35.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">位置 5</text>
+<text x="20" y="93.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">可能的转移</text>
+<rect x="175" y="60" width="122" height="53" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="236" y="94.42" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">—</text>
+<rect x="304" y="60" width="122" height="53" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="365" y="94.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">N</text>
+<rect x="433" y="60" width="122" height="53" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="494" y="94.42" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">—</text>
+<rect x="562" y="60" width="122" height="53" rx="4" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="623" y="94.42" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">T</text>
+<rect x="691" y="60" width="122" height="53" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="752" y="94.42" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">—</text>
+<rect x="820" y="60" width="122" height="53" rx="4" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="881" y="94.42" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">T</text>
+<text x="20" y="184.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">入口在 0</text>
+<rect x="175" y="151" width="122" height="53" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="236" y="185.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">留</text>
+<rect x="304" y="151" width="122" height="53" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="365" y="185.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">留</text>
+<rect x="433" y="151" width="122" height="53" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="494" y="185.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">留</text>
+<rect x="562" y="151" width="122" height="53" rx="4" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="623" y="185.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">跳转</text>
+<rect x="691" y="151" width="122" height="53" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="752" y="185.42" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">弃</text>
+<rect x="820" y="151" width="122" height="53" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="881" y="185.42" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">弃</text>
+<text x="20" y="275.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">入口在 4</text>
+<rect x="175" y="242" width="122" height="53" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="236" y="276.42" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">屏蔽</text>
+<rect x="304" y="242" width="122" height="53" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="365" y="276.42" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">屏蔽</text>
+<rect x="433" y="242" width="122" height="53" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="494" y="276.42" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">屏蔽</text>
+<rect x="562" y="242" width="122" height="53" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="623" y="276.42" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">屏蔽</text>
+<rect x="691" y="242" width="122" height="53" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="752" y="276.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">留</text>
+<rect x="820" y="242" width="122" height="53" rx="4" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="881" y="276.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">跳转</text>
+<text x="480" y="342.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">无条件跳转与预测为 T 的条件分支都提出请求。进入范围内的第一个请求获准。</text>
+</svg>

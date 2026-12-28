@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="271" viewBox="0 0 960 271" role="img">
+<title>同一个地址，两种基址</title>
+<rect x="15" y="22" width="167" height="65" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="98.5" y="62.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">甲　4ff4</text>
+<polygon points="249,54 240.94,50 240.94,58" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="186,54 242.52,54" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="255" y="22" width="184" height="65" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="347" y="62.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">检查范围</text>
+<polygon points="510,54 501.94,50 501.94,58" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="444,54 503.52,54" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="516" y="22" width="184" height="65" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="608" y="62.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">加 10000</text>
+<polygon points="765,54 756.94,50 756.94,58" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="704,54 758.52,54" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="771" y="22" width="169" height="65" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="855.5" y="62.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">14ff4</text>
+<rect x="15" y="124" width="167" height="65" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="98.5" y="164.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">乙　4ff4</text>
+<polygon points="249,156 240.94,152 240.94,160" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="186,156 242.52,156" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="255" y="124" width="184" height="65" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="347" y="164.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">检查范围</text>
+<polygon points="510,156 501.94,152 501.94,160" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="444,156 503.52,156" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="516" y="124" width="184" height="65" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="608" y="164.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">加 30000</text>
+<polygon points="765,156 756.94,152 756.94,160" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="704,156 758.52,156" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="771" y="124" width="169" height="65" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="855.5" y="164.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">34ff4</text>
+<text x="480" y="238.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">地址和基址均为十六进制。这里假定两次访问均在各自的范围内。</text>
+</svg>

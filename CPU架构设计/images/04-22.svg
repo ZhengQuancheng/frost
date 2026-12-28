@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="328" viewBox="0 0 960 328" role="img">
+<title>只恢复栈顶的反例</title>
+<text x="120" y="37.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">检查点</text>
+<rect x="24" y="81" width="188" height="54" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="118" y="116.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">301c</text>
+<rect x="24" y="142" width="188" height="54" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="118" y="177.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">2010</text>
+<polygon points="256,137 247.94,133 247.94,141" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="215,137 249.52,137" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="120" y="233.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">深度 2</text>
+<text x="358" y="37.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">错误返回</text>
+<rect x="262" y="81" width="188" height="54" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="356" y="116.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">空位</text>
+<rect x="262" y="142" width="188" height="54" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="356" y="177.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">2010</text>
+<polygon points="494,137 485.94,133 485.94,141" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="453,137 487.52,137" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="358" y="233.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">深度 1</text>
+<text x="596" y="37.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">错误调用</text>
+<rect x="500" y="81" width="188" height="54" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="594" y="116.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">4084</text>
+<rect x="500" y="142" width="188" height="54" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="594" y="177.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">2010</text>
+<polygon points="732,137 723.94,133 723.94,141" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="691,137 725.52,137" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="596" y="233.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">深度 2</text>
+<text x="834" y="37.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">恢复原内容</text>
+<rect x="738" y="81" width="188" height="54" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="832" y="116.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">301c</text>
+<rect x="738" y="142" width="188" height="54" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="832" y="177.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">2010</text>
+<text x="834" y="233.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">深度 2</text>
+<polygon points="833,252 829,260.06 837,260.06" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="119,250 119,291 833,291 833,258.48" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="302.5" y="279.24" width="355" height="23.52" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="480" y="298.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">保存被覆盖的 301c，恢复时重新写入</text>
+</svg>

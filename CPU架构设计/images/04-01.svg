@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="318" viewBox="0 0 960 318" role="img">
+<title>两个取指块中的入口和出口</title>
+<text x="358" y="37.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">第一个块</text>
+<text x="755" y="37.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">第二个块</text>
+<text x="203" y="79.9" fill="#486075" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1000</text>
+<text x="300" y="79.9" fill="#486075" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1004</text>
+<text x="397" y="79.9" fill="#486075" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1008</text>
+<text x="494" y="79.9" fill="#486075" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">100c</text>
+<text x="591" y="79.9" fill="#486075" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1010</text>
+<text x="688" y="79.9" fill="#486075" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1014</text>
+<text x="785" y="79.9" fill="#486075" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1018</text>
+<text x="882" y="79.9" fill="#486075" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">101c</text>
+<polyline points="542,10 542,258" fill="none" stroke="#98acb7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6"/>
+<text x="20" y="139.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="start">C 猜 N</text>
+<rect x="160" y="102" width="86" height="57" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="203" y="139.5" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="25" font-weight="700" text-anchor="middle">A</text>
+<rect x="257" y="102" width="86" height="57" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="300" y="139.5" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="25" font-weight="700" text-anchor="middle">B</text>
+<rect x="354" y="102" width="86" height="57" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="397" y="139.5" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="25" font-weight="700" text-anchor="middle">C</text>
+<rect x="451" y="102" width="86" height="57" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="494" y="139.5" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="25" font-weight="700" text-anchor="middle">D</text>
+<rect x="548" y="102" width="86" height="57" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="591" y="139.5" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="25" font-weight="700" text-anchor="middle">E</text>
+<rect x="645" y="102" width="86" height="57" rx="4" fill="#f6f8f9" stroke="#98acb7" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="688" y="138.28" fill="#98acb7" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">F</text>
+<rect x="742" y="102" width="86" height="57" rx="4" fill="#f6f8f9" stroke="#98acb7" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="785" y="138.28" fill="#98acb7" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">G</text>
+<rect x="839" y="102" width="86" height="57" rx="4" fill="#f6f8f9" stroke="#98acb7" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="882" y="138.28" fill="#98acb7" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">·</text>
+<polygon points="591,99 595.79,89.32 586.21,89.32" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="591,85 591,91.22" fill="none" stroke="#00746b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="20" y="232.28" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="start">C 猜 T</text>
+<rect x="160" y="195" width="86" height="57" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="203" y="232.5" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="25" font-weight="700" text-anchor="middle">A</text>
+<rect x="257" y="195" width="86" height="57" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="300" y="232.5" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="25" font-weight="700" text-anchor="middle">B</text>
+<rect x="354" y="195" width="86" height="57" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="397" y="232.5" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="25" font-weight="700" text-anchor="middle">C</text>
+<rect x="451" y="195" width="86" height="57" rx="4" fill="#f6f8f9" stroke="#98acb7" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="494" y="231.28" fill="#98acb7" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">D</text>
+<rect x="548" y="195" width="86" height="57" rx="4" fill="#f6f8f9" stroke="#98acb7" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="591" y="231.28" fill="#98acb7" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">E</text>
+<rect x="645" y="195" width="86" height="57" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="688" y="232.5" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="25" font-weight="700" text-anchor="middle">F</text>
+<rect x="742" y="195" width="86" height="57" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="785" y="232.5" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="25" font-weight="700" text-anchor="middle">G</text>
+<rect x="839" y="195" width="86" height="57" rx="4" fill="#f6f8f9" stroke="#98acb7" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="882" y="231.28" fill="#98acb7" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">·</text>
+<polygon points="688,192 692.79,182.32 683.21,182.32" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="688,178 688,184.22" fill="none" stroke="#ad4326" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="480" y="298.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">第二次都读 0x1010 所在的块。上行从 E 开始，下行跳过 E，从 F 开始。</text>
+</svg>

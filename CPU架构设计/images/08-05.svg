@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="285" viewBox="0 0 960 285" role="img">
+<title>一份数据有两个读者</title>
+<rect x="14" y="91" width="206" height="96" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="117" y="132.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">A₂ 返回</text>
+<text x="117" y="160.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">P35，−2</text>
+<polygon points="327,139 315.71,133.41 315.71,144.59" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="224,139 317.93,139" fill="none" stroke="#285ea0" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="332,50 332,230" fill="none" stroke="#285ea0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="258" y="118.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">CDB</text>
+<circle cx="332" cy="50" r="4" fill="#285ea0" stroke="none" stroke-width="0"/>
+<polygon points="398,50 389.94,46 389.94,54" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="332,50 391.52,50" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="401" y="18" width="207" height="64" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="504.5" y="57.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">C₂　等 P35</text>
+<polygon points="697,50 688.94,46 688.94,54" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="611,50 690.52,50" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="700" y="18" width="244" height="64" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="822" y="57.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">C₂　取到 −2</text>
+<circle cx="332" cy="140" r="4" fill="#285ea0" stroke="none" stroke-width="0"/>
+<polygon points="398,140 389.94,136 389.94,144" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="332,140 391.52,140" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="401" y="108" width="207" height="64" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="504.5" y="147.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">D₂　等 P35</text>
+<polygon points="697,140 688.94,136 688.94,144" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="611,140 690.52,140" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="700" y="108" width="244" height="64" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="822" y="147.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">D₂　取到 −2</text>
+<circle cx="332" cy="230" r="4" fill="#285ea0" stroke="none" stroke-width="0"/>
+<polygon points="398,230 389.94,226 389.94,234" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="332,230 391.52,230" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="401" y="198" width="207" height="64" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="504.5" y="237.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">C₃　等 P38</text>
+<polygon points="697,230 688.94,226 688.94,234" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="611,230 690.52,230" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="700" y="198" width="244" height="64" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="822" y="237.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">C₃　仍在等</text>
+</svg>

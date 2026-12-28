@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="324" viewBox="0 0 960 324" role="img">
+<title>组号是否越出页内偏移</title>
+<text x="18" y="101.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">16 KiB，4 路</text>
+<rect x="211" y="65" width="257" height="56" rx="0" fill="#eff3f5" stroke="#324f62" stroke-width="1.7"/>
+<text x="315" y="99.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">虚拟页号</text>
+<rect x="468" y="65" width="232.5" height="56" rx="0" fill="#e3f3ed" stroke="#00746b" stroke-width="1.8"/>
+<text x="584.25" y="100.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">组号 [11:6]</text>
+<rect x="700.5" y="65" width="232.5" height="56" rx="0" fill="#e9f1fc" stroke="#285ea0" stroke-width="1.8"/>
+<text x="816.75" y="100.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">偏移 [5:0]</text>
+<text x="18" y="185.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">32 KiB，4 路</text>
+<rect x="211" y="149" width="257" height="56" rx="0" fill="#eff3f5" stroke="#324f62" stroke-width="1.7"/>
+<text x="315" y="183.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">虚拟页号</text>
+<rect x="409" y="149" width="59" height="56" rx="0" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="438.5" y="184.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">12</text>
+<rect x="468" y="149" width="232.5" height="56" rx="0" fill="#e3f3ed" stroke="#00746b" stroke-width="1.8"/>
+<text x="584.25" y="184.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">组号 [11:6]</text>
+<rect x="700.5" y="149" width="232.5" height="56" rx="0" fill="#e9f1fc" stroke="#285ea0" stroke-width="1.8"/>
+<text x="816.75" y="184.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">偏移 [5:0]</text>
+<text x="18" y="269.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">32 KiB，8 路</text>
+<rect x="211" y="233" width="257" height="56" rx="0" fill="#eff3f5" stroke="#324f62" stroke-width="1.7"/>
+<text x="315" y="267.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">虚拟页号</text>
+<rect x="468" y="233" width="232.5" height="56" rx="0" fill="#e3f3ed" stroke="#00746b" stroke-width="1.8"/>
+<text x="584.25" y="268.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">组号 [11:6]</text>
+<rect x="700.5" y="233" width="232.5" height="56" rx="0" fill="#e9f1fc" stroke="#285ea0" stroke-width="1.8"/>
+<text x="816.75" y="268.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">偏移 [5:0]</text>
+<polyline points="468,32 468,303" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6"/>
+<text x="468" y="23.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">页内偏移从这里开始</text>
+</svg>

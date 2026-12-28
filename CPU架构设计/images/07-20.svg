@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="273" viewBox="0 0 960 273" role="img">
+<title>留下 C3，舍去其后的四条</title>
+<rect x="14" y="74" width="143" height="62" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="85.5" y="112.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">A₁</text>
+<rect x="163" y="74" width="304" height="62" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="315" y="112.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">B₁ 至 B₃</text>
+<rect x="473" y="74" width="102" height="62" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="524" y="112.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">C₃</text>
+<rect x="595" y="74" width="348" height="62" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="769" y="112.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">D₃  E₃  A₄  B₄</text>
+<polyline points="585,20 585,208" fill="none" stroke="#ad4326" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<text x="85" y="43.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">已提交</text>
+<text x="355" y="43.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">保留原来的进展</text>
+<text x="769" y="43.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">错误路径</text>
+<polygon points="522,199 526,190.94 518,190.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="522,138 522,192.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="311" y="201" width="422" height="57" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="522" y="237.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">改从 F 接上　源 P11、P37</text>
+<text x="765" y="178.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">归还 P5、P40、P41</text>
+</svg>

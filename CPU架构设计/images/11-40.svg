@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="372" viewBox="0 0 960 372" role="img">
+<title>同一故障因竞争在写口推迟到达</title>
+<text x="78.5" y="33.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">延迟及部件</text>
+<text x="226.25" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">62</text>
+<text x="356.75" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">63</text>
+<polyline points="291.5,49 291.5,329" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="487.25" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">64</text>
+<polyline points="422,49 422,329" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="552.5" y="5" width="130.5" height="324" rx="5" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="617.75" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">65</text>
+<polyline points="552.5,49 552.5,329" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="748.25" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">66</text>
+<polyline points="683,49 683,329" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="878.75" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">67</text>
+<polyline points="813.5,49 813.5,329" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="12,49 946,49" fill="none" stroke="#98acb7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="15" y="83.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">34　口 0</text>
+<rect x="163" y="56" width="126.5" height="40" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="226.25" y="83.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">A₁</text>
+<rect x="293.5" y="56" width="126.5" height="40" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="356.75" y="83.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">A₂</text>
+<rect x="424" y="56" width="126.5" height="40" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="487.25" y="83.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">A₃</text>
+<rect x="554.5" y="56" width="126.5" height="40" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="617.75" y="83.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">A₆ 故障</text>
+<text x="15" y="129.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">34　比较</text>
+<polyline points="12,99 946,99" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="163" y="102" width="126.5" height="40" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="226.25" y="129.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">C₁</text>
+<rect x="293.5" y="102" width="126.5" height="40" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="356.75" y="129.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">C₂</text>
+<rect x="554.5" y="102" width="126.5" height="40" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="617.75" y="129.2" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">C₃</text>
+<text x="15" y="175.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">34　纠正</text>
+<polyline points="12,145 946,145" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="685" y="148" width="126.5" height="40" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="748.25" y="175.2" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">早恢复</text>
+<rect x="815.5" y="148" width="126.5" height="40" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="878.75" y="175.2" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">清除</text>
+<text x="15" y="221.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">35　口 0</text>
+<polyline points="12,191 946,191" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="163" y="194" width="126.5" height="40" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="226.25" y="221.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">A₆ 故障</text>
+<rect x="293.5" y="194" width="126.5" height="40" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="356.75" y="221.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">A₁</text>
+<rect x="424" y="194" width="126.5" height="40" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="487.25" y="221.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">A₂</text>
+<rect x="554.5" y="194" width="126.5" height="40" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="617.75" y="221.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">A₃</text>
+<text x="15" y="267.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">35　比较</text>
+<polyline points="12,237 946,237" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="293.5" y="240" width="126.5" height="40" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="356.75" y="267.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">C₁</text>
+<rect x="424" y="240" width="126.5" height="40" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="487.25" y="267.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">C₂</text>
+<rect x="554.5" y="240" width="126.5" height="40" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="617.75" y="267.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">C₆</text>
+<rect x="685" y="240" width="126.5" height="40" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="748.25" y="267.2" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">C₃</text>
+<text x="15" y="313.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">35　纠正</text>
+<polyline points="12,283 946,283" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="815.5" y="286" width="126.5" height="40" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="878.75" y="313.2" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">早恢复</text>
+<text x="480" y="360.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">两次 A₆ 都在第 59 拍离开 DMMU。表中口 0 指写 ROB 的 CDB 口。</text>
+</svg>

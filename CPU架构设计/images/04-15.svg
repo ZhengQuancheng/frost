@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="286" viewBox="0 0 960 286" role="img">
+<title>路径相关的间接目标</title>
+<rect x="19" y="109" width="140" height="63" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="89" y="148.42" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">分支 X</text>
+<polygon points="241,63 232.94,59 232.94,67" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="162,141 195,141 195,63 234.52,63" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="247" y="31" width="171" height="62" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="332.5" y="69.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">低地址路径</text>
+<polygon points="500,141 491.94,137 491.94,145" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="421,63 466,63 466,141 493.52,141" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="774,63 765.94,59 765.94,67" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="643,141 685,141 685,63 767.52,63" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="711" y="45.84" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">路径位 0</text>
+<rect x="780" y="31" width="161" height="62" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="860.5" y="69.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">函数甲</text>
+<polygon points="241,214 232.94,210 232.94,218" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="162,141 195,141 195,214 234.52,214" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="247" y="182" width="171" height="62" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="332.5" y="220.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">高地址路径</text>
+<polygon points="500,141 491.94,137 491.94,145" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="421,214 466,214 466,141 493.52,141" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="774,214 765.94,210 765.94,218" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="643,141 685,141 685,214 767.52,214" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="711" y="196.84" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">路径位 1</text>
+<rect x="780" y="182" width="161" height="62" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="860.5" y="220.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">函数乙</text>
+<rect x="505" y="96" width="134" height="90" rx="6" fill="#765190" stroke="#765190" stroke-width="2"/>
+<text x="572" y="134.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">同一条</text>
+<text x="572" y="162.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">jalr</text>
+</svg>

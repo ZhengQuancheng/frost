@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="372" viewBox="0 0 960 372" role="img">
+<title>八项 ROB 的位置和年龄</title>
+<polygon points="487.19,252.7 495.3,248.03 488.38,243.42" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="512.33,215 490.92,247.1" fill="none" stroke="#486075" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="375,307.25 384.16,309.18 382.09,301.13" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="397.51,301.45 381.53,305.57" fill="none" stroke="#486075" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="214.49,301.45 221.57,307.57 223.64,299.52" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="237,307.25 221.01,303.13" fill="none" stroke="#486075" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="99.67,215 100.87,224.28 107.78,219.67" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="124.81,252.7 103.41,220.61" fill="none" stroke="#486075" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="124.81,115.3 116.7,119.97 123.62,124.58" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="99.67,153 121.08,120.9" fill="none" stroke="#486075" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="397.51,66.55 390.43,60.43 388.36,68.48" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="375,60.75 390.99,64.87" fill="none" stroke="#486075" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="512.33,153 511.13,143.72 504.22,148.33" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="487.19,115.3 508.59,147.39" fill="none" stroke="#486075" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="466" y="156" width="134" height="56" rx="6" fill="#765190" stroke="#765190" stroke-width="2"/>
+<text x="533" y="191.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0    C₃</text>
+<rect x="399.51" y="255.7" width="134" height="56" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="466.51" y="291.62" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">1    D₃</text>
+<rect x="239" y="297" width="134" height="56" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="306" y="332.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">2    E₃</text>
+<rect x="78.49" y="255.7" width="134" height="56" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="145.49" y="291.62" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">3    A₄</text>
+<rect x="12" y="156" width="134" height="56" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="79" y="191.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">4    B₄</text>
+<rect x="78.49" y="56.3" width="134" height="56" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="145.49" y="92.22" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">5    空</text>
+<rect x="239" y="15" width="134" height="56" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="306" y="50.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">6    A₃</text>
+<rect x="399.51" y="56.3" width="134" height="56" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="466.51" y="92.22" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">7    B₃</text>
+<text x="306" y="159.64" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">H＝6　T＝5</text>
+<text x="306" y="198.64" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">N＝7</text>
+<text x="306" y="236.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">顺时针读</text>
+<rect x="651" y="47" width="282" height="54" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="792" y="81.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">6　队首 A₃</text>
+<rect x="651" y="122" width="282" height="54" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="792" y="156.92" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0　第三个位置</text>
+<rect x="651" y="197" width="282" height="54" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="792" y="231.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">3　第六个位置</text>
+<rect x="651" y="272" width="282" height="54" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="792" y="306.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">5　下一空位</text>
+</svg>

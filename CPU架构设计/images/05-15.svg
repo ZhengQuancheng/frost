@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="306" viewBox="0 0 960 306" role="img">
+<title>CSR 通路中的原值、源掩码和候选新值</title>
+<rect x="14" y="18" width="186" height="64" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="107" y="58.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">原值 c</text>
+<polygon points="710,50 701.94,46 701.94,54" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="203,50 703.52,50" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="714" y="18" width="230" height="64" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="829" y="57.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">送回整数目的 c</text>
+<rect x="14" y="189" width="186" height="65" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="107" y="229.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">整数源 r</text>
+<circle cx="295" cy="110" r="4" fill="#00746b" stroke="none" stroke-width="0"/>
+<polygon points="295,143 299,134.94 291,134.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="295,110 295,136.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="254" y="145" width="185" height="54" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="346.5" y="179.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">CSRRW</text>
+<polygon points="344,234 348,225.94 340,225.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="344,201 344,227.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="254" y="236" width="185" height="53" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="346.5" y="270.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">r</text>
+<circle cx="569" cy="50" r="4" fill="#285ea0" stroke="none" stroke-width="0"/>
+<polygon points="569,143 573,134.94 565,134.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="569,50 569,136.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="520" cy="110" r="4" fill="#00746b" stroke="none" stroke-width="0"/>
+<polygon points="520,143 524,134.94 516,134.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="520,110 520,136.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="479" y="145" width="185" height="54" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="571.5" y="179.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">CSRRS</text>
+<polygon points="569,234 573,225.94 565,225.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="569,201 569,227.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="479" y="236" width="185" height="53" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="571.5" y="270.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">c OR r</text>
+<circle cx="794" cy="50" r="4" fill="#285ea0" stroke="none" stroke-width="0"/>
+<polygon points="794,143 798,134.94 790,134.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="794,50 794,136.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="745" cy="110" r="4" fill="#00746b" stroke="none" stroke-width="0"/>
+<polygon points="745,143 749,134.94 741,134.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="745,110 745,136.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="704" y="145" width="185" height="54" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="796.5" y="179.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">CSRRC</text>
+<polygon points="794,234 798,225.94 790,225.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="794,201 794,227.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="704" y="236" width="185" height="53" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="796.5" y="270.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">c AND NOT r</text>
+<polyline points="200,221 236,221 236,110 745,110" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="113" y="284.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">待写入 CSR</text>
+</svg>

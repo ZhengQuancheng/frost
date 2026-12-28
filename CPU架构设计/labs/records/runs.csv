@@ -1,0 +1,14 @@
+case,marker_cycle,reset_cycles,verdict_check_cycles,uart_bytes,assertions_armed,passed,failed
+0,1279,20,32,9,True,True,False
+1,1096,20,32,9,True,True,False
+2,1722,20,32,9,True,True,False
+p,1434,20,32,9,True,True,False
+near,1185,20,32,9,True,True,False
+d34,967,20,32,9,True,True,False
+d35,968,20,32,9,True,True,False
+hint,1238,20,32,9,True,True,False
+nearhint,1137,20,32,9,True,True,False
+s0,1338,20,32,9,True,True,False
+s1,1360,20,32,9,True,True,False
+s2,1135,20,32,9,True,True,False
+s3,1145,20,32,9,True,True,False

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="354" viewBox="0 0 960 354" role="img">
+<title>转换记录的命中和权限检查</title>
+<rect x="23" y="31" width="280" height="66" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="163" y="71.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">ASID、VPN</text>
+<rect x="359" y="31" width="236" height="66" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="477" y="71.92" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">访问类型、身份</text>
+<rect x="661" y="31" width="265" height="66" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="793.5" y="71.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">偏移 0xff4</text>
+<polygon points="162,139 166,130.94 158,130.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="162,101 162,132.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="477,139 481,130.94 473,130.94" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="477,101 477,132.52" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="18" y="146" width="93" height="51" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="64.5" y="178.7" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">有效</text>
+<rect x="113" y="146" width="141" height="51" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="183.5" y="178.7" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">地址空间</text>
+<rect x="256" y="146" width="102" height="51" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="307" y="178.7" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">VPN</text>
+<rect x="360" y="146" width="251" height="51" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="485.5" y="178.7" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">PPN、权限</text>
+<rect x="18" y="199" width="93" height="51" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="64.5" y="231.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<rect x="113" y="199" width="141" height="51" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="183.5" y="231.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">0</text>
+<rect x="256" y="199" width="102" height="51" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="307" y="231.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">4</text>
+<rect x="360" y="199" width="251" height="51" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="485.5" y="231.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">80024，允许读</text>
+<rect x="18" y="252" width="93" height="51" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="64.5" y="284.7" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">1</text>
+<rect x="113" y="252" width="141" height="51" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="183.5" y="284.7" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">7</text>
+<rect x="256" y="252" width="102" height="51" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="307" y="284.7" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">4</text>
+<rect x="360" y="252" width="251" height="51" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="485.5" y="284.7" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">80031，允许读</text>
+<polygon points="793,176 797,167.94 789,167.94" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="793,101 793,169.52" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="664,224 655.94,220 655.94,228" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="616,224 657.52,224" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="671" y="181" width="247" height="79" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="794.5" y="228.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">PA　0x80024ff4</text>
+<text x="480" y="335.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="400" text-anchor="middle">两个 VPN 相同，只有第一项属于 ASID 0。本图两项都不是全局映射。</text>
+</svg>

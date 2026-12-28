@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="302" viewBox="0 0 960 302" role="img">
+<title>两列按不同步长分配的号码</title>
+<text x="59" y="51.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">指令</text>
+<rect x="115" y="18" width="70.73" height="52" rx="4" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="150.36" y="51.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">C₁</text>
+<rect x="190.73" y="18" width="70.73" height="52" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="226.09" y="51.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">D₁</text>
+<rect x="266.45" y="18" width="70.73" height="52" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="301.82" y="51.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">E₁</text>
+<rect x="342.18" y="18" width="70.73" height="52" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="377.55" y="51.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">A₂</text>
+<rect x="417.91" y="18" width="70.73" height="52" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="453.27" y="51.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">B₂</text>
+<rect x="493.64" y="18" width="70.73" height="52" rx="4" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="529" y="51.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">C₂</text>
+<rect x="569.36" y="18" width="70.73" height="52" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="604.73" y="51.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">D₂</text>
+<rect x="645.09" y="18" width="70.73" height="52" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="680.45" y="51.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">E₂</text>
+<rect x="720.82" y="18" width="70.73" height="52" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="756.18" y="51.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">A₃</text>
+<rect x="796.55" y="18" width="70.73" height="52" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="831.91" y="51.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">B₃</text>
+<rect x="872.27" y="18" width="70.73" height="52" rx="4" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="907.64" y="51.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">C₃</text>
+<text x="59" y="116.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">ROB</text>
+<rect x="115" y="83" width="70.73" height="52" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="150.36" y="116.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">27</text>
+<rect x="190.73" y="83" width="70.73" height="52" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="226.09" y="116.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">28</text>
+<rect x="266.45" y="83" width="70.73" height="52" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="301.82" y="116.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">29</text>
+<rect x="342.18" y="83" width="70.73" height="52" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="377.55" y="116.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">30</text>
+<rect x="417.91" y="83" width="70.73" height="52" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="453.27" y="116.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">31</text>
+<rect x="493.64" y="83" width="70.73" height="52" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="529" y="116.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0</text>
+<rect x="569.36" y="83" width="70.73" height="52" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="604.73" y="116.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">1</text>
+<rect x="645.09" y="83" width="70.73" height="52" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="680.45" y="116.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">2</text>
+<rect x="720.82" y="83" width="70.73" height="52" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="756.18" y="116.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">3</text>
+<rect x="796.55" y="83" width="70.73" height="52" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="831.91" y="116.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">4</text>
+<rect x="872.27" y="83" width="70.73" height="52" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="907.64" y="116.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">5</text>
+<text x="59" y="226.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">FTQ</text>
+<polygon points="150.36,188 154.36,179.94 146.37,179.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="150.36,139 150.36,181.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="116.36" y="192" width="68" height="52" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="150.36" y="225.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0</text>
+<polygon points="301.82,188 305.81,179.94 297.82,179.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="301.82,139 301.82,181.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="267.82" y="192" width="68" height="52" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="301.82" y="225.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">1</text>
+<polygon points="529,188 533,179.94 525,179.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="529,139 529,181.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="495" y="192" width="68" height="52" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="529" y="225.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">2</text>
+<polygon points="680.45,188 684.45,179.94 676.46,179.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="680.45,139 680.45,181.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="646.45" y="192" width="68" height="52" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="680.45" y="225.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">3</text>
+<polygon points="907.64,188 911.63,179.94 903.64,179.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="907.64,139 907.64,181.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="873.64" y="192" width="68" height="52" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="907.64" y="225.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">4</text>
+<text x="478" y="287.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">E 也记下历史。A、B、D 不另占一项。</text>
+</svg>

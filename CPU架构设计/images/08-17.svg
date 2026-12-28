@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="265" viewBox="0 0 960 265" role="img">
+<title>跟随数据传递两位尚未证实的信息</title>
+<rect x="15" y="10" width="170" height="49" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="100" y="42.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">操作</text>
+<rect x="187" y="10" width="173" height="49" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="273.5" y="42.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">使用的结果</text>
+<rect x="362" y="10" width="184" height="49" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="454" y="42.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">尚未核对</text>
+<rect x="548" y="10" width="171" height="49" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="633.5" y="42.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">L₀ 命中后</text>
+<rect x="721" y="10" width="222" height="49" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="832" y="42.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">L₁ 未命中后</text>
+<rect x="15" y="61" width="170" height="49" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="100" y="93.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">U</text>
+<rect x="187" y="61" width="173" height="49" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="273.5" y="93.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">L₀</text>
+<rect x="362" y="61" width="184" height="49" rx="2" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="454" y="93.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">01</text>
+<rect x="548" y="61" width="171" height="49" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="633.5" y="93.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">00</text>
+<rect x="721" y="61" width="222" height="49" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="832" y="93.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">保留</text>
+<rect x="15" y="112" width="170" height="49" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="100" y="144.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">Y</text>
+<rect x="187" y="112" width="173" height="49" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="273.5" y="144.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">U 和 L₁</text>
+<rect x="362" y="112" width="184" height="49" rx="2" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="454" y="144.06" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">01 或 10＝11</text>
+<rect x="548" y="112" width="171" height="49" rx="2" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="633.5" y="144.06" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">10</text>
+<rect x="721" y="112" width="222" height="49" rx="2" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="832" y="144.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">重放</text>
+<rect x="15" y="163" width="170" height="49" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="100" y="195.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">Z</text>
+<rect x="187" y="163" width="173" height="49" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="273.5" y="195.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">Y</text>
+<rect x="362" y="163" width="184" height="49" rx="2" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="454" y="195.06" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">11</text>
+<rect x="548" y="163" width="171" height="49" rx="2" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="633.5" y="195.06" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">10</text>
+<rect x="721" y="163" width="222" height="49" rx="2" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="832" y="195.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">重放</text>
+<text x="480" y="247.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">高位跟踪 L₁，低位跟踪 L₀。图中另加一项使用 Y 的 Z。</text>
+</svg>

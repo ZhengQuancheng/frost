@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="288" viewBox="0 0 960 288" role="img">
+<title>相同总容量的三种安排</title>
+<text x="92" y="54.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">集中式</text>
+<rect x="187" y="15" width="755" height="65" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="564.5" y="55.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">24 项　所有运算</text>
+<text x="92" y="145.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">按部件分</text>
+<rect x="187" y="106" width="185" height="65" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="279.5" y="146.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">6　整数甲</text>
+<rect x="377" y="106" width="185" height="65" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="469.5" y="146.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">6　整数乙</text>
+<rect x="567" y="106" width="185" height="65" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="659.5" y="146.42" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">6　浮点</text>
+<rect x="757" y="106" width="185" height="65" rx="6" fill="#fff5db" stroke="#965c00" stroke-width="2"/>
+<text x="849.5" y="146.42" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">6　访存</text>
+<text x="92" y="236.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">按类别分</text>
+<rect x="187" y="197" width="375" height="65" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="374.5" y="237.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">12　整数甲、乙共用</text>
+<rect x="567" y="197" width="185" height="65" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="659.5" y="237.42" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">6　浮点</text>
+<rect x="757" y="197" width="185" height="65" rx="6" fill="#fff5db" stroke="#965c00" stroke-width="2"/>
+<text x="849.5" y="237.42" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">6　访存</text>
+</svg>

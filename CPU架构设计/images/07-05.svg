@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="301" viewBox="0 0 960 301" role="img">
+<title>临时寄存器把 ROB 位置和数据位置分开</title>
+<rect x="14" y="12" width="282.67" height="72" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="155.33" y="56.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">I₀　写 x5</text>
+<polygon points="333.67,48 324.96,43.68 324.96,52.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="300.67,48 326.67,48" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="338.67" y="12" width="282.67" height="72" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="480" y="56.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">ROB 18　记 R3</text>
+<polygon points="658.33,48 649.62,43.68 649.62,52.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="625.33,48 651.33,48" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="663.33" y="12" width="282.67" height="72" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="804.67" y="56.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">提交时读 R3</text>
+<rect x="14" y="206" width="282.67" height="72" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="155.33" y="250.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">取数完成</text>
+<polygon points="333.67,242 324.96,237.68 324.96,246.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="300.67,242 326.67,242" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="338.67" y="206" width="282.67" height="72" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="480" y="250.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">R3　暂存结果</text>
+<polygon points="658.33,242 649.62,237.68 649.62,246.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="625.33,242 651.33,242" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="663.33" y="206" width="282.67" height="72" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="804.67" y="250.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">ARF[x5]</text>
+<polygon points="480,203 484,194.94 476,194.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="480,87 480,196.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<polygon points="804,203 808,194.94 800,194.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="804,87 804,196.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="492" y="132.8" width="48" height="22.4" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="496" y="151.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="start">指向</text>
+<rect x="815" y="132.8" width="68" height="22.4" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="819" y="151.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="start">写允许</text>
+<rect x="602" y="181.36" width="84" height="21.28" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="644" y="198.84" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">复制数据</text>
+</svg>

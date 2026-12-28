@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="313" viewBox="0 0 960 313" role="img">
+<title>一条末级页表行中有几个可用的位置</title>
+<text x="94" y="44.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">第几项</text>
+<text x="94" y="105.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">末级地址</text>
+<rect x="188" y="73" width="119" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="247.5" y="104.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">20</text>
+<rect x="315" y="73" width="119" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="374.5" y="104.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">28</text>
+<rect x="442" y="73" width="119" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="501.5" y="104.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">30</text>
+<rect x="569" y="73" width="119" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="628.5" y="104.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">38</text>
+<rect x="696" y="73" width="119" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="755.5" y="104.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">40</text>
+<rect x="823" y="73" width="119" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="882.5" y="104.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">48</text>
+<text x="94" y="169.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">原来</text>
+<rect x="188" y="137" width="119" height="48" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="247.5" y="168.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">输入</text>
+<rect x="315" y="137" width="119" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="374.5" y="168.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">无效</text>
+<rect x="442" y="137" width="119" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="501.5" y="168.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">无效</text>
+<rect x="569" y="137" width="119" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="628.5" y="168.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">无效</text>
+<rect x="696" y="137" width="119" height="48" rx="4" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="755.5" y="168.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">输出</text>
+<rect x="823" y="137" width="119" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="882.5" y="168.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">无效</text>
+<text x="94" y="233.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">移动后</text>
+<rect x="188" y="201" width="119" height="48" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="247.5" y="232.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">输入</text>
+<rect x="315" y="201" width="119" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="374.5" y="232.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">无效</text>
+<rect x="442" y="201" width="119" height="48" rx="4" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="501.5" y="232.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">输出</text>
+<rect x="569" y="201" width="119" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="628.5" y="232.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">无效</text>
+<rect x="696" y="201" width="119" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="755.5" y="232.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">无效</text>
+<rect x="823" y="201" width="119" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="882.5" y="232.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">无效</text>
+<text x="247.5" y="44.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">4</text>
+<text x="374.5" y="44.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">5</text>
+<text x="501.5" y="44.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">6</text>
+<text x="628.5" y="44.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">7</text>
+<text x="755.5" y="44.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">8</text>
+<text x="882.5" y="44.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">9</text>
+<polyline points="692,12 692,295" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6"/>
+<text x="427" y="290.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">同一 32 B 段</text>
+<text x="815" y="290.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">下一 64 B 行</text>
+<text x="92" y="289.48" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="400" text-anchor="middle">只列低 8 位</text>
+</svg>

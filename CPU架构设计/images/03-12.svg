@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="328" viewBox="0 0 960 328" role="img">
+<title>跳过已经记住的页表前缀</title>
+<rect x="37" y="19" width="220" height="60" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="147" y="57.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">一级 TLB</text>
+<polygon points="362,49 353.29,44.68 353.29,53.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="261,49 355,49" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="367" y="19" width="220" height="60" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="477" y="57.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">二级 TLB</text>
+<polygon points="692,49 683.29,44.68 683.29,53.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="591,49 685,49" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="697" y="19" width="220" height="60" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="807" y="57.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">页表遍历器</text>
+<text x="310" y="30.48" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="middle">未命中</text>
+<text x="641" y="30.48" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="middle">未命中</text>
+<polygon points="144,197 148,188.94 140,188.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="807,83 807,140 144,140 144,190.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="48" y="203" width="166.25" height="56" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="131.12" y="238.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">读第 2 级</text>
+<polygon points="275.25,231 266.54,226.68 266.54,235.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="218.25,231 268.25,231" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="280.25" y="203" width="166.25" height="56" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="363.38" y="238.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">读第 1 级</text>
+<polygon points="507.5,231 498.79,226.68 498.79,235.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="450.5,231 500.5,231" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="512.5" y="203" width="166.25" height="56" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="595.62" y="238.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">读第 0 级</text>
+<polygon points="739.75,231 731.04,226.68 731.04,235.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="682.75,231 732.75,231" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="744.75" y="203" width="166.25" height="56" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="827.88" y="238.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">叶项</text>
+<polygon points="569,199 573.79,189.32 564.21,189.32" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="773,88 773,113 569,113 569,191.22" fill="none" stroke="#00746b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<text x="366" y="118.84" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">前缀命中，已知末级表的地址</text>
+<text x="480" y="306.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">完整路径从根表开始。命中上述前缀时，虚线所示的路径少读两项。</text>
+</svg>

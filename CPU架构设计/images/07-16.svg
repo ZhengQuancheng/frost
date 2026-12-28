@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="312" viewBox="0 0 960 312" role="img">
+<title>A1 产生的名字旁路到 C1 和 D1</title>
+<text x="91" y="48.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">拍初候选</text>
+<rect x="185" y="14" width="183.25" height="55" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="276.62" y="49.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">A₁  P10</text>
+<rect x="377.25" y="14" width="183.25" height="55" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="468.88" y="49.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">B₁  P10</text>
+<rect x="569.5" y="14" width="183.25" height="55" rx="4" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="661.12" y="49.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">C₁  P5，P0</text>
+<rect x="761.75" y="14" width="183.25" height="55" rx="4" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="853.38" y="49.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">D₁  P12，P5</text>
+<text x="91" y="128.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">分得新号</text>
+<rect x="185" y="94" width="183.25" height="55" rx="4" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="276.62" y="129.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">P32</text>
+<rect x="377.25" y="94" width="183.25" height="55" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="468.88" y="129.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">P33</text>
+<rect x="569.5" y="94" width="183.25" height="55" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="661.12" y="129.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">—</text>
+<rect x="761.75" y="94" width="183.25" height="55" rx="4" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="853.38" y="129.06" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">P34</text>
+<text x="91" y="275.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">实际源号</text>
+<rect x="185" y="241" width="183.25" height="55" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="276.62" y="276.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">P10</text>
+<rect x="377.25" y="241" width="183.25" height="55" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="468.88" y="276.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">P10</text>
+<rect x="569.5" y="241" width="183.25" height="55" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="661.12" y="276.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">P32，P0</text>
+<rect x="761.75" y="241" width="183.25" height="55" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="853.38" y="276.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">P12，P32</text>
+<polygon points="661.12,238 665.92,228.32 656.33,228.32" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="276.62,151 276.62,192 661.12,192 661.12,230.22" fill="none" stroke="#00746b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="853.38,238 858.17,228.32 848.58,228.32" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="276.62,151 276.62,192 853.38,192 853.38,230.22" fill="none" stroke="#00746b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="661.12" cy="192" r="5" fill="#00746b" stroke="none" stroke-width="0"/>
+<rect x="395.72" y="180.24" width="156.55" height="23.52" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="474" y="199.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">仅传送编号 P32</text>
+</svg>

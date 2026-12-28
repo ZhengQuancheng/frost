@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="276" viewBox="0 0 960 276" role="img">
+<title>JALR 先取旧的 x1 再产生链接地址</title>
+<rect x="18" y="14" width="920" height="50" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="478" y="47.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">jalr  x1, 1(x1)　　　　32 位指令</text>
+<rect x="14" y="87" width="201.5" height="75" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="114.75" y="118.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">读旧 x1</text>
+<text x="114.75" y="147.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">0x2003</text>
+<polygon points="252.5,124.5 243.79,120.18 243.79,128.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="219.5,124.5 245.5,124.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="257.5" y="87" width="201.5" height="75" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="358.25" y="118.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">加 1</text>
+<text x="358.25" y="147.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">0x2004</text>
+<polygon points="496,124.5 487.29,120.18 487.29,128.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="463,124.5 489,124.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="501" y="87" width="201.5" height="75" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="601.75" y="132.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">清除位 0</text>
+<polygon points="739.5,124.5 730.79,120.18 730.79,128.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="706.5,124.5 732.5,124.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="744.5" y="87" width="201.5" height="75" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="845.25" y="118.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">下一 PC</text>
+<text x="845.25" y="147.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">0x2004</text>
+<rect x="14" y="185" width="201.5" height="75" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="114.75" y="230.78" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">当前 PC</text>
+<polygon points="252.5,222.5 243.79,218.18 243.79,226.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="219.5,222.5 245.5,222.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="257.5" y="185" width="201.5" height="75" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="358.25" y="230.78" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">加 4</text>
+<polygon points="496,222.5 487.29,218.18 487.29,226.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="463,222.5 489,222.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="501" y="185" width="201.5" height="75" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="601.75" y="230.78" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">链接地址</text>
+<polygon points="739.5,222.5 730.79,218.18 730.79,226.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="706.5,222.5 732.5,222.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="744.5" y="185" width="201.5" height="75" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="845.25" y="230.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">写新 x1</text>
+</svg>

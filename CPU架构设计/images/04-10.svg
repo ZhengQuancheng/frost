@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="405" viewBox="0 0 960 405" role="img">
+<title>最长匹配、备选和实际输出</title>
+<text x="480" y="32.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">PC 与预测以前的历史</text>
+<polyline points="130,55 820,55" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="130,88 134,79.94 126,79.94" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="130,55 130,81.52" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="130" cy="55" r="4" fill="#324f62" stroke="none" stroke-width="0"/>
+<rect x="29" y="95" width="202" height="57" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="130" y="131.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">T₀　基础表</text>
+<rect x="29" y="159" width="202" height="46" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="130" y="189.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">按地址读出</text>
+<text x="130" y="242.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">给出 N</text>
+<polygon points="360,88 364,79.94 356,79.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="360,55 360,81.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="360" cy="55" r="4" fill="#285ea0" stroke="none" stroke-width="0"/>
+<rect x="259" y="95" width="202" height="57" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="360" y="131.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">T₁　2 位历史</text>
+<rect x="259" y="159" width="202" height="46" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="360" y="189.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">标签相等</text>
+<text x="360" y="242.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">备选 A = T</text>
+<polygon points="360,284 364,275.94 356,275.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="360,255 360,277.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="590,88 594,79.94 586,79.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="590,55 590,81.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="590" cy="55" r="4" fill="#00746b" stroke="none" stroke-width="0"/>
+<rect x="489" y="95" width="202" height="57" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="590" y="131.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">T₂　4 位历史</text>
+<rect x="489" y="159" width="202" height="46" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="590" y="189.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">标签相等</text>
+<text x="590" y="242.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">主表 P = T</text>
+<polygon points="590,284 594,275.94 586,275.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="590,255 590,277.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="820,88 824,79.94 816,79.94" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="820,55 820,81.52" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="820" cy="55" r="4" fill="#765190" stroke="none" stroke-width="0"/>
+<rect x="719" y="95" width="202" height="57" rx="6" fill="#765190" stroke="#765190" stroke-width="2"/>
+<text x="820" y="131.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">T₃　8 位历史</text>
+<rect x="719" y="159" width="202" height="46" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="820" y="189.56" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">表项无效</text>
+<text x="820" y="242.56" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">忽略</text>
+<rect x="255" y="290" width="440" height="51" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="475" y="323.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">弱匹配和选择计数器 S</text>
+<polygon points="755,315 746.94,311 746.94,319" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="699,315 748.52,315" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="762" y="290" width="170" height="51" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="847" y="323.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">输出 D = T</text>
+<text x="480" y="387.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="400" text-anchor="middle">以第 9 次查询为例，两张命中表都猜 T，T₃ 即使读出计数器也不参加选择。</text>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="239" viewBox="0 0 960 239" role="img">
+<title>本核转发高于 Cache 中的旧值</title>
+<rect x="14" y="76" width="197" height="87" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="112.5" y="127.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">LW　0x8000</text>
+<polygon points="301,52 292.94,48 292.94,56" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="213,120 254,120 254,52 294.52,52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="304" y="17" width="273" height="70" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="440.5" y="59.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">SQ 中的早先写　7</text>
+<polygon points="705,98 698.81,91.47 696.05,98.96" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="580,52 698.92,95.76" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="301,189 292.94,185 292.94,193" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="213,120 254,120 254,189 294.52,189" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="304" y="154" width="273" height="70" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="440.5" y="196.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">Cache 命中　0</text>
+<polygon points="705,143 696.05,142.04 698.81,149.53" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="580,189 698.92,145.24" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<rect x="708" y="75" width="232" height="90" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="824" y="113.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">命中已定的写</text>
+<text x="824" y="141.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">取 7</text>
+</svg>

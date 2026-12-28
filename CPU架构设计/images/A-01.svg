@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="316" viewBox="0 0 960 316" role="img">
+<title>三类实验能查到什么</title>
+<rect x="14" y="21" width="270" height="74" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="149" y="65.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">机器字、初值</text>
+<polygon points="344,58 335.29,53.68 335.29,62.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="288,58 337,58" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="349" y="21" width="201" height="74" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="449.5" y="65.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">顺序解释器</text>
+<polygon points="610,58 601.29,53.68 601.29,62.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="554,58 603,58" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="615" y="21" width="330" height="74" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="780" y="65.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">每步 PC 和寄存器结果</text>
+<rect x="14" y="120" width="270" height="74" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="149" y="164.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">相关、容量、送回时刻</text>
+<polygon points="344,157 335.29,152.68 335.29,161.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="288,157 337,157" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="349" y="120" width="201" height="74" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="449.5" y="164.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">部件例机</text>
+<polygon points="610,157 601.29,152.68 601.29,161.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="554,157 603,157" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="615" y="120" width="330" height="74" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="780" y="164.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">逐拍的选择、等待或恢复</text>
+<rect x="14" y="219" width="270" height="74" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="149" y="263.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">参数、存储器镜像</text>
+<polygon points="344,256 335.29,251.68 335.29,260.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="288,256 337,256" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="349" y="219" width="201" height="74" rx="6" fill="#765190" stroke="#765190" stroke-width="2"/>
+<text x="449.5" y="263.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">RTL 仿真</text>
+<polygon points="610,256 601.29,251.68 601.29,260.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="554,256 603,256" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="615" y="219" width="330" height="74" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="780" y="263.92" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">接口上的具体数值和时刻</text>
+</svg>

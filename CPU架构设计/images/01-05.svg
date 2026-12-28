@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="321" viewBox="0 0 960 321" role="img">
+<title>五条独立取数指令的流水线</title>
+<text x="66" y="33.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">周期</text>
+<text x="180.89" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<text x="270.67" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">2</text>
+<polyline points="225.78,49 225.78,278" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="360.44" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">3</text>
+<polyline points="315.56,49 315.56,278" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="450.22" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">4</text>
+<polyline points="405.33,49 405.33,278" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="495.11" y="5" width="89.78" height="273" rx="5" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="540" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">5</text>
+<polyline points="495.11,49 495.11,278" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="629.78" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">6</text>
+<polyline points="584.89,49 584.89,278" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="719.56" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">7</text>
+<polyline points="674.67,49 674.67,278" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="809.33" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">8</text>
+<polyline points="764.44,49 764.44,278" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="899.11" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">9</text>
+<polyline points="854.22,49 854.22,278" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="12,49 946,49" fill="none" stroke="#98acb7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="15" y="83.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">指令 1</text>
+<rect x="138" y="56" width="85.78" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="180.89" y="82.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">IF</text>
+<rect x="227.78" y="56" width="85.78" height="39" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="270.67" y="82.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">ID</text>
+<rect x="317.56" y="56" width="85.78" height="39" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="360.44" y="82.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">EX</text>
+<rect x="407.33" y="56" width="85.78" height="39" rx="3" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="450.22" y="82.7" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">MEM</text>
+<rect x="497.11" y="56" width="85.78" height="39" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="540" y="82.7" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">WB</text>
+<text x="15" y="128.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">指令 2</text>
+<polyline points="12,98 946,98" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="227.78" y="101" width="85.78" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="270.67" y="127.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">IF</text>
+<rect x="317.56" y="101" width="85.78" height="39" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="360.44" y="127.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">ID</text>
+<rect x="407.33" y="101" width="85.78" height="39" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="450.22" y="127.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">EX</text>
+<rect x="497.11" y="101" width="85.78" height="39" rx="3" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="540" y="127.7" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">MEM</text>
+<rect x="586.89" y="101" width="85.78" height="39" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="629.78" y="127.7" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">WB</text>
+<text x="15" y="173.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">指令 3</text>
+<polyline points="12,143 946,143" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="317.56" y="146" width="85.78" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="360.44" y="172.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">IF</text>
+<rect x="407.33" y="146" width="85.78" height="39" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="450.22" y="172.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">ID</text>
+<rect x="497.11" y="146" width="85.78" height="39" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="540" y="172.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">EX</text>
+<rect x="586.89" y="146" width="85.78" height="39" rx="3" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="629.78" y="172.7" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">MEM</text>
+<rect x="676.67" y="146" width="85.78" height="39" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="719.56" y="172.7" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">WB</text>
+<text x="15" y="218.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">指令 4</text>
+<polyline points="12,188 946,188" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="407.33" y="191" width="85.78" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="450.22" y="217.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">IF</text>
+<rect x="497.11" y="191" width="85.78" height="39" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="540" y="217.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">ID</text>
+<rect x="586.89" y="191" width="85.78" height="39" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="629.78" y="217.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">EX</text>
+<rect x="676.67" y="191" width="85.78" height="39" rx="3" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="719.56" y="217.7" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">MEM</text>
+<rect x="766.44" y="191" width="85.78" height="39" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="809.33" y="217.7" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">WB</text>
+<text x="15" y="263.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">指令 5</text>
+<polyline points="12,233 946,233" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="497.11" y="236" width="85.78" height="39" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="540" y="262.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">IF</text>
+<rect x="586.89" y="236" width="85.78" height="39" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="629.78" y="262.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">ID</text>
+<rect x="676.67" y="236" width="85.78" height="39" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="719.56" y="262.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">EX</text>
+<rect x="766.44" y="236" width="85.78" height="39" rx="3" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="809.33" y="262.7" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">MEM</text>
+<rect x="856.22" y="236" width="85.78" height="39" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="899.11" y="262.7" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">WB</text>
+<text x="480" y="309.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">第 5 拍，五个流水级各处理一条指令。</text>
+</svg>

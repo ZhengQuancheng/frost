@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="335" viewBox="0 0 960 335" role="img">
+<title>监听和目录</title>
+<text x="66" y="81.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">监听</text>
+<rect x="151" y="14" width="185" height="58" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="243.5" y="50.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">甲的请求</text>
+<rect x="395" y="90" width="144" height="56" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="467" y="126.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">乙</text>
+<polygon points="467,87 471,78.94 463,78.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="339,44 467,44 467,80.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="572" y="90" width="144" height="56" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="644" y="126.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">丙</text>
+<polygon points="644,87 648,78.94 640,78.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="339,44 644,44 644,80.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="749" y="90" width="144" height="56" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="821" y="126.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">丁</text>
+<polygon points="821,87 825,78.94 817,78.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="339,44 821,44 821,80.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="243" y="127.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">大家都查</text>
+<text x="66" y="249.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">目录</text>
+<rect x="151" y="182" width="185" height="58" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="243.5" y="218.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">目录：乙、丁</text>
+<rect x="395" y="258" width="144" height="56" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="467" y="294.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">乙</text>
+<polygon points="467,255 471,246.94 463,246.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="339,212 467,212 467,248.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="572" y="258" width="144" height="56" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="644" y="294.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">丙</text>
+<rect x="749" y="258" width="144" height="56" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="821" y="294.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">丁</text>
+<polygon points="821,255 825,246.94 817,246.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="339,212 821,212 821,248.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="243" y="295.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">只问记录者</text>
+<polyline points="14,157 945,157" fill="none" stroke="#d4dee2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

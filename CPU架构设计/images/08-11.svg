@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="296" viewBox="0 0 960 296" role="img">
+<title>三个有先后关系的加法</title>
+<text x="107.5" y="33.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">周期</text>
+<text x="291.5" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<text x="436.5" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">2</text>
+<polyline points="364,49 364,253" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="581.5" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">3</text>
+<polyline points="509,49 509,253" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="726.5" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">4</text>
+<polyline points="654,49 654,253" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="871.5" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">5</text>
+<polyline points="799,49 799,253" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="12,49 946,49" fill="none" stroke="#98acb7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="15" y="85.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">等写回再唤醒</text>
+<rect x="221" y="56" width="141" height="44" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="291.5" y="85.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">J₀ 加</text>
+<rect x="366" y="56" width="141" height="44" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="436.5" y="85.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">等</text>
+<rect x="511" y="56" width="141" height="44" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="581.5" y="85.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">J₁ 加</text>
+<rect x="656" y="56" width="141" height="44" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="726.5" y="85.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">等</text>
+<rect x="801" y="56" width="141" height="44" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="871.5" y="85.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">J₂ 加</text>
+<text x="15" y="135.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">送出的通知</text>
+<polyline points="12,103 946,103" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="366" y="106" width="141" height="44" rx="3" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="436.5" y="135.2" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">P32</text>
+<rect x="656" y="106" width="141" height="44" rx="3" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="726.5" y="135.2" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">P33</text>
+<text x="15" y="185.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">事先唤醒</text>
+<polyline points="12,153 946,153" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="221" y="156" width="141" height="44" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="291.5" y="185.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">J₀ 加</text>
+<rect x="366" y="156" width="141" height="44" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="436.5" y="185.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">J₁ 加</text>
+<rect x="511" y="156" width="141" height="44" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="581.5" y="185.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">J₂ 加</text>
+<text x="15" y="235.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">送出的通知</text>
+<polyline points="12,203 946,203" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="221" y="206" width="141" height="44" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="291.5" y="235.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">P32</text>
+<rect x="366" y="206" width="141" height="44" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="436.5" y="235.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">P33</text>
+<text x="480" y="284.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">每次通知占一拍，紧接着的一拍可以进入加法器。上面两行让通知等到数据写回。</text>
+</svg>

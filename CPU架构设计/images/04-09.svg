@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="291" viewBox="0 0 960 291" role="img">
+<title>训练一个选择器</title>
+<rect x="20" y="29" width="177" height="67" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="108.5" y="70.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">局部预测</text>
+<polygon points="312,62 303.94,58 303.94,66" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="203,62 305.52,62" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="246" y="43.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">N</text>
+<rect x="20" y="166" width="177" height="67" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="108.5" y="207.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">全局预测</text>
+<polygon points="312,199 303.94,195 303.94,203" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="203,199 305.52,199" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="246" y="180.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">T</text>
+<polygon points="320,25 443,72 443,188 320,235" fill="#eff3f5" stroke="#324f62" stroke-width="2" stroke-linejoin="round"/>
+<text x="374" y="137.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">选择</text>
+<polygon points="547,130 538.94,126 538.94,134" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="445,130 540.52,130" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="555" y="99" width="138" height="62" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="624" y="138.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">输出 T</text>
+<rect x="541" y="15" width="165" height="51" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="623.5" y="48.06" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">选择表 10</text>
+<polygon points="448,90 456.06,94 456.06,86" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="536,40 478,40 478,90 454.48,90" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="760" y="97" width="181" height="65" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="850.5" y="137.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">实际 T</text>
+<polygon points="713,41 721.06,45 721.06,37" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="850,93 850,41 719.48,41" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="790" y="26.48" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="middle">10 → 11</text>
+<text x="480" y="272.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">只有两种预测不同时，才根据哪一方正确来训练选择表。</text>
+</svg>

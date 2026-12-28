@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="343" viewBox="0 0 960 343" role="img">
+<title>有两条分支已准备好时的双选</title>
+<text x="95" y="52.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">年龄</text>
+<polygon points="912,45 903.94,41 903.94,49" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="166,45 905.52,45" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="201.5" y="31.24" width="29" height="23.52" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="216" y="50.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">老</text>
+<rect x="839.5" y="31.24" width="29" height="23.52" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="854" y="50.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">新</text>
+<rect x="165" y="82" width="182.5" height="54" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="256.25" y="116.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">甲　加</text>
+<rect x="359.5" y="82" width="182.5" height="54" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="450.75" y="116.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">乙　转</text>
+<rect x="554" y="82" width="182.5" height="54" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="645.25" y="116.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">丙　转</text>
+<rect x="748.5" y="82" width="182.5" height="54" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="839.75" y="116.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">丁　加</text>
+<text x="85" y="189.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">第 1 口</text>
+<rect x="165" y="158" width="182.5" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="256.25" y="189.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">待选</text>
+<rect x="359.5" y="158" width="182.5" height="48" rx="4" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="450.75" y="189.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">取乙</text>
+<rect x="554" y="158" width="182.5" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="645.25" y="189.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">较年轻</text>
+<rect x="748.5" y="158" width="182.5" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="839.75" y="189.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">待选</text>
+<text x="85" y="254.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">第 2 口</text>
+<rect x="165" y="223" width="182.5" height="48" rx="4" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="256.25" y="254.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">取甲</text>
+<rect x="359.5" y="223" width="182.5" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="450.75" y="254.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">已选</text>
+<rect x="554" y="223" width="182.5" height="48" rx="4" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="645.25" y="254.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">不能接</text>
+<rect x="748.5" y="223" width="182.5" height="48" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="839.75" y="254.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">较年轻</text>
+<text x="476" y="321.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">若只有乙、丙准备好，第 1 口仍取乙，第 2 口空着。</text>
+</svg>

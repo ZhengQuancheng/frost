@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="272" viewBox="0 0 960 272" role="img">
+<title>什么时候可以释放 P33</title>
+<rect x="14" y="14" width="282.67" height="57" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="155.33" y="50.78" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">B₂ 分配 P36</text>
+<polygon points="333.67,42.5 324.96,38.18 324.96,46.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="300.67,42.5 326.67,42.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="338.67" y="14" width="282.67" height="57" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="480" y="50.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">B₂ 做完加法</text>
+<polygon points="658.33,42.5 649.62,38.18 649.62,46.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="625.33,42.5 651.33,42.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="663.33" y="14" width="282.67" height="57" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="804.67" y="50.78" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">B₂ 正常提交</text>
+<polygon points="155.33,115 159.33,106.94 151.34,106.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="155.33,74 155.33,108.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="19.33" y="118" width="272" height="83" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="155.33" y="153.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">A₂、B₂ 还要读</text>
+<text x="155.33" y="180.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">S 表虽然已改变</text>
+<text x="155.33" y="246.28" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">保留 P33</text>
+<polygon points="480,115 484,106.94 476,106.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="480,74 480,108.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="344" y="118" width="272" height="83" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="480" y="153.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">A₂ 可能还没用</text>
+<text x="480" y="180.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">也可能因故障需恢复</text>
+<text x="480" y="246.28" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">保留 P33</text>
+<polygon points="804.67,115 808.66,106.94 800.67,106.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="804.67,74 804.67,108.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="668.67" y="118" width="272" height="83" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="804.67" y="153.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">早先的指令已提交</text>
+<text x="804.67" y="180.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">后续读者指向新号</text>
+<text x="804.67" y="246.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">归还 P33</text>
+</svg>

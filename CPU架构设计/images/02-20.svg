@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="340" viewBox="0 0 960 340" role="img">
+<title>入口不对齐时的两次读取</title>
+<text x="16" y="82.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="start">从 1000</text>
+<rect x="172" y="51" width="90" height="51" rx="3" fill="#285ea0" stroke="none" stroke-width="1.8"/>
+<text x="217" y="84.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1000</text>
+<rect x="266" y="51" width="90" height="51" rx="3" fill="#285ea0" stroke="none" stroke-width="1.8"/>
+<text x="311" y="84.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1004</text>
+<rect x="360" y="51" width="90" height="51" rx="3" fill="#285ea0" stroke="none" stroke-width="1.8"/>
+<text x="405" y="84.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1008</text>
+<rect x="454" y="51" width="90" height="51" rx="3" fill="#285ea0" stroke="none" stroke-width="1.8"/>
+<text x="499" y="84.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">100c</text>
+<rect x="568" y="51" width="90" height="51" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="613" y="84.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1010</text>
+<rect x="662" y="51" width="90" height="51" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="707" y="84.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1014</text>
+<rect x="756" y="51" width="90" height="51" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="801" y="84.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1018</text>
+<rect x="850" y="51" width="90" height="51" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="895" y="84.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">101c</text>
+<text x="363" y="30.84" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">第一个 16 字节块</text>
+<text x="757" y="30.84" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">同一行的下一块</text>
+<polyline points="555,45 555,105" fill="none" stroke="#98acb7" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<text x="16" y="186.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="start">从 100c</text>
+<rect x="172" y="155" width="90" height="51" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="217" y="188.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1000</text>
+<rect x="266" y="155" width="90" height="51" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="311" y="188.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1004</text>
+<rect x="360" y="155" width="90" height="51" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="405" y="188.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1008</text>
+<rect x="454" y="155" width="90" height="51" rx="3" fill="#285ea0" stroke="none" stroke-width="1.8"/>
+<text x="499" y="188.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">100c</text>
+<rect x="568" y="155" width="90" height="51" rx="3" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="613" y="188.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1010</text>
+<rect x="662" y="155" width="90" height="51" rx="3" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="707" y="188.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1014</text>
+<rect x="756" y="155" width="90" height="51" rx="3" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="801" y="188.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1018</text>
+<rect x="850" y="155" width="90" height="51" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="895" y="188.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">101c</text>
+<text x="363" y="134.84" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">第一个 16 字节块</text>
+<text x="757" y="134.84" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">同一行的下一块</text>
+<polyline points="555,149 555,209" fill="none" stroke="#98acb7" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<text x="16" y="290.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="start">从 103c</text>
+<rect x="172" y="259" width="90" height="51" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="217" y="292.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1030</text>
+<rect x="266" y="259" width="90" height="51" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="311" y="292.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1034</text>
+<rect x="360" y="259" width="90" height="51" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="405" y="292.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1038</text>
+<rect x="454" y="259" width="90" height="51" rx="3" fill="#285ea0" stroke="none" stroke-width="1.8"/>
+<text x="499" y="292.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">103c</text>
+<rect x="568" y="259" width="90" height="51" rx="3" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="613" y="292.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1040</text>
+<rect x="662" y="259" width="90" height="51" rx="3" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="707" y="292.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1044</text>
+<rect x="756" y="259" width="90" height="51" rx="3" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="801" y="292.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1048</text>
+<rect x="850" y="259" width="90" height="51" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="895" y="292.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">104c</text>
+<text x="363" y="238.84" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">第一个 16 字节块</text>
+<text x="757" y="238.84" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">另一行的第一块</text>
+<polyline points="555,253 555,313" fill="none" stroke="#ad4326" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+</svg>

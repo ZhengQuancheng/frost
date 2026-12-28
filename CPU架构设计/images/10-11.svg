@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="291" viewBox="0 0 960 291" role="img">
+<title>在缺页处重试</title>
+<rect x="14" y="13" width="207.5" height="80" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="117.75" y="47.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">A₄ 读 5000</text>
+<text x="117.75" y="74.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">缺页</text>
+<polygon points="250.5,53 241.79,48.68 241.79,57.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="225.5,53 243.5,53" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="255.5" y="13" width="207.5" height="80" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="359.25" y="47.06" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">mepc ＝ 1000</text>
+<text x="359.25" y="74.06" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">a0 ＝ 5000</text>
+<polygon points="492,53 483.29,48.68 483.29,57.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="467,53 485,53" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="497" y="13" width="207.5" height="80" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="600.75" y="47.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">装入映射</text>
+<text x="600.75" y="74.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">同步地址转换</text>
+<polygon points="733.5,53 724.79,48.68 724.79,57.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="708.5,53 726.5,53" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="738.5" y="13" width="207.5" height="80" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="842.25" y="47.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">MRET</text>
+<text x="842.25" y="74.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">回到 1000</text>
+<polygon points="115,157 119,148.94 111,148.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="844,97 844,126 115,126 115,150.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="357.23" y="114.8" width="243.54" height="22.4" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="479" y="133.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">指针和故障 PC 都没有前移</text>
+<rect x="14" y="161" width="159.2" height="81" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="93.6" y="195.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">A₄</text>
+<text x="93.6" y="222.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">读到 0</text>
+<polygon points="202.2,201.5 193.49,197.18 193.49,205.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="177.2,201.5 195.2,201.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="207.2" y="161" width="159.2" height="81" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="286.8" y="195.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">B₄</text>
+<text x="286.8" y="222.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">指针 5004</text>
+<polygon points="395.4,201.5 386.69,197.18 386.69,205.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="370.4,201.5 388.4,201.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="400.4" y="161" width="159.2" height="81" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="480" y="195.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">C₄</text>
+<text x="480" y="222.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">跳到 F</text>
+<polygon points="588.6,201.5 579.89,197.18 579.89,205.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="563.6,201.5 581.6,201.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="593.6" y="161" width="159.2" height="81" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="673.2" y="195.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">F</text>
+<text x="673.2" y="222.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">写出 8</text>
+<polygon points="781.8,201.5 773.09,197.18 773.09,205.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="756.8,201.5 774.8,201.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="786.8" y="161" width="159.2" height="81" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="866.4" y="195.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">G</text>
+<text x="866.4" y="222.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">返回</text>
+<text x="480" y="278.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">主程序增加五条正常退休，另计处理程序所做的工作。</text>
+</svg>

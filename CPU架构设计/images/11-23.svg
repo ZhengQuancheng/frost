@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="365" viewBox="0 0 960 365" role="img">
+<title>从三个本地读到一个外部事务</title>
+<rect x="12" y="19" width="154" height="52" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="89" y="52.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">ID 0　−1</text>
+<polygon points="275,123 266.94,119 266.94,127" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="168,45 243,123 268.52,123" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="785" y="19" width="161" height="52" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="865.5" y="52.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">ID 0　106</text>
+<polygon points="782,45 773.57,48.16 779.41,53.62" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="681,123 709,123 777.57,49.73" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="12" y="97" width="154" height="52" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="89" y="130.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">ID 1　0</text>
+<polygon points="275,123 266.94,119 266.94,127" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="168,123 243,123 268.52,123" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="785" y="97" width="161" height="52" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="865.5" y="130.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">ID 1　107</text>
+<polygon points="782,123 773.94,119 773.94,127" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="681,123 709,123 775.52,123" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="12" y="175" width="154" height="52" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="89" y="208.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">ID 2　1</text>
+<polygon points="275,123 266.94,119 266.94,127" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="168,201 243,123 268.52,123" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="785" y="175" width="161" height="52" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="865.5" y="208.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">ID 2　108</text>
+<polygon points="782,201 779.41,192.38 773.57,197.84" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="681,123 709,123 777.57,196.27" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="279" y="71" width="175" height="104" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="366.5" y="103.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">GetS　8</text>
+<text x="366.5" y="130.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">80024fe0</text>
+<text x="366.5" y="157.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">32 B</text>
+<rect x="511" y="71" width="166" height="104" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="594" y="117.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">授权　103</text>
+<text x="594" y="144.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">带回数据</text>
+<polygon points="366,247 370,238.94 362,238.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="366,178 366,240.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="594,178 590,186.06 598,186.06" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="594,247 594,184.48" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="246" y="250" width="198" height="56" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="345" y="285.56" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">AR　18　ID 2</text>
+<rect x="521" y="250" width="198" height="56" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="620" y="285.56" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">R　99　ID 2</text>
+<polygon points="517,278 508.94,274 508.94,282" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="447,278 510.52,278" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="477" y="345.56" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">AXI　64 B 一行　80024fc0　　两处 ID 属于不同接口</text>
+</svg>

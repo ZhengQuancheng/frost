@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="324" viewBox="0 0 960 324" role="img">
+<title>缓冲器和对齐器的两种次序</title>
+<rect x="14" y="20" width="146" height="64" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="87" y="60.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">取回半字</text>
+<polygon points="197,52 188.29,47.68 188.29,56.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="164,52 190,52" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="202" y="20" width="266" height="64" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="335" y="60.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">半字队列</text>
+<polygon points="505,52 496.29,47.68 496.29,56.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="472,52 498,52" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="510" y="20" width="263" height="64" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="641.5" y="60.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">找边界、拼接</text>
+<polygon points="810,52 801.29,47.68 801.29,56.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="777,52 803,52" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="815" y="20" width="131" height="64" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="880.5" y="60.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">译码</text>
+<text x="87" y="127.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">按半字写</text>
+<text x="335" y="127.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">尾部可有半条</text>
+<text x="641.5" y="127.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">读口选取连续半字</text>
+<text x="880.5" y="127.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">两条</text>
+<rect x="14" y="185" width="146" height="64" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="87" y="225.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">取回半字</text>
+<polygon points="197,217 188.29,212.68 188.29,221.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="164,217 190,217" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="202" y="185" width="266" height="64" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="335" y="225.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">找边界、拼接</text>
+<polygon points="505,217 496.29,212.68 496.29,221.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="472,217 498,217" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="510" y="185" width="263" height="64" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="641.5" y="225.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">整指令队列</text>
+<polygon points="810,217 801.29,212.68 801.29,221.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="777,217 803,217" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="815" y="185" width="131" height="64" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="880.5" y="225.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">译码</text>
+<text x="87" y="292.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">按半字来</text>
+<text x="335" y="292.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">另存未齐半条</text>
+<text x="641.5" y="292.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">每项一条，按条写</text>
+<text x="880.5" y="292.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">两条</text>
+<polyline points="14,155 946,155" fill="none" stroke="#d4dee2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

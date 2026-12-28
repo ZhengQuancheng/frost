@@ -1,0 +1,43 @@
+BOOK 1467000 input tag=25 va=4ff4
+BOOK 1470000 walk vpn=4
+BOOK 1479000 flush all=0 tag=29
+BOOK 1497000 input tag=30 va=4ff8
+BOOK 1521000 response vpn=4 fault=0
+BOOK 1524000 output tag=25 addr=80024ff4 fault=0
+BOOK 1527000 input tag=3 va=4ffc
+BOOK 1527000 output tag=30 addr=80024ff8 fault=0
+BOOK 1530000 input tag=8 va=5000
+BOOK 1530000 output tag=3 addr=80024ffc fault=0
+BOOK 1533000 input tag=13 va=5004
+BOOK 1533000 walk vpn=5
+BOOK 1584000 response vpn=5 fault=2
+BOOK 1587000 input tag=18 va=5008
+BOOK 1587000 walk vpn=5
+BOOK 1587000 output tag=8 addr=5000 fault=2
+BOOK 1599000 branch pc=1008 tag=10 pred=0 actual=0 miss=0 target=1014
+BOOK 1638000 response vpn=5 fault=2
+BOOK 1641000 input tag=23 va=500c
+BOOK 1641000 walk vpn=5
+BOOK 1641000 output tag=13 addr=5004 fault=2
+BOOK 1653000 branch pc=1008 tag=15 pred=0 actual=0 miss=0 target=1014
+BOOK 1704000 response vpn=5 fault=2
+BOOK 1707000 walk vpn=5
+BOOK 1707000 output tag=18 addr=5008 fault=2
+BOOK 1719000 branch pc=1008 tag=27 pred=0 actual=0 miss=0 target=1014
+BOOK 1722000 branch pc=1008 tag=0 pred=0 actual=0 miss=0 target=1014
+BOOK 1725000 branch pc=1008 tag=20 pred=0 actual=0 miss=0 target=1014
+BOOK 1728000 branch pc=1008 tag=5 pred=0 actual=1 miss=1 target=1014
+BOOK 1734000 flush all=0 tag=5
+BOOK 1734000 cancel stage=1 tag=23
+BOOK 1749000 branch pc=1018 tag=7 pred=0 actual=1 miss=1 target=2000
+BOOK 1749000 input tag=6 va=8000
+BOOK 1755000 flush all=0 tag=7
+BOOK 1761000 response vpn=5 fault=2
+BOOK 1764000 walk vpn=8
+BOOK 1986000 response vpn=8 fault=0
+BOOK 1989000 output tag=6 addr=80038000 fault=0
+BOOK 2307000 trap pc=2000 cause=9 tval=0
+BOOK 2310000 flush all=1 tag=0
+BOOK 2346000 csr rd=x6 val=9
+BOOK 2370000 csr rd=x7 val=2000
+BOOK 2394000 csr rd=x28 val=0

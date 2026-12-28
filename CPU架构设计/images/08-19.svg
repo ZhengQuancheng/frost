@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="273" viewBox="0 0 960 273" role="img">
+<title>A3 与最后一条相关指令</title>
+<text x="113" y="33.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">周期</text>
+<text x="274.62" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">4</text>
+<text x="363.88" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">5</text>
+<polyline points="319.25,49 319.25,230" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="453.12" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">6</text>
+<polyline points="408.5,49 408.5,230" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="542.38" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">7</text>
+<polyline points="497.75,49 497.75,230" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="631.62" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">8</text>
+<polyline points="587,49 587,230" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="720.88" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">9</text>
+<polyline points="676.25,49 676.25,230" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="810.12" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">10</text>
+<polyline points="765.5,49 765.5,230" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="899.38" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">11</text>
+<polyline points="854.75,49 854.75,230" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="12,49 946,49" fill="none" stroke="#98acb7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="15" y="90.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">四拍，最老优先</text>
+<rect x="499.75" y="56" width="85.25" height="53" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="542.38" y="89.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">A₃</text>
+<rect x="589" y="56" width="263.75" height="53" rx="3" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="720.88" y="89.7" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">等取数返回</text>
+<rect x="856.75" y="56" width="85.25" height="53" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="899.38" y="89.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">C₃</text>
+<text x="15" y="149.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">五拍，最老优先</text>
+<polyline points="12,112 946,112" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="321.25" y="115" width="85.25" height="53" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="363.88" y="148.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">A₃</text>
+<rect x="410.5" y="115" width="353" height="53" rx="3" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="587" y="148.7" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">等取数返回</text>
+<rect x="767.5" y="115" width="85.25" height="53" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="810.12" y="148.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">C₃</text>
+<text x="15" y="208.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">四拍，先发 A₃</text>
+<polyline points="12,171 946,171" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="321.25" y="174" width="85.25" height="53" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="363.88" y="207.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">A₃</text>
+<rect x="410.5" y="174" width="263.75" height="53" rx="3" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="542.38" y="207.7" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">等取数返回</text>
+<rect x="678.25" y="174" width="85.25" height="53" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="720.88" y="207.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">C₃</text>
+<text x="480" y="261.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">从 A₃ 开始这一拍算起，四拍以后或五拍以后才能开始 C₃。</text>
+</svg>

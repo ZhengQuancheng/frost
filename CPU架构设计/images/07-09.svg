@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="249" viewBox="0 0 960 249" role="img">
+<title>取数的目的何时可用</title>
+<text x="91.5" y="33.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">事件</text>
+<text x="281.62" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">分配前</text>
+<text x="470.88" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">分配后</text>
+<polyline points="376.25,49 376.25,237" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="660.12" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">等待数据</text>
+<polyline points="565.5,49 565.5,237" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="849.38" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">有效写回后</text>
+<polyline points="754.75,49 754.75,237" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="12,49 946,49" fill="none" stroke="#98acb7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="15" y="83.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">P35 所属</text>
+<rect x="189" y="56" width="185.25" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="281.62" y="83.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">空闲</text>
+<rect x="378.25" y="56" width="185.25" height="40" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="470.88" y="83.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">A₂</text>
+<rect x="567.5" y="56" width="185.25" height="40" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="660.12" y="83.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">A₂</text>
+<rect x="756.75" y="56" width="185.25" height="40" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="849.38" y="83.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">A₂</text>
+<text x="15" y="129.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">就绪位</text>
+<polyline points="12,99 946,99" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="189" y="102" width="185.25" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="281.62" y="129.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">旧位无意义</text>
+<rect x="378.25" y="102" width="185.25" height="40" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="470.88" y="129.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">0</text>
+<rect x="567.5" y="102" width="185.25" height="40" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="660.12" y="129.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">0</text>
+<rect x="756.75" y="102" width="185.25" height="40" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="849.38" y="129.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<text x="15" y="175.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">数据位</text>
+<polyline points="12,145 946,145" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="189" y="148" width="185.25" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="281.62" y="175.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">旧值</text>
+<rect x="378.25" y="148" width="185.25" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="470.88" y="175.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">可能是旧值</text>
+<rect x="567.5" y="148" width="185.25" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="660.12" y="175.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">可能是旧值</text>
+<rect x="756.75" y="148" width="185.25" height="40" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="849.38" y="175.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">−2</text>
+<text x="15" y="221.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">C₂ 的源</text>
+<polyline points="12,191 946,191" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="189" y="194" width="185.25" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="281.62" y="221.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">—</text>
+<rect x="378.25" y="194" width="185.25" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="470.88" y="221.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">—</text>
+<rect x="567.5" y="194" width="185.25" height="40" rx="3" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="660.12" y="221.2" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">等 P35</text>
+<rect x="756.75" y="194" width="185.25" height="40" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="849.38" y="221.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">可取数</text>
+</svg>

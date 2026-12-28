@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="324" viewBox="0 0 960 324" role="img">
+<title>带有异常指示的结果消息</title>
+<rect x="32" y="14" width="267" height="81" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="165.5" y="48.28" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">DMMU　t＝19</text>
+<text x="165.5" y="77.28" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">地址 5000　故障 2</text>
+<polygon points="359,54.5 350.29,50.18 350.29,58.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="303,54.5 352,54.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="364" y="14" width="192" height="81" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="460" y="48.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">LQ</text>
+<text x="460" y="77.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">不再读数据</text>
+<polygon points="616,54.5 607.29,50.18 607.29,58.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="560,54.5 609,54.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="621" y="14" width="303" height="81" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="772.5" y="48.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">CDB　t＝22</text>
+<text x="772.5" y="77.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">8 号　异常 13　5000</text>
+<polygon points="230,190 234,181.94 226,181.94" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="772,98 772,145 230,145 230,183.52" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="772,190 776,181.94 768,181.94" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="772,146 772,183.52" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="772" cy="145" r="4" fill="#ad4326" stroke="none" stroke-width="0"/>
+<rect x="46" y="193" width="368" height="61" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="230" y="231.78" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">ROB　8 号暂存故障</text>
+<rect x="551" y="193" width="366" height="61" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="734" y="231.42" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">C₄　t＝23　比较 5000 和 0</text>
+<text x="229" y="299.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">不能写入架构寄存器 x5</text>
+<text x="728" y="299.56" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">不相等，仍可推测执行</text>
+</svg>

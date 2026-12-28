@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="332" viewBox="0 0 960 332" role="img">
+<title>差分测试和队列内部检查</title>
+<rect x="18" y="112" width="154" height="97" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="95" y="154.56" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">相同的程序</text>
+<text x="95" y="181.56" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">和初值</text>
+<rect x="291" y="12" width="219" height="72" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="400.5" y="55.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">按序参考模型</text>
+<rect x="291" y="145" width="219" height="72" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="400.5" y="188.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">待测处理器</text>
+<polygon points="288,48 279.94,44 279.94,52" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="175,136 229,136 229,48 281.52,48" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="288,182 279.94,178 279.94,186" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="175,182 281.52,182" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="704,89 708,80.94 700,80.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="513,48 704,48 704,82.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="615,182 606.94,178 606.94,186" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="513,182 608.52,182" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="597" y="32.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">每次走一步</text>
+<rect x="620" y="92" width="321" height="123" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="780.5" y="147.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">按次序比较 PC、写入、</text>
+<text x="780.5" y="175.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">陷阱和下一地址</text>
+<polygon points="403,250 407,241.94 399,241.94" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="403,220 403,243.52" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="294" y="254" width="649" height="65" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="618.5" y="294.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">另查重复授权、取消、位置复用和能否继续前进</text>
+</svg>

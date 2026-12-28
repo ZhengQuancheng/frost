@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="287" viewBox="0 0 960 287" role="img">
+<title>拆开 TAGE 的十六位记录</title>
+<rect x="20" y="51" width="84.18" height="62" rx="0" fill="#e3f3ed" stroke="#00746b" stroke-width="1.8"/>
+<text x="26" y="39.48" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="start">15</text>
+<text x="62.09" y="90.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">V</text>
+<rect x="104.18" y="51" width="481.05" height="62" rx="0" fill="#e9f1fc" stroke="#285ea0" stroke-width="1.8"/>
+<text x="110.18" y="39.48" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="start">14</text>
+<text x="579.23" y="39.48" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="end">5</text>
+<text x="344.71" y="90.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">标签</text>
+<rect x="585.23" y="51" width="210.46" height="62" rx="0" fill="#fff0e6" stroke="#ad4326" stroke-width="1.8"/>
+<text x="591.23" y="39.48" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="start">4</text>
+<text x="789.69" y="39.48" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="end">2</text>
+<text x="690.46" y="90.28" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">方向</text>
+<rect x="795.69" y="51" width="144.31" height="62" rx="0" fill="#f3edf9" stroke="#765190" stroke-width="1.8"/>
+<text x="801.69" y="39.48" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="start">1</text>
+<text x="934" y="39.48" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="end">0</text>
+<text x="867.84" y="90.28" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">u</text>
+<polygon points="62.09,148 66.09,139.94 58.1,139.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="62.09,116 62.09,141.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="62.09" y="184.66" fill="#00746b" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="28" font-weight="700" text-anchor="middle">1</text>
+<polygon points="344.71,148 348.7,139.94 340.71,139.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="344.71,116 344.71,141.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="344.71" y="184.66" fill="#285ea0" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="28" font-weight="700" text-anchor="middle">0000000010</text>
+<polygon points="690.46,148 694.45,139.94 686.46,139.94" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="690.46,116 690.46,141.52" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="690.46" y="184.66" fill="#ad4326" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="28" font-weight="700" text-anchor="middle">100</text>
+<polygon points="867.84,148 871.84,139.94 863.85,139.94" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="867.84,116 867.84,141.52" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="867.84" y="184.66" fill="#765190" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="28" font-weight="700" text-anchor="middle">00</text>
+<polyline points="27,207 27,222 932,222 932,207" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="480" y="267.28" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">0x8050　　有效，标签 2，弱跳转，u＝0</text>
+</svg>

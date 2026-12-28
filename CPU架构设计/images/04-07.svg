@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="312" viewBox="0 0 960 312" role="img">
+<title>局部历史与全局历史的取样位置</title>
+<text x="206" y="41.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">X1</text>
+<text x="302" y="41.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">Y1</text>
+<text x="398" y="41.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">X2</text>
+<text x="494" y="41.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">Y2</text>
+<text x="590" y="41.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">X3</text>
+<text x="686" y="41.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">Y3</text>
+<text x="782" y="41.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">X4</text>
+<text x="878" y="41.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">Y4</text>
+<text x="15" y="96.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="start">路径次序</text>
+<rect x="165" y="66" width="82" height="46" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="206" y="96.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">T</text>
+<rect x="261" y="66" width="82" height="46" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="302" y="96.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">T</text>
+<rect x="357" y="66" width="82" height="46" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="398" y="96.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">N</text>
+<rect x="453" y="66" width="82" height="46" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="494" y="96.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">N</text>
+<rect x="549" y="66" width="82" height="46" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="590" y="96.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">N</text>
+<rect x="645" y="66" width="82" height="46" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="686" y="96.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">N</text>
+<rect x="741" y="66" width="82" height="46" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="782" y="96.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">T</text>
+<rect x="837" y="66" width="82" height="46" rx="3" fill="#324f62" stroke="none" stroke-width="1.8"/>
+<text x="878" y="96.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">?</text>
+<text x="15" y="164.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="start">Y 的局部历史</text>
+<rect x="165" y="134" width="82" height="46" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="206" y="164.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">·</text>
+<rect x="261" y="134" width="82" height="46" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="302" y="164.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">T</text>
+<rect x="357" y="134" width="82" height="46" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="398" y="164.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">·</text>
+<rect x="453" y="134" width="82" height="46" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="494" y="164.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">N</text>
+<rect x="549" y="134" width="82" height="46" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="590" y="164.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">·</text>
+<rect x="645" y="134" width="82" height="46" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="686" y="164.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">N</text>
+<rect x="741" y="134" width="82" height="46" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="782" y="164.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">·</text>
+<rect x="837" y="134" width="82" height="46" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="878" y="164.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">·</text>
+<text x="15" y="231.12" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="17" font-weight="700" text-anchor="start">最近四位全局历史</text>
+<rect x="165" y="202" width="82" height="46" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="206" y="232.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">·</text>
+<rect x="261" y="202" width="82" height="46" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="302" y="232.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">·</text>
+<rect x="357" y="202" width="82" height="46" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="398" y="232.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">·</text>
+<rect x="453" y="202" width="82" height="46" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="494" y="232.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">N</text>
+<rect x="549" y="202" width="82" height="46" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="590" y="232.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">N</text>
+<rect x="645" y="202" width="82" height="46" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="686" y="232.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">N</text>
+<rect x="741" y="202" width="82" height="46" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="782" y="232.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">T</text>
+<rect x="837" y="202" width="82" height="46" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="878" y="232.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">·</text>
+<text x="480" y="297.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">Y₄ 以前最近的条件分支是 X₄。按局部历史只看得到 Y₁、Y₂、Y₃。</text>
+</svg>

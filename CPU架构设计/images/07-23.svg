@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="279" viewBox="0 0 960 279" role="img">
+<title>相同目的需要从最近的一次开始撤销</title>
+<text x="91" y="94.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">倒着退</text>
+<rect x="177" y="57" width="124" height="61" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="239" y="95.78" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">P35</text>
+<polygon points="386,87.5 377.29,83.18 377.29,91.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="305,87.5 379,87.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="391" y="57" width="124" height="61" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="453" y="95.78" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">P34</text>
+<polygon points="600,87.5 591.29,83.18 591.29,91.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="519,87.5 593,87.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="605" y="57" width="124" height="61" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="667" y="95.78" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">P32</text>
+<polygon points="814,87.5 805.29,83.18 805.29,91.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="733,87.5 807,87.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="819" y="57" width="124" height="61" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="881" y="95.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">P5</text>
+<text x="346" y="45.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">撤 J₃</text>
+<text x="560" y="45.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">撤 J₂</text>
+<text x="774" y="45.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">撤 J₀</text>
+<text x="91" y="207.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">顺着改</text>
+<rect x="177" y="170" width="124" height="61" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="239" y="208.78" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">P35</text>
+<polygon points="386,200.5 377.29,196.18 377.29,204.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="305,200.5 379,200.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="391" y="170" width="124" height="61" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="453" y="208.78" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">P5</text>
+<polygon points="600,200.5 591.29,196.18 591.29,204.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="519,200.5 593,200.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="605" y="170" width="124" height="61" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="667" y="208.78" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">P32</text>
+<polygon points="814,200.5 805.29,196.18 805.29,204.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="733,200.5 807,200.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="819" y="170" width="124" height="61" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="881" y="208.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">P34</text>
+<text x="346" y="158.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">撤 J₀</text>
+<text x="560" y="158.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">撤 J₂</text>
+<text x="774" y="158.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">撤 J₃</text>
+<text x="480" y="264.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">顺着改的最后一步竟让 x5 指向已经归还的 P34。</text>
+</svg>

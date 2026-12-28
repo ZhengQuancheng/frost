@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="424" viewBox="0 0 960 424" role="img">
+<title>第六次判零，主表猜对而未被采用</title>
+<rect x="14" y="15" width="201.5" height="53" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="114.75" y="49.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">主表 T₁ 猜 T</text>
+<polygon points="252.5,41.5 243.79,37.18 243.79,45.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="219.5,41.5 245.5,41.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="257.5" y="15" width="201.5" height="53" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="358.25" y="49.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">备选 T₀ 猜 N</text>
+<polygon points="496,41.5 487.29,37.18 487.29,45.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="463,41.5 489,41.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="501" y="15" width="201.5" height="53" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="601.75" y="49.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">选用 N</text>
+<polygon points="739.5,41.5 730.79,37.18 730.79,45.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="706.5,41.5 732.5,41.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="744.5" y="15" width="201.5" height="53" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="845.25" y="49.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">实际 T</text>
+<rect x="20" y="102" width="218" height="48" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="129" y="133.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">状态</text>
+<rect x="240" y="102" width="155" height="48" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="317.5" y="133.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">预测时</text>
+<rect x="397" y="102" width="173" height="48" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="483.5" y="133.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">训练后</text>
+<rect x="572" y="102" width="367" height="48" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="755.5" y="133.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">改变的依据</text>
+<rect x="20" y="152" width="218" height="48" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="129" y="183.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">选择器 S</text>
+<rect x="240" y="152" width="155" height="48" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="317.5" y="183.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">0</text>
+<rect x="397" y="152" width="173" height="48" rx="2" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="483.5" y="183.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">−1</text>
+<rect x="572" y="152" width="367" height="48" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="755.5" y="183.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">弱匹配，主表比备选准确</text>
+<rect x="20" y="202" width="218" height="48" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="129" y="233.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">T₁[2] 的 c</text>
+<rect x="240" y="202" width="155" height="48" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="317.5" y="233.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">0</text>
+<rect x="397" y="202" width="173" height="48" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="483.5" y="233.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1</text>
+<rect x="572" y="202" width="367" height="48" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="755.5" y="233.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">真实结果为 T</text>
+<rect x="20" y="252" width="218" height="48" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="129" y="283.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">T₁[2] 的 u</text>
+<rect x="240" y="252" width="155" height="48" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="317.5" y="283.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">0</text>
+<rect x="397" y="252" width="173" height="48" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="483.5" y="283.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">0</text>
+<rect x="572" y="252" width="367" height="48" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="755.5" y="283.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">实际采用了备选</text>
+<rect x="20" y="302" width="218" height="48" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="129" y="333.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">T₂[6]</text>
+<rect x="240" y="302" width="155" height="48" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="317.5" y="333.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">无效</text>
+<rect x="397" y="302" width="173" height="48" rx="2" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="483.5" y="333.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">新分配</text>
+<rect x="572" y="302" width="367" height="48" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="755.5" y="333.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">输出错误，尝试更长历史</text>
+<rect x="20" y="352" width="218" height="48" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="129" y="383.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">T₀[2]</text>
+<rect x="240" y="352" width="155" height="48" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="317.5" y="383.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">00</text>
+<rect x="397" y="352" width="173" height="48" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="483.5" y="383.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">00</text>
+<rect x="572" y="352" width="367" height="48" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="755.5" y="383.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">未被选作主表</text>
+</svg>

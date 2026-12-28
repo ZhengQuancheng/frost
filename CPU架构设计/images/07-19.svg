@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="313" viewBox="0 0 960 313" role="img">
+<title>控制和候选编号两条通路</title>
+<rect x="15" y="13" width="250" height="67" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="140" y="54.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">源号和早先目的号</text>
+<polygon points="323,46 314.94,42 314.94,50" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="269,46 316.52,46" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="326" y="13" width="248" height="67" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="450" y="54.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">相等比较、选最近</text>
+<polygon points="736,96 727.94,92 727.94,100" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="579,46 658,46 658,96 729.52,96" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="15" y="120" width="250" height="67" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="140" y="161.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">空闲位图</text>
+<polygon points="323,153 314.94,149 314.94,157" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="269,153 316.52,153" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="326" y="120" width="248" height="67" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="450" y="161.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">挑选新号</text>
+<polygon points="736,154 727.94,150 727.94,158" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="579,153 658,153 658,154 729.52,154" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="15" y="227" width="250" height="67" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="140" y="268.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">逻辑源号</text>
+<polygon points="323,260 314.94,256 314.94,264" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="269,260 316.52,260" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="326" y="227" width="248" height="67" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="450" y="268.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">读拍初 S 表</text>
+<polygon points="736,212 727.94,208 727.94,216" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="579,260 658,260 658,212 729.52,212" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="738" y="69" width="201" height="173" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="838.5" y="149.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">选择实际</text>
+<text x="838.5" y="178.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">源编号</text>
+<text x="656" y="26.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">控制</text>
+<text x="656" y="293.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">候选数据</text>
+</svg>

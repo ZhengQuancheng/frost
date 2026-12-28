@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="401" viewBox="0 0 960 401" role="img">
+<title>取指、执行、提交和反馈</title>
+<rect x="14" y="98" width="126.17" height="91" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="77.08" y="137.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">预测</text>
+<text x="77.08" y="164.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">取指</text>
+<polygon points="170.17,143.5 161.46,139.18 161.46,147.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="144.17,143.5 163.17,143.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="175.17" y="98" width="126.17" height="91" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="238.25" y="137.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">译码</text>
+<text x="238.25" y="164.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">分派准备</text>
+<polygon points="331.33,143.5 322.62,139.18 322.62,147.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="305.33,143.5 324.33,143.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="336.33" y="98" width="126.17" height="91" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="399.42" y="137.56" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">重命名</text>
+<text x="399.42" y="164.56" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">分派</text>
+<polygon points="492.5,143.5 483.79,139.18 483.79,147.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="466.5,143.5 485.5,143.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="497.5" y="98" width="126.17" height="91" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="560.58" y="137.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">等待</text>
+<text x="560.58" y="164.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">发射</text>
+<polygon points="653.67,143.5 644.96,139.18 644.96,147.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="627.67,143.5 646.67,143.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="658.67" y="98" width="126.17" height="91" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="721.75" y="137.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">执行</text>
+<text x="721.75" y="164.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">访存</text>
+<polygon points="814.83,143.5 806.12,139.18 806.12,147.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="788.83,143.5 807.83,143.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="819.83" y="98" width="126.17" height="91" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="882.92" y="137.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">按序</text>
+<text x="882.92" y="164.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">提交</text>
+<polygon points="560.58,194 555.79,203.68 565.38,203.68" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="721.75,194 721.75,255 560.58,255 560.58,201.78" fill="none" stroke="#00746b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="641.17" y="292.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">结果及就绪消息</text>
+<polygon points="77.08,194 72.29,203.68 81.88,203.68" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="882.92,194 882.92,341 77.08,341 77.08,201.78" fill="none" stroke="#ad4326" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="361.42,194 357.26,202.39 365.57,202.39" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="361.42,341 361.42,200.74" fill="none" stroke="#ad4326" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="361.42" cy="341" r="4" fill="#ad4326" stroke="none" stroke-width="0"/>
+<polygon points="522.58,194 518.43,202.39 526.74,202.39" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="522.58,341 522.58,200.74" fill="none" stroke="#ad4326" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="522.58" cy="341" r="4" fill="#ad4326" stroke="none" stroke-width="0"/>
+<text x="314" y="379.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">重取地址、撤销及状态恢复</text>
+<polygon points="882.92,94 886.91,85.94 878.92,85.94" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="399.42,94 399.42,47 882.92,47 882.92,87.52" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="541.3" y="35.8" width="199.74" height="22.4" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="641.17" y="54.2" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">按顺序分配 ROB 表项</text>
+</svg>

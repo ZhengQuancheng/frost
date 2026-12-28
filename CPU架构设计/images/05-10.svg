@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="258" viewBox="0 0 960 258" role="img">
+<title>一个丢失的增加操作</title>
+<text x="85" y="33.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">先后次序</text>
+<text x="238.17" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<text x="366.5" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">2</text>
+<polyline points="302.33,49 302.33,215" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="494.83" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">3</text>
+<polyline points="430.67,49 430.67,215" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="623.17" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">4</text>
+<polyline points="559,49 559,215" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="751.5" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">5</text>
+<polyline points="687.33,49 687.33,215" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="879.83" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">6</text>
+<polyline points="815.67,49 815.67,215" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="12,49 946,49" fill="none" stroke="#98acb7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="15" y="87.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">甲核</text>
+<rect x="176" y="56" width="124.33" height="48" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="238.17" y="87.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">读 6</text>
+<rect x="432.67" y="56" width="124.33" height="48" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="494.83" y="87.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">算得 7</text>
+<rect x="689.33" y="56" width="124.33" height="48" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="751.5" y="87.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">写 7</text>
+<text x="15" y="141.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">乙核</text>
+<polyline points="12,107 946,107" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="304.33" y="110" width="124.33" height="48" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="366.5" y="141.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">读 6</text>
+<rect x="561" y="110" width="124.33" height="48" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="623.17" y="141.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">算得 7</text>
+<rect x="817.67" y="110" width="124.33" height="48" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="879.83" y="141.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">写 7</text>
+<text x="15" y="195.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">操作后 M[p]</text>
+<polyline points="12,161 946,161" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="176" y="164" width="124.33" height="48" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="238.17" y="195.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">6</text>
+<rect x="304.33" y="164" width="124.33" height="48" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="366.5" y="195.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">6</text>
+<rect x="432.67" y="164" width="124.33" height="48" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="494.83" y="195.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">6</text>
+<rect x="561" y="164" width="124.33" height="48" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="623.17" y="195.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">6</text>
+<rect x="689.33" y="164" width="124.33" height="48" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="751.5" y="195.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">7</text>
+<rect x="817.67" y="164" width="124.33" height="48" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="879.83" y="195.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">7</text>
+<text x="480" y="246.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">两个加法都接收了同一个旧值。若第二次读取排在第一次写以后，结果就会是 8。</text>
+</svg>

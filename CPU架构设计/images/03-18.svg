@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="369" viewBox="0 0 960 369" role="img">
+<title>发布修改和跨核同步</title>
+<text x="166" y="31.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">修改方甲</text>
+<polyline points="166,49 166,326" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<text x="479" y="31.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">处理器乙</text>
+<polyline points="479,49 479,326" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<text x="792" y="31.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">处理器丙</text>
+<polyline points="792,49 792,326" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<rect x="39" y="64" width="253" height="61" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="165.5" y="101.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">发布修改，本地同步</text>
+<polygon points="472,171 464.54,165.97 463.48,173.89" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="174,131 465.58,170.14" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="788,171 780.21,166.49 779.69,174.46" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="174,131 781.53,170.58" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="337" y="116.36" width="46" height="21.28" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="360" y="133.84" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">通知</text>
+<rect x="381" y="180" width="196" height="52" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="479" y="213.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">本地同步</text>
+<polygon points="177,280 185.55,282.82 184.42,274.91" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="479,237 183.42,279.09" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="694" y="180" width="196" height="52" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="792" y="213.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">本地同步</text>
+<polygon points="177,298 185.42,301.18 184.63,293.23" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="792,237 183.45,297.36" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="373" y="276.8" width="48" height="22.4" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="397" y="295.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">确认</text>
+<rect x="44" y="309" width="244" height="48" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="166" y="340.2" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">可以回收旧页框</text>
+</svg>

@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="332" viewBox="0 0 960 332" role="img">
+<title>流水级间需要保留的字段</title>
+<rect x="145" y="22" width="119" height="57" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="204.5" y="58.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">IF</text>
+<polygon points="300,50 291.94,46 291.94,54" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="267,50 293.52,50" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="284,89 284,310" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+<rect x="304" y="22" width="119" height="57" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="363.5" y="58.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">ID</text>
+<polygon points="459,50 450.94,46 450.94,54" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="426,50 452.52,50" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="443,89 443,310" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+<rect x="463" y="22" width="119" height="57" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="522.5" y="58.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">EX</text>
+<polygon points="618,50 609.94,46 609.94,54" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="585,50 611.52,50" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="602,89 602,310" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+<rect x="622" y="22" width="119" height="57" rx="6" fill="#965c00" stroke="#965c00" stroke-width="2"/>
+<text x="681.5" y="58.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">MEM</text>
+<polygon points="777,50 768.94,46 768.94,54" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="744,50 770.52,50" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="761,89 761,310" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+<rect x="781" y="22" width="119" height="57" rx="6" fill="#765190" stroke="#765190" stroke-width="2"/>
+<text x="840.5" y="58.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">WB</text>
+<text x="12" y="126.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="start">有效位 / PC</text>
+<rect x="136" y="98" width="137" height="42" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="204.5" y="126.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">指令有效</text>
+<polygon points="293,119 284.94,115 284.94,123" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="274,119 286.52,119" fill="none" stroke="#324f62" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="295" y="98" width="137" height="42" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="363.5" y="126.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">指令有效</text>
+<polygon points="452,119 443.94,115 443.94,123" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="433,119 445.52,119" fill="none" stroke="#324f62" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="454" y="98" width="137" height="42" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="522.5" y="126.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">指令有效</text>
+<polygon points="611,119 602.94,115 602.94,123" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="592,119 604.52,119" fill="none" stroke="#324f62" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="613" y="98" width="137" height="42" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="681.5" y="126.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">指令有效</text>
+<polygon points="770,119 761.94,115 761.94,123" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="751,119 763.52,119" fill="none" stroke="#324f62" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="772" y="98" width="137" height="42" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="840.5" y="126.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">检查有效</text>
+<text x="12" y="181.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="start">指令 A</text>
+<rect x="136" y="153" width="137" height="42" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="204.5" y="181.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">指令字</text>
+<polygon points="293,174 284.94,170 284.94,178" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="274,174 286.52,174" fill="none" stroke="#00746b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="295" y="153" width="137" height="42" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="363.5" y="181.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">基址、位移</text>
+<polygon points="452,174 443.94,170 443.94,178" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="433,174 445.52,174" fill="none" stroke="#00746b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="454" y="153" width="137" height="42" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="522.5" y="181.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">地址</text>
+<polygon points="611,174 602.94,170 602.94,178" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="592,174 604.52,174" fill="none" stroke="#00746b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="613" y="153" width="137" height="42" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="681.5" y="181.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">读出的字</text>
+<polygon points="770,174 761.94,170 761.94,178" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="751,174 763.52,174" fill="none" stroke="#00746b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="772" y="153" width="137" height="42" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="840.5" y="181.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">写回数据</text>
+<text x="12" y="236.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="start">目的寄存器</text>
+<rect x="295" y="208" width="137" height="42" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="363.5" y="236.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">x5</text>
+<polygon points="452,229 443.94,225 443.94,233" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="433,229 445.52,229" fill="none" stroke="#285ea0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="454" y="208" width="137" height="42" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="522.5" y="236.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">x5</text>
+<polygon points="611,229 602.94,225 602.94,233" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="592,229 604.52,229" fill="none" stroke="#285ea0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="613" y="208" width="137" height="42" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="681.5" y="236.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">x5</text>
+<polygon points="770,229 761.94,225 761.94,233" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="751,229 763.52,229" fill="none" stroke="#285ea0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="772" y="208" width="137" height="42" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="840.5" y="236.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">写 x5</text>
+<text x="12" y="291.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="start">写回控制</text>
+<rect x="295" y="263" width="137" height="42" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="363.5" y="291.2" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">取数、写</text>
+<polygon points="452,284 443.94,280 443.94,288" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="433,284 445.52,284" fill="none" stroke="#765190" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="454" y="263" width="137" height="42" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="522.5" y="291.2" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">取数、写</text>
+<polygon points="611,284 602.94,280 602.94,288" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="592,284 604.52,284" fill="none" stroke="#765190" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="613" y="263" width="137" height="42" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="681.5" y="291.2" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">取数、写</text>
+<polygon points="770,284 761.94,280 761.94,288" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="751,284 763.52,284" fill="none" stroke="#765190" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="772" y="263" width="137" height="42" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="840.5" y="291.2" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">允许写</text>
+</svg>

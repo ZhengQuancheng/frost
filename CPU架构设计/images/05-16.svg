@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="282" viewBox="0 0 960 282" role="img">
+<title>两条路径的 mepc 都可能是 0x1000</title>
+<rect x="14" y="12" width="163" height="77" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="95.5" y="58.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">E₃ 已提交</text>
+<polygon points="214,50.5 205.29,46.18 205.29,54.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="181,50.5 207,50.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="219" y="12" width="234" height="77" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="336" y="58.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">边界处接收中断</text>
+<polygon points="490,50.5 481.29,46.18 481.29,54.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="457,50.5 483,50.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="495" y="12" width="203" height="77" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="596.5" y="58.42" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">保存 0x1000</text>
+<polygon points="735,50.5 726.29,46.18 726.29,54.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="702,50.5 728,50.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="740" y="12" width="206" height="77" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="843" y="58.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">恢复后开始 A₄</text>
+<rect x="14" y="110" width="163" height="77" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="95.5" y="156.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">E₃ 已提交</text>
+<polygon points="214,148.5 205.29,144.18 205.29,152.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="181,148.5 207,148.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="219" y="110" width="234" height="77" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="336" y="156.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">A₄ 访存时缺页</text>
+<polygon points="490,148.5 481.29,144.18 481.29,152.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="457,148.5 483,148.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="495" y="110" width="203" height="77" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="596.5" y="156.42" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">保存 0x1000</text>
+<polygon points="735,148.5 726.29,144.18 726.29,152.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="702,148.5 728,148.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="740" y="110" width="206" height="77" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="843" y="156.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">补页后重试 A₄</text>
+<text x="480" y="244.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">mepc 保存恢复位置，mcause 用来区别两种原因。</text>
+</svg>

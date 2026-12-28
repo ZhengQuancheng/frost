@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="254" viewBox="0 0 960 254" role="img">
+<title>旧值提交和新值等待两条路并存</title>
+<rect x="14" y="12" width="282.67" height="64" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="155.33" y="52.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">I₀ 已经完成</text>
+<polygon points="333.67,44 324.96,39.68 324.96,48.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="300.67,44 326.67,44" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="338.67" y="12" width="282.67" height="64" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="480" y="52.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">ROB 18</text>
+<polygon points="658.33,44 649.62,39.68 649.62,48.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="625.33,44 651.33,44" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="663.33" y="12" width="282.67" height="64" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="804.67" y="52.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">提交写 ARF[x5]</text>
+<rect x="14" y="177" width="282.67" height="64" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="155.33" y="217.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">后来者读 x5</text>
+<polygon points="333.67,209 324.96,204.68 324.96,213.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="300.67,209 326.67,209" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="338.67" y="177" width="282.67" height="64" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="480" y="217.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">RAT[5] ＝ 20</text>
+<polygon points="658.33,209 649.62,204.68 649.62,213.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="625.33,209 651.33,209" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="663.33" y="177" width="282.67" height="64" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="804.67" y="217.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">等 I₂ 的结果</text>
+<polyline points="480,81 480,172" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4"/>
+<rect x="340.14" y="113.12" width="279.73" height="25.76" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="480" y="134.28" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">18 ≠ 20　保留较新的映射</text>
+</svg>

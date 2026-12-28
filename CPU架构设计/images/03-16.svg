@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="267" viewBox="0 0 960 267" role="img">
+<title>迟到的转换结果</title>
+<rect x="18" y="17" width="189.75" height="62" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="112.88" y="56.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">读到旧 PTE</text>
+<polygon points="257.75,48 249.04,43.68 249.04,52.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="211.75,48 250.75,48" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="262.75" y="17" width="189.75" height="62" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="357.62" y="56.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">写入新 PTE</text>
+<polygon points="502.5,48 493.79,43.68 493.79,52.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="456.5,48 495.5,48" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="507.5" y="17" width="189.75" height="62" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="602.38" y="56.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">失效旧记录</text>
+<polygon points="747.25,48 738.54,43.68 738.54,52.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="701.25,48 740.25,48" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="752.25" y="17" width="189.75" height="62" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="847.12" y="56.28" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">旧响应到达</text>
+<polygon points="848,83 843.53,92.03 852.47,92.03" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="103,82 103,141 848,141 848,90.26" fill="none" stroke="#ad4326" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="366" y="128.68" width="228" height="24.64" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="480" y="148.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">旧的页表遍历仍在途中</text>
+<rect x="126" y="186" width="708" height="60" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="480" y="223.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">若响应已过时，不得再把它装成可以命中的新项。</text>
+</svg>

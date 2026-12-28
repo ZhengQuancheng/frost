@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="317" viewBox="0 0 960 317" role="img">
+<title>分支解析给三个方向提供信息</title>
+<rect x="12" y="18" width="210" height="69" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="117" y="60.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">比较两个源</text>
+<rect x="12" y="128" width="210" height="69" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="117" y="170.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">计算直接目标</text>
+<rect x="12" y="233" width="210" height="69" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="117" y="275.42" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">顺序后继</text>
+<polygon points="340,117 334.95,109.55 331.01,116.51" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="225,52 334.36,113.81" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="340,161 331.9,157.07 331.97,165.07" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="225,162 333.52,161.06" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="340,205 331.01,205.31 334.8,212.34" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="225,267 334.3,208.08" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="343" y="90" width="213" height="142" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="449.5" y="154.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">取实际后继</text>
+<text x="449.5" y="183.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">核对预测</text>
+<polygon points="451,87 455,78.94 447,78.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="451,56 451,80.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="451" y="35.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">预测后继</text>
+<polygon points="688,53 679,52.92 682.48,60.11" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="560,115 682.17,55.82" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="691" y="20" width="252" height="66" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="817" y="60.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">前端　重定向</text>
+<polygon points="688,159 679.9,155.07 679.97,163.06" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="560,160 681.52,159.05" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="691" y="126" width="252" height="66" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="817" y="166.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">预测表　反馈</text>
+<polygon points="688,265 682.39,257.96 679,265.19" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="560,205 682.13,262.25" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="691" y="232" width="252" height="66" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="817" y="272.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">ROB　完成或异常</text>
+</svg>

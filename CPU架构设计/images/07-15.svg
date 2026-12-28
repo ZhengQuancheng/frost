@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="235" viewBox="0 0 960 235" role="img">
+<title>先加入交还，再扣除本次领取</title>
+<rect x="14" y="15" width="158.4" height="83" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="93.2" y="50.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">P5 原来忙</text>
+<text x="93.2" y="77.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">F＝0</text>
+<polygon points="202.4,56.5 193.69,52.18 193.69,60.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="176.4,56.5 195.4,56.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="207.4" y="15" width="158.4" height="83" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="286.6" y="50.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">本拍交还</text>
+<text x="286.6" y="77.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">R＝1</text>
+<polygon points="395.8,56.5 387.09,52.18 387.09,60.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="369.8,56.5 388.8,56.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="400.8" y="15" width="158.4" height="83" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="480" y="50.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">候选</text>
+<text x="480" y="77.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">变为 1</text>
+<polygon points="589.2,56.5 580.49,52.18 580.49,60.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="563.2,56.5 582.2,56.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="594.2" y="15" width="158.4" height="83" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="673.4" y="50.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">本拍领取</text>
+<text x="673.4" y="77.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">A＝1</text>
+<polygon points="782.6,56.5 773.89,52.18 773.89,60.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="756.6,56.5 775.6,56.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="787.6" y="15" width="158.4" height="83" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="866.8" y="50.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">拍末忙</text>
+<text x="866.8" y="77.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">空闲位 0</text>
+<rect x="70" y="139" width="327" height="72" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="233.5" y="182.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">若先扣再还，P5 又空闲</text>
+<polygon points="553,175 543.32,170.21 543.32,179.79" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="400,175 545.22,175" fill="none" stroke="#ad4326" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="558" y="139" width="332" height="72" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="724" y="182.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">下一拍会重复分配</text>
+</svg>

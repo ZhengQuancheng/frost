@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="222" viewBox="0 0 960 222" role="img">
+<title>同一组工作有两张八拍表</title>
+<text x="60" y="33.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">周期</text>
+<text x="175.25" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<text x="277.75" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">2</text>
+<polyline points="226.5,49 226.5,179" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="380.25" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">3</text>
+<polyline points="329,49 329,179" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="482.75" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">4</text>
+<polyline points="431.5,49 431.5,179" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="585.25" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">5</text>
+<polyline points="534,49 534,179" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="687.75" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">6</text>
+<polyline points="636.5,49 636.5,179" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="790.25" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">7</text>
+<polyline points="739,49 739,179" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="892.75" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">8</text>
+<polyline points="841.5,49 841.5,179" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="12,49 946,49" fill="none" stroke="#98acb7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="15" y="92.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">表 1.5</text>
+<rect x="126" y="56" width="98.5" height="57" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="175.25" y="91.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">A₁ B₁</text>
+<rect x="228.5" y="56" width="98.5" height="57" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="277.75" y="91.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">A₂ B₂</text>
+<rect x="331" y="56" width="98.5" height="57" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="380.25" y="91.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">E₁ B₃</text>
+<rect x="433.5" y="56" width="98.5" height="57" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="482.75" y="91.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">A₃ E₂</text>
+<rect x="536" y="56" width="98.5" height="57" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="585.25" y="91.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">C₁ D₁</text>
+<rect x="638.5" y="56" width="98.5" height="57" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="687.75" y="91.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">C₂ D₂</text>
+<rect x="741" y="56" width="98.5" height="57" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="790.25" y="91.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">F G</text>
+<rect x="843.5" y="56" width="98.5" height="57" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="892.75" y="91.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">C₃</text>
+<text x="15" y="155.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">表 8.1</text>
+<polyline points="12,116 946,116" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="126" y="119" width="98.5" height="57" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="175.25" y="154.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">A₁ B₁</text>
+<rect x="228.5" y="119" width="98.5" height="57" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="277.75" y="154.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">E₁ A₂</text>
+<rect x="331" y="119" width="98.5" height="57" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="380.25" y="154.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">B₂ E₂</text>
+<rect x="433.5" y="119" width="98.5" height="57" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="482.75" y="154.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">A₃ B₃</text>
+<rect x="536" y="119" width="98.5" height="57" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="585.25" y="154.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">C₁ D₁</text>
+<rect x="638.5" y="119" width="98.5" height="57" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="687.75" y="154.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">C₂ D₂</text>
+<rect x="741" y="119" width="98.5" height="57" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="790.25" y="154.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">F G</text>
+<rect x="843.5" y="119" width="98.5" height="57" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="892.75" y="154.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">C₃</text>
+<text x="480" y="210.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">两张表中的 A₁、A₂、A₃ 都在第 1、2、4 拍发出。</text>
+</svg>

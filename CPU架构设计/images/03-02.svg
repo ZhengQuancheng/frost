@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="340" viewBox="0 0 960 340" role="img">
+<title>代码共享和数据分离</title>
+<text x="126" y="33.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">甲的虚拟页</text>
+<rect x="19" y="65" width="212" height="67" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="125" y="106.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">VPN 1　代码</text>
+<polygon points="363,98 354.94,94 354.94,102" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="234,98 356.52,98" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="19" y="197" width="212" height="67" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="125" y="238.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">VPN 4　数据</text>
+<polygon points="363,193 354.15,191.38 356.35,199.06" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="234,230 356.77,194.79" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="836" y="33.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">乙的虚拟页</text>
+<rect x="729" y="65" width="212" height="67" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="835" y="106.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">VPN 1　代码</text>
+<polygon points="597,98 605.06,102 605.06,94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="725,98 603.48,98" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="729" y="197" width="212" height="67" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="835" y="238.42" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">VPN 4　数据</text>
+<polygon points="597,275 605.93,276.09 603.28,268.56" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="725,230 603.11,272.85" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="480" y="33.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">物理页框</text>
+<rect x="369" y="68" width="222" height="61" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="480" y="106.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">80001　只读代码</text>
+<rect x="369" y="163" width="222" height="61" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="480" y="201.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">80024　甲的数据</text>
+<rect x="369" y="245" width="222" height="61" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="480" y="283.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">80031　乙的数据</text>
+</svg>

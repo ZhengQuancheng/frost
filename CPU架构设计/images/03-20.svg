@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="335" viewBox="0 0 960 335" role="img">
+<title>同一内部故障沿两条不同路径处理</title>
+<rect x="19" y="119" width="203" height="97" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="120.5" y="161.42" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">第 19 拍</text>
+<text x="120.5" y="189.42" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">检测到页故障</text>
+<polygon points="306,167 297.94,163 297.94,171" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="226,167 299.52,167" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="266" y="145.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">92 拍</text>
+<rect x="312" y="119" width="197" height="97" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="410.5" y="161.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">第 111 拍</text>
+<text x="410.5" y="189.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">C₃ 判零</text>
+<polygon points="642,77 633.94,73 633.94,81" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="514,166 577,166 577,77 635.52,77" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="650" y="28" width="287" height="98" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="793.5" y="71.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">末字为 0，跳转</text>
+<text x="793.5" y="98.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">撤销编号 8，转去写和</text>
+<polygon points="642,246 633.94,242 633.94,250" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="514,166 577,166 577,246 635.52,246" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="650" y="197" width="287" height="98" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="793.5" y="240.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">末字为 3，不跳转</text>
+<text x="793.5" y="267.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">轮到 A₄ 时报告页故障</text>
+</svg>

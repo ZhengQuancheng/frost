@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="378" viewBox="0 0 960 378" role="img">
+<title>同样八行的三种映射</title>
+<text x="157" y="36.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">直接映射</text>
+<text x="39" y="91.4" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">0</text>
+<rect x="64" y="70" width="225" height="29.12" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="39" y="124.53" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">1</text>
+<rect x="64" y="103.12" width="225" height="29.12" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="39" y="157.65" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">2</text>
+<rect x="64" y="136.25" width="225" height="29.12" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="39" y="190.78" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">3</text>
+<rect x="64" y="169.38" width="225" height="29.12" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="39" y="223.9" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">4</text>
+<rect x="64" y="202.5" width="225" height="29.12" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="39" y="257.03" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">5</text>
+<rect x="64" y="235.62" width="225" height="29.12" rx="3" fill="#285ea0" stroke="none" stroke-width="1.8"/>
+<text x="39" y="290.15" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">6</text>
+<rect x="64" y="268.75" width="225" height="29.12" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="39" y="323.28" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">7</text>
+<rect x="64" y="301.88" width="225" height="29.12" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="157" y="364.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">只在组 5</text>
+<text x="473" y="36.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">两路组相联</text>
+<text x="355" y="107.97" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">0</text>
+<rect x="380" y="70" width="110" height="62.25" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<rect x="495" y="70" width="110" height="62.25" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="355" y="174.22" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">1</text>
+<rect x="380" y="136.25" width="110" height="62.25" rx="3" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="495" y="136.25" width="110" height="62.25" rx="3" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="355" y="240.47" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">2</text>
+<rect x="380" y="202.5" width="110" height="62.25" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<rect x="495" y="202.5" width="110" height="62.25" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="355" y="306.71" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">3</text>
+<rect x="380" y="268.75" width="110" height="62.25" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<rect x="495" y="268.75" width="110" height="62.25" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="473" y="364.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">组 1 的任一路</text>
+<text x="789" y="36.92" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">全相联</text>
+<text x="671" y="207.34" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">0</text>
+<rect x="696" y="70" width="225" height="29.12" rx="3" fill="#765190" stroke="none" stroke-width="1.8"/>
+<rect x="696" y="103.12" width="225" height="29.12" rx="3" fill="#765190" stroke="none" stroke-width="1.8"/>
+<rect x="696" y="136.25" width="225" height="29.12" rx="3" fill="#765190" stroke="none" stroke-width="1.8"/>
+<rect x="696" y="169.38" width="225" height="29.12" rx="3" fill="#765190" stroke="none" stroke-width="1.8"/>
+<rect x="696" y="202.5" width="225" height="29.12" rx="3" fill="#765190" stroke="none" stroke-width="1.8"/>
+<rect x="696" y="235.62" width="225" height="29.12" rx="3" fill="#765190" stroke="none" stroke-width="1.8"/>
+<rect x="696" y="268.75" width="225" height="29.12" rx="3" fill="#765190" stroke="none" stroke-width="1.8"/>
+<rect x="696" y="301.88" width="225" height="29.12" rx="3" fill="#765190" stroke="none" stroke-width="1.8"/>
+<text x="789" y="364.2" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">八个位置任选</text>
+</svg>

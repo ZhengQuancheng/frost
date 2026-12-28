@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="364" viewBox="0 0 960 364" role="img">
+<title>三个实现都计算 15 位方向的异或</title>
+<text x="162" y="31.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">逐位描述  ·  0</text>
+<text x="162" y="348.28" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">三只，三级</text>
+<text x="480" y="31.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">五位一组  ·  3</text>
+<text x="480" y="348.28" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">四只，两级</text>
+<polyline points="321,9 321,350" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="798" y="31.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">末级留三位  ·  4</text>
+<text x="798" y="348.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">三只，两级</text>
+<polyline points="639,9 639,350" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="79" y="69.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">6 位</text>
+<polygon points="79,90 82.77,82.38 75.23,82.38" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="79,81 79,83.88" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="33" y="93" width="92" height="49" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="79" y="127.22" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="27" font-weight="700" text-anchor="middle">⊕</text>
+<polygon points="137,185 128.94,181 128.94,189" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="79,144 79,185 130.52,185" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="188" y="69.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">5 位</text>
+<polygon points="188,157 192,148.94 184,148.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="188,81 188,150.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="142" y="160" width="92" height="49" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="188" y="194.22" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="27" font-weight="700" text-anchor="middle">⊕</text>
+<polygon points="224,252 215.94,248 215.94,256" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="188,211 188,252 217.52,252" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="260" y="69.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">4 位</text>
+<polygon points="260,224 264,215.94 256,215.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="260,81 260,217.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="229" y="227" width="62" height="49" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="260" y="261.22" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="27" font-weight="700" text-anchor="middle">⊕</text>
+<polygon points="260,308 264,299.94 256,299.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="260,278 260,301.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="383" y="69.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">5 位</text>
+<polygon points="383,89 386.33,82.28 379.67,82.28" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="383,81 383,83.6" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="342" y="93" width="82" height="50" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="383" y="127.72" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="27" font-weight="700" text-anchor="middle">⊕</text>
+<polygon points="444,222 448,213.94 440,213.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="383,146 383,194 444,194 444,215.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="480" y="69.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">5 位</text>
+<polygon points="480,89 483.33,82.28 476.67,82.28" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="480,81 480,83.6" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="439" y="93" width="82" height="50" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="480" y="127.72" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="27" font-weight="700" text-anchor="middle">⊕</text>
+<polygon points="480,222 484,213.94 476,213.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="480,146 480,194 480,194 480,215.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="577" y="69.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">5 位</text>
+<polygon points="577,89 580.33,82.28 573.67,82.28" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="577,81 577,83.6" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="536" y="93" width="82" height="50" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="577" y="127.72" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="27" font-weight="700" text-anchor="middle">⊕</text>
+<polygon points="516,222 520,213.94 512,213.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="577,146 577,194 516,194 516,215.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="422" y="227" width="116" height="49" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="480" y="261.22" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="27" font-weight="700" text-anchor="middle">⊕</text>
+<polygon points="480,308 484,299.94 476,299.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="480,278 480,301.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="701" y="69.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">6 位</text>
+<polygon points="701,89 704.33,82.28 697.67,82.28" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="701,81 701,83.6" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="660" y="93" width="82" height="50" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="701" y="127.72" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="27" font-weight="700" text-anchor="middle">⊕</text>
+<polygon points="762,222 766,213.94 758,213.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="701,146 701,194 762,194 762,215.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="798" y="69.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">6 位</text>
+<polygon points="798,89 801.33,82.28 794.67,82.28" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="798,81 798,83.6" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="757" y="93" width="82" height="50" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="798" y="127.72" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="27" font-weight="700" text-anchor="middle">⊕</text>
+<polygon points="798,222 802,213.94 794,213.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="798,146 798,194 798,194 798,215.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="895" y="69.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">3 位</text>
+<polygon points="834,222 838,213.94 830,213.94" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="895,81 895,195 834,195 834,215.52" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="740" y="227" width="116" height="49" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="798" y="261.22" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="27" font-weight="700" text-anchor="middle">⊕</text>
+<polygon points="798,308 802,299.94 794,299.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="798,278 798,301.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

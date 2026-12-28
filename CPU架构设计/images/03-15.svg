@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="318" viewBox="0 0 960 318" role="img">
+<title>同一个物理地址在两个组中出现</title>
+<rect x="22" y="26" width="166" height="66" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="105" y="67.64" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">0x4ff4</text>
+<polygon points="272,59 263.94,55 263.94,63" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="192,59 265.52,59" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="278" y="26" width="145" height="66" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="350.5" y="67.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">组 63</text>
+<polygon points="487,59 478.94,55 478.94,63" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="427,59 480.52,59" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="494" y="26" width="158" height="66" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="573" y="67.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">7 → 9</text>
+<polygon points="749,131 740.94,127 740.94,135" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="656,59 693,59 693,131 742.52,131" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="22" y="169" width="166" height="66" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="105" y="210.64" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">0x5ff4</text>
+<polygon points="272,202 263.94,198 263.94,206" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="192,202 265.52,202" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="278" y="169" width="145" height="66" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="350.5" y="210.28" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">组 127</text>
+<polygon points="487,202 478.94,198 478.94,206" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="427,202 480.52,202" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="494" y="169" width="158" height="66" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="573" y="210.28" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">仍为 7</text>
+<polygon points="749,131 740.94,127 740.94,135" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="656,202 693,202 693,131 742.52,131" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="756" y="80" width="183" height="101" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="847.5" y="124.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">物理字</text>
+<text x="847.5" y="151.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">80024ff4</text>
+<text x="480" y="289.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">这两份数据若能各自改变，第二个地址就有可能读回旧值。</text>
+</svg>

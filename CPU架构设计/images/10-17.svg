@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="314" viewBox="0 0 960 314" role="img">
+<title>4ffe 所在的四个字节</title>
+<text x="256" y="31.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">第一页的末尾</text>
+<text x="701" y="31.92" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">第二页的开头</text>
+<polyline points="480,12 480,238" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+<text x="94" y="72.59" fill="#285ea0" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">4ffc</text>
+<rect x="42" y="85" width="101" height="59" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="92.5" y="123.86" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="26" font-weight="700" text-anchor="middle">aa</text>
+<text x="199" y="72.59" fill="#285ea0" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">4ffd</text>
+<rect x="147" y="85" width="101" height="59" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="197.5" y="123.86" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="26" font-weight="700" text-anchor="middle">bb</text>
+<text x="304" y="72.59" fill="#285ea0" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">4ffe</text>
+<rect x="252" y="85" width="101" height="59" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="302.5" y="123.86" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="26" font-weight="700" text-anchor="middle">11</text>
+<text x="409" y="72.59" fill="#285ea0" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">4fff</text>
+<rect x="357" y="85" width="101" height="59" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="407.5" y="123.86" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="26" font-weight="700" text-anchor="middle">22</text>
+<text x="248" y="185.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">0x80024ffc ～ 0x80024fff</text>
+<text x="552" y="72.59" fill="#765190" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">5000</text>
+<rect x="500" y="85" width="101" height="59" rx="6" fill="#765190" stroke="#765190" stroke-width="2"/>
+<text x="550.5" y="123.86" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="26" font-weight="700" text-anchor="middle">33</text>
+<text x="657" y="72.59" fill="#765190" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">5001</text>
+<rect x="605" y="85" width="101" height="59" rx="6" fill="#765190" stroke="#765190" stroke-width="2"/>
+<text x="655.5" y="123.86" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="26" font-weight="700" text-anchor="middle">84</text>
+<text x="762" y="72.59" fill="#765190" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">5002</text>
+<rect x="710" y="85" width="101" height="59" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="760.5" y="123.86" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="26" font-weight="700" text-anchor="middle">cc</text>
+<text x="867" y="72.59" fill="#765190" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">5003</text>
+<rect x="815" y="85" width="101" height="59" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="865.5" y="123.86" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="26" font-weight="700" text-anchor="middle">dd</text>
+<text x="706" y="185.56" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">0x80037000 ～ 0x80037003</text>
+<polygon points="258,248 262,239.94 254,239.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="350,198 350,226 258,226 258,241.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="701,248 705,239.94 697,239.94" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="604,198 604,226 701,226 701,241.52" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="75" y="250" width="366" height="53" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="258" y="284.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">11、22  放在低十六位</text>
+<rect x="518" y="250" width="366" height="53" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="701" y="284.42" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">33、84  放在高十六位</text>
+</svg>

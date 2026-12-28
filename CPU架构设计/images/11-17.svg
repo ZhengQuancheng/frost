@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="327" viewBox="0 0 960 327" role="img">
+<title>分派前、同拍和分派后的结果</title>
+<circle cx="54" cy="81" r="27" fill="#285ea0" stroke="#285ea0" stroke-width="2.5"/>
+<text x="54" y="88.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">B₂</text>
+<rect x="118" y="53" width="223.33" height="56" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="229.67" y="88.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">26 号已完成</text>
+<polygon points="408.33,81 399.62,76.68 399.62,85.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="345.33,81 401.33,81" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="413.33" y="53" width="223.33" height="56" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="525" y="88.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">在 ROB 补查</text>
+<polygon points="703.67,81 694.96,76.68 694.96,85.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="640.67,81 696.67,81" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="708.67" y="53" width="223.33" height="56" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="820.33" y="88.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">repair 送回</text>
+<circle cx="54" cy="163" r="27" fill="#765190" stroke="#765190" stroke-width="2.5"/>
+<text x="54" y="170.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">B₄</text>
+<rect x="118" y="135" width="223.33" height="56" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="229.67" y="170.56" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">4 号同拍到达</text>
+<polygon points="408.33,163 399.62,158.68 399.62,167.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="345.33,163 401.33,163" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="413.33" y="135" width="223.33" height="56" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="525" y="170.56" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">保留广播</text>
+<polygon points="703.67,163 694.96,158.68 694.96,167.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="640.67,163 696.67,163" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="708.67" y="135" width="223.33" height="56" rx="6" fill="#765190" stroke="#765190" stroke-width="2"/>
+<text x="820.33" y="170.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">补齐新项</text>
+<circle cx="54" cy="245" r="27" fill="#00746b" stroke="#00746b" stroke-width="2.5"/>
+<text x="54" y="252.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">B₃</text>
+<rect x="118" y="217" width="223.33" height="56" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="229.67" y="252.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">31 号尚未到</text>
+<polygon points="408.33,245 399.62,240.68 399.62,249.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="345.33,245 401.33,245" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="413.33" y="217" width="223.33" height="56" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="525" y="252.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">带号等候</text>
+<polygon points="703.67,245 694.96,240.68 694.96,249.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="640.67,245 696.67,245" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="708.67" y="217" width="223.33" height="56" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="820.33" y="252.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">结果通路唤醒</text>
+<text x="229" y="28.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">相对 ROB 写入口</text>
+<text x="524" y="28.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">怎样接上</text>
+<text x="817" y="28.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">保留站</text>
+<text x="478" y="308.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">单靠分派以后再等一次广播，会漏掉第一种情况。</text>
+</svg>

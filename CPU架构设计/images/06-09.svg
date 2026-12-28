@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="296" viewBox="0 0 960 296" role="img">
+<title>前半相同的三种去向</title>
+<rect x="14" y="104" width="190" height="88" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="109" y="141.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">1ffe</text>
+<text x="109" y="170.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">已有 2283</text>
+<polygon points="305,44 296.94,40 296.94,48" fill="#965c00" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="206,148 254,148 254,44 298.52,44" fill="none" stroke="#965c00" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="308" y="11" width="226" height="66" rx="6" fill="#fff5db" stroke="#965c00" stroke-width="2"/>
+<text x="421" y="51.92" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">2000 未返回</text>
+<polygon points="590,44 581.94,40 581.94,48" fill="#965c00" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="538,44 583.52,44" fill="none" stroke="#965c00" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="595" y="11" width="351" height="66" rx="6" fill="#965c00" stroke="#965c00" stroke-width="2"/>
+<text x="770.5" y="51.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">暂不送出，继续等候</text>
+<polygon points="305,148 296.94,144 296.94,152" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="206,148 254,148 254,148 298.52,148" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="308" y="115" width="226" height="66" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="421" y="155.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">2000 得 0005</text>
+<polygon points="590,148 581.94,144 581.94,152" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="538,148 583.52,148" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="595" y="115" width="351" height="66" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="770.5" y="155.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">送出 00052283</text>
+<polygon points="305,252 296.94,248 296.94,256" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="206,148 254,148 254,252 298.52,252" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="308" y="219" width="226" height="66" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="421" y="259.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">2000 取指缺页</text>
+<polygon points="590,252 581.94,248 581.94,256" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="538,252 583.52,252" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="595" y="219" width="351" height="66" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="770.5" y="259.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">送出故障记录，PC＝1ffe</text>
+</svg>

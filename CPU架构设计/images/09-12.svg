@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="284" viewBox="0 0 960 284" role="img">
+<title>乘积尚余两行时引入对齐的加数</title>
+<rect x="13" y="9" width="199" height="65" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="112.5" y="49.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">部分积的和行</text>
+<polygon points="312,109 307.69,101.1 303.1,107.64" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="215,41 306.69,105.28" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="13" y="101" width="199" height="65" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="112.5" y="141.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">已错位的进位行</text>
+<polygon points="312,133 303.94,129 303.94,137" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="215,133 305.52,133" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="13" y="193" width="199" height="65" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="112.5" y="233.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">对阶后的加数</text>
+<polygon points="312,157 303.1,158.36 307.69,164.9" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="215,225 306.69,160.72" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="315" y="85" width="150" height="96" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="390" y="126.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">逐列</text>
+<text x="390" y="155.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">三变二</text>
+<polygon points="565,110 556.94,106 556.94,114" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="468,110 558.52,110" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="565,157 556.94,153 556.94,161" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="468,157 558.52,157" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="569" y="85" width="156" height="96" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="647" y="126.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">传播进位</text>
+<text x="647" y="155.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">得到和</text>
+<polygon points="790,133 781.94,129 781.94,137" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="728,133 783.52,133" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="794" y="85" width="149" height="96" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="868.5" y="126.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">规格化</text>
+<text x="868.5" y="155.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">舍入</text>
+<text x="652" y="247.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">同号相加时的主要数据通路</text>
+</svg>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="274" viewBox="0 0 960 274" role="img">
+<title>两项就绪工作怎样占用两个端口</title>
+<text x="245" y="30.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">先给端口 0 选</text>
+<rect x="18" y="55" width="132" height="61" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="84" y="93.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">U　加法</text>
+<rect x="291" y="55" width="167" height="61" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="374.5" y="93.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">0　加、乘</text>
+<rect x="18" y="160" width="132" height="61" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="84" y="198.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">V　乘法</text>
+<rect x="291" y="160" width="167" height="61" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="374.5" y="198.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1　加</text>
+<polyline points="154,191 287,86" fill="none" stroke="#98acb7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6"/>
+<polyline points="154,86 287,191" fill="none" stroke="#98acb7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6"/>
+<polygon points="287,86 275.71,80.41 275.71,91.59" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="154,86 277.93,86" fill="none" stroke="#285ea0" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="242" y="256.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">发出 1 条</text>
+<text x="725" y="30.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">先给端口 1 选</text>
+<rect x="498" y="55" width="132" height="61" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="564" y="93.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">U　加法</text>
+<rect x="771" y="55" width="167" height="61" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="854.5" y="93.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">0　加、乘</text>
+<rect x="498" y="160" width="132" height="61" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="564" y="198.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">V　乘法</text>
+<rect x="771" y="160" width="167" height="61" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="854.5" y="198.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1　加</text>
+<polyline points="634,86 767,86" fill="none" stroke="#98acb7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6"/>
+<polygon points="767,86 754.67,88.61 761.6,97.39" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="634,191 759.88,91.62" fill="none" stroke="#ad4326" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="767,191 761.6,179.61 754.67,188.39" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="634,86 759.88,185.38" fill="none" stroke="#285ea0" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="722" y="256.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">发出 2 条</text>
+<polyline points="479,15 479,260" fill="none" stroke="#d4dee2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

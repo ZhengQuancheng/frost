@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="295" viewBox="0 0 960 295" role="img">
+<title>两条路达到同一状态时合并</title>
+<rect x="16" y="12" width="200" height="82" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="116" y="46.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">第 1 拍</text>
+<text x="116" y="74.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">B₁、E₁</text>
+<polygon points="325,119 316.94,115 316.94,123" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="218,53 278,53 278,119 318.52,119" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="16" y="144" width="200" height="82" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="116" y="178.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">第 1 拍 B₁</text>
+<text x="116" y="206.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">第 2 拍 E₁</text>
+<polygon points="325,119 316.94,115 316.94,123" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="218,185 278,185 278,119 318.52,119" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="328" y="58" width="333" height="122" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="494.5" y="99.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">窗口 A₁ C₁ D₁ A₂ B₂</text>
+<text x="494.5" y="126.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">尚未发出者相同</text>
+<text x="494.5" y="153.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">没有待回的取数</text>
+<polygon points="740,119 731.94,115 731.94,123" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="665,119 733.52,119" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="743" y="78" width="197" height="82" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="841.5" y="112.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">从先到的</text>
+<text x="841.5" y="140.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">局面继续</text>
+<text x="480" y="274.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">容量五项，初装满，每拍至多补两条。若每拍只补一条，情况就不同了。</text>
+</svg>

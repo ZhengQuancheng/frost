@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="345" viewBox="0 0 960 345" role="img">
+<title>四路顺序访问和多个随机完成口</title>
+<rect x="12" y="25" width="161" height="65" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="92.5" y="65.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">分配四项</text>
+<polygon points="245,57 236.94,53 236.94,61" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="177,57 238.52,57" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="247" y="22" width="434" height="70" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="464" y="64.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">PC、目的、新旧号等宽字段</text>
+<rect x="760" y="25" width="186" height="65" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="853" y="65.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">读队首四项</text>
+<polygon points="757,57 748.94,53 748.94,61" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="684,57 750.52,57" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="247" y="145" width="106" height="54" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="300" y="179.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">体 0</text>
+<polygon points="300,141 304,132.94 296,132.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="300,94 300,134.52" fill="none" stroke="#486075" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="356" y="145" width="106" height="54" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="409" y="179.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">体 1</text>
+<polygon points="409,141 413,132.94 405,132.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="409,94 409,134.52" fill="none" stroke="#486075" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="465" y="145" width="106" height="54" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="518" y="179.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">体 2</text>
+<polygon points="518,141 522,132.94 514,132.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="518,94 518,134.52" fill="none" stroke="#486075" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="574" y="145" width="106" height="54" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="627" y="179.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">体 3</text>
+<polygon points="627,141 631,132.94 623,132.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="627,94 627,134.52" fill="none" stroke="#486075" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="200" y="272" width="134" height="54" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="267" y="306.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">完成 2</text>
+<polygon points="491,203 482.14,201.41 484.37,209.08" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="267,268 484.78,204.81" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="357" y="272" width="134" height="54" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="424" y="306.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">完成 6</text>
+<polygon points="517,203 508.1,204.34 512.68,210.89" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="424,268 511.69,206.71" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="514" y="272" width="134" height="54" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="581" y="306.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">完成 10</text>
+<polygon points="543,203 543.62,211.98 550.52,207.95" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="581,268 546.27,208.59" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="102" y="178.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">独立完成位</text>
+<text x="842" y="178.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">按低两位分体</text>
+<rect x="729" y="255" width="217" height="73" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="837.5" y="285.56" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">只留最老的</text>
+<text x="837.5" y="312.56" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">异常详情</text>
+<polygon points="755,252 749.36,244.99 746,252.24" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="649,203 749.12,249.28" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

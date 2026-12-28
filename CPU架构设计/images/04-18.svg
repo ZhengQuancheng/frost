@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="300" viewBox="0 0 960 300" role="img">
+<title>FTQ 的已取、未取和空闲三段</title>
+<rect x="25" y="102" width="107.62" height="68" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="78.81" y="145" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="25" font-weight="700" text-anchor="middle">0</text>
+<rect x="139.62" y="102" width="107.62" height="68" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="193.44" y="145" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="25" font-weight="700" text-anchor="middle">1</text>
+<rect x="254.25" y="102" width="107.62" height="68" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="308.06" y="145" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="25" font-weight="700" text-anchor="middle">2</text>
+<rect x="368.88" y="102" width="107.62" height="68" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="422.69" y="145" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="25" font-weight="700" text-anchor="middle">3</text>
+<rect x="483.5" y="102" width="107.62" height="68" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="537.31" y="145" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="25" font-weight="700" text-anchor="middle">4</text>
+<rect x="598.12" y="102" width="107.62" height="68" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="651.94" y="145" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="25" font-weight="700" text-anchor="middle">5</text>
+<rect x="712.75" y="102" width="107.62" height="68" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="766.56" y="145" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="25" font-weight="700" text-anchor="middle">6</text>
+<rect x="827.38" y="102" width="107.62" height="68" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="881.19" y="145" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="25" font-weight="700" text-anchor="middle">7</text>
+<text x="766.56" y="38.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">R　待回收</text>
+<polygon points="766.56,96 770.56,87.94 762.57,87.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="766.56,52 766.56,89.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="193.44" y="38.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">F　待取指</text>
+<polygon points="193.44,96 197.43,87.94 189.44,87.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="193.44,52 193.44,89.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="537.31" y="38.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">P　待写入</text>
+<polygon points="537.31,96 541.31,87.94 533.32,87.94" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="537.31,52 537.31,89.52" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="78.81,177 74.82,185.06 82.81,185.06" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="881.19,177 881.19,215 78.81,215 78.81,183.48" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="365.12" y="203.8" width="229.76" height="22.4" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="480" y="222.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">读完第 7 项后绕回第 0 项</text>
+<text x="480" y="275.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">已取待回收  6、7、0       尚未取指  1、2、3       空闲  4、5</text>
+</svg>

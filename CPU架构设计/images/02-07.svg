@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="454" viewBox="0 0 960 454" role="img">
+<title>存储器阵列中的信号通路</title>
+<rect x="30" y="104" width="128" height="126" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="94" y="160.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">行地址</text>
+<text x="94" y="188.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">译码器</text>
+<polyline points="230,62 230,298" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="276,62 276,298" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="230,66 265,50" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="230" cy="66" r="4" fill="#324f62" stroke="none" stroke-width="0"/>
+<circle cx="276" cy="66" r="4" fill="#324f62" stroke="none" stroke-width="0"/>
+<polyline points="363,62 363,298" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="409,62 409,298" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="363,66 398,50" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="363" cy="66" r="4" fill="#324f62" stroke="none" stroke-width="0"/>
+<circle cx="409" cy="66" r="4" fill="#324f62" stroke="none" stroke-width="0"/>
+<polyline points="496,62 496,298" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="542,62 542,298" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="496,66 531,50" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="496" cy="66" r="4" fill="#324f62" stroke="none" stroke-width="0"/>
+<circle cx="542" cy="66" r="4" fill="#324f62" stroke="none" stroke-width="0"/>
+<polyline points="629,62 629,298" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="675,62 675,298" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="629,66 664,50" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="629" cy="66" r="4" fill="#324f62" stroke="none" stroke-width="0"/>
+<circle cx="675" cy="66" r="4" fill="#324f62" stroke="none" stroke-width="0"/>
+<polyline points="762,62 762,298" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="808,62 808,298" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="762,66 797,50" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="762" cy="66" r="4" fill="#324f62" stroke="none" stroke-width="0"/>
+<circle cx="808" cy="66" r="4" fill="#324f62" stroke="none" stroke-width="0"/>
+<polygon points="859,100 850.94,96 850.94,104" fill="#98acb7" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="160,100 852.52,100" fill="none" stroke="#98acb7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="219" y="84" width="68" height="32" rx="3" fill="#eff3f5" stroke="#324f62" stroke-width="1.6"/>
+<rect x="352" y="84" width="68" height="32" rx="3" fill="#eff3f5" stroke="#324f62" stroke-width="1.6"/>
+<rect x="485" y="84" width="68" height="32" rx="3" fill="#eff3f5" stroke="#324f62" stroke-width="1.6"/>
+<rect x="618" y="84" width="68" height="32" rx="3" fill="#eff3f5" stroke="#324f62" stroke-width="1.6"/>
+<rect x="751" y="84" width="68" height="32" rx="3" fill="#eff3f5" stroke="#324f62" stroke-width="1.6"/>
+<polygon points="859,155 848.68,149.89 848.68,160.11" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="160,155 850.71,155" fill="none" stroke="#285ea0" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="219" y="139" width="68" height="32" rx="3" fill="#e9f1fc" stroke="#285ea0" stroke-width="1.6"/>
+<rect x="352" y="139" width="68" height="32" rx="3" fill="#e9f1fc" stroke="#285ea0" stroke-width="1.6"/>
+<rect x="485" y="139" width="68" height="32" rx="3" fill="#00746b" stroke="#285ea0" stroke-width="1.6"/>
+<rect x="618" y="139" width="68" height="32" rx="3" fill="#e9f1fc" stroke="#285ea0" stroke-width="1.6"/>
+<rect x="751" y="139" width="68" height="32" rx="3" fill="#e9f1fc" stroke="#285ea0" stroke-width="1.6"/>
+<polygon points="859,210 850.94,206 850.94,214" fill="#98acb7" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="160,210 852.52,210" fill="none" stroke="#98acb7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="219" y="194" width="68" height="32" rx="3" fill="#eff3f5" stroke="#324f62" stroke-width="1.6"/>
+<rect x="352" y="194" width="68" height="32" rx="3" fill="#eff3f5" stroke="#324f62" stroke-width="1.6"/>
+<rect x="485" y="194" width="68" height="32" rx="3" fill="#eff3f5" stroke="#324f62" stroke-width="1.6"/>
+<rect x="618" y="194" width="68" height="32" rx="3" fill="#eff3f5" stroke="#324f62" stroke-width="1.6"/>
+<rect x="751" y="194" width="68" height="32" rx="3" fill="#eff3f5" stroke="#324f62" stroke-width="1.6"/>
+<polygon points="859,265 850.94,261 850.94,269" fill="#98acb7" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="160,265 852.52,265" fill="none" stroke="#98acb7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="219" y="249" width="68" height="32" rx="3" fill="#eff3f5" stroke="#324f62" stroke-width="1.6"/>
+<rect x="352" y="249" width="68" height="32" rx="3" fill="#eff3f5" stroke="#324f62" stroke-width="1.6"/>
+<rect x="485" y="249" width="68" height="32" rx="3" fill="#eff3f5" stroke="#324f62" stroke-width="1.6"/>
+<rect x="618" y="249" width="68" height="32" rx="3" fill="#eff3f5" stroke="#324f62" stroke-width="1.6"/>
+<rect x="751" y="249" width="68" height="32" rx="3" fill="#eff3f5" stroke="#324f62" stroke-width="1.6"/>
+<text x="91" y="63.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">字线</text>
+<text x="883" y="162.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="start">选中</text>
+<text x="519" y="34.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">每列一对位线，读以前预充电</text>
+<rect x="202" y="300" width="632" height="50" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="518" y="332.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">列选择和灵敏放大</text>
+<polygon points="519,393 523,384.94 515,384.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="519,355 519,386.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="421" y="398" width="196" height="46" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="519" y="428.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">读出数据</text>
+</svg>

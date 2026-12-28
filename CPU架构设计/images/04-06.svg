@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="374" viewBox="0 0 960 374" role="img">
+<title>两级局部预测</title>
+<rect x="15" y="120" width="112" height="68" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="71" y="162.64" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">PC</text>
+<polygon points="205,140 196.94,136 196.94,144" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="131,140 198.52,140" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="325" y="36.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">LHT　局部历史</text>
+<text x="671" y="36.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">PHT　方向计数器</text>
+<rect x="213" y="63" width="219" height="48" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="322.5" y="94.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">01</text>
+<rect x="569" y="63" width="207" height="48" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="672.5" y="94.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">00</text>
+<text x="544" y="93.48" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="middle">00</text>
+<rect x="213" y="116" width="219" height="48" rx="3" fill="#285ea0" stroke="none" stroke-width="1.8"/>
+<text x="322.5" y="147.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">10</text>
+<rect x="569" y="116" width="207" height="48" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="672.5" y="147.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">01</text>
+<text x="544" y="146.48" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="middle">01</text>
+<rect x="213" y="169" width="219" height="48" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="322.5" y="200.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">00</text>
+<rect x="569" y="169" width="207" height="48" rx="3" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="672.5" y="200.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">10</text>
+<text x="544" y="199.48" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="middle">10</text>
+<rect x="213" y="222" width="219" height="48" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="322.5" y="253.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">11</text>
+<rect x="569" y="222" width="207" height="48" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="672.5" y="253.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">00</text>
+<text x="544" y="252.48" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="middle">11</text>
+<polygon points="523,193 513.32,188.21 513.32,197.79" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="435,140 473,140 473,193 515.22,193" fill="none" stroke="#00746b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="461" y="126.48" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="middle">H</text>
+<polygon points="836,193 827.94,189 827.94,197" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="781,193 829.52,193" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="841" y="164" width="104" height="57" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="893" y="200.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">猜 T</text>
+<polygon points="671,276 667,284.06 675,284.06" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="671,331 671,282.48" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="324,276 320,284.06 328,284.06" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="324,331 324,282.48" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="324,331 671,331" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="363" y="319.8" width="268" height="22.4" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="497" y="338.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">按原位置训练，移入真实方向</text>
+</svg>

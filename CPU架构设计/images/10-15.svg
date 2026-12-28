@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="362" viewBox="0 0 960 362" role="img">
+<title>恢复到分支以后同时清除年轻工作</title>
+<text x="320" y="29.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">保留分支和更老的工作</text>
+<text x="715" y="29.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">清除仍在机器里的年轻工作</text>
+<polyline points="488,48 488,344" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<text x="91" y="85.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">ROB</text>
+<rect x="200" y="56" width="134" height="43" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="267" y="85.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">取数</text>
+<rect x="338" y="56" width="134" height="43" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="405" y="85.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">分支</text>
+<rect x="505" y="56" width="136.33" height="43" rx="4" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="573.17" y="85.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">存数</text>
+<rect x="645.33" y="56" width="136.33" height="43" rx="4" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="713.5" y="85.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">加法</text>
+<rect x="785.67" y="56" width="136.33" height="43" rx="4" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="853.83" y="85.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">取数</text>
+<text x="91" y="144.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">预测记录</text>
+<rect x="336" y="115" width="136" height="43" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="404" y="144.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">分支</text>
+<text x="584" y="144.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">无</text>
+<text x="91" y="203.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">发射队列</text>
+<rect x="505" y="174" width="136.33" height="43" rx="4" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="573.17" y="203.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">存数地址</text>
+<rect x="645.33" y="174" width="136.33" height="43" rx="4" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="713.5" y="203.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">存数数据</text>
+<rect x="785.67" y="174" width="136.33" height="43" rx="4" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="853.83" y="203.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">取数</text>
+<text x="91" y="262.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">SQ</text>
+<rect x="505" y="233" width="139" height="43" rx="4" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="574.5" y="262.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">存数</text>
+<text x="91" y="321.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">改名记录</text>
+<rect x="336" y="292" width="136" height="43" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="404" y="321.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">取数目的</text>
+<rect x="505" y="292" width="137" height="43" rx="4" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="573.5" y="321.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">加法目的</text>
+<rect x="646" y="292" width="137" height="43" rx="4" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="714.5" y="321.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">取数目的</text>
+</svg>

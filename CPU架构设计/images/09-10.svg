@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="286" viewBox="0 0 960 286" role="img">
+<title>浮点加法器中的两处移位器</title>
+<rect x="14" y="12" width="282.67" height="68" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="155.33" y="54.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">比较阶码与大小</text>
+<polygon points="333.67,46 324.96,41.68 324.96,50.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="300.67,46 326.67,46" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="338.67" y="12" width="282.67" height="68" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="480" y="54.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">小数右移对阶</text>
+<polygon points="658.33,46 649.62,41.68 649.62,50.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="625.33,46 651.33,46" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="663.33" y="12" width="282.67" height="68" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="804.67" y="54.28" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">有效数加减</text>
+<rect x="663" y="191" width="282" height="68" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="804" y="232.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">数前导零或查进位</text>
+<polygon points="806,186 810,177.94 802,177.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="806,83 806,179.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="623,225 631.06,229 631.06,221" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="661,225 629.48,225" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="338" y="191" width="282" height="68" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="479" y="232.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">规格化移位</text>
+<polygon points="298,225 306.06,229 306.06,221" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="335,225 304.48,225" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="14" y="191" width="280" height="68" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="154" y="232.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">舍入、判范围</text>
+<text x="480" y="124.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">阶差决定右移量</text>
+<text x="480" y="163.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">加减结果决定移位的方向和位数</text>
+</svg>

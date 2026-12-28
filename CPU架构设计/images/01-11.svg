@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="381" viewBox="0 0 960 381" role="img">
+<title>三种流水线的完成时刻</title>
+<text x="91" y="37.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">时间 / ps</text>
+<text x="182" y="36.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="400" text-anchor="middle">0</text>
+<polyline points="182,52 182,320" fill="none" stroke="#d4dee2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="302" y="36.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="400" text-anchor="middle">400</text>
+<polyline points="302,52 302,320" fill="none" stroke="#d4dee2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="422" y="36.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="400" text-anchor="middle">800</text>
+<polyline points="422,52 422,320" fill="none" stroke="#d4dee2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="542" y="36.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="400" text-anchor="middle">1200</text>
+<polyline points="542,52 542,320" fill="none" stroke="#d4dee2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="662" y="36.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="400" text-anchor="middle">1600</text>
+<polyline points="662,52 662,320" fill="none" stroke="#d4dee2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="782" y="36.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="400" text-anchor="middle">2000</text>
+<polyline points="782,52 782,320" fill="none" stroke="#d4dee2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="902" y="36.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="400" text-anchor="middle">2400</text>
+<polyline points="902,52 902,320" fill="none" stroke="#d4dee2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="86" y="87.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">五级单路</text>
+<text x="86" y="113.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="400" text-anchor="middle">280 ps</text>
+<polyline points="182,93 902,93" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="182,84 182,102" fill="none" stroke="#285ea0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="266,84 266,102" fill="none" stroke="#285ea0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="350,84 350,102" fill="none" stroke="#285ea0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="434,84 434,102" fill="none" stroke="#285ea0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="518,84 518,102" fill="none" stroke="#285ea0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="602" cy="93" r="8" fill="#285ea0" stroke="none" stroke-width="0"/>
+<circle cx="686" cy="93" r="8" fill="#285ea0" stroke="none" stroke-width="0"/>
+<circle cx="770" cy="93" r="8" fill="#285ea0" stroke="none" stroke-width="0"/>
+<circle cx="854" cy="93" r="8" fill="#285ea0" stroke="none" stroke-width="0"/>
+<polyline points="182,93 602,93" fill="none" stroke="#285ea0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="574.4" y="52.8" width="55.2" height="22.4" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="602" y="71.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1400</text>
+<text x="86" y="180.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">十级单路</text>
+<text x="86" y="206.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="400" text-anchor="middle">160 ps</text>
+<polyline points="182,186 902,186" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="182,177 182,195" fill="none" stroke="#ad4326" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="230,177 230,195" fill="none" stroke="#ad4326" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="278,177 278,195" fill="none" stroke="#ad4326" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="326,177 326,195" fill="none" stroke="#ad4326" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="374,177 374,195" fill="none" stroke="#ad4326" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="422,177 422,195" fill="none" stroke="#ad4326" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="470,177 470,195" fill="none" stroke="#ad4326" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="518,177 518,195" fill="none" stroke="#ad4326" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="566,177 566,195" fill="none" stroke="#ad4326" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="614,177 614,195" fill="none" stroke="#ad4326" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="662" cy="186" r="8" fill="#ad4326" stroke="none" stroke-width="0"/>
+<circle cx="710" cy="186" r="8" fill="#ad4326" stroke="none" stroke-width="0"/>
+<circle cx="758" cy="186" r="8" fill="#ad4326" stroke="none" stroke-width="0"/>
+<circle cx="806" cy="186" r="8" fill="#ad4326" stroke="none" stroke-width="0"/>
+<circle cx="854" cy="186" r="8" fill="#ad4326" stroke="none" stroke-width="0"/>
+<circle cx="902" cy="186" r="8" fill="#ad4326" stroke="none" stroke-width="0"/>
+<polyline points="182,186 662,186" fill="none" stroke="#ad4326" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="634.4" y="145.8" width="55.2" height="22.4" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="662" y="164.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1600</text>
+<text x="86" y="273.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">五级双路</text>
+<text x="86" y="299.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="400" text-anchor="middle">280 ps</text>
+<polyline points="182,266 902,266" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="182,257 182,275" fill="none" stroke="#00746b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="266,257 266,275" fill="none" stroke="#00746b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="350,257 350,275" fill="none" stroke="#00746b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="434,257 434,275" fill="none" stroke="#00746b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="518,257 518,275" fill="none" stroke="#00746b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="602" cy="266" r="8" fill="#00746b" stroke="none" stroke-width="0"/>
+<circle cx="686" cy="266" r="8" fill="#00746b" stroke="none" stroke-width="0"/>
+<circle cx="770" cy="266" r="8" fill="#00746b" stroke="none" stroke-width="0"/>
+<circle cx="854" cy="266" r="8" fill="#00746b" stroke="none" stroke-width="0"/>
+<polyline points="182,266 602,266" fill="none" stroke="#00746b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="182,292 902,292" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="182,283 182,301" fill="none" stroke="#00746b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="266,283 266,301" fill="none" stroke="#00746b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="350,283 350,301" fill="none" stroke="#00746b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="434,283 434,301" fill="none" stroke="#00746b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="518,283 518,301" fill="none" stroke="#00746b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="602" cy="292" r="8" fill="#00746b" stroke="none" stroke-width="0"/>
+<circle cx="686" cy="292" r="8" fill="#00746b" stroke="none" stroke-width="0"/>
+<circle cx="770" cy="292" r="8" fill="#00746b" stroke="none" stroke-width="0"/>
+<circle cx="854" cy="292" r="8" fill="#00746b" stroke="none" stroke-width="0"/>
+<polyline points="182,292 602,292" fill="none" stroke="#00746b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="574.4" y="230.8" width="55.2" height="22.4" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="602" y="249.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1400</text>
+<text x="480" y="359.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">短竖线为流水级边界，实心点为一条指令完成。双路的两个点在同一时刻。</text>
+</svg>

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="417" viewBox="0 0 960 417" role="img">
+<title>单周期数据通路</title>
+<rect x="64" y="148" width="60" height="95" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="94" y="203.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">PC</text>
+<rect x="166" y="148" width="123" height="95" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="227.5" y="189.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">指令</text>
+<text x="227.5" y="216.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">存储器</text>
+<polygon points="161,195 149.06,189.09 149.06,200.91" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="127,195 151.41,195" fill="none" stroke="#00746b" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="341" y="148" width="139" height="95" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="410.5" y="189.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">寄存器堆</text>
+<text x="410.5" y="216.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">双读口</text>
+<polygon points="336,195 324.06,189.09 324.06,200.91" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="292,195 326.41,195" fill="none" stroke="#00746b" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="532" y="148" width="101" height="95" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="582.5" y="203.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">ALU</text>
+<polygon points="527,195 515.06,189.09 515.06,200.91" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="483,195 517.41,195" fill="none" stroke="#00746b" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="686" y="148" width="125" height="95" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="748.5" y="189.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">数据</text>
+<text x="748.5" y="216.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">存储器</text>
+<polygon points="681,195 669.06,189.09 669.06,200.91" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="636,195 671.41,195" fill="none" stroke="#00746b" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="859" y="148" width="79" height="95" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="898.5" y="203.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">选择</text>
+<polygon points="854,195 842.06,189.09 842.06,200.91" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="814,195 844.41,195" fill="none" stroke="#00746b" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="410,248 404.57,258.97 415.43,258.97" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="899,245 899,362 410,362 410,256.81" fill="none" stroke="#00746b" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="589" y="350.24" width="92" height="23.52" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="635" y="369.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">写回数据</text>
+<polygon points="856,221 847.94,217 847.94,225" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="655,195 655,295 842,295 842,221 849.52,221" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="655" cy="195" r="4" fill="#00746b" stroke="none" stroke-width="0"/>
+<rect x="706" y="283.8" width="88" height="22.4" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="750" y="302.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">加法结果</text>
+<polygon points="747,247 743,255.06 751,255.06" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="478,228 505,228 505,266 747,266 747,253.48" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="545" y="255.92" width="80" height="20.16" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="585" y="272.48" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="18" font-weight="700" text-anchor="middle">待写数据</text>
+<rect x="273" y="31" width="281" height="62" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="413.5" y="69.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">顺序地址、目标及选择</text>
+<polygon points="410,97 406,105.06 414,105.06" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="410,148 410,103.48" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="60,195 51.94,191 51.94,199" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="269,62 33,62 33,195 53.52,195" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="317,96 313,104.06 321,104.06" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="139,195 139,117 317,117 317,102.48" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="139" cy="195" r="4" fill="#324f62" stroke="none" stroke-width="0"/>
+<text x="734" y="69.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">PC 更新通路</text>
+<text x="480" y="405.84" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="400" text-anchor="middle">粗线表示取数通路。立即数、译码控制和部分选择器从略。</text>
+</svg>

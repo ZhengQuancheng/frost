@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="399" viewBox="0 0 960 399" role="img">
+<title>FROST 的几种条件方向预测</title>
+<rect x="17" y="134" width="102" height="79" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="68" y="182.5" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="25" font-weight="700" text-anchor="middle">PC</text>
+<rect x="202" y="14" width="303" height="57" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="353.5" y="50.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">快速 BTB　目标、计数器</text>
+<polygon points="199,42 190.94,38 190.94,46" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="120,173 155,173 155,42 192.52,42" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="202" y="93" width="303" height="57" rx="6" fill="#f3edf9" stroke="#765190" stroke-width="2"/>
+<text x="353.5" y="129.06" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">历史覆盖表　512 项</text>
+<polygon points="199,121 190.94,117 190.94,125" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="120,173 155,173 155,121 192.52,121" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="202" y="172" width="303" height="57" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="353.5" y="208.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">双模态表　1 024 项</text>
+<polygon points="199,200 190.94,196 190.94,204" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="120,173 155,173 155,200 192.52,200" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="202" y="251" width="303" height="57" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="353.5" y="287.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">TAGE　四张带标签表</text>
+<polygon points="199,279 190.94,275 190.94,283" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="120,173 155,173 155,279 192.52,279" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="598" y="42" width="157" height="80" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="676.5" y="75.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">F0</text>
+<text x="676.5" y="103.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">早期转向</text>
+<polygon points="595,62 586.94,58 586.94,66" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="509,42 550,42 550,62 588.52,62" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="595,103 586.94,99 586.94,107" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="509,121 550,121 550,103 588.52,103" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="598" y="198" width="157" height="85" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="676.5" y="234.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">PD</text>
+<text x="676.5" y="262.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">最后选择</text>
+<polygon points="595,220 586.94,216 586.94,224" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="509,200 552,200 552,220 588.52,220" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="595,259 586.94,255 586.94,263" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="509,280 552,280 552,259 588.52,259" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="676,195 680,186.94 672,186.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="676,124 676,188.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="718" y="165.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">核对</text>
+<rect x="815" y="201" width="127" height="80" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="878.5" y="235.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">执行</text>
+<text x="878.5" y="262.06" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">核实</text>
+<polygon points="812,242 803.94,238 803.94,246" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="758,242 805.52,242" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="199,139 190.94,135 190.94,143" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="635,286 635,325 176,325 176,139 192.52,139" fill="none" stroke="#765190" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4"/>
+<rect x="299.65" y="312.8" width="204.7" height="22.4" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="402" y="331.2" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">跟随 PD 更新早期方向</text>
+<polygon points="509,299 517.06,303 517.06,295" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="877,284 877,373 548,373 548,299 515.48,299" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<rect x="624" y="360.8" width="168" height="22.4" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="708" y="379.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">经提交确认后训练</text>
+</svg>

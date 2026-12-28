@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="287" viewBox="0 0 960 287" role="img">
+<title>十八行累加时的高度变化</title>
+<rect x="25" y="211" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="25" y="201" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="25" y="191" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="25" y="181" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="25" y="171" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="25" y="161" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="25" y="151" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="25" y="141" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="25" y="131" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="25" y="121" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="25" y="111" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="25" y="101" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="25" y="91" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="25" y="81" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="25" y="71" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="25" y="61" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="25" y="51" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="25" y="41" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="63" y="29.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">18</text>
+<polygon points="136,215 127.94,211 127.94,219" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="104,215 129.52,215" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="143" y="211" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="143" y="201" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="143" y="191" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="143" y="181" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="143" y="171" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="143" y="161" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="143" y="151" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="143" y="141" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="143" y="131" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="143" y="121" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="143" y="111" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="143" y="101" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="181" y="89.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">12</text>
+<polygon points="254,215 245.94,211 245.94,219" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="222,215 247.52,215" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="261" y="211" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="261" y="201" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="261" y="191" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="261" y="181" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="261" y="171" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="261" y="161" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="261" y="151" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="261" y="141" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="299" y="129.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">8</text>
+<polygon points="372,215 363.94,211 363.94,219" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="340,215 365.52,215" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="379" y="211" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="379" y="201" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="379" y="191" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="379" y="181" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="379" y="171" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="379" y="161" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="417" y="149.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">6</text>
+<polygon points="490,215 481.94,211 481.94,219" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="458,215 483.52,215" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="497" y="211" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="497" y="201" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="497" y="191" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="497" y="181" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="535" y="169.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">4</text>
+<polygon points="608,215 599.94,211 599.94,219" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="576,215 601.52,215" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="615" y="211" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="615" y="201" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="615" y="191" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="653" y="179.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">3</text>
+<polygon points="726,215 717.94,211 717.94,219" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="694,215 719.52,215" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="733" y="211" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="733" y="201" width="76" height="7" rx="1.5" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="771" y="189.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">2</text>
+<polygon points="844,215 835.94,211 835.94,219" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="812,215 837.52,215" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="851" y="211" width="76" height="7" rx="1.5" fill="#ad4326" stroke="none" stroke-width="1.8"/>
+<text x="889" y="199.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1</text>
+<text x="480" y="265.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">前面各层只把每三行变为两行，最后两行才交给传播进位的加法器。</text>
+</svg>

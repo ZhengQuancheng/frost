@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="302" viewBox="0 0 960 302" role="img">
+<title>J3 取源时只向前查找</title>
+<rect x="16" y="13" width="217" height="78" rx="4" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="124.5" y="45.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">J₀   x5</text>
+<text x="124.5" y="73.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">P32</text>
+<rect x="253" y="13" width="217" height="78" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="361.5" y="45.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">J₁   x6</text>
+<text x="361.5" y="73.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">P33</text>
+<rect x="490" y="13" width="217" height="78" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="598.5" y="45.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">J₂   x5</text>
+<text x="598.5" y="73.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">P34</text>
+<rect x="727" y="13" width="217" height="78" rx="4" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="835.5" y="45.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">J₃   x5</text>
+<text x="835.5" y="73.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">P35</text>
+<text x="124.5" y="129.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">较远，同名</text>
+<text x="361.5" y="129.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">x6 唯一写者</text>
+<text x="598.5" y="129.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">x5 最近写者</text>
+<text x="835.5" y="129.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">本条不参加</text>
+<rect x="133" y="224" width="309" height="63" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="287.5" y="263.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">J₃ 的 x6 取 P33</text>
+<rect x="523" y="224" width="309" height="63" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="677.5" y="263.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">J₃ 的 x5 取 P34</text>
+<polygon points="293,219 303.09,215.16 296.06,208.64" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="361.5,145 298.28,213.29" fill="none" stroke="#285ea0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="674,219 670.44,208.8 663.73,215.65" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="598.5,145 668.45,213.56" fill="none" stroke="#00746b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="124.5,148 124.5,182" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<text x="124.5" y="212.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">舍去</text>
+</svg>

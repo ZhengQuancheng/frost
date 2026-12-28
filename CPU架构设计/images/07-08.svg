@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="295" viewBox="0 0 960 295" role="img">
+<title>程序中反复出现的 x10</title>
+<rect x="14" y="110" width="171.5" height="78" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="99.75" y="142.78" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">P10</text>
+<text x="99.75" y="171.78" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">0x4ff4</text>
+<polygon points="262.5,149 253.79,144.68 253.79,153.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="189.5,149 255.5,149" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="267.5" y="110" width="171.5" height="78" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="353.25" y="142.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">P33</text>
+<text x="353.25" y="171.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">0x4ff8</text>
+<polygon points="516,149 507.29,144.68 507.29,153.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="443,149 509,149" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="521" y="110" width="171.5" height="78" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="606.75" y="142.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">P36</text>
+<text x="606.75" y="171.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">0x4ffc</text>
+<polygon points="769.5,149 760.79,144.68 760.79,153.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="696.5,149 762.5,149" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="774.5" y="110" width="171.5" height="78" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="860.25" y="142.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">P39</text>
+<text x="860.25" y="171.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">0x5000</text>
+<polygon points="99.75,74 95.75,82.06 103.75,82.06" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="99.75,107 99.75,80.48" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="17.75" y="10" width="164" height="61" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="99.75" y="48.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">A₁　读得 7</text>
+<text x="226.5" y="125.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">B₁  ＋4</text>
+<text x="99.75" y="222.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">p₁</text>
+<polygon points="353.25,74 349.25,82.06 357.25,82.06" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="353.25,107 353.25,80.48" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="271.25" y="10" width="164" height="61" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="353.25" y="48.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">A₂　读得 −2</text>
+<text x="480" y="125.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">B₂  ＋4</text>
+<text x="353.25" y="222.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">p₂</text>
+<polygon points="606.75,74 602.75,82.06 610.75,82.06" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="606.75,107 606.75,80.48" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="524.75" y="10" width="164" height="61" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="606.75" y="48.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">A₃　读得 0</text>
+<text x="733.5" y="125.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">B₃  ＋4</text>
+<text x="606.75" y="222.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">p₃</text>
+<text x="860.25" y="222.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">p₄</text>
+<text x="480" y="274.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">同一个旧号既供本次取数使用，又供产生下一个地址的加法使用。</text>
+</svg>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="255" viewBox="0 0 960 255" role="img">
+<title>标记先到，数据随后</title>
+<text x="104.5" y="33.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">周期</text>
+<text x="304.38" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">3</text>
+<text x="487.12" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">4</text>
+<polyline points="395.75,49 395.75,212" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="669.88" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">5</text>
+<polyline points="578.5,49 578.5,212" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="761.25" y="5" width="182.75" height="207" rx="5" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="852.62" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">6</text>
+<polyline points="761.25,49 761.25,212" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="12,49 946,49" fill="none" stroke="#98acb7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="15" y="87.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">乘法通路</text>
+<rect x="215" y="56" width="178.75" height="47" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="304.38" y="86.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">乘法获选</text>
+<rect x="397.75" y="56" width="178.75" height="47" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="487.12" y="86.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">计算</text>
+<rect x="580.5" y="56" width="178.75" height="47" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="669.88" y="86.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">计算</text>
+<rect x="763.25" y="56" width="178.75" height="47" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="852.62" y="86.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">数据到达</text>
+<text x="15" y="140.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">标记通路</text>
+<polyline points="12,106 946,106" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="397.75" y="109" width="178.75" height="47" rx="3" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="487.12" y="139.7" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">唤醒</text>
+<rect x="580.5" y="109" width="178.75" height="47" rx="3" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="669.88" y="139.7" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">加法获选</text>
+<text x="15" y="193.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">加法通路</text>
+<polyline points="12,159 946,159" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="580.5" y="162" width="178.75" height="47" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="669.88" y="192.7" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">准备输入</text>
+<rect x="763.25" y="162" width="178.75" height="47" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="852.62" y="192.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">使用乘积</text>
+<text x="480" y="243.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">从第 3 拍初到第 6 拍初共三拍。从第 5 拍初到第 6 拍初只需一拍。</text>
+</svg>

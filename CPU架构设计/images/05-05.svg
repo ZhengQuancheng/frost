@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="284" viewBox="0 0 960 284" role="img">
+<title>有符号低十二位使高部多加一</title>
+<rect x="35.75" y="126.56" width="152.49" height="26.88" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="112" y="148.28" fill="#285ea0" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">0x12345000</text>
+<rect x="522.75" y="126.56" width="152.49" height="26.88" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="599" y="148.28" fill="#00746b" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">0x12345abc</text>
+<rect x="761.75" y="126.56" width="152.49" height="26.88" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="838" y="148.28" fill="#ad4326" font-family="DejaVu Sans Mono,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">0x12346000</text>
+<polyline points="112,84 838,84" fill="none" stroke="#98acb7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="112,59 112,116" fill="none" stroke="#285ea0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="112" cy="84" r="6" fill="#285ea0" stroke="none" stroke-width="0"/>
+<polyline points="599,59 599,116" fill="none" stroke="#00746b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="599" cy="84" r="6" fill="#00746b" stroke="none" stroke-width="0"/>
+<polyline points="838,59 838,116" fill="none" stroke="#ad4326" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="838" cy="84" r="6" fill="#ad4326" stroke="none" stroke-width="0"/>
+<polygon points="597,53 587.32,48.21 587.32,57.79" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="113,53 589.22,53" fill="none" stroke="#00746b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="355" y="33.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">无符号低部  +2 748</text>
+<polygon points="602,53 611.68,57.79 611.68,48.21" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="838,53 609.78,53" fill="none" stroke="#ad4326" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="720" y="33.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">带符号  −1 348</text>
+<polygon points="838,164 834,172.06 842,172.06" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="112,164 112,195 838,195 838,170.48" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="365.57" y="183.24" width="218.86" height="23.52" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="475" y="202.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">一个高位单位 ＝ 4 096</text>
+<rect x="38" y="225" width="884" height="49" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="480" y="257.78" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">LUI  0x12346     ＋     ADDI  (−1 348)     →     0x12345abc</text>
+</svg>

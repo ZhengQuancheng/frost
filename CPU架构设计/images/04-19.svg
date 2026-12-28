@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="285" viewBox="0 0 960 285" role="img">
+<title>小表的暂定路径被大表覆盖</title>
+<text x="107" y="33.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">周期</text>
+<text x="290.6" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">1</text>
+<text x="435.8" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">2</text>
+<polyline points="363.2,49 363.2,242" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="581" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">3</text>
+<polyline points="508.4,49 508.4,242" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="726.2" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">4</text>
+<polyline points="653.6,49 653.6,242" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="871.4" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">5</text>
+<polyline points="798.8,49 798.8,242" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="12,49 946,49" fill="none" stroke="#98acb7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="15" y="92.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">小表的输入</text>
+<rect x="220" y="56" width="141.2" height="57" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="290.6" y="91.7" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">块 0</text>
+<rect x="365.2" y="56" width="141.2" height="57" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="435.8" y="91.7" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">块 1</text>
+<rect x="510.4" y="56" width="141.2" height="57" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="581" y="91.7" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">块 2</text>
+<rect x="655.6" y="56" width="141.2" height="57" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="726.2" y="91.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">块 6</text>
+<rect x="800.8" y="56" width="141.2" height="57" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="871.4" y="91.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">块 7</text>
+<text x="15" y="155.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">大表查块 0</text>
+<polyline points="12,116 946,116" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="220" y="119" width="141.2" height="57" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="290.6" y="154.7" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">第一级</text>
+<rect x="365.2" y="119" width="141.2" height="57" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="435.8" y="154.7" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">第二级</text>
+<rect x="510.4" y="119" width="141.2" height="57" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="581" y="154.7" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">改送 6</text>
+<text x="15" y="218.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">旧路径的记录</text>
+<polyline points="12,179 946,179" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="365.2" y="182" width="141.2" height="57" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="435.8" y="217.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">有效</text>
+<rect x="510.4" y="182" width="141.2" height="57" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="581" y="217.7" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">撤销 1、2</text>
+<polygon points="676.83,70.64 667.86,77.28 676.68,81.8" fill="#765190" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="630.37,161.36 673.17,77.79" fill="none" stroke="#765190" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="480" y="273.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">第 3 拍末采用大表的回答。这里假定块 6 的后继为块 7。</text>
+</svg>

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="267" viewBox="0 0 960 267" role="img">
+<title>同为 64 字节的行</title>
+<text x="18" y="94.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">顺序读取</text>
+<text x="270" y="39.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">行 X</text>
+<rect x="149" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="179.8" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="210.6" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="241.4" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="272.2" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="303" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="333.8" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="364.6" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="537" y="39.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">行 X＋1</text>
+<rect x="416" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="446.8" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="477.6" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="508.4" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="539.2" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="570" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="600.8" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="631.6" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="804" y="39.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">行 X＋2</text>
+<rect x="683" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="713.8" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="744.6" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="775.4" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="806.2" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="837" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="867.8" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<rect x="898.6" y="60" width="28" height="51" rx="2" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="18" y="205.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">追踪指针</text>
+<text x="270" y="150.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">行 A</text>
+<rect x="149" y="171" width="28" height="51" rx="2" fill="#285ea0" stroke="none" stroke-width="1.8"/>
+<rect x="179.8" y="171" width="28" height="51" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<rect x="210.6" y="171" width="28" height="51" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<rect x="241.4" y="171" width="28" height="51" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<rect x="272.2" y="171" width="28" height="51" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<rect x="303" y="171" width="28" height="51" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<rect x="333.8" y="171" width="28" height="51" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<rect x="364.6" y="171" width="28" height="51" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<polygon points="584,224 580,232.06 588,232.06" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="163,224 163,249 584,249 584,230.48" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="537" y="150.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">行 K</text>
+<rect x="416" y="171" width="28" height="51" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<rect x="446.8" y="171" width="28" height="51" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<rect x="477.6" y="171" width="28" height="51" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<rect x="508.4" y="171" width="28" height="51" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<rect x="539.2" y="171" width="28" height="51" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<rect x="570" y="171" width="28" height="51" rx="2" fill="#285ea0" stroke="none" stroke-width="1.8"/>
+<rect x="600.8" y="171" width="28" height="51" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<rect x="631.6" y="171" width="28" height="51" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<polygon points="727.8,224 723.8,232.06 731.8,232.06" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="584,224 584,249 727.8,249 727.8,230.48" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="804" y="150.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">行 P</text>
+<rect x="683" y="171" width="28" height="51" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<rect x="713.8" y="171" width="28" height="51" rx="2" fill="#285ea0" stroke="none" stroke-width="1.8"/>
+<rect x="744.6" y="171" width="28" height="51" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<rect x="775.4" y="171" width="28" height="51" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<rect x="806.2" y="171" width="28" height="51" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<rect x="837" y="171" width="28" height="51" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<rect x="867.8" y="171" width="28" height="51" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<rect x="898.6" y="171" width="28" height="51" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+</svg>

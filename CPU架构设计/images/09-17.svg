@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="294" viewBox="0 0 960 294" role="img">
+<title>本地和跨簇数据路径</title>
+<rect x="12" y="13" width="313" height="235" rx="5" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="168" y="46.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">甲簇</text>
+<rect x="36" y="65" width="265" height="61" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="168.5" y="103.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">发射、读本地寄存器</text>
+<polygon points="90,166 94,157.94 86,157.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="90,129 90,159.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="36" y="171" width="265" height="56" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="168.5" y="206.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">执行部件</text>
+<polygon points="225,129 221,137.06 229,137.06" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="225,166 225,135.48" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="632" y="13" width="313" height="235" rx="5" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="788" y="46.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">乙簇</text>
+<rect x="656" y="65" width="265" height="61" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="788.5" y="103.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">发射、读本地寄存器</text>
+<polygon points="710,166 714,157.94 706,157.94" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="710,129 710,159.52" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="656" y="171" width="265" height="56" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="788.5" y="206.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">执行部件</text>
+<polygon points="845,129 841,137.06 849,137.06" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="845,166 845,135.48" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="398" y="117" width="164" height="68" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="480" y="158.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">传送寄存器</text>
+<polygon points="394,137 385.94,133 385.94,141" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="303,199 360,199 360,137 387.52,137" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="652,95 643.94,91 643.94,99" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="566,137 599,137 599,95 645.52,95" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="480" y="85.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">跨簇多一拍</text>
+<text x="480" y="281.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">示意只画甲到乙的跨簇通路。两簇内各有自己的短旁路。</text>
+</svg>

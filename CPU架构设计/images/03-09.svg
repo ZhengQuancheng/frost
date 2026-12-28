@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="306" viewBox="0 0 960 306" role="img">
+<title>更新访问位时核对原表项</title>
+<rect x="17" y="108" width="178" height="87" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="106" y="145.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">硬件读取</text>
+<text x="106" y="172.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">甲，A＝0</text>
+<rect x="251" y="108" width="178" height="87" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="340" y="145.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">软件换页</text>
+<text x="340" y="172.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">乙，A＝0</text>
+<polygon points="245,151 236.94,147 236.94,155" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="198,151 238.52,151" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="526,69 517.94,65 517.94,73" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="434,151 479,151 479,69 519.52,69" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="532" y="25" width="156" height="87" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="610" y="76.06" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">直接写旧值</text>
+<polygon points="752,69 743.94,65 743.94,73" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="694,69 745.52,69" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="758" y="25" width="184" height="87" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="850" y="62.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">甲，A＝1</text>
+<text x="850" y="89.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">新映射丢失</text>
+<polygon points="526,222 517.94,218 517.94,226" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="434,151 479,151 479,222 519.52,222" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="532" y="178" width="156" height="87" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="610" y="229.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">先核对原项</text>
+<polygon points="752,222 743.94,218 743.94,226" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="694,222 745.52,222" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="758" y="178" width="184" height="87" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="850" y="215.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">看见已改为乙</text>
+<text x="850" y="242.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">重查</text>
+</svg>

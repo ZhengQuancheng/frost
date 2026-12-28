@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="337" viewBox="0 0 960 337" role="img">
+<title>决定完成时间的通路</title>
+<text x="211" y="35.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">0</text>
+<polyline points="211,49 211,283" fill="none" stroke="#d4dee2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="371" y="35.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">10</text>
+<polyline points="371,49 371,283" fill="none" stroke="#d4dee2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="531" y="35.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">20</text>
+<polyline points="531,49 531,283" fill="none" stroke="#d4dee2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="691" y="35.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">30</text>
+<polyline points="691,49 691,283" fill="none" stroke="#d4dee2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="851" y="35.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">40</text>
+<polyline points="851,49 851,283" fill="none" stroke="#d4dee2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="91" y="35.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">周期</text>
+<text x="67" y="113.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">原来</text>
+<text x="160" y="87.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">取数</text>
+<rect x="211" y="59" width="640" height="42" rx="3" fill="#285ea0" stroke="none" stroke-width="1.8"/>
+<text x="531" y="87.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">40 拍</text>
+<text x="160" y="138.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">运算</text>
+<rect x="211" y="110" width="480" height="42" rx="3" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="451" y="138.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">30 拍</text>
+<polyline points="851,53 851,158" fill="none" stroke="#ad4326" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="900" y="113.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">会合</text>
+<text x="67" y="235.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">改进后</text>
+<text x="160" y="209.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">取数</text>
+<rect x="211" y="181" width="320" height="42" rx="3" fill="#285ea0" stroke="none" stroke-width="1.8"/>
+<text x="371" y="209.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">20 拍</text>
+<text x="160" y="260.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">运算</text>
+<rect x="211" y="232" width="480" height="42" rx="3" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="451" y="260.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">30 拍</text>
+<polyline points="691,175 691,280" fill="none" stroke="#ad4326" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="740" y="235.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">会合</text>
+<text x="480" y="319.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">取数少用 20 拍，最后一步只能提前 10 拍。</text>
+</svg>

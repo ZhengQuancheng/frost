@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="284" viewBox="0 0 960 284" role="img">
+<title>首段改变，整行总拍数不变</title>
+<text x="97" y="33.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">周期</text>
+<text x="272.6" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">20</text>
+<text x="421.8" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">21</text>
+<polyline points="347.2,49 347.2,241" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="571" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">22</text>
+<polyline points="496.4,49 496.4,241" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="720.2" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">23</text>
+<polyline points="645.6,49 645.6,241" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="869.4" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">24</text>
+<polyline points="794.8,49 794.8,241" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="12,49 946,49" fill="none" stroke="#98acb7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="15" y="84.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">顺序传送</text>
+<rect x="200" y="56" width="145.2" height="41" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="272.6" y="83.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">0～15</text>
+<rect x="349.2" y="56" width="145.2" height="41" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="421.8" y="83.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">16～31</text>
+<rect x="498.4" y="56" width="145.2" height="41" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="571" y="83.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">32～47</text>
+<rect x="647.6" y="56" width="145.2" height="41" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="720.2" y="83.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">48～63</text>
+<text x="15" y="131.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">三次取数</text>
+<polyline points="12,100 946,100" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="796.8" y="103" width="145.2" height="41" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="869.4" y="130.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">最早可用</text>
+<text x="15" y="178.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">所需段先传</text>
+<polyline points="12,147 946,147" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="200" y="150" width="145.2" height="41" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="272.6" y="177.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">48～63</text>
+<rect x="349.2" y="150" width="145.2" height="41" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="421.8" y="177.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">0～15</text>
+<rect x="498.4" y="150" width="145.2" height="41" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="571" y="177.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">16～31</text>
+<rect x="647.6" y="150" width="145.2" height="41" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="720.2" y="177.7" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">32～47</text>
+<text x="15" y="225.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">三次取数</text>
+<polyline points="12,194 946,194" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="349.2" y="197" width="145.2" height="41" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="421.8" y="224.7" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">最早可用</text>
+<text x="480" y="272.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">块内数字为字节偏移。灰色段仍要继续传送，读者取数的写口另计。</text>
+</svg>

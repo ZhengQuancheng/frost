@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="288" viewBox="0 0 960 288" role="img">
+<title>旧请求跨越 P40 的回收和再次分配</title>
+<text x="79" y="33.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">事件</text>
+<text x="240.2" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">请求</text>
+<text x="396.6" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">恢复</text>
+<polyline points="318.4,49 318.4,245" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="553" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">再分配</text>
+<polyline points="474.8,49 474.8,245" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="709.4" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">新结果</text>
+<polyline points="631.2,49 631.2,245" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="865.8" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">迟到响应</text>
+<polyline points="787.6,49 787.6,245" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="12,49 946,49" fill="none" stroke="#98acb7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="15" y="84.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">旧 A₄</text>
+<rect x="164" y="56" width="152.4" height="42" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="240.2" y="84.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">发出读请求</text>
+<rect x="320.4" y="56" width="152.4" height="42" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="396.6" y="84.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">撤销</text>
+<rect x="789.6" y="56" width="152.4" height="42" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="865.8" y="84.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">返回 99</text>
+<text x="15" y="132.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">P40 所属</text>
+<polyline points="12,101 946,101" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="164" y="104" width="152.4" height="42" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="240.2" y="132.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">A₄</text>
+<rect x="320.4" y="104" width="152.4" height="42" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="396.6" y="132.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">空闲</text>
+<rect x="476.8" y="104" width="152.4" height="42" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="553" y="132.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">新指令</text>
+<rect x="633.2" y="104" width="152.4" height="42" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="709.4" y="132.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">新指令</text>
+<rect x="789.6" y="104" width="152.4" height="42" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="865.8" y="132.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">新指令</text>
+<text x="15" y="180.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">P40 内容</text>
+<polyline points="12,149 946,149" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="164" y="152" width="152.4" height="42" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="240.2" y="180.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">无效</text>
+<rect x="320.4" y="152" width="152.4" height="42" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="396.6" y="180.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">无效</text>
+<rect x="476.8" y="152" width="152.4" height="42" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="553" y="180.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">无效</text>
+<rect x="633.2" y="152" width="152.4" height="42" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="709.4" y="180.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">写入 17</text>
+<rect x="789.6" y="152" width="152.4" height="42" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="865.8" y="180.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">仍为 17</text>
+<text x="15" y="228.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">旧响应许可</text>
+<polyline points="12,197 946,197" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="789.6" y="200" width="152.4" height="42" rx="3" fill="#fff0e6" stroke="none" stroke-width="1.8"/>
+<text x="865.8" y="228.2" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">拒绝</text>
+<text x="480" y="276.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">迟到响应不能改变数据、置就绪、发唤醒消息或写回完成记录。</text>
+</svg>

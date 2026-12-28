@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="313" viewBox="0 0 960 313" role="img">
+<title>四个 x5 的保留理由各不相同</title>
+<rect x="160" y="10" width="131" height="49" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="225.5" y="42.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">行号</text>
+<rect x="293" y="10" width="122" height="49" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="354" y="42.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">逻辑号</text>
+<rect x="417" y="10" width="114" height="49" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="474" y="42.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">相等</text>
+<rect x="533" y="10" width="109" height="49" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="587.5" y="42.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">当前</text>
+<rect x="644" y="10" width="118" height="49" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="703" y="42.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">选中</text>
+<rect x="764" y="10" width="181" height="49" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="854.5" y="42.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">身份</text>
+<rect x="160" y="61" width="131" height="49" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="225.5" y="93.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">P5</text>
+<rect x="293" y="61" width="122" height="49" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="354" y="93.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">x5</text>
+<rect x="417" y="61" width="114" height="49" rx="2" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="474" y="93.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1</text>
+<rect x="533" y="61" width="109" height="49" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="587.5" y="93.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">0</text>
+<rect x="644" y="61" width="118" height="49" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="703" y="93.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">0</text>
+<rect x="764" y="61" width="181" height="49" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="854.5" y="93.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">已提交</text>
+<rect x="160" y="112" width="131" height="49" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="225.5" y="144.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">P32</text>
+<rect x="293" y="112" width="122" height="49" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="354" y="144.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">x5</text>
+<rect x="417" y="112" width="114" height="49" rx="2" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="474" y="144.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1</text>
+<rect x="533" y="112" width="109" height="49" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="587.5" y="144.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">0</text>
+<rect x="644" y="112" width="118" height="49" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="703" y="144.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">0</text>
+<rect x="764" y="112" width="181" height="49" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="854.5" y="144.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">A₁ 的结果</text>
+<rect x="160" y="163" width="131" height="49" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="225.5" y="195.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">P35</text>
+<rect x="293" y="163" width="122" height="49" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="354" y="195.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">x5</text>
+<rect x="417" y="163" width="114" height="49" rx="2" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="474" y="195.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1</text>
+<rect x="533" y="163" width="109" height="49" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="587.5" y="195.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">0</text>
+<rect x="644" y="163" width="118" height="49" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="703" y="195.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">0</text>
+<rect x="764" y="163" width="181" height="49" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="854.5" y="195.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">A₂ 的结果</text>
+<rect x="160" y="214" width="131" height="49" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="225.5" y="246.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">P38</text>
+<rect x="293" y="214" width="122" height="49" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="354" y="246.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">x5</text>
+<rect x="417" y="214" width="114" height="49" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="474" y="246.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1</text>
+<rect x="533" y="214" width="109" height="49" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="587.5" y="246.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1</text>
+<rect x="644" y="214" width="118" height="49" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="703" y="246.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">1</text>
+<rect x="764" y="214" width="181" height="49" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="854.5" y="246.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">A₃ 的结果</text>
+<rect x="10" y="118" width="91" height="63" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="55.5" y="157.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">x5</text>
+<polygon points="157,149 148.94,145 148.94,153" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="104,149 150.52,149" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="480" y="291.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">选中 ＝ 逻辑号相等 且 当前有效。命中行号给出 P38。</text>
+</svg>

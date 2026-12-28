@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="298" viewBox="0 0 960 298" role="img">
+<title>两项正在等，两项已可走</title>
+<rect x="14" y="12" width="118" height="57" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="73" y="48.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">C₂</text>
+<rect x="140" y="12" width="225" height="57" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="252.5" y="48.42" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">等 P35</text>
+<rect x="14" y="82" width="118" height="57" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="73" y="118.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">D₂</text>
+<rect x="140" y="82" width="225" height="57" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="252.5" y="118.42" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">等 P34、P35</text>
+<rect x="14" y="152" width="118" height="57" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="73" y="188.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">E₂</text>
+<rect x="140" y="152" width="225" height="57" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="252.5" y="188.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">PC 已知</text>
+<polygon points="697,89 687.32,84.21 687.32,93.79" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="369,181 564,181 564,89 689.22,89" fill="none" stroke="#285ea0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="700" y="60" width="237" height="57" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="818.5" y="96.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">控制转移部件</text>
+<rect x="14" y="222" width="118" height="57" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="73" y="258.42" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">A₃</text>
+<rect x="140" y="222" width="225" height="57" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="252.5" y="258.42" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">P36 已有</text>
+<polygon points="697,159 687.32,154.21 687.32,163.79" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="369,251 615,251 615,159 689.22,159" fill="none" stroke="#00746b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="700" y="130" width="237" height="57" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="818.5" y="166.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">地址部件</text>
+<text x="651" y="44.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">越过还没准备好的两项</text>
+</svg>

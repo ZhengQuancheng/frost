@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="317" viewBox="0 0 960 317" role="img">
+<title>分离两个计数器的写权限</title>
+<text x="102" y="87.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">同一行</text>
+<rect x="247" y="34" width="215" height="87" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="354.5" y="85.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">甲　改 X</text>
+<rect x="688" y="34" width="215" height="87" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="795.5" y="85.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">乙　改 Y</text>
+<text x="102" y="242.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">分占两行</text>
+<rect x="247" y="189" width="215" height="87" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="354.5" y="240.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">甲　改 X</text>
+<rect x="688" y="189" width="215" height="87" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="795.5" y="240.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">乙　改 Y</text>
+<polygon points="686,54 677.94,50 677.94,58" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="465,54 679.52,54" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="465,96 473.06,100 473.06,92" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="686,96 471.48,96" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="534" y="65.36" width="84" height="21.28" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="576" y="82.84" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">交接写权</text>
+<polyline points="15,153 940,153" fill="none" stroke="#d4dee2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="577" y="238.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">各保留写权</text>
+</svg>

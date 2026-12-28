@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="356" viewBox="0 0 960 356" role="img">
+<title>退休沿及下一沿的提交口</title>
+<text x="91.5" y="33.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">t 及时间戳</text>
+<text x="313.17" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">108   ·   2 394 000</text>
+<text x="565.5" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">109   ·   2 397 000</text>
+<polyline points="439.33,49 439.33,313" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="817.83" y="33.2" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">110   ·   2 400 000</text>
+<polyline points="691.67,49 691.67,313" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="12,49 946,49" fill="none" stroke="#98acb7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="15" y="86.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">retire　首项</text>
+<rect x="189" y="56" width="248.33" height="46" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="313.17" y="86.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">A₁　1000</text>
+<rect x="441.33" y="56" width="248.33" height="46" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="565.5" y="86.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">C₁　1008</text>
+<rect x="693.67" y="56" width="248.33" height="46" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="817.83" y="86.2" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">E₁　1010</text>
+<text x="15" y="138.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">retire　次项</text>
+<polyline points="12,105 946,105" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="189" y="108" width="248.33" height="46" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="313.17" y="138.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">B₁　1004</text>
+<rect x="441.33" y="108" width="248.33" height="46" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="565.5" y="138.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">D₁　100c</text>
+<text x="15" y="190.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">rob　口 0</text>
+<polyline points="12,157 946,157" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="441.33" y="160" width="248.33" height="46" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="565.5" y="190.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">A₁　1000</text>
+<rect x="693.67" y="160" width="248.33" height="46" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="817.83" y="190.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">C₁　1008</text>
+<text x="15" y="242.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">rob　口 1</text>
+<polyline points="12,209 946,209" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="441.33" y="212" width="248.33" height="46" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="565.5" y="242.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">B₁　1004</text>
+<rect x="693.67" y="212" width="248.33" height="46" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="817.83" y="242.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">D₁　100c</text>
+<text x="15" y="294.56" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">branch</text>
+<polyline points="12,261 946,261" fill="none" stroke="#d4dee2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="189" y="264" width="248.33" height="46" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="313.17" y="294.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">C₁</text>
+<rect x="441.33" y="264" width="248.33" height="46" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="565.5" y="294.2" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">C₂</text>
+<text x="480" y="344.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">同一对指令从上面两行走到下面两行，时间戳增加 3 000。</text>
+</svg>

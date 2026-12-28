@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="283" viewBox="0 0 960 283" role="img">
+<title>异或得到的下标</title>
+<text x="180" y="36.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">地址 q</text>
+<rect x="106" y="57" width="148" height="48" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="180" y="88.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0x02</text>
+<text x="319" y="88.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">XOR</text>
+<rect x="106" y="122" width="148" height="48" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="180" y="153.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0x12</text>
+<text x="319" y="153.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">XOR</text>
+<rect x="106" y="187" width="148" height="48" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="180" y="218.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0x12</text>
+<text x="319" y="218.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">XOR</text>
+<text x="456" y="36.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">历史 H</text>
+<rect x="382" y="57" width="148" height="48" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="456" y="88.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0x35</text>
+<text x="595" y="88.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">=</text>
+<rect x="382" y="122" width="148" height="48" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="456" y="153.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0x35</text>
+<text x="595" y="153.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">=</text>
+<rect x="382" y="187" width="148" height="48" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="456" y="218.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0x25</text>
+<text x="595" y="218.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">=</text>
+<text x="732" y="36.92" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">下标</text>
+<rect x="658" y="57" width="148" height="48" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="732" y="88.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0x37</text>
+<rect x="658" y="122" width="148" height="48" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="732" y="153.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0x27</text>
+<rect x="658" y="187" width="148" height="48" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="732" y="218.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0x37</text>
+<polyline points="817,81 873,81 873,212 817,212" fill="none" stroke="#00746b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="865" y="134.8" width="48" height="22.4" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="889" y="153.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">冲突</text>
+</svg>

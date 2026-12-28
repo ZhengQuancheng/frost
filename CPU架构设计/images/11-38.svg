@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="363" viewBox="0 0 960 363" role="img">
+<title>三种计时区间</title>
+<text x="49" y="32.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">启动</text>
+<polyline points="49,51 49,183" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<text x="223" y="32.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">分配 A₁</text>
+<polyline points="223,51 223,183" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<rect x="201.3" y="59.8" width="43.4" height="22.4" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="223" y="78.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">−23</text>
+<text x="484" y="32.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">退休 A₁</text>
+<polyline points="484,51 484,183" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<rect x="462.3" y="59.8" width="43.4" height="22.4" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="484" y="78.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">108</text>
+<text x="719" y="32.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">退休 G</text>
+<polyline points="719,51 719,183" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<rect x="697.3" y="59.8" width="43.4" height="22.4" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="719" y="78.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">241</text>
+<text x="907" y="32.56" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">标记</text>
+<polyline points="907,51 907,183" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<polygon points="49,100 58.68,104.79 58.68,95.21" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="907,100 897.32,95.21 897.32,104.79" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="56.78,100 899.22,100" fill="none" stroke="#324f62" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="349.95" y="88.24" width="256.09" height="23.52" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="478" y="107.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">仿真器计至标记　1 279 拍</text>
+<polygon points="223,145 232.68,149.79 232.68,140.21" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="719,145 709.32,140.21 709.32,149.79" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="230.78,145 711.22,145" fill="none" stroke="#285ea0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="372.53" y="133.24" width="196.94" height="23.52" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="471" y="152.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">分配至退休　265 拍</text>
+<polygon points="484,190 493.68,194.79 493.68,185.21" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="719,190 709.32,185.21 709.32,194.79" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="491.78,190 711.22,190" fill="none" stroke="#00746b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="534.53" y="178.24" width="133.94" height="23.52" rx="0" fill="#ffffff" stroke="none" stroke-width="1.8"/>
+<text x="601.5" y="197.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">退休　134 拍</text>
+<polyline points="484,205 15,259" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<polyline points="719,205 944,259" fill="none" stroke="#98acb7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<rect x="15" y="266" width="285" height="79" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="157.5" y="299.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">108～117</text>
+<text x="157.5" y="326.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">13 条，2 拍无退休</text>
+<rect x="306" y="266" width="414" height="79" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="513" y="299.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">118～239</text>
+<text x="513" y="326.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">122 拍无退休</text>
+<rect x="726" y="266" width="218" height="79" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="835" y="299.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">240～241</text>
+<text x="835" y="326.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">F 和 G</text>
+</svg>

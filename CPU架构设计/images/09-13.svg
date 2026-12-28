@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="267" viewBox="0 0 960 267" role="img">
+<title>基址的页号不能直接当作目标的页号</title>
+<rect x="14" y="56" width="266.67" height="66" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="147.33" y="97.64" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">4 ｜ ff4</text>
+<polygon points="341.67,89 332.96,84.68 332.96,93.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="284.67,89 334.67,89" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="346.67" y="56" width="266.67" height="66" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="480" y="97.64" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">＋12</text>
+<polygon points="674.33,89 665.62,84.68 665.62,93.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="617.33,89 667.33,89" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="679.33" y="56" width="266.67" height="66" rx="6" fill="#285ea0" stroke="#285ea0" stroke-width="2"/>
+<text x="812.67" y="97.64" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">5 ｜ 000</text>
+<text x="636" y="74.84" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">进位</text>
+<rect x="14" y="164" width="266.67" height="66" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="147.33" y="205.64" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">5 ｜ 000</text>
+<polygon points="341.67,197 332.96,192.68 332.96,201.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="284.67,197 334.67,197" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="346.67" y="164" width="266.67" height="66" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="480" y="205.64" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">−4</text>
+<polygon points="674.33,197 665.62,192.68 665.62,201.32" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="617.33,197 667.33,197" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="679.33" y="164" width="266.67" height="66" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="812.67" y="205.64" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="24" font-weight="700" text-anchor="middle">4 ｜ ffc</text>
+<text x="636" y="182.84" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="19" font-weight="700" text-anchor="middle">借位</text>
+<text x="147.33" y="30.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">原页号｜偏移（十六进制）</text>
+<text x="480" y="30.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">字节位移（十进制）</text>
+<text x="812.67" y="30.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">新页号｜偏移（十六进制）</text>
+</svg>

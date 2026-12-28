@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="324" viewBox="0 0 960 324" role="img">
+<title>一次缺失，三个等待者</title>
+<rect x="15" y="25" width="228" height="60" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="129" y="63.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">A₁　0x4ff4</text>
+<polygon points="316,55 307.94,51 307.94,59" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="249,55 309.52,55" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="323" y="25" width="222" height="60" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="434" y="62.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">偏移 52，读 4 B</text>
+<polyline points="550,55 593,55" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="15" y="116" width="228" height="60" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="129" y="154.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">A₂　0x4ff8</text>
+<polygon points="316,146 307.94,142 307.94,150" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="249,146 309.52,146" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="323" y="116" width="222" height="60" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="434" y="153.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">偏移 56，读 4 B</text>
+<polyline points="550,146 593,146" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="15" y="207" width="228" height="60" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="129" y="245.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">A₃　0x4ffc</text>
+<polygon points="316,237 307.94,233 307.94,241" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="249,237 309.52,237" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="323" y="207" width="222" height="60" rx="3" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="434" y="244.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">偏移 60，读 4 B</text>
+<polyline points="550,237 593,237" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="593,55 593,237" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="636,146 627.94,142 627.94,150" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="593,146 629.52,146" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="593" cy="146" r="4" fill="#00746b" stroke="none" stroke-width="0"/>
+<rect x="642" y="91" width="293" height="110" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="788.5" y="139.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">一个 MSHR</text>
+<text x="788.5" y="168.78" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">行地址  0x4fc0</text>
+<polygon points="788,252 792,243.94 784,243.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="788,207 788,245.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="788" y="289.2" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">只发出一次读行请求</text>
+<text x="287" y="303.2" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="400" text-anchor="middle">每个等待者保留自己的返回标识</text>
+</svg>

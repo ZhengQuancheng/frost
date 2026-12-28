@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="314" viewBox="0 0 960 314" role="img">
+<title>同一个减法器取得差和两个比较结果</title>
+<rect x="14" y="28" width="146" height="63" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="87" y="67.78" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">x</text>
+<rect x="14" y="129" width="146" height="63" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="87" y="168.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">y 或反码</text>
+<rect x="14" y="230" width="146" height="63" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="87" y="269.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">最低进位</text>
+<rect x="282" y="105" width="172" height="103" rx="6" fill="#324f62" stroke="#324f62" stroke-width="2"/>
+<text x="368" y="150.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">n 位</text>
+<text x="368" y="179.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">加法器</text>
+<polygon points="279,126 273.94,118.56 270.01,125.52" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="162,60 273.36,122.82" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="279,157 270.8,153.28 271.08,161.27" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="162,161 272.52,157.22" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="279,188 270.05,188.93 274.32,195.69" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="162,262 273.52,191.46" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="606,40 597.02,40.59 601.03,47.5" fill="#324f62" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="456,127 600.39,43.25" fill="none" stroke="#324f62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="609" y="10" width="334" height="60" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="776" y="47.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">和或差 d</text>
+<polygon points="606,123 597.23,121 599.09,128.77" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="456,159 599.7,124.51" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="609" y="93" width="334" height="60" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="776" y="130.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">无符号小于 ＝ 非 cₙ</text>
+<polygon points="606,206 598.37,201.22 597.58,209.17" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="456,191 599.55,205.36" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="609" y="176" width="334" height="60" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="776" y="213.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">有符号小于 ＝ dₛ XOR V</text>
+<rect x="259" y="253" width="684" height="47" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="601" y="284.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">判等另取一路　逐位 XOR，合并后检查是否全为零</text>
+</svg>

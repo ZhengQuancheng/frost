@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="346" viewBox="0 0 960 346" role="img">
+<title>用窗口末尾标志回收元数据</title>
+<text x="14" y="44.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">半字来处</text>
+<rect x="167" y="13" width="152" height="48" rx="3" fill="#285ea0" stroke="none" stroke-width="1.8"/>
+<text x="243" y="44.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">旧窗口</text>
+<rect x="325" y="13" width="619" height="48" rx="3" fill="#00746b" stroke="none" stroke-width="1.8"/>
+<text x="634.5" y="44.56" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">新窗口</text>
+<rect x="167" y="78" width="152.2" height="55" rx="4" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="243.1" y="113.06" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">A 低半</text>
+<rect x="323.2" y="78" width="152.2" height="55" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="399.3" y="113.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">A 高半</text>
+<rect x="479.4" y="78" width="152.2" height="55" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="555.5" y="113.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">短指令 B</text>
+<rect x="635.6" y="78" width="152.2" height="55" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="711.7" y="113.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">下一半字</text>
+<rect x="791.8" y="78" width="152.2" height="55" rx="4" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="867.9" y="113.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">再下一格</text>
+<text x="243.1" y="175.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">1</text>
+<text x="399.3" y="175.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0</text>
+<text x="555.5" y="175.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0</text>
+<text x="711.7" y="175.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">0</text>
+<text x="867.9" y="175.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">1</text>
+<text x="14" y="112.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">取指队列</text>
+<text x="14" y="175.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">窗口末位</text>
+<polyline points="633,66 633,258" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4"/>
+<rect x="167" y="203" width="308" height="53" rx="3" fill="#e9f1fc" stroke="none" stroke-width="1.8"/>
+<text x="321" y="237.42" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">第一条　32 位</text>
+<rect x="482" y="203" width="147" height="53" rx="3" fill="#f3edf9" stroke="none" stroke-width="1.8"/>
+<text x="555.5" y="236.7" fill="#765190" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">第二条　16 位</text>
+<text x="786" y="236.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">留在队列中</text>
+<polygon points="243.1,200 247.1,191.94 239.1,191.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="243.1,184 243.1,193.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="399.3,200 403.3,191.94 395.3,191.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="399.3,184 399.3,193.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="555.5,200 559.5,191.94 551.5,191.94" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="555.5,184 555.5,193.52" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="14" y="237.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="start">本次取走</text>
+<text x="477" y="313.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">取走 3 个半字，只跨过一个 1，故只释放一份窗口记录。</text>
+</svg>

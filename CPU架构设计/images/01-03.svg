@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="302" viewBox="0 0 960 302" role="img">
+<title>取数的正常与异常出口</title>
+<rect x="18" y="105" width="197" height="92" rx="6" fill="#eff3f5" stroke="#324f62" stroke-width="2"/>
+<text x="116.5" y="144.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">A 的旧状态</text>
+<text x="116.5" y="172.92" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">PC、x10、M</text>
+<polygon points="282,151 273.94,147 273.94,155" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="218,151 275.52,151" fill="none" stroke="#486075" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="290,151 396,66 502,151 396,236" fill="#e9f1fc" stroke="#285ea0" stroke-width="2" stroke-linejoin="round"/>
+<text x="396" y="142.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">访问能否</text>
+<text x="396" y="174.92" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">完成</text>
+<polygon points="619,63 610.94,59 610.94,67" fill="#00746b" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="498,151 551,151 551,63 612.52,63" fill="none" stroke="#00746b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="532" y="47.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">成功</text>
+<rect x="626" y="16" width="313" height="94" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="782.5" y="56.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">x5 ← 符号扩展的字</text>
+<text x="782.5" y="84.92" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">PC ← 0x1004</text>
+<polygon points="619,239 610.94,235 610.94,243" fill="#ad4326" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="498,151 551,151 551,239 612.52,239" fill="none" stroke="#ad4326" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="532" y="269.56" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">缺页</text>
+<rect x="626" y="192" width="313" height="94" rx="6" fill="#fff0e6" stroke="#ad4326" stroke-width="2"/>
+<text x="782.5" y="232.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">保留原来的 x5 和 x10</text>
+<text x="782.5" y="260.92" fill="#ad4326" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">记录出错 PC，转入处理程序</text>
+</svg>

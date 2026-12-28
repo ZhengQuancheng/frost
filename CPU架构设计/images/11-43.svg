@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="353" viewBox="0 0 960 353" role="img">
+<title>在 PD 前只增加一次方向提示</title>
+<rect x="14" y="20" width="194" height="87" rx="6" fill="#ad4326" stroke="#ad4326" stroke-width="2"/>
+<text x="111" y="57.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">第 3 次送 C</text>
+<text x="111" y="86.28" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">−12　提示 T</text>
+<polygon points="255,63.5 246.29,59.18 246.29,67.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="212,63.5 248,63.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="260" y="20" width="194" height="87" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="357" y="57.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">PD 改向</text>
+<text x="357" y="86.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">−11　1014</text>
+<polygon points="501,63.5 492.29,59.18 492.29,67.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="458,63.5 494,63.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="506" y="20" width="194" height="87" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="603" y="57.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">分配 C₃</text>
+<text x="603" y="86.28" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">−10　5 号</text>
+<polygon points="747,63.5 738.29,59.18 738.29,67.82" fill="#486075" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="704,63.5 740,63.5" fill="none" stroke="#486075" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="752" y="20" width="194" height="87" rx="6" fill="#e3f3ed" stroke="#00746b" stroke-width="2"/>
+<text x="849" y="57.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">分配 F、G</text>
+<text x="849" y="86.28" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="23" font-weight="700" text-anchor="middle">−7　6、7 号</text>
+<polygon points="604,151 608,142.94 600,142.94" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="604,110 604,144.52" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="485" y="155" width="236" height="62" rx="6" fill="#00746b" stroke="#00746b" stroke-width="2"/>
+<text x="603" y="193.92" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="700" text-anchor="middle">预测 T，实际 T</text>
+<rect x="20" y="155" width="325" height="62" rx="6" fill="#e9f1fc" stroke="#285ea0" stroke-width="2"/>
+<text x="182.5" y="193.56" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">A₃ 仍须取数，结果为 0</text>
+<polygon points="482,186 473.94,182 473.94,190" fill="#285ea0" stroke="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="348,186 475.52,186" fill="none" stroke="#285ea0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="415" y="171.2" fill="#285ea0" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="20" font-weight="700" text-anchor="middle">t＝109</text>
+<polyline points="17,245 938,245" fill="none" stroke="#d4dee2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="16" y="260" width="219" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="125.5" y="287.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">F、G 分配</text>
+<text x="126" y="333.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">早 123 拍</text>
+<rect x="251" y="260" width="219" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="360.5" y="287.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">F 要求译址</text>
+<text x="361" y="333.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">早 10 拍</text>
+<rect x="486" y="260" width="219" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="595.5" y="287.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">G 退休</text>
+<text x="596" y="333.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">早 9 拍</text>
+<rect x="721" y="260" width="219" height="40" rx="3" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="830.5" y="287.56" fill="#324f62" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">ECALL 陷阱</text>
+<text x="831" y="333.56" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">早 41 拍</text>
+<text x="843" y="193.56" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">输出在第 8 页</text>
+</svg>

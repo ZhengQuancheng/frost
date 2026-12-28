@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="310" viewBox="0 0 960 310" role="img">
+<title>填充已经过一部分时的读条件</title>
+<rect x="15" y="9" width="143" height="47" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="86.5" y="40.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">拍末</text>
+<rect x="160" y="9" width="180" height="47" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="250" y="40.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">分段有效</text>
+<rect x="342" y="9" width="197" height="47" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="440.5" y="40.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">偏移 52，长 4</text>
+<rect x="541" y="9" width="197" height="47" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="639.5" y="40.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">偏移 8，长 4</text>
+<rect x="740" y="9" width="205" height="47" rx="2" fill="#152f41" stroke="none" stroke-width="1.8"/>
+<text x="842.5" y="40.06" fill="#ffffff" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">偏移 30，长 4</text>
+<rect x="15" y="58" width="143" height="47" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="86.5" y="89.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">20</text>
+<rect x="160" y="58" width="180" height="47" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="250" y="89.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">1000</text>
+<rect x="342" y="58" width="197" height="47" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="440.5" y="89.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">已齐</text>
+<rect x="541" y="58" width="197" height="47" rx="2" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="639.5" y="89.06" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">等</text>
+<rect x="740" y="58" width="205" height="47" rx="2" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="842.5" y="89.06" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">等</text>
+<rect x="15" y="107" width="143" height="47" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="86.5" y="138.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">21</text>
+<rect x="160" y="107" width="180" height="47" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="250" y="138.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">1001</text>
+<rect x="342" y="107" width="197" height="47" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="440.5" y="138.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">已齐</text>
+<rect x="541" y="107" width="197" height="47" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="639.5" y="138.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">已齐</text>
+<rect x="740" y="107" width="205" height="47" rx="2" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="842.5" y="138.06" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">等</text>
+<rect x="15" y="156" width="143" height="47" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="86.5" y="187.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">22</text>
+<rect x="160" y="156" width="180" height="47" rx="2" fill="#eff3f5" stroke="none" stroke-width="1.8"/>
+<text x="250" y="187.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">1011</text>
+<rect x="342" y="156" width="197" height="47" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="440.5" y="187.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">已齐</text>
+<rect x="541" y="156" width="197" height="47" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="639.5" y="187.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">已齐</text>
+<rect x="740" y="156" width="205" height="47" rx="2" fill="#fff5db" stroke="none" stroke-width="1.8"/>
+<text x="842.5" y="187.06" fill="#965c00" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">等</text>
+<rect x="15" y="205" width="143" height="47" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="86.5" y="236.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">23</text>
+<rect x="160" y="205" width="180" height="47" rx="2" fill="#f8fafb" stroke="none" stroke-width="1.8"/>
+<text x="250" y="236.06" fill="#152f41" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle">1111</text>
+<rect x="342" y="205" width="197" height="47" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="440.5" y="236.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">已齐</text>
+<rect x="541" y="205" width="197" height="47" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="639.5" y="236.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">已齐</text>
+<rect x="740" y="205" width="205" height="47" rx="2" fill="#e3f3ed" stroke="none" stroke-width="1.8"/>
+<text x="842.5" y="236.06" fill="#00746b" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="21" font-weight="700" text-anchor="middle">已齐</text>
+<text x="480" y="287.92" fill="#486075" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-size="22" font-weight="400" text-anchor="middle">三个请求要的段掩码依次为 1000、0001 和 0110。</text>
+</svg>
