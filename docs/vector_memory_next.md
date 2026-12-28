@@ -1,427 +1,162 @@
-# Vector memory path: next designs
+# 向量访存路径的后续设计
 
-The initial baseline and prerequisite plan describe
-`6d8b088c5ffbc43fd0db256f3288e5bef6649828`. Main includes the two-context VMU,
-head preparation and translation reuse, two retired descriptor entries, and
-checked-sector coalescing. Pipelined sector production and streaming store
-gather are implemented. Cached vector reads also train the L2 stream
-prefetcher. The remaining proposals cover paired 64-byte transfers within
-one authorized command, full-line store allocation and a conservative
-read-only L1D probe filter. These designs must preserve scalar request
-schedules and the vector performance gate at VLEN 128, 256 and 512.
+初始的基准和前提计划描述了 `6d8b088c5ffbc43fd0db256f3288e5bef6649828`。主要内容包括双上下文 VMU、头部准备与地址转换复用、两个已退休的描述符条目，以及已检查的扇区合并。还实现了流水线式扇区生成和流式存储收集。缓存向量读取也会训练 L2 流预取器。其余的提案包括在一个授权命令内进行的 64 字节成对传输、全线存储分配，以及一种保守的只读 L1D 探测过滤器。这些设计必须保留标量请求调度以及向量性能门限，在 VLEN 128、256 和 512 时生效。
 
-## Pinned baseline and integrated prerequisites
+## 已固定的基准线与整合的先决条件
 
-The cached path uses these components.
+缓存路径使用了这些组件。
 
 ```text
-ROB head / vec_head_mmu -> descriptor handoff -> vec_vmu
-    -> hart line client / coherence_dma_ingress -> coherence home / L2
-    -> tagged sector response -> VRF write or store acknowledgement
+ROB 队首 / vec_head_mmu -> 移交描述符 -> vec_vmu
+    -> hart 缓存行客户端 / coherence_dma_ingress -> 一致性归属节点 / L2
+    -> 带标签的扇区响应 -> 写入 VRF 或确认存储操作
 ```
 
-The [CPU implementation](../hw/rtl/cpu_and_mem/cpu/README.md) and
-[cache protocol](../hw/rtl/lib/cache/README.md) describe the architectural
-ordering and coherence rules. In the pinned revision:
+[CPU 实现](../hw/rtl/cpu_and_mem/cpu/README.md) 和 [缓存协议](../hw/rtl/lib/cache/README.md) 描述了架构的排序一致性规则。在固定的修订版本中：
 
-- `vec_head_mmu` waits for the vector backend before admitting an ordinary
-  memory span. It computes its active bounds, translates its pages, publishes
-  its VMT range, and completes it at the ROB head before the normal cached
-  transfer. Element runs retain their precise fault and interrupt boundaries.
-- `vec_unit` has one descriptor handoff latch. It survives younger flushes.
-  The register-group mask is computed at VMU launch from the descriptor's
-  bounds; the active-element mask is already part of the descriptor.
-- `vec_vmu` accepts one command context while idle, with one request-payload
-  register, `req_data_q`. It can issue up to six sectors from that command
-  without waiting for each response. Multiple outstanding sectors do not
-  imply multiple command contexts or a request-payload FIFO.
-- Sector production passes through `VMU_SEC_BASE`, `VMU_SEC_MASK`,
-  `VMU_SEC_ALLOC` and `VMU_ISSUE`. Stores also gather VRF words through
-  `VMU_ST_ADDR` and `VMU_ST_CAP`. Production of the next sector starts after
-  the current request is accepted. The circular allocator waits for its
-  selected slot even if another slot is free.
-- Strided and fault-only-first loads use element descriptors, waiting for
-  completion before advancing. There is no checked-sector grouping or local
-  translation-reuse table in this revision.
+- `vec_head_mmu` 在允许普通内存范围使用之前，会等待向量后端的处理。它会计算自己的活动边界，转换页面，公布虚拟内存范围，并在正常缓存传输之前，在 ROB 头部完成这些操作。各个元素运行会保留其精确的故障和中断边界。
+- `vec_unit` 有一个描述符切换锁存器。它能够在较晚的刷新操作中仍然存活。寄存器组的掩码是在 VMU 启动时根据描述符的边界计算得出的，而活动元素的掩码则已经是描述符的一部分了。
+- `vec_vmu` 在空闲状态下可以接受一个命令上下文，同时拥有一个请求数据寄存器、`req_data_q`。它可以从该命令中发射最多六个扇区，而无需等待每个响应的结果。多个未处理的扇区并不意味着存在多个命令上下文或请求数据 FIFO。
+- 各个存储区域的生产流程依次经过 `VMU_SEC_BASE`、`VMU_SEC_MASK`、`VMU_SEC_ALLOC` 和 `VMU_ISSUE`。存储设备也通过 `VMU_ST_ADDR` 和 `VMU_ST_CAP` 收集 VRF 数据。当前请求被接受后，下一个存储区域的生产才会开始。即使有其他空闲的存储位置，循环分配器也会等待其选定的存储位置。
+- 逐元素加载和仅当发生故障时才进行的加载使用元素描述符，在继续加载之前会等待加载完成。在这个版本中，没有对扇区进行分组或局部地址转换-重用表。
 
-The L1D and VMU transfer 32-byte sectors; the normal L2 line is 64 bytes.
-The hart line client uses DMARead/DMAWrite semantics under the hart's own
-source and class 3. VMU IDs 2..7 and misaligned-access IDs 0..1 share its eight
-ingress slots in the vector configuration. This client is distinct from the
-external DMA source. G carries the home's grant/data, C completes the client's
-use of it, and U releases the home transaction. Reads respond after G; writes
-respond after U. An ingress identity remains occupied through the later of
-its response and U.
+L1D 和 VMU 传输 32 字节的缓存行，普通的 L2 缓存行为 64 字节。hart 的缓存行客户端在 hart 自身的源地址和类 3 下使用 DMARead/DMAWrite 语义。VMU 的 ID 为 2..7，未对齐访问的 ID 为 0..1，它们共享该向量配置中的八个入口槽位。该客户端与外部直接内存访问源不同。G 负责传递归属节点的授权/数据，C 完成客户端对数据的使用，而 U 则释放归属节点的事务。读取操作在 G 完成之后进行，写入操作则在 U 完成之后进行。一个进入身份在其响应完成之前一直被占用。
 
-Main includes the following prerequisite changes for the remaining designs.
+主设计包括对其余设计的以下前提变更。
 
-| Prerequisite | Behavior on main |
+| 先决条件 | 主处理器上的行为 |
 |---|---|
-| Concurrent VMU contexts and request queue | Two independent command contexts and a two-entry payload queue share six sector identities. The descriptor carries its register-group mask. A store releases its source-register reservation after final capture and retains VMT ownership through acknowledgement. `FROST_VEC_FAST_TURN`, on by default, frees a load's registers with its last register write and reuses a context in the cycle in which it completes. |
-| Head preparation and translation reuse | The head prepares an authorized span while older vector work drains, with arithmetic read/write reservations, cancellation and stale-walk-response checks. Walks respect the older committed-store guard, and translation reuse observes invalidation. |
-| Admission overlap | The queue has two retired descriptor entries. Admission reserves credit before arming the head, keeps retired descriptors across younger flushes, and keeps preparation state private. Ordinary unmasked, zero-`vstart` spans derive bounds directly from `vl` and EEW. A descriptor selection change invalidates the cached conflict verdict. The `FROST_VEC_EARLY_LOAD` option (on by default) admits a span while older arithmetic is queued and lets a retired load read memory before that arithmetic finishes. |
-| Checked-sector coalescing | The head groups eligible aligned stride-8 word loads and fault-only-first loads within one checked 32-byte cached sector per command. It waits for the group's writes before starting the next sector. `FROST_VEC_STRIDE_SPAN`, on by default, runs an unmasked stride-8 word load inside one page as a span instead. |
+| 并发的 VMU 上下文和请求队列 | 两个独立的命令上下文和一个双入口的有效载荷队列共享六个扇区身份。描述符携带其寄存器组掩码。存储操作在最终捕获后释放其源寄存器预留，并在获得确认后保留虚拟内存的所有权。默认情况下，`FROST_VEC_FAST_TURN` 会在加载最后一个寄存器后释放其寄存器，并在完成该操作的过程中重新使用该上下文。 |
+| 头部准备与地址转换复用 | 存储在较早的向量工作过程中进行准备，同时执行算术读取/写入预留、取消操作以及陈旧路径响应检查。路径操作遵循较早的存储保护机制，而数据转换则考虑到了无效情况。 |
+| 准入重叠 | 该队列中有两个已退休的描述符条目。准入过程在武装头部之前会保留信用，能够保持较晚的刷新中的退休描述符，并且能确保准备状态的安全性。普通的未屏蔽、零 `vstart` 跨度的值可以直接从 `vl` 和 EEW 中获取边界值。描述符选择的变化使得缓存中的冲突裁决无效。`FROST_VEC_EARLY_LOAD` 选项（默认开启）允许较早的算术操作被排队处理，并允许已退休的加载操作在较早的算术操作完成之前读取内存。 |
+| 检查扇区合并 | 每个命令中，符合条件的头部组会对齐加载 8 个字的负载以及仅用于故障处理的负载，这些负载都存储在一个被检查的 32 字节的缓存扇区内。在开始下一个扇区之前，它会等待该组的写入操作完成。`FROST_VEC_STRIDE_SPAN` 默认情况下，会在一个页面内执行 8 个字的加载操作。 |
 
-The remaining designs must preserve head authorization, precise partial faults,
-uncached/device ordering and VMT holds. Speculative preparation still leaves
-data accesses to the authorized path.
+其余的设计要求保留对头部的授权信息、精确的局部故障数据、未缓存的数据以及设备排序信息。此外，还需要确保 VMT 数据的完整性。推测性准备工作仍然能让数据访问到授权的路径上。
 
-## Measurements needed before implementation
+## 实施前所需的测量
 
-Use the tracked [paired benchmark contract](../sw/apps/vec_perf_bench/README.md)
-and [workload source](../sw/apps/vec_perf_bench/workloads.c). The
-[exception list](../sw/apps/vec_perf_bench/known_slower.json) gives the
-current scalar comparisons that the vector path is allowed to lose, by
-VLEN. The archived `baseline.json` records the initial ratchet measurements.
+使用已跟踪的 [配对基准约定](../sw/apps/vec_perf_bench/README.md) 和 [工作负载来源](../sw/apps/vec_perf_bench/workloads.c)。[异常列表](../sw/apps/vec_perf_bench/known_slower.json) 表示向量路径允许的当前标量比较损失，以 VLEN 为单位。`baseline.json` 记录了初始的棘轮测量值。
 
-Each paired measurement warms both implementations, uses the same compiled
-measurement function, and charges a final `fence rw,rw`. Setup and drain are
-part of the complete call. A warm, cache-resident pair does not measure cold
-memory bandwidth. Preserve its scalar algorithm, inputs and integer-count
-comparison. Remove an exception only on a measured strict win; add none for
-these optimizations.
+每次对缓存进行测量时，都会使两种实现都变暖，使用相同的编译后的测量函数，并会计算一个最终的 `fence rw,rw` 值。设置与排空是完整调用的一部分。缓存中已存在的、处于变暖状态的缓存对不会测量冷内存带宽。保留其标量算法、输入参数以及整数计数比较功能。仅在严格获胜的情况下才移除异常情况，对于这些优化，则不进行任何移除操作。
 
-Collect fresh paired results and profiles on the integrated baseline at all
-widths, including any integrated FP changes. Measure head admission,
-descriptor wait reasons, translation waits, sector-production stalls, accepted
-requests, responses, VRF writes, context occupancy and final drain. Distinguish
-L1D presence/dirty probes, home hits/misses, and G from U. Overlapping state
-occupancies are not disjoint latency buckets.
+在所有宽度下，收集新的配对结果和配置文件，包括任何集成的 FP 变化。测量头部占用率、描述符等待原因、地址转换等待时间、扇区生产停顿时间、接受的请求、响应、VRF 写入、上下文占用情况以及最终排放情况。区分 L1D 的探测/脏探测、归属节点的命中/未命中，以及 G 与 U 的区别。重叠的状态占用并非不相交的延迟桶。
 
-Add controlled warm and cold copy streams at multiple lengths. For copied
-bytes `N`, report cycles per 16 copied bytes, meaning one load plus one store,
-alongside setup and final drain. A two-size slope is
-`(C(N2) - C(N1)) / ((N2 - N1) / 16)`; it applies only to the measured cache,
-alignment, dependency and page conditions. Attribute a gain only to exposed
-stalls that the new design removes. There is no admission-saving budget or
-combined throughput projection in this study: queue depth alone does not
-establish either, and line pairing can subsume sector-pipeline savings.
+在多个长度下添加受控的温冷副本流。对于被复制的字节 `N`，报告每 16 个被复制字节的循环次数，即一个加载加一个存储，以及初始化和最终释放操作。双大小斜率为 `(C(N2) - C(N1)) / ((N2 - N1) / 16)`，它仅适用于被测量的缓存、对齐、依赖性和页面条件。只对新设计所消除的停顿进行增益分配。本研究中没有关于节省吞吐量的预算或综合吞吐量预测：仅队列深度无法确定这一点，而缓存行配对则可以实现缓存行与流水线的节省。
 
-## 1. Feed the existing outstanding sector slots faster
+## 1. 更快地填充现有的优秀扇区槽位
 
-The original plan called for pipelining unit-stride sector address, mask and
-allocation stages so the next sector is prepared while the current one
-allocates or gathers. Its initial target was one load sector per cycle and
-one single-word store sector per two cycles, conditional on free IDs and
-downstream acceptance. A full sector
-assembled from two 128-bit VRF words still needs four gather cycles with the
-existing read/capture protocol. Unaligned sectors may need more words.
-Preserve first-request latency and the single-sector bypass. Backpressure
-freezes each occupied stage's context, ID, address, mask and payload.
+最初的计划要求采用单元级并行的方式处理扇区地址、掩码和分配阶段，这样在分配或收集当前扇区数据的同时，下一个扇区的数据也能被准备好。其初始目标是在每个周期加载一个存储单元，在每两个周期存储一个单字存储单元，这一目标是在目标资源可用且下游接受度满足的前提下实现的。由两个 128 位 VRF 字组成的完整存储单元，在现有的读取/捕获协议下仍需要四个收集周期来完成。不对齐的扇区可能需要更多的处理时间。需要保留首次请求的延迟以及单扇区的旁路处理。背压会冻结每个被占用的阶段的上下文、ID、地址、掩码以及负载。
 
-The VMU retains the six IDs and two-entry request queue. Its registered
-selector prefers the next ID in rotation and picks any other free ID when
-that one is occupied. The current choice stays fixed during a store gather.
-The queue still issues sectors in order, and each response uses the saved
-context, byte mask and register destination for its ID. `ANY_FREE=0`
-selects the original circular policy.
-An ID's return to the VMU allocator does not imply that ingress has seen U;
-a new offer must still honor line-client ready. Neither a pipeline credit nor
-a response may overwrite a held request. Command completion waits for every
-request, response and registered VRF write, including the final store
-acknowledgement.
+VMU 保留了六个 ID 和两个元素的请求队列。其经寄存的选择器会优先选择下一个可用的 ID，当该 ID 被占用时，则选择其他空闲的 ID。在存储收集过程中，当前的选择是固定的。该队列仍然按照顺序发射缓存行，每个响应都使用保存的上下文、字节掩码和寄存器目标作为其 ID。`ANY_FREE=0` 选择原始的循环策略。一个 ID 返回到 VMU 分配器并不意味着入站已经看到了 U，新的提议仍然必须遵循缓存行客户端准备的原则。无论是流水线信用还是响应，都不得覆盖已持有的请求。命令完成需要等待每一个请求、响应以及已经寄存的 VRF 的写入操作，包括最后的存储确认。
 
-For full aligned m1 commands with EEW equal to SEW, only VLEN 512 spans two
-sectors; VLEN 128 and 256 have no later sector interval to shorten. Larger
-LMULs and misalignment expose more intervals. Any saved production cycles can
-remain hidden behind
-home service or writeback, so this is a producer-rate target, not an
-end-to-end copy-cycle estimate. Widen the identity space only after counters
-show that six occupied IDs, rather than production or service, are limiting.
+对于满足 EEW 等于 SEW 条件的完全对齐的 m1 命令，只有 VLEN 为 512 时才能跨越两个扇区，而 VLEN 为 128 和 256 时，则没有后续扇区间隔可以用来缩短距离。更大的 LMUL 和错位会导致更多的间隔需要被处理。任何已保存的生产周期都可能被归属节点或写回操作隐藏起来，因此这是一个以生产者速率为目标的目标，而不是端到端复制周期的预期。只有在计数器显示有六个被占用的 ID 时，才扩大身份空间，而不是由生产或服务因素来限制。
 
-With load-to-store forwarding in place, a row model of the unit and the home
-calibrated on traces ([load-to-store forwarding](vector_load_store_forwarding.md),
-section 3) finds the saving hidden almost everywhere: the home serves the
-hart line client one sector transaction at a time, reads 4 to 5 cycles apart
-and writes 5 apart, and the earlier issue rate already matches that except for
-the two-word store sectors at VLEN 128. It estimates 12 to 15 cycles on the
-VLEN 128 copies and memset and nothing at VLEN 256 and 512, including the
-m1/512 copy. Combining pipelined sector production with streaming store gather
-(back-to-back VRF reads across multi-word sectors at VLEN 128, and two cycles
-of three for one-word sectors at VLEN 256 and 512) shortens `memset_256` and
-the m8 copies at VLEN 128 under the warmed benchmark, removing `memset_256` at
-VLEN 128 from `known_slower.json` ([load-to-store forwarding](vector_load_store_forwarding.md), section 4).
+在加载到存储的转发机制实施后，该单元的行模型以及针对归属节点的校准在追踪（[加载到存储的转发](vector_load_store_forwarding.md)，第 3 节）中几乎处处都发现了节省资源的方法：归属节点一次为缓存行客户端处理一个扇区的事务处理，读取间隔为 4 到 5 个周期，写入间隔也为 5 个周期，并且，早期的发射率已经与存储这两个字的存储区域在 VLEN 128 处的情况相匹配。据估计，在 VLEN 为 128 时，该过程会进行 12 到 15 次循环，而在 VLEN 为 256 和 512 时，则不会进行任何循环操作，包括 m1/512 版本在内。将流水线式扇区生产与流式存储收集相结合（在 VLEN 128 的情况下，跨多扇区的连续 VRF 读取，在 VLEN 256 和 512 的情况下，针对单扇区的两个周期读取），可以在经过优化的基准测试环境下缩短 `memset_256` 以及 VLEN 128 下的 m8 副本的处理时间，同时可以将 VLEN 128 下的 `memset_256` 从 `known_slower.json` 中分离出来（[加载到存储的转发](vector_load_store_forwarding.md)，见第 4 节）。
 
-**Implementation cost:** pipeline metadata and optional free-ID bookkeeping;
-a deeper payload FIFO adds 256 data bits plus mask/address/control per entry.
-Preserve the six-by-256 response storage and two-by-256 prerequisite payload
-storage as memories. Register store byte selection and owned payload stages.
-Keep cache response, allocation and VRF arbitration out of one combinational
-ready chain.
+**实施成本：** 流水线元数据以及可选的空闲 ID 记录，更深的负载 FIFO 结构为每个条目增加 256 个数据位以及掩码/地址/控制信息。将 6×256 的响应存储空间和 2×256 的必备负载存储空间作为内存保留。负责存储寄存器字节选择和已拥有的负载阶段。将缓存响应、分配和 VRF 仲裁分离到不同的组合就绪链中。
 
-**Verification:** extend `vec_vmu` and the prerequisite `vec_vmu_ctx` checks
-for conservation, stability, watched-byte routing and completion, plus the
-eight-slot `coherence_dma_ingress` tasks. Cover all six IDs live, arbitrary
-response permutations, delayed U, a full FIFO, both contexts completing
-together, empty masked sectors and sectors crossing VRF words. Retain the
-VMU and composed memory-order benches at all widths. Mutations must expose
-premature reuse, stalled-payload overwrite and completion before the final
-registered write.
+**验证：** 扩展 `vec_vmu`，而前提条件 `vec_vmu_ctx` 会检查守恒性、稳定性、受监控的字节路由以及完成状态，此外还有八槽位任务 `coherence_dma_ingress`。涵盖所有六个 ID 的实时状态、任意的响应组合、延迟的 U 操作、完整的前置队列机制，以及两种上下文同时完成的情况。同时保留空掩蔽扇区和跨越 VRF 字的扇区。在所有宽度下，都保留 VMU 和复合内存顺序机制。在最终寄存写入之前，必须使停顿、载荷覆盖以及完成操作能够提前进行，从而实现重新使用。
 
-## 2. Transfer a complete 64-byte line within one command
+## 2. 通过一条命令完成 64 字节行的传输
 
-Add a vector line adapter for aligned, fully active cached normal-memory
-spans. It combines two sectors of the same authorized command, with all
-relevant translation and PMA checks complete, using one home tag decision
-and one line service. Qualify m1/m2 first; extend to m4/m8 once routing checks
-cover register transitions. Masks, tails, partial first/last lines, element
-runs and fault-only-first operations retain the sector path. Retaining read
-data for another instruction would require a separate coherent-cache design.
+添加一个向量缓存行适配器，用于对齐的、完全活跃的缓存正常内存跨度。它结合了两个相同授权命令的缓存行，所有相关的地址转换和 PMA 检查都已完成，使用了一个归属节点标签决策和一个缓存行服务。首先对 m1/m2 进行优化，一旦路由检查涵盖了寄存器转换，再扩展到 m4/m8。掩码、尾部、部分首尾缓存行、元素连续访问以及仅处理错误的操作会保留扇区路径。为了为另一条指令保留读取数据，需要单独设计一个连贯的缓存设计。
 
-Use a line header and two tagged 256-bit beats. Reserve both VMU sector slots
-before offering the header. Map the parent identity and beat number back to
-those slots. The home admits the line only when both sectors' predecessors
-permit it and all beat/return credits are reserved; it must not hold one
-sector while waiting to acquire the other. Probe in a fixed order, capture
-one 64-byte image, and return two read beats. Release image credit only on
-acceptance of the final beat. Send one C after both beats and retain the
-parent identity until U. Stores capture both beats before publishing the
-line request and acknowledge after the complete update.
+使用行标题，并采用两个带有标签的 256 位传输拍。在提供头部信息之前，请先预留两个 VMU 分区槽位。将父身份和传输拍数重新映射到那些位置。归属节点只有在两个扇区的先前传输拍都允许的情况下才会允许缓存行的传输，在等待获取另一个缓存行时，不得持有其中一个扇区。探测按照固定的顺序进行，捕获一个 64 字节的数据块，并返回两次读取传输拍。仅在接受最终传输拍后，才标注存储的版权信息。在两个传输拍之后发送一个 C，并保留原始身份，直到 U 阶段。在发布线路请求之前，存储系统需要捕获两个传输拍，并在完整更新后予以确认。
 
-This requires a protocol extension in `coherence_pkg` and the message types,
-line-client adaptation, and changes to home engine/completion ownership.
-The current 256-bit D/G payload and `size=5` ingress cannot transfer a full
-64-byte line merely by changing the VMU loop. Coherence still checks both
-sectors. Pairing by itself does not eliminate probes or the old-data fill
-on a store miss. Existing scalar endpoints and sector operations retain
-their request and response schedules.
+这需要 `coherence_pkg` 中的协议扩展、消息类型、缓存行适配，以及归属节点/完成所有权的变更。当前的 256 位 D/G 负载和 `size=5` 入口无法通过仅更改 VMU 循环来传输完整的 64 字节缓存行。一致性仍然会检查两个扇区。单纯的配对并不能消除未命中时出现的探测或旧数据的填充。现有的标量端点和扇区操作仍然会保留它们的请求和响应调度。
 
-For fully active unit-stride commands with EEW equal to SEW and a start
-aligned to 64 bytes:
+对于完全活跃的单元步命令，其中 EEW 等于 SEW，并且起始位置对齐到 64 字节：
 
-| Command coverage | VLEN 128 | VLEN 256 | VLEN 512 |
+| 命令覆盖率 | VLEN 128 | VLEN 256 | VLEN 512 |
 |---|---:|---:|---:|
-| m1 bytes | 16 | 32 | 64 |
-| m1 sectors / complete lines | 1 / 0 | 1 / 0 | 2 / 1 |
-| m2 bytes | 32 | 64 | 128 |
-| m2 sectors / complete lines | 1 / 0 | 2 / 1 | 4 / 2 |
+| M1 字节 | 16 | 32 | 64 |
+| M1 缓存行/完整缓存行 | 1 / 0 | 1 / 0 | 2 / 1 |
+| M2 字节 | 32 | 64 | 128 |
+| M2 扇区/完整缓存行 | 1 / 0 | 2 / 1 | 4 / 2 |
 
-Active VL, EEW, masks and address alignment determine actual eligibility.
-Three paired lines occupy all six VMU slots, making line-credit progress and
-deadlock checks necessary even without increasing the identity count.
+Active VL、EEW、掩码和地址对齐决定了实际的资格。三行配对代码占据了所有六个 VMU 插槽，因此即使不增加身份计数，也需要进行行信用检查和死锁检查。
 
-**Implementation cost:** one or two 64-byte assembly records per direction,
-beat-valid bits and parent/child tags; reuse response storage where possible.
-Affected blocks include VMU byte routing, hart ingress, home predecessor
-comparisons, image selection and G/C/U arbitration. Register the vector
-adapter and retain the scalar bypass. Measure whether reduced service work
-exceeds the added transport cost before enabling it.
+**实施成本：** 每个方向传输一两个 64 字节的汇编记录，包含传输拍位和父/子标签，在可能的情况下复用响应存储。受影响的模块包括 VMU 字节路由、hart 接入、归属节点前驱比较、镜像选择和 G/C/U 仲裁。注册向量适配器并保留标量旁路。在启用之前，测量减少的服务工作是否超过了增加的传输成本。
 
-**Verification:** add a two-beat adapter proof and extend `coherence_home`,
-`coherence_home_engine`, `coherence_home_completions`, `coherence_dma_ingress`,
-`coherence_snapshot`, `coherence_read_payload` and `vec_vmu_ctx`. Check one
-response per child, lower/upper byte routing, ownership of both sectors, and
-C/U and identity lifetime. Compose with scalar traffic to either half, dirty
-L1D sectors, evictions, CMOs, DMA, fatal/reset and stalled second beats.
-Require covers through completion. Mutations swap halves, send C early,
-omit one sector's predecessor, or free the parent after its first beat.
+**验证：** 添加两个传输拍的适配器验证，并扩展 `coherence_home`、`coherence_home_engine`、`coherence_home_completions`、`coherence_dma_ingress`、`coherence_snapshot`、`coherence_read_payload` 和 `vec_vmu_ctx`。确保每个子节点有一个响应，处理字节的上下路由，两个扇区的所有权，以及 C/U 和身份生命周期。使用标量传输来分别处理两个半部分，处理脏的 L1D 扇区、逐出操作、CMOs、DMA、致命/复位以及停顿的第二传输拍。需要在完成之前进行覆盖操作。进行变异操作以交换两个半部分，提前发送 C，省略一个扇区的 predecessor，或者在第一个传输拍之后释放父扇区。
 
-## 3. Allocate a full vector store without fetching old data
+## 3. 在不取指旧数据的情况下，分配一个完整的向量存储
 
-Extend the complete-line write with a no-read allocation case. A miss may
-install the captured 64 bytes directly as dirty only when this one retired
-command supplies every byte. Retain victim write-back, coherence
-invalidations, scalar observation/replay, and acknowledgement after
-installation. An all-ones 32-byte mask is insufficient: L2 validity covers
-the whole line and the other sector's bytes must survive. `non_alloc`
-restricts replacement placement; it does not suppress fills. `GetMZero`
-provides a precedent for whole-line ownership and no-read allocation, but
-arbitrary vector data needs its own payload contract.
+在具有无读取分配的缓存行写入情况下，扩展完整缓存行的写入操作。只有当一个已退休的缓存行提供了所有字节时，未命中操作才会将捕获的 64 字节直接标记为脏缓存行。保留待替换行的写回、一致性验证、标量观察/重放以及安装后的确认操作。全 1 的 32 字节掩码是不够的：L2 有效性覆盖了整个缓存行，而其他扇区的字节必须保持有效。`non_alloc` 限制了替换的位置，它不会抑制填充操作。 `GetMZero` 为整行所有权和无读取分配提供了先例，但任意向量数据需要自己的负载协议。
 
-Dirty private copies must be recalled and ordered before the overwrite;
-a late PutM must not restore old bytes. Partial masks, short VL, unaligned
-edges and page-boundary fallback retain read/merge behavior. Assembly across
-instructions is deferred: the prerequisite's two contexts cannot retain four
-waiting m1/128 stores, and waiting for another store can block a fence or
-the load that supplies its data.
+在覆盖之前，必须收回并重新订购那些脏的私有副本，晚于指定的 PutM 操作不得恢复旧的字节数据。部分掩码、较短的 VL 值、未对齐的边缘以及页面边界的回退操作仍会保留读取/合并的行为特性。跨指令的加载操作被推迟：前置条件中的两个存储上下文无法同时保留四个等待的存储操作，而等待另一个存储操作可能会导致阻塞，或者导致提供数据的加载操作也受到阻塞。
 
-The allocation-policy benefit is zero for a warm destination. For an eligible
-cold destination, if `R` is its exposed fill cost after overlap, eliminating
-one read per 64-byte line saves `R/4` cycles per 16 copied bytes. Measure `R`;
-the configured memory latency is not necessarily exposed. Require event
-counts showing no destination read and the correct final line through dirty
-eviction. Source misses and victim write-backs remain separate costs.
+对于“温暖目的地”来说，分配政策所带来的好处为零。对于符合条件的冷端目标来说，如果 `R` 是其重叠后的暴露填充成本，每 64 字节的行中减少一次读取操作，就能节省 `R/4` 个时钟周期，这些时钟周期可以用于处理 16 个被复制的字节数据。测量值 `R`，所配置的内存延迟信息并不一定会被显示出来。要求缓存行中显示无目的地读取，并通过逐出操作得到正确的最终缓存行。源缓存行未命中次数与待替换行写入写回次数仍为独立的成本。
 
-**Implementation cost:** a full-coverage bit, allocation class and ownership
-states, reusing assembled payloads. Changes affect home fill allocation,
-victim handling, array update and completion. Register full-mask decisions
-before wide memory enables.
+**实施成本：** 是一个全覆盖率位，用于分配类和所有权状态，同时复用已组装的负载。这些更改会影响归属节点的填充分配、待替换行的处理、数组更新以及完成操作。在宽内存启用之前，需对寄存器进行全掩码处理。
 
-**Verification:** extend `coherence_home`, `coherence_home_array`,
-`coherence_store_home`, `coherence_store_boundary` and the new line proof with
-a watched byte. Cover resident/missing destinations, clean/dirty victims,
-dirty copies of either sector, overlapping scalar/vector stores, byte-mask
-holes, page ends and failed victim write-backs. The two full-line L1D
-schedules listed as open in the roadmap remain requirements when reusing
-those paths; existing bounded checks do not establish them. Mutations ignore
-one byte of coverage, allocate 64 bytes from 32, accept a stale put, or
-acknowledge before installation. Compare transaction counters with the
-optimization disabled as well as checking values.
+将 **验证：** 扩展为 `coherence_home`、`coherence_home_array`、`coherence_store_home` 和 `coherence_store_boundary`，并生成新的缓存行证明，使用 watched byte。覆盖驻留/缺失的目地、干净的/脏的待替换行、任一扇区的脏副本、重叠的向量存储、字节掩码漏洞、页面末端以及失败的待替换行写回操作。在路线图中被列为开放的两条全线 L1D 调度在重新使用这些路径时仍然需要满足要求，现有的限制条件并不能确保这些路径的可用性。这些变更会忽略一个字节的覆盖率，从 32 字节中分配 64 字节，接受过时的数据，或者在安装之前进行确认。比较在优化禁用状态下以及未进行检查时的事务计数器值。
 
-## 4. Filter read probes only on a proved absence
+## 4. 仅对已证实的缺失情况执行过滤读取探测
 
-A vector read currently causes `ProbeSnapshot`; a write causes
-`ProbeInvalidate`. Scalar initialization and checks can leave a warm
-benchmark's lines in L1D. Assign no warm-pair gain until traces establish
-useful negative lookups and exposed probe cost.
+当前进行向量读取会导致 `ProbeSnapshot`，进行写入则会导致 `ProbeInvalidate`。标量初始化和检查可能会导致热基准测试中的缓存行处于 L1D 状态。在记录到有用的负面查找结果以及暴露的探测成本之前，不要进行热对增益的分配。
 
-Maintain a conservative shadow of L1D residency and every transient that can
-still supply dirty data. Add presence before a fill/grant makes a copy
-visible; retain it through eviction/write-back acknowledgement, probe
-absorption and maintenance. Look up beside the vector home tag decision,
-qualify by source/class/ID, and skip a read probe only when the registered
-negative remains current under the home's sector ownership. Racing
-grants/puts, uncertain updates, reset/rebuild and overflow force a probe.
-A false positive costs performance; a false negative loses data.
+保持 L1D 驻留时间的保守性，以及所有仍能提供脏数据的临时存储设备。在复制可见之前先增加其存在性，通过逐出/写回确认来保留这些数据，并进行探测和吸收操作以维持其状态。在探测归属节点标签的向量决策旁边进行查找，根据来源/类别/ID 进行筛选，并且当归属节点的扇区所有权下经寄存的负面信息仍然有效时，跳过仅用于探测的读取操作。快速授予/授予、不确定的更新、复位/重建以及溢出操作都会触发探测。误报会损害性能，误报则会导致数据丢失。
 
-Start with an exact shadow as the correctness reference. Size it for the
-configured sectors, ways, tags and pending grants/write-backs. A hashed filter
-needs conservative collision/deletion rules and measured negative rates.
-Losing an update invalidates confidence; scalar fills must not stall merely
-to keep the shadow current.
+以精确的标签作为正确性的参考起点。根据配置的扇区、方式、标签以及待处理的授予/回退操作来设置其大小。哈希过滤机制需要保守的碰撞/删除规则，并且需要控制负面的发生率。错过一次更新会削弱信任度，标量填充绝不能仅仅为了保持“影子”的更新而导致停顿。
 
-A write filter is a later extension. L1D absence alone says nothing about
-L0 entries, pending loads, returned-but-unretired observations, LR/SC or
-AMOs. Retain `lq_coherence_port` admit/invalidate/release, launch holds and
-replay marking when skipping a cache-array lookup. A read-filter proof does
-not authorize bypassing write-side scalar coherence work.
+写入过滤器是一种后续扩展功能。仅 L1D 的缺失并不能说明 L0 条目、待加载的数据、已返回但尚未释放的数据、LR/SC 或 AMO 的情况。在跳过缓存数组查找时，需要保留 `lq_coherence_port` 的允许/无效/释放操作、启动保留以及重放标记。一个读过滤器证明并不能授权旁路写端标量一致性工作。
 
-**Implementation cost:** shadow storage, an update collision path, pending
-owner comparisons and registered home probe selection. Affected blocks
-include `coherence_l1d`, `coherent_hart_cache` and `coherence_home_engine`.
-Keep updates passive and qualify only vector IDs. Preserve IF, PTW,
-misaligned-access and external-DMA schedules.
+**实施成本：** 阴影存储，一个更新后的冲突路径，等待归属节点比较和已经寄存的探测选择。受影响的块包括 `coherence_l1d`、`coherent_hart_cache` 和 `coherence_home_engine`。保持更新处于被动状态，并仅对向量 ID 进行验证。保留 IF、PTW、未对齐访问和外部-DMA 调度。
 
-**Verification:** prove inclusion over the production L1D and transients,
-then compare a filtered reader with an always-probed reader for a watched
-byte. Extend `coherence_snapshot`, `coherence_observation`, `coherence_l1d`,
-`coherence_store_boundary` and load-queue probe-launch checks. Exercise
-crossing fills/evictions/probes, delayed dirty puts, reset and maintenance.
-For a later write filter, add L0-only and returned-unretired observations.
-Mutations lose a fill update, clear presence before eviction completes,
-use a stale negative on a racing grant, or skip scalar invalidation.
+如果 **验证：** 能够证明其在生产 L1D 和瞬态情况下仍然具有包含性，那么就可以用经过过滤的读取器与始终处于监控状态的读取器来对比同一字节的读取结果。扩展 `coherence_snapshot`、`coherence_observation`、`coherence_l1d`、`coherence_store_boundary` 以及加载-队列探测启动检查。进行探测、复位、逐出操作，以及相关的维护和调整。对于后续的写入过滤器，添加仅 L0 操作以及被逐出的观测值。突变操作会丢失填充更新，在逐出操作完成之前清除存在状态，使用过期的否定值来进行竞争式授予，或者跳过标量无效化操作。
 
-## 5. Train prefetching on vector reads (implemented)
+## 5. 在向量读取时进行预取训练（已实现）
 
-`coherence_prefetch_agent` samples the home's registered D acceptances for
-cached VMU reads (source 0, class 3, IDs 2 through 7, DMARead). These share
-the four data streams with GetS and GetM. The table already tracks whole
-L2 lines, so two sectors of one line cannot confirm a stream. The agent
-keeps the existing request identities, demand reserve, instruction streams
-and external DMA pause. Mixed scalar and vector reads can replace one
-another's entries. Scalar-only executions make the same observations as
-before.
+`coherence_prefetch_agent` 采样了归属节点上已经寄存的 D 接受率，用于缓存的 VMU 读取操作（源 0，类别 3，ID 为 2 到 7，DMARead）。这些缓存行与 GetS 和 GetM 共享四个数据流。表格中已经记录了整个 L2 行，因此一个行中的两个扇区无法确认某个数据流。该代理保留现有的请求标识、需求储备、指令流以及外部直接内存访问暂停状态。向量操作和标量操作读取可以互相替代。仅使用标量操作的执行方式仍然会得出与之前相同的结论。
 
-Vector predictions account for both pending lookups and occupied fills.
-The default budget of six contracts to three for eight cycles starting
-with each demand refill. Otherwise a lookup can overlap installation of
-a returned line. Two consecutive last-to-first page transitions
-let the stream predict up to eight lines into the next physical page of
-cached DDR. A scalar takeover or replacement clears this history.
+向量预测会同时考虑待处理的查找操作和已占用的回填操作。默认的预算是六个约定转换为三个，持续八个周期，从每次需求回填开始。否则，查找操作可能会与返回线的安装操作重叠。两次连续的从最后到第一页的缓存行切换，使得流能够预测下一个缓存的 DDR 物理页面中的多达八行数据。而一次标量接管或替换则可以清除这一历史记录。
 
-After eight VMU reads without a memory read, the agent stops sampling
-new vector streams. An existing confirmed vector stream can still track
-consecutive lines, keeping its page history without issuing new predictions.
-A demand or prefetch memory read restarts sampling. Short streams can fetch
-unused lines and slow down a kernel that already overlaps its misses.
+在进行了八次未读取内存的 VMU 读取之后，代理会停止对新的向量流的采样。现有的已确认的向量流仍然可以跟踪连续的行，保留其页面历史记录，而不会发出新的预测。当需要进行内存读取时，采样才会重新启动。短流可以取指未使用的行，从而减慢已经存在冲突的内核的运行速度。
 
-The `coherence_prefetch` and `coherence_prefetch_equal` tests check both
-line sizes, each VMU ID, the sampling limit, fill budgets, DDR bounds, dirty data,
-DMA ordering and interleaved scalar streams. The `vec_head_mmu` tests
-check that device and uncached accesses bypass the cached descriptors.
+`coherence_prefetch` 和 `coherence_prefetch_equal` 测试分别检查了缓存行大小、每个 VMU ID、采样限制、填充预算、DDR 边界、脏数据、DMA 排序以及交错处理的标量流。`vec_head_mmu` 测试则确保设备和未缓存的访问能够绕过缓存描述符。
 
-## Workloads and implementation order
+## 工作负载与实施顺序
 
-| Design | Paired workloads and limits |
+| 设计 | 成对的工作负载与限制 |
 |---|---|
-| Faster sector issue (implemented) | `memcpy_256`, `memmove_256`, `memcpy_m8_word_256`, `memset_256` and multi-sector dot/elementwise commands; with forwarding, the home's service hides the saving except at VLEN 128 (section 1). Aligned m1/128 and m1/256 commands have one sector. `stride2_i32_n64` uses element descriptors on the pinned baseline. Main coalesces aligned stride-8 word loads within a sector, leaving cross-sector overlap open. |
-| Line transfers | Full m1/512 portions of `memcpy_m1_word_256`, dots, axpy, GEMV, softmax and layer normalization; m8 memory routines follow the larger-LMUL extension. `gemm_f32_8x8x8` uses eight FP32 columns, only 32 bytes even at VLEN 512. Half-precision and widening dots need their actual VL/EEW counts. |
-| No-read allocation | Cold variants of eligible copies, `add_i32_n64`, `saxpy_f32_n64`, `axpy_f64_n64` and output passes of `softmax_poly6_f32_n64` and `layernorm_f32_n64`. A read-before-write destination may already be resident. Read-only dots have no destination-fill saving. |
-| Probe filter / prefetch (prefetch implemented) | Eligible vector reads in those kernels, plus `memcmp_equal_256`, `memcmp_last_256`, `strlen_255`, `strchr_miss_255`, `strchr_last_255` and `strcpy_255`. Fault-only-first loads are element-serial on the pinned baseline. Main groups eligible aligned loads and waits at sector boundaries. |
+| 更快的发射（已实施） | `memcpy_256`、`memmove_256`、`memcpy_m8_word_256`、`memset_256` 以及多扇区点/元素级命令，在转发模式下，归属节点的服务会隐藏保存功能，除非在 VLEN 128 的情况下（第 1 节）。对齐的 m1/128 和 m1/256 命令包含一个扇区。`stride2_i32_n64` 使用固定基线上方的元素描述符。 Main 将加载的 8 字长数据对齐在一个扇区内，同时保留扇区之间的重叠空间。 |
+| 迁移 | 全部 m1/512 部分的 `memcpy_m1_word_256` 数据、点数据、axpy 函数、GEMV 算法、softmax 函数以及层归一化操作，这些内存操作程序遵循更大的 LMUL 扩展格式。`gemm_f32_8x8x8` 模型使用了 8 个 FP32 列，即使在 VLEN 为 512 的情况下，其占用内存也仅相当于 32 字节。半精度类型和扩展类型需要其实际的 VL/EEW 计数信息。 |
+| 不读取分配 | 符合条件的副本的冷变体，包括 `add_i32_n64`、`saxpy_f32_n64`、`axpy_f64_n64`，以及输出结果 `softmax_poly6_f32_n64` 和 `layernorm_f32_n64`。一种“先读取后写入”的目标可能 already 处于内存中。只读点没有需要填充的目标。 |
+| 探测过滤器/预取（已实现预取） | 符合条件的向量会读取这些内核中的内容，以及 `memcmp_equal_256`、`memcmp_last_256`、`strlen_255`、`strchr_miss_255`、`strchr_last_255` 和 `strcpy_255`。仅包含故障信息的加载是按元素顺序在固定的基准线上进行的。符合条件的主组则会在扇区边界处进行对齐加载和等待操作。 |
 
-`memcmp_first_256`, `strlen_empty`, `strcpy_empty`, `memcpy_8` and single-block
-crypto remain startup/early-exit controls. Ordered reductions and arithmetic
-execution have independent costs. Do not scale an entire kernel by a copy
-speedup. Larger-LMUL eligibility calculations below do not establish a new
-paired workload or a measured result.
+`memcmp_first_256`、`strlen_empty`、`strcpy_empty`、`memcpy_8` 以及单块加密算法仍然属于启动/早期退出控制范畴。有序的缩减和算术运算具有独立的成本。不要通过复制速度提升来扩展整个内核。以下关于 Larger-LMUL 的资格计算并未建立新的配对工作负载或得出测量结果。
 
-Measure the integrated baseline, including sector production, streaming gather
-and FP changes that affect the same consumers. Introduce the line adapter,
-protocol and its consumers as one usable path with conservative eligibility
-fallback. Follow with no-read allocation so eliminated reads can be measured
-separately. Evaluate read filtering against measured probe absence. Write
-filtering requires its own scalar-coherence argument.
+测量集成基线，包括扇区生产、流式收集以及影响相同消费者的 FP 变化。将线适配器、协议及其消费者视为一个可用的路径，并采用保守的资格回退策略。进行无读取分配，以便可以单独测量被消除的读取操作。评估探测缺失情况下的读取过滤效果。写入过滤需要自己的一致性参数。
 
-Each step must pass the paired gate on its own. Register or payload
-restructuring must preserve cycles or land with a measured benefit and its
-fallback in the same change. Update protocol documentation, code comments,
-proof descriptions, registry entries and this study with behavior changes.
+每个步骤必须单独通过相应的门控。寄存器或负载的重构必须保持循环或着陆，并带有可测量的收益，其回退操作也必须在相同的变更中完成。更新协议文档、代码注释、证明描述、注册表项以及本研究的操作变更。
 
-## Scalar exactness and verification gates
+## 标量精确性与验证门
 
-Keep `VECTOR=0` and vector-idle executions cycle-identical, including cached
-loads/stores, L0 fills, early wakeup, forwarding, endpoint arbitration,
-translation, IF/PTW traffic and scalar prefetch. Qualify new selection terms
-by vector identity and retain the scalar bypass. Compare scalar-facing
-request/response/control signals cycle by cycle with vector input absent;
-architectural equivalence alone does not establish identical schedules.
+保持 `VECTOR=0` 和向量空闲执行周期相同，包括缓存的加载/存储、L0 填充、提前唤醒、转发、端点仲裁、转换、IF/PTW 流量以及标量预取。通过向量身份来筛选新的选择条件，并保留标量旁路功能。在不存在向量输入的情况下，逐轮比较标量方向的请求/响应/控制信号，仅架构等价性并不能确保相同的时序安排。
 
-With mixed traffic, retain VMT range holds through final response and VRF
-write, posted-store holds through acknowledgement, scalar NC/IO ordering,
-fence/FENCE.I/SFENCE drains, committed-store-before-walk visibility, LR/SC,
-AMOs, partial faults and interrupt/debug boundaries. Source-register release
-does not release memory ownership. Retired work survives younger flushes;
-errors after retirement retain fatal handling.
+在混合流量的情况下，保持 VMT 范围在最终响应和 VRF 写入过程中，保持存储中的保留，通过确认、标量 NC/IO 排序、fence/FENCE.I/SFENCE 排水、在访问前保留存储的可见性、LR/SC、AMO、部分故障以及中断/调试边界。源寄存器释放并不释放内存所有权。已退休的工作会在较晚的刷新中继续存在，退休后的错误仍会保留致命的处理方式。
 
-Compare CoreMark and `csr_test` in BRAM and DDR, default and vector-enabled
-at all widths, with identical program hashes and initialization. Freeze their
-exact counts on the integrated main revision, including complete-run cycles
-and outputs. Keep every scalar paired-suite count exact. If vector work
-changes scalar cache or queue state, locate the first divergent scalar
-request with isolated replay and the original image. Do not hide a difference
-with averages, exceptions or a changed scalar algorithm.
+比较 BRAM 和 DDR 中的 CoreMark 以及 `csr_test` 性能，默认情况下以及所有宽度下启用向量处理时的情况，使用相同的程序哈希值和初始化参数。在集成的主版本上，精确记录它们的计数，包括完整的运行周期和输出结果。保持每个标量配对套件的计数完全一致。如果向量操作改变了标量缓存或队列状态，请找到第一个具有孤立重复操作及其原始状态的发散标量请求。不要通过平均值、异常或更改的标量算法来掩盖这种差异。
 
-Existing checks on the pinned revision include `vec_vmu`, `vec_head_mmu`,
-`vec_vmt` and `vec_hold_rows` formal targets; the `vec_vmu_v128/v256/v512`,
-`vec_head_mmu_v128/v256/v512`, `vec_head_controls_v128/v256/v512` and
-`vec_unit_offhead_v128/v256/v512` simulation families; and
-[cache probe-launch mutations](../tests/test_probe_launch_mutations.py).
-The [formal registry](../tests/test_run_formal.py) and
-[simulation registry](../tests/test_run_cocotb.py) define their scope.
+对已固定的修订进行的现有检查包括形式验证目标 `vec_vmu`、`vec_head_mmu`、`vec_vmt` 和 `vec_hold_rows`，仿真目标 `vec_vmu_v128/v256/v512`、`vec_head_mmu_v128/v256/v512`、`vec_head_controls_v128/v256/v512` 和 `vec_unit_offhead_v128/v256/v512`，以及 [缓存探测启动变异](../tests/test_probe_launch_mutations.py)。[形式验证注册表](../tests/test_run_formal.py) 和 [仿真注册表](../tests/test_run_cocotb.py) 定义了它们的范围。
 
-The following checks cover the integrated prerequisites on main. Retain them
-when implementing the remaining designs.
+以下检查涵盖了主系统的集成必备条件。在实施其余设计时，请保留这些条件。
 
-| Prerequisite coverage | Checks on main |
+| 前提条件覆盖率 | 对主设备的检查 |
 |---|---|
-| Preparation, reuse and run holds | `vec_head_prepare`, `vec_unit_prepare`; `test_vec_head_mmu_run_hold_mutations.py`, `test_vec_head_mmu_lemma_mutations.py`, `test_vec_head_mmu_reuse_mutations.py`, `test_vec_head_prepare_mutations.py` and `test_vec_unit_prepare_mutations.py`. |
-| Contexts, completion and VRF arbitration | `vec_vmu_ctx`, `vec_scalar_boundary`, `vec_vrf_read_arbiter`; `test_vec_vmu_mutations.py`, `test_vec_vmt_mutations.py`, `test_vec_vrf_read_arbiter_mutations.py` and `test_vec_scalar_boundary_mutations.py`; composed `vec_unit_memorder_v128/v256/v512` benches. |
-| Admission credit and descriptor selection | The admission tasks in `vec_unit_prepare` use `vec_unit_admit_formal.sv` with `vec_mem_admit_bindings.ys`. `test_vec_mem_admit_mutations.py` checks reserved credits, publication authorization, generation ownership, selection changes and retired descriptors across flushes. |
-| Checked-sector grouping | `vec_sector` and `test_vec_sector_mutations.py`. Retain precise fault-only-first, stride-8 grouping and sector-boundary completion checks. |
+| 准备、复用与运行控制 | `vec_head_prepare`, `vec_unit_prepare`; `test_vec_head_mmu_run_hold_mutations.py`, `test_vec_head_mmu_lemma_mutations.py`, `test_vec_head_mmu_reuse_mutations.py`, `test_vec_head_prepare_mutations.py` 和 `test_vec_unit_prepare_mutations.py`。 |
+| 上下文、完成处理与 VRF 仲裁 | `vec_vmu_ctx`, `vec_scalar_boundary`, `vec_vrf_read_arbiter`; `test_vec_vmu_mutations.py`, `test_vec_vmt_mutations.py`, `test_vec_vrf_read_arbiter_mutations.py` 和 `test_vec_scalar_boundary_mutations.py`; 由 `vec_unit_memorder_v128/v256/v512` 个测试平台组成。 |
+| 录取学分与描述符选择 | `vec_unit_prepare` 中的录取任务使用 `vec_unit_admit_formal.sv` 和 `vec_mem_admit_bindings.ys`。`test_vec_mem_admit_mutations.py` 负责检查保留的学分、发表授权、生成所有权、选择变更以及已退休的描述符在不同刷新周期中的情况。 |
+| 检查扇区分组 | `vec_sector` 和 `test_vec_sector_mutations.py`。保留精确的仅故障优先处理、8 步间隔分组以及扇区边界完成检查。 |
 
-Mutation files belong under `tests/`; proof files belong under `formal/`.
-Add the mutations listed for each new design. A detected bug requires the
-intended named assertion and a counterexample. Syntax errors, timeouts,
-missing assertions and vacuous checks do not count. Retain assertion/cover
-counts, arbitrary response ordering and arbitrary initial payloads. Extend
-bounded checks to reach the new occupancy and completion schedules at all
-widths. Safety assumes no response fairness; progress checks state their
-fairness requirements separately.
+突变文件属于 `tests/`，证明文件属于 `formal/`。为每个新设计添加列出的突变。检测到的错误需要指定的断言以及一个反例。语法错误、超时、缺失的断言以及无意义的检查都不计入统计中。保留断言/覆盖计数、任意的响应排序以及任意的初始有效载荷。扩展有限检查，以适用于所有宽度下的新占用率和完成计划。安全性假设没有响应公平性，进度检查则分别说明其公平性要求。
 
-Run short VMU/head/composed benches first, then registered vector memory
-families in both memory tiers at all widths, vector TestRIG with nonzero
-instruction counts, FP/integer consumers, coherent cluster stress and the
-complete paired gate. Add warm/cold streams larger than L1D/L2, set aliasing,
-scalar interference, every 32-byte offset, page crossings, short VL, masks,
-final fences and delayed/reordered responses. Cold cases report transaction
-counts and correctness alongside cycles.
+首先运行短时间的 VMU/head/composed benches，然后在所有宽度下寄存向量内存家族，进行具有非零指令次数的向量 TestRIG 测试，包括 FP/整数消耗器、连贯的集群压力测试以及完整的配对门电路测试。添加比 L1D/L2 更大的温流/冷流，设置混叠、标量干扰，每 32 字节偏移一次，处理页面交叉，处理短 VL、掩码、最终边界以及延迟/重新排序的响应。冷案例则报告事务计数和正确性，同时记录处理周期。
 
-## Reproducible calculations
+## 可重现的计算结果
 
-From the repository root, this calculation reads the benchmark files from the
-pinned commit and reproduces its workload and exception counts and the aligned
-m1/m2 sector and line table. Set `revision = "HEAD"` to report the checked-out
-commit's counts.
+从仓库根目录开始，该计算会读取由已提交的缓存行所指定的基准文件，并重现其工作负载和异常计数，以及对齐的 m1/m2 缓存行和缓存行表。将 `revision = "HEAD"` 设置为报告已检出的提交的计数。
 
 ```python
 import json
@@ -448,7 +183,7 @@ for width in (128, 256, 512):
         size = lmul * width // 8
         coverage.append((size, (size + 31) // 32, size // 64))
     print(width, len(pairs[key]), len(exceptions[key]), *coverage)
-# VLEN, workloads, exceptions, (bytes, sectors, complete lines) for m1 and m2
+# VLEN、工作负载、异常信息（以字节、扇区或完整缓存行为单位）适用于 M1 和 M2
 # 128 53 42 (16, 1, 0) (32, 1, 0)
 # 256 53 37 (32, 1, 0) (64, 2, 1)
 # 512 53 35 (64, 2, 1) (128, 4, 2)

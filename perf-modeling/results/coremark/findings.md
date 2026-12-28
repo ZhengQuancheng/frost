@@ -1,117 +1,91 @@
-# CoreMark RTL Correlation Findings & Calibration Report
+# CoreMark RTL 相关性研究结果与校准报告
 
-**Target Workload**: CoreMark (1 iteration, PGO enabled, no compressed instructions, Bootlin GCC 15.3.0, stack memory)\
-**RTL Source Commit**: `411dee2224700a3d9d325a4f2df8bcbe83a9bed5`\
-**Branch**: `perf-modeling`\
-**Platform Configuration**: FROST `platform_top` (`cpu_top` + `soc_top`), single-channel 512-bit AXI memory, behavioral DDR (`LATENCY=30`).
+**目标负载**: CoreMark（1 次迭代，启用 PGO 优化，无压缩指令，使用 Bootlin GCC 15.3.0，栈内存）\ **RTL 源提交**: `411dee2224700a3d9d325a4f2df8bcbe83a9bed5`\ **分支**: `perf-modeling`\ **平台配置**: FROST `platform_top`（`cpu_top` + `soc_top`)，单通道 512 位 AXI 内存，行为级 DDR（`LATENCY=30`）。
 
 ---
 
-## 1. Reproduction Commands
+## 1. 复制命令
 
-The [manifest](manifest.json) identifies the archived binary and configuration.
-It records run 2 of a checkout with local changes and the 30-cycle DDR setting.
-It predates the `coremark_uart` and `trace_sha256` fields required by the
-current comparator.
+[清单](manifest.json) 标识了已归档的二进制文件和配置信息。它记录了包含本地更改的版本 2 的检重结果，以及 30 周期的双数据链路设置。该字段早于当前比较器所需的 `coremark_uart` 和 `trace_sha256` 字段。
 
-For a current capture, the bench runs once and derives the timed window
-from the new `sw.S`. Use the event, instruction, counter, and manifest files
-from that run together for the CI comparison. Follow the
-[BRAM CoreMark recipe](../../README.md#step-1-execute-simulation-with-trace-capture).
+在进行当前捕获时，测试平台会运行一次，并从新的 `sw.S` 中提取出计时窗口。使用该运行过程中得到的事件、指令、计数器和清单文件来进行 CI 比较。然后按照 [BRAM CoreMark 算法](../../README.md#step-1-execute-simulation-with-trace-capture) 进行后续操作。
 
 ---
 
-## 2. Benchmark Execution & CRC Validation
+## 2. 基准测试执行与 CRC 校验验证
 
-- **Timed Region Definition**:
-  - Start PC: `0x00005848` (`ret` from `start_time()`)
-  - Stop PC: `0x0000584c` (`rdcycle a5` at entry of `stop_time()`)
-  - Start simulation cycle (Run 2): 29,455
-  - Stop simulation cycle (Run 2): 268,907
-  - Measured timed region cycles: **239,452 cycles** (matches console `Total 64-bit ticks : 239459` within 7 cycles of probe entry/exit latency).
-- **CRC Validation**:
+- **定时区域定义**:
+  - 启动 PC: `0x00005848` (`ret` 来自 `start_time()`)
+  - 停止 PC：`0x0000584c`（`stop_time()` 入口处的 `rdcycle a5`）
+  - 仿真周期开始（运行 2）：29,455
+  - 仿真停止周期（运行 2）：268,907
+  - 探测到的计时区域周期数：**239,452 次循环**（在探测进入/退出延迟的 7 个周期内，与控制台中的 `Total 64-bit ticks : 239459` 相匹配）。
+- **CRC 校验**:
   - `seedcrc`: `0xe9f5`
   - `[0]crclist`: `0xe714`
   - `[0]crcmatrix`: `0x1fd7`
   - `[0]crcstate`: `0x8e3a`
   - `[0]crcfinal`: `0xe714`
-  - Validation status: **PASS** (`<<PASS>>` marker validated).
+  - 验证状态：**通过**（`<<PASS>>` 标记已验证）。
 
 ---
 
-## 3. Pipeline & Memory Bottleneck Analysis
+## 3. 流水线与内存瓶颈分析
 
-From `pipeline_counters.json`:
+从 `pipeline_counters.json` 开始：
 
-### Instruction & Dispatch Throughput
-- **Total Retired Micro-ops**: 234,317
-- **Sustained IPC**: **0.9786**
-- **Dispatch Distribution**:
-  - Dual-dispatch (2 uops/cycle): 85,041 cycles (35.5%)
-  - Single-dispatch (1 uop/cycle): 82,681 cycles (34.5%)
-  - Zero-dispatch (0 uops/cycle): 71,730 cycles (30.0%)
-  - Total Dispatched Micro-ops: 252,763
-- **Commit Distribution**:
-  - Dual-commit (2 uops/cycle): 96,191 cycles (40.2%)
-  - Single-commit (1 uop/cycle): 41,935 cycles (17.5%)
-  - Zero-commit (0 uops/cycle): 101,326 cycles (42.3%)
+### 指令与分派吞吐量
+- **总已退休微操作数**: 234,317
+- **持续 IPC**: **0.9786**
+- **分派分发**:
+  - 双分派（每周期 2 条指令）：85,041 个周期（35.5%）
+  - 单分派（1 个通用操作单元/周期）：82,681 个周期（34.5%）
+  - 零分派（0 次操作/周期）：71,730 个周期（30.0%）
+  - 分派的总微操作数：252,763
+- **提交分发**:
+  - 双提交（2 个操作数/周期）：96,191 个周期（40.2%）
+  - 单次提交（1 个单位操作/周期）：41,935 个周期（17.5%）
+  - 零提交（0 次操作/周期）：101,326 个周期（42.3%）
 
-### Pipeline Stalls & Occupancy
-- **Dispatch Stall**: 37,769 cycles (15.8% of timed execution).
-- **Frontend Pipeline Stall**: 19,944 cycles (8.3% of timed execution).
-- **Mean ROB Occupancy**: **16.50 entries**.
-- **Mean SQ Occupancy**: **1.67 entries**.
+### 流水线停顿与占用率
+- **分派停顿**: 37,769 个周期（占定时执行时间的 15.8%）。
+- **前端流水线停顿**: 19,944 个周期（占定时执行时间的 8.3%）。
+- **平均占用 ROB 数**: **16.50 个条目**.
+- **平均 SQ 占用率**: **1.67 个条目**.
 
-Attributing stalled cycles to a structure would require stall reasons or
-full-structure cycle counts.
+要将停顿循环归因于某个结构，就需要有停顿的原因或整个结构的循环计数。
 
-### Branch Misprediction Events
+### 分支误预测事件
 
-The timed window recorded 411 commit misprediction events, or about 1.75
-per thousand retired operations. A per-branch miss rate requires a branch
-count. Predictor and loop attribution require predictor and PC information.
+该定时窗口记录了 411 次提交未命中事件，大约每千次已退休操作中有 1.75 次未命中。每个分支的未命中率需要计算分支次数。预测器和循环归因需要预测器和 PC 信息。
 
-### Memory & AXI Bus Activity
-- **AXI Read Requests (AR)**: 984 local data reads and 675 instruction fetches.
-- **AXI Write Requests (AW)**: 11,798 local data writes.
-- **AR Backpressure**: 56 cycles (0.02% of cycles).
-- **AW Backpressure**: 0 cycles.
+### 内存与 AXI 总线活动
+- **AXI 读取请求（AR）**: 984 次本地数据读取，675 次指令获取。
+- **AXI 写入请求（AW）**: 11,798 次本地数据写入。
+- **AR 背压**: 56 个周期（占周期的 0.02%）。
+- **AW 背压**: 0 个周期。
 
-Every request used a local data or instruction fetch ID. The recorded
-`bytes` field gives the bus width. Transfer size depends on the request.
+每个取指都使用了本地数据或指令取指 ID。记录的 `bytes` 字段给出了总线宽度。传输大小取决于具体的取指。
 
 ---
 
-## 4. Architectural Model Correlation
+## 4. 架构模型相关性
 
-This archived comparison uses the synthetic CoreMark workload in
-`perf-modeling/frost_perf_model.py`.
+此存档的对比测试使用了 `perf-modeling/frost_perf_model.py` 中的合成 CoreMark 工作负载。
 
-1. **Schema & Contract Validation**:
-   - `perf-modeling/tools/run_calibration.py` validated the aggregate events with `trace_contract.py` and recorded deltas in cycles and retirements.
-2. **Aggregate IPC**:
-   - RTL CoreMark ran at **0.9786 IPC** (239,452 cycles, 234,317 retirements).
-   - The model in [`calibration.json`](calibration.json) ran at **1.0199 IPC**
-     (3,067 cycles, 3,128 retirements), **+4.22%** for unequal work.
-     The current synthetic [fixture](model_coremark_output.json) records
-     **1.3224 IPC** (7,054 cycles, 9,328 retirements). Use the
-     [CI BRAM comparison](../../README.md#calibration-check-in-ci) for equal work.
-3. **Key Microarchitectural Mechanisms**:
-   - **Load Queue L0 Data Cache (`lq_l0_cache.sv`)**: Modeled the 256-entry direct-mapped dword cache (`NormalLqL0Depth = 256`) delivering 1-cycle fast-path bypass.
-   - **Early Load Wakeup (`EARLY_LOAD_WAKEUP = 1`)**: Aligned with `mem_wakeup_merge.sv`, allowing a nonfaulting load to wake a dependent memory operation one cycle early when a registered CDB lane is free.
-   - **Idealized Instruction Supply**: The analytical run starts with every instruction line ready and feeds up to two micro-ops per cycle directly into dispatch. It does not simulate a decoded queue or predecode stages. See the [front-end calibration investigation](../../docs/frontend_calibration.md) for the limits of applying this historical comparison to the decoupled front end.
-   - **CoreMark Kernel Dependencies**: The synthetic generator uses two independent
-     matrix accumulators and a CRC lookup chain. It marks three of 912
-     branches as mispredicted (0.329% of branches, or 0.032% of 9,328
-     operations). A comparison to compiled code needs instruction-level
-     evidence of the dependencies and branch outcomes.
-4. **Trace Deliverables Summary**:
-   - `perf-modeling/results/coremark/manifest.json`: Recorded revision, tool versions, binary hashes, memory settings, and cycle timing.
-   - `perf-modeling/results/coremark/coremark_timed.jsonl`: 20 MB cycle-accurate schema-compliant JSONL event trace.
-   - `perf-modeling/results/coremark/pipeline_counters.json`: Aggregated stall, occupancy, dispatch, and AXI distribution metrics.
-   - `perf-modeling/results/coremark/calibration.json`: Formatted calibration delta and contract validation record.
-   - `perf-modeling/results/coremark_optimization_report.md`: Synthetic DDR
-     sensitivity study. Its `Modeled cycles saved (%)` column divides cycles
-     saved by the modeled baseline cycle count. The latency variants change the
-     assumed 80-cycle DDR setting. The 48-entry model ROB would require
-     different wrap and full detection in the RTL's power-of-two pointer scheme.
+1. **模式与约定验证**:
+   - `perf-modeling/tools/run_calibration.py` 与 `trace_contract.py` 对汇总事件进行了验证，并记录了周期和指令退休的偏差。
+2. **平均内聚度**:
+   - RTL CoreMark 运行在 **0.9786 IPC** 水平（239,452 个周期，234,317 次指令退休）。
+   - 模型在 [`calibration.json`](calibration.json) 中运行时的指令退休次数为 **1.0199 IPC**（3,067 次循环，3,128 次指令退休），在 **+4.22%** 中则因工作条件不同而产生差异。当前的合成模型 [固定装置](model_coremark_output.json) 记录了 **1.3224 IPC** 的情况（7,054 次循环，9,328 次指令退休）。对于工作条件相同的情况，则使用 [CI BRAM 对比](../../README.md#calibration-check-in-ci)。
+3. **关键微架构机制**:
+   - **加载队列 L0 数据缓存（`lq_l0_cache.sv`）**: 模拟了 256 个元素的直接映射字长缓存（`NormalLqL0Depth = 256`），提供 1 周期的快速旁路路径。
+   - **早期加载唤醒（`EARLY_LOAD_WAKEUP = 1`）**: 与 `mem_wakeup_merge.sv` 对齐，允许一个非故障的加载操作在已经寄存的 CDB 通道空闲时，提前一个周期唤醒依赖的内存操作。
+   - **理想化的指令供应**: 分派过程从每条指令都准备就绪的状态开始，每个周期最多将两微操作直接分派到下一个阶段。它并不模拟解码后的队列或预解码阶段。有关将这种历史比较应用于分离的前端部分的限制条件，请参阅 [前端校准调查](../../docs/frontend_calibration.md)。
+   - **CoreMark 内核依赖项**: 该合成生成器使用两个独立的矩阵累加器和一个 CRC 查找链。它标记了 912 个分支中的三个为误预测（占分支总数的 0.329%，或 9,328 次操作中的 0.032%）。与编译代码相比，需要指令级别的依赖关系和分支结果的证据。
+4. **追踪交付物总结**:
+   - `perf-modeling/results/coremark/manifest.json`: 记录的修订版本、工具版本、二进制哈希值、内存设置以及周期时间。
+   - `perf-modeling/results/coremark/coremark_timed.jsonl`: 20 MB 的、周期精确且符合架构标准的 JSONL 事件跟踪数据。
+   - `perf-modeling/results/coremark/pipeline_counters.json`: 分派、停顿、占用率、分派以及 AXI 分布指标的汇总指标。
+   - `perf-modeling/results/coremark/calibration.json`: 格式化后的校准差异及约定验证记录。
+   - `perf-modeling/results/coremark_optimization_report.md`：合成 DDR 灵敏度研究。其 `Modeled cycles saved (%)` 列显示了模型基准周期计数所节省的周期数。延迟变体改变了默认的 80 周期 DDR 设置。48 个寄存器的模型 ROB 需要在 RTL 的 2 的幂指针方案中采用不同的包裹和完全检测机制。

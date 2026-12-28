@@ -561,8 +561,8 @@ def _reporting_lines(text: str) -> list[str]:
 
 def _check_overview(root: str, guide: str) -> None:
     """Match the collapsed disclosure to the full list without using the renderer."""
-    start = "<details><summary>Full reporting lines</summary>\n\n"
-    end = "\n\n</details>\n\nCoreMark is a registered trademark"
+    start = "<details><summary>完整报告行</summary>\n\n"
+    end = "\n\n</details>\n\nCoreMark 是 Standard Performance Evaluation Corporation（SPEC）的注册商标"
     assert root.count(start) == 1
     block, stop, _ = root.split(start)[1].partition(end)
     assert stop
@@ -600,7 +600,7 @@ def test_published_coremark_measurements() -> None:
     assert guide.count("<!-- /coremark-details -->") == 1
     for summary, doc, heading in (
         (True, root, "## CoreMark®"),
-        (False, guide, "## Benchmark results"),
+        (False, guide, "## 基准测试结果"),
     ):
         assert doc.count(heading + "\n") == 1
         section = doc.split(heading + "\n")[1].split("\n## ", 1)[0]
@@ -953,27 +953,24 @@ def test_publish_overview_leader(
     intro = " ".join(root.split("\n## ", 1)[0].split())
     place, mode = leader.split("-", 1)
     where = {
-        "bram": "on bare metal with on-chip memory",
-        "ddr": "on bare metal with DDR and the MMU off",
-        "sv39": "on bare metal with DDR and the MMU on",
-        "linux": "on Debian with cached DDR",
+        "bram": "在使用片上存储器的裸机上",
+        "ddr": "在使用 DDR 并关闭 MMU 的裸机上",
+        "sv39": "在使用 DDR 并开启 MMU 的裸机上",
+        "linux": "在使用带缓存 DDR 的 Debian 上",
     }[place]
     how = {
-        "pgo": "tuned flags and a CoreMark branch profile",
-        "tuned": "tuned flags and no profile",
-        "o3": "plain `-O3` with the C extension disabled for CoreMark",
-        "o3-rvc": "plain `-O3` with the C extension enabled for CoreMark",
+        "pgo": "使用调优参数和 CoreMark 分支剖析数据",
+        "tuned": "使用调优参数，不使用剖析数据",
+        "o3": "仅使用 `-O3` 并对 CoreMark 禁用 C 扩展",
+        "o3-rvc": "仅使用 `-O3` 并对 CoreMark 启用 C 扩展",
     }[mode]
-    assert (
-        f"It reaches **12.00 [CoreMark®/MHz](#coremark)** {where}, using {how}."
-        in intro
-    )
+    assert f"{where}，{how}， 得分达到 **12.00 [CoreMark®/MHz](#coremark)**。" in intro
     linux = max(
         row.coremark_per_mhz
         for row in run.measurements
         if row.variant.startswith("linux-") and row.dataset == "performance"
     )
-    assert (f"Its best score on Debian Linux is {linux:.2f}." in intro) == (
+    assert (f"在 Debian Linux 上的最高分为 {linux:.2f}。" in intro) == (
         place != "linux"
     )
     assert max(map(len, root.split("\n\n[![FROST", 1)[0].splitlines())) < 80
@@ -1224,22 +1221,23 @@ def test_publish_updates_all_views(tmp_path: Path) -> None:
     coremark_docs.publish(source, tmp_path)
     assert cm.Record.read(tmp_path / cm.BASELINE) == run
     root, guide = ((tmp_path / path).read_text() for path in paths)
-    assert "reaches **12.00 [CoreMark®/MHz]" in root
-    label = "Bare metal, DDR with the MMU off | Tuned flags and a CoreMark profile"
+    assert "得分达到 **12.00 [CoreMark®/MHz]" in root
+    label = "裸机，DDR，关闭 MMU | 调优参数和 CoreMark 剖析数据"
     assert f"| 12.00 | {label} |" in root and f"| {label} | 12.00 |" in guide
-    assert "scored 5.00 with the C extension enabled" in root
-    assert "and 10.00 with it disabled" in root
-    assert "cached DDR4 (5.0:1)" in root
-    assert "Bare-metal DDR and Debian scores depend on that ratio." in root
-    assert "The X3 iteration counts vary." in guide
-    assert "Check the count for each data set in the record." in guide
-    assert "CPU clock divider" not in guide
-    assert "Export `FROST_CPU_CLK_HZ` with that CPU clock in Hz." in " ".join(
-        guide.split()
+    assert "启用 C 扩展得 5.00 分" in root
+    assert "禁用时得 10.00 分" in root
+    assert "带缓存的 DDR4（5.0:1）" in root
+    assert "裸机 DDR 和 Debian 的得分都受该频率比影响。" in root
+    assert "X3 的迭代次数因数据集而异。" in guide
+    assert "请在记录中查看每个数据集的迭代次数。" in guide
+    assert "CPU 时钟分频系数" not in guide
+    assert (
+        "将以 Hz 为单位的 CPU 时钟频率设为环境变量 `FROST_CPU_CLK_HZ` 的值并导出。"
+        in " ".join(guide.split())
     )
     _check_overview(root, guide)
     assert run.table(summary=True) in root and run.table() in guide
-    assert "5.0 times the core clock" in guide
+    assert "内核时钟频率的 5.0 倍" in guide
     reports = _reporting_lines(guide)
     assert len(reports) == 13 and sum("-DCOREMARK_SV39" in s for s in reports) == 3
     assert all(
@@ -1280,21 +1278,24 @@ def test_publish_reference_settings(divider: int) -> None:
     ]
     docs = coremark_docs.documents(run, REPO_ROOT)
     guide = docs[REPO_ROOT / cm.BASELINE.with_name("README.md")]
-    assert "The X3 record uses 31,000." in guide
-    assert "Use 31,000 iterations per data set." in guide
+    assert "X3 记录使用 31,000 次迭代。" in guide
+    assert "每个数据集迭代 31,000 次。" in guide
     if divider == 1:
-        assert "Leave `FROST_CPU_CLK_HZ` unset." in guide
-        assert "only the on-chip" not in guide
+        assert "不要设置 `FROST_CPU_CLK_HZ`。" in guide
+        assert "只有片上存储器的阈值适用" not in guide
     else:
-        assert f"#divided-clock-builds) to {divider}\n" in guide
-        assert "Export `FROST_CPU_CLK_HZ`" in guide
-        assert "only the on-chip" in guide
+        assert f"#divided-clock-builds) 设为 {divider}，\n" in guide
+        assert "将构建时打印的频率设为环境变量 `FROST_CPU_CLK_HZ` 的值并导出" in guide
+        assert "只有片上存储器的阈值适用" in guide
 
 
 @pytest.mark.parametrize(
     ("path", "marker"),
     [
-        (Path("README.md"), "CoreMark is a registered trademark"),
+        (
+            Path("README.md"),
+            "CoreMark 是 Standard Performance Evaluation Corporation（SPEC）的注册商标",
+        ),
         (cm.BASELINE.with_name("README.md"), "<!-- /coremark-details -->"),
     ],
 )

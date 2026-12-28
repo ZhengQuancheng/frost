@@ -1,575 +1,217 @@
-# Vector load-to-store forwarding
+# 向量加载到存储的转发
 
-Let a retired vector store start in the memory unit's second context while
-the load that writes its source registers is still in flight, and gather each
-store sector's bytes of a source register on the cycle after the load's last
-write of those bytes lands. A
-unit-stride copy then overlaps the store's acceptance and sector setup with
-the load's cache latency instead of starting them after the load completes.
-This note specifies the rule, its proof obligations, its interaction with
-faster sector production, the expected cycles of the copy and memset pairs,
-the timing risk at the target clock and the scalar exactness requirement.
-`vec_vmu.sv` implements it (parameter `FORWARD`, on by default); section 4
-gives the estimates and the counts measured on the implementation.
+让一个已退休的向量存储从内存单元的第二个上下文开始加载，同时加载操作仍在继续，将源寄存器的每个存储扇区的字节收集在加载操作最后一次写入这些字节之后的一个周期内。然后，一次加载的副本会与存储的接收和扇区设置重叠，并且与加载的缓存延迟同时进行，而不是在加载完成后才开始。本说明规定了相关规则、其证明义务、与更快领域生产的互动关系、copy 和 memset 对的预期周期、目标时钟处的时序风险以及标量精确性要求。 `vec_vmu.sv` 实现了该功能（默认参数为 `FORWARD`），第 4 节给出了该实现的估计结果以及测量到的计数数据。
 
-The baseline is the admission-overlap revision
-`eec6e71ab418cc5e1f461fbde6b610c75028c90d` (two retired descriptor entries,
-concurrent VMU contexts, posted stores, the vector floating-point reservation
-rule) and [the vector memory study](vector_memory_next.md) at the same
-revision. **M** marks measurements from the named revision's UART output or
-trace. **D** marks values derived from the RTL state sequence and measurements.
-**E** marks estimates.
+基准线是“接纳重叠修正”版本 `eec6e71ab418cc5e1f461fbde6b610c75028c90d`（两个已退休的描述符条目，同时存在的 VMU 上下文），在相同的修订版本下，存储了存储向量浮点预留规则以及 [向量内存研究](vector_memory_next.md)。**M** 表示来自指定版本中的 UART 输出或跟踪数据的测量结果。 **D** 表示源自 RTL 状态序列和测量值的结果。**E** 表示估算值。
 
-## Where a copy spends its cycles
+## 副本的循环使用位置
 
-`memcpy_m1_word_256` runs `memcpy_m1_rvv`: `vsetvli e8,m1`, `vle8.v v0`, two
-scalar adds, `vse8.v v0`, an add and a branch, for 16, 8 and 4 iterations at
-VLEN 128, 256 and 512. Every store reads the register the load before it
-writes, and every load writes the register the store before it reads.
+`memcpy_m1_word_256` 运行 `memcpy_m1_rvv`：`vsetvli e8,m1`、`vle8.v v0` 两个标量加法，`vse8.v v0` 一个加法和一个分支操作，在 VLEN 为 128、256 和 512 的情况下分别进行 16、8 和 4 次迭代。每次存储操作都会读取加载操作之前存储的寄存器，而每次加载操作都会将存储操作之前存储的寄存器写入。
 
-On the baseline, `vec_vmu` accepts a retired span into its free context once
-the issue datapath is idle and a registered check finds no conflict. A store
-whose registers meet a live load's destination group waits for that load's
-context to complete. A posted store keeps its context and sectors until its
-last acknowledgement, and a later command waits for any shared store sector.
-A later load into the same register also waits for the older load's completion
-and, through the in-order issue datapath, for the store's capture. On main, an
-eligible retired store with disjoint sectors can start in the second context
-while the retired load drains, once the admission checks clear.
+在基线情况下，`vec_vmu` 会在发射数据路径空闲且经寄存的检查未发现冲突时，接受已退休的存储进入其空闲上下文。那些存储器的寄存器满足加载器的目标组的存储，会等待加载器的上下文完成。存储的上下文和扇区会一直保留到其最后的确认，而后续的命令会等待任何已共享的存储扇区。随后对同一寄存器的加载也会等待较早的加载完成，并通过顺序发射的数据路径等待存储的捕获。在主要情况下，一个已退休的、具有不相交存储区的加载器可以在第二个环境中开始运行，一旦准入检查通过，已退休的加载器就会开始工作。
 
-The baseline schedule below is for a pair with disjoint sectors at VLEN 128
-and 256. Edge `a` is the VMU's load acceptance. The `vec_perf_bench` CSV
-provides the command and line-client events. The VRF write edge follows from
-the RTL sequence. See [Reproducing the measurements](#reproducing-the-measurements).
+以下是一个基准调度方案，适用于在 VLEN 为 128 和 256 的情况下，两个扇区不重叠的情况。Edge `a` 是 VMU 的加载承受能力。`vec_perf_bench` 格式的 CSV 文件包含了相关命令以及命令行客户端事件的信息。VRF 写入接口的逻辑实现源自 RTL 设计流程。请查看 [重现测量结果](#reproducing-the-measurements) 部分。
 
-| Event | Edge | Basis |
+| 事件 | 边缘 | 基础 |
 |---|---:|---|
-| Load accepted | `a` | **M** |
-| Load request accepted by the line client | `a+4` | **M** |
-| Load response captured (service latency 18) | `a+22` | **M** |
-| VRF write of `v0` (`t_w`) | `a+25` | **D** |
-| Load context completes | `a+26` | **M** |
-| Store accepted | `a+28` (`t_w+3` by derivation) | **M** |
-| Store request accepted, next load accepted | `a+34` | **M** |
-| Store acknowledgement (latency 29) | `a+63` | **M** |
+| 加载已接受 | `a` | **M** |
+| 线路客户端接受的加载请求 | `a+4` | **M** |
+| 已捕获加载响应（服务延迟为 18） | `a+22` | **M** |
+| VRF 写入 `v0`（`t_w`） | `a+25` | **D** |
+| 加载上下文完成 | `a+26` | **M** |
+| 存储被接受 | `a+28`（通过推导得出为 `t_w+3`） | **M** |
+| 存储请求已接受，下一个加载任务也已被接受 | `a+34` | **M** |
+| 存储确认（延迟 29） | `a+63` | **M** |
 
-At VLEN 128 two consecutive 16-byte stores share a 32-byte sector, so every
-second store also waits for the previous store's acknowledgement: it is
-accepted at `a+32` and the next load at `a+38`. The 16 pairs alternate 34 and
-38 cycles (**M**: 33, 38, 34, 38 and so on). At VLEN 512 an m1 command is two
-sectors. The load's two writes land at `a+26` and `a+30` and the store needs
-two five-cycle sector gathers (**D**). A pair takes 44 cycles (43 for the first,
-**M**). Store descriptors reach the VMU 3 to 12 cycles after their load is
-accepted (**M**), well before the load's data.
+在 VLEN 为 128 的情况下，两次连续的 16 字节存储共享一个 32 字节的存储扇区，因此每次存储都需等待前一次存储的确认：确认在 `a+32` 处完成，下一次加载则在 `a+38` 处进行。这 16 对存储操作交替进行，周期为 34 和 38 个周期（**M** 处为 33、38、34、38 等）。在 VLEN 为 512 的情况下，m1 命令需要两个存储单元。加载操作的两个写入操作分别落在 `a+26` 和 `a+30` 位置，而存储操作则需要两个五周期存储单元（**D**）。完成这一操作需要 44 个周期（其中第一个操作需要 43 个周期，**M** 负责最后一个操作）。存储描述符在加载后被接受后，需要 3 到 12 个周期才能到达 VMU（**M**），这远远早于存储数据的传输时间。
 
-Every m1 call is the last store request's edge plus 26 cycles: the window
-starts 53 cycles before the first load is accepted, the final store's
-acknowledgement takes 27 cycles (no load follows it), fence and counter read
-take 15, and the benchmark excludes 16 marker cycles (**M**). A pair-level
-model of the VMU's acceptance, gather and context rules with these latencies
-(**D**, listed under [Reproducing the measurements](#reproducing-the-measurements))
-reproduces all three measurements exactly:
+每个 m1 调用都是最后一个存储请求的结束点加上 26 个周期：窗口在第一个加载被接受前 53 个周期开始，最后一个存储的确认需要 27 个周期（之后没有加载操作）， 屏障指令 和计数器读取需要 15 个周期，而基准测试还排除了 16 个标记周期（**M**）。一个关于 VMU 接受、收集和上下文规则的双层模型，其中包含了这些延迟（**D**，列在 [重现测量结果](#reproducing-the-measurements) 之下），能够完全准确地再现所有三个测量结果：
 
-| VLEN | Baseline pair periods (model) | Cycles | Measured |
+| VLEN | 基线对周期（模型） | 周期数 | 实测值 |
 |---:|---|---:|---:|
-| 128 | 33, then 38 and 34 alternating | 654 | 654 |
-| 256 | 33, then 34 | 350 | 350 |
-| 512 | 43, then 44 | 254 | 254 |
+| 128 | 33，然后是 38 和 34，交替出现 | 654 | 654 |
+| 256 | 33，然后是 34 | 350 | 350 |
+| 512 | 43，然后是 44 | 254 | 254 |
 
-The scalar copy takes 217 cycles. A single-register vector copy would need
-(217 - 79) / 16 = 8.6 cycles per pair at VLEN 128 and 17.3 at VLEN 256 to beat
-it, against a load latency of 25 cycles from acceptance to VRF write. No change
-that keeps one load in flight per register group can close those two widths;
-see [What stays out of scope](#what-stays-out-of-scope).
+标量复制需要 217 个传输拍。单寄存器向量复制在 VLEN 为 128 时，每对数据需要(217 - 79) / 16 = 8.6 个传输拍，在 VLEN 为 256 时，需要 17.3 个传输拍来传输数据。相比之下，加载操作的延迟为 25 个传输拍。每个寄存器组只能保持一个加载项，无法关闭那两种宽度，请参阅 [不属于范围之内的内容](#what-stays-out-of-scope)。
 
-## 1. The forwarding rule
+## 1.转发规则
 
-### Eligibility
+### 资格
 
-A store presented to the VMU may enter the free context while a load is live
-in the other context and the store's source group meets that load's
-destination group when all of these hold:
+在另一个上下文中加载正在执行时，如果存储的源组与加载的目标组相匹配，那么提供给 VMU 的存储就可以进入空闲上下文：
 
-- **Producer:** the live load's context holds a retired span
-  (`ctx_free_vmt_q[c] == 1`). The head MMU marks every retired cached span
-  this way (`o_desc_free_vmt_on_done = !partial_launch && !run_q`), so masked,
-  nonzero-`vstart`, whole-register and mask loads are producers too, after
-  their serialized admission. Strided, indexed, segment, fault-only-first and
-  Case C partial launches have the flag clear and never forward. The
-  exception is a stride-8 word load that `FROST_VEC_STRIDE_SPAN=1` runs as a
-  span. Each of its sectors writes at most the first 16 bytes of its 32-byte
-  VRF window, so the window test below can only hold a store longer.
-- **Consumer:** the presented store is a retired span
-  (`i_free_vmt_on_done == 1`). Masked, nonzero-`vstart`, whole-register and
-  mask stores are prepared only while the vector backend is idle
-  (`prepare_eligible == 0`, and `vec_backend_idle` includes `vmu_idle`), so in
-  practice the consumer is an ordinary unmasked span, but the rule does not
-  rely on that.
-- **Memory:** the store's VMT segments meet no sector of the live load, of a
-  live store context or of the posted-store record below.
-- **Acceptance:** the issue datapath is idle and the registered check is
-  clear, as for any overlapped command. The exemption reads `cmd_fwd_q`, a
-  registered copy of the store's kind and retired-span flag, so it applies
-  from the store's second cycle of presentation. Stores are presented 3 to 12
-  cycles after their load is accepted, well before its data, so this costs no
-  cycles.
+- **生产者：** 中，实时负载的上下文包含一个已退休的跨度（`ctx_free_vmt_q[c] == 1`）。头部 MMU 以这种方式标记每个已退休的缓存跨度（`o_desc_free_vmt_on_done = !partial_launch && !run_q`），因此，经过掩码处理、非零值 `vstart`、整寄存器加载以及掩码加载操作也都是生产者，在它们被序列化后也是如此。 Strided、索引式、分段、仅处理错误情况的启动方式以及 Case C 部分启动方式都带有“标志清除”功能，并且不会进行任何转发操作。例外情况是 8 步加载操作，在这种情况下，`FROST_VEC_STRIDE_SPAN=1` 会以跨度形式进行运行。其每个存储区域最多只写入其 32 字节的 VRF 窗口中的前 16 字节，因此下面的窗口测试只能存储更长的存储数据。
+- **消费者：** 所示存储是一个已退休的向量（`i_free_vmt_on_done == 1`）。只有当向量后端空闲时（`prepare_eligible == 0`，且 `vec_backend_idle` 包括 `vmu_idle`），才会准备被屏蔽、非零的 `vstart` 存储以及整个寄存器存储。因此，实际上消费者只是一个普通的未被屏蔽的向量，但这一规则并不依赖于此情况。
+- **内存：** 存储的 VMT 段与实时负载、实时存储环境或存储记录中的任何部分都不匹配。
+- **接受：** 表示发射数据路径处于空闲状态，且已经寄存的校验结果为有效，适用于任何重叠的命令。而 `cmd_fwd_q` 则代表存储中存储的某种类型的数据的已注册副本，以及已退休的跨度标志，因此该状态适用于存储的第二次展示阶段。存储设备在加载后 3 到 12 个周期内就会呈现出来，这远远早于数据的传输时间，因此不会消耗任何周期。
 
-The check needs no new descriptor field. Reading every source byte through
-the VRF makes the data correct for any producer form: a sector whose elements
-are all inactive allocates no identity and writes nothing, and inactive, tail
-and prestart bytes keep the values older writers left, which the reservations
-and the load-ordering rule have already completed. Absolute register numbers
-stay below 32 for every legal register group, so `vd + reg_hi` does not wrap.
+该检查不需要新的描述符字段。通过 VRF 读取每一个源字节，可以使数据适用于任何生产者形式：一个所有元素都不活跃的扇区不会分配任何身份，也不会写入任何内容，而处于非活动状态的尾部字节和预启动字节则保留着较早写入者留下的数据值，这些数据值已经由预留机制和加载顺序规则处理完毕。每个合法的寄存器组中的绝对寄存器编号都保持在 32 以下，因此 `vd + reg_hi` 不会发生溢出。
 
-The vector-unit gate in front of the VMU is unchanged: the descriptor still
-waits until the registered reservations of older executing arithmetic,
-including every live FP context, no longer meet its group, and for the cycle
-after an arithmetic issue. Forwarding relaxes only the VMU's own load-to-store
-register conflict. The `FROST_VEC_EARLY_LOAD` option (on by default) exempts
-retired loads from this gate and holds back their register writes instead.
-Stores keep it.
+VMU 前面的向量单元门保持不变：描述符仍然等待，直到较早正在执行的算术操作的已寄存预留资源不再满足其要求，以及算术发射后的下一个周期。转发仅缓解了 VMU 自身从加载到存储的寄存器冲突问题。`FROST_VEC_EARLY_LOAD` 选项（默认启用）使得已退休的加载操作免于受到此限制，而是推迟它们的寄存器写入操作。存储操作则不受影响。
 
-### What the store waits for
+### 存储等待什么
 
-The store prepares each sector across the four-stage issue pipeline (address
-stage A, mask stage M, allocation stage L and streaming store-gather stage G;
-see the `vec_vmu.sv` header). Before each VRF beat it waits until no live load
-still has to write a byte of the register that beat reads inside the store
-sector's 32-byte VRF window.
+存储通过四阶段发射流水线（地址阶段 A、掩码阶段 M、分配阶段 L 和流式存储-收集阶段 G）来准备每个存储单元，请参阅 `vec_vmu.sv` 头文件。在每次 VRF 传输拍之前，它会等待，直到没有加载需要向存储扇区内 32 字节的 VRF 窗口中读取的寄存器写入一个字节为止。
 
-Each load identity records its absolute register range
-`[buf_abs_lo_q[s], buf_abs_hi_q[s]]` and the first byte of its 32-byte VRF
-window in the whole register file, `buf_abs_base_q[s]`, at allocation from the
-stage-L preparation fields (`l_abs_base_q`, latched from `m_abs_base_q` on the
-stage-M to stage-L edge, which holds `vd` times VLENB plus the window's first
-byte in the group). When a store sector advances from stage M into stage L,
-each identity's window is tested against `m_abs_base_q`:
-`l_meet_q[s] = |buf_abs_base_q[s] - m_abs_base_q| < 32`. Stage M also forms
-the up to three consecutive absolute registers a sector can span (`m_abs_lo`,
-`m_abs_r1`, `m_abs_r2`), registers them into stage L (`l_abs_lo_q`,
-`l_abs_lo_p1_q`, `l_abs_lo_p2_q`), and registers three per-slot cover vectors:
-`l_cover0/1/2_q[s] = (buf_abs_lo_q[s] <= abs_reg <= buf_abs_hi_q[s]) && slot_meet[s]`.
-The writeback machine records its absolute register, `wb_abs_reg_q`, when it
-picks a slot and increments it per beat.
+每个加载标识都记录了其绝对寄存器范围 `[buf_abs_lo_q[s], buf_abs_hi_q[s]]`，以及其在整个寄存器堆中 32 字节 VRF 窗口的第一个字节 `buf_abs_base_q[s]`，这些信息是在从阶段-L 准备字段中分配的（`l_abs_base_q`，从阶段-M 到阶段-L 边缘的 `m_abs_base_q` 中锁存得来，其中包含 `vd` 乘以 VLENB 再加上窗口的第一个字节）。当存储扇区从阶段 M 进入阶段 L 时，每个身份的窗口会针对 `m_abs_base_q` 进行测试：`l_meet_q[s] = |buf_abs_base_q[s] - m_abs_base_q| < 32`。阶段 M 还形成了该扇区可以跨越的至多三个连续绝对寄存器（`m_abs_lo`、`m_abs_r1`、`m_abs_r2`），并将它们登记到阶段 L（`l_abs_lo_q`、`l_abs_lo_p1_q`、`l_abs_lo_p2_q`），同时还将每个槽位中的三个向量登记为 `l_cover0/1/2_q[s] = (buf_abs_lo_q[s] <= abs_reg <= buf_abs_hi_q[s]) && slot_meet[s]`。写回机制在选择一个传输拍时，会记录其绝对寄存器 `wb_abs_reg_q`，并每传输拍对其进行递增操作。
 
-For any stage register `target_r` with its registered cover vector `cover` and
-window-meeting mask `meet`, a load write is still pending when:
+对于任何阶段寄存器 `target_r`，其已经寄存的向量覆盖 `cover` 和窗口匹配掩码 `meet`，当以下情况发生时，加载写操作仍处于待处理状态：
 
 ```text
 pending(target_r, cover, meet) =
-    OR over identities s of
+    对所有标识 s 的下列表达式求逻辑或
         buf_valid_q[s] && !buf_store_q[s] && cover[s]
-        && !(wb_state_q == WB_BEAT && wb_slot_q == s && last beat)
+        && !(wb_state_q == WB_BEAT && wb_slot_q == s && 当前为最后一拍)
   || (wb_state_q == WB_BEAT && wb_abs_reg_q == target_r && meet[wb_slot_q])
 ```
 
-`!buf_store_q[s]` is required: a store identity keeps the register fields of
-whichever load used that slot before, and without the qualifier a store could
-wait on its own stale entry. Only the other context can hold a live load, and
-that load has queued all its sectors before the store is accepted, so no new
-pending write appears while the store waits.
+需要 `!buf_store_q[s]`：存储身份会保留之前使用该槽位的加载的寄存器字段，而如果没有该限定符，存储则可能会等待其自身的陈旧条目。只有另一个上下文能够容纳实时负载，而该负载在存储被接受之前就已经将其所有扇区排队了，因此在存储等待期间不会出现新的待处理写入操作。
 
-Two registered read verdicts gate store reads:
+两个已经寄存的读取判决存储读取：
 
-- In stage L, `l_fwd_ready_q` clears on every entry from M into L and
-  otherwise registers `!l_pending0` (against `l_abs_lo_q`, `l_cover0_q`,
-  `l_meet_q`). On stage G's last-capture edge (`g_last_cap`), if a non-empty
-  store hands off (`l_handoff`), `l_fwd_ready_q` is set and `i_xr_grant` is
-  high, word 0 streams on that edge (`l_stream_rd_fire`). A hand-off into an
-  empty stage G, such as every store's first sector, never streams because
-  `l_stream_rd_fire` also needs `g_last_cap`: G requests word 0 and reads it
-  later.
-- In stage G, the sector keeps `g_meet_q` and shifts `l_cover0/1/2_q` through
-  `g_cover_cur_q`, `g_cover_next_q` and `g_cover_next2_q` as beats read. At
-  hand-off, `g_fwd_ready_q` registers `!l_pending1` when word 0 streamed and
-  the sector spans more than one register, or `!l_pending0` when word 0 did
-  not stream; on subsequent cycles in G it registers `!g_pending_next` when a
-  read fires (`g_rd_fire`) and `!g_pending_cur` otherwise.
-- `o_xr_req` requests when active for stage G's current register
-  (`g_rd_valid_q && !g_pending_cur`) or for word 0 of a sector handed off on
-  this edge (`l_handoff && !l_pending0`). An active read retains the arbiter's
-  grant for the next cycle, so streamed reads need no separate request.
-- `o_xr_en = g_rd_fire || l_stream_rd_fire`, with
-  `g_rd_fire = (issue_state_q == VMU_ACTIVE) && g_rd_valid_q && i_xr_grant && g_fwd_ready_q`
-  and `o_xr_addr = g_rd_valid_q ? g_rd_abs_q : l_abs_lo_q`. The VMU is then
-  locally safe for any grant sequence, including an unconstrained grant in a
-  proof harness.
+- 在 L 阶段，`l_fwd_ready_q` 会清除从 M 到 L 的每个存储项，并同时将 `!l_pending0` 寄存到 `l_abs_lo_q`、`l_cover0_q`、`l_meet_q` 中。在 G 阶段的最后捕获时刻（`g_last_cap`），如果某个存储项不为空且已移交（`l_handoff`），则 `l_fwd_ready_q` 被设置，而 `i_xr_grant` 为高电平，此时第 0 个存储单元的数据会在该时刻被传输（`l_stream_rd_fire`）。向空阶段 G 的切换，比如每个存储系统的第一个存储区域，永远不会进行流传输，因为 `l_stream_rd_fire` 也需要 `g_last_cap`：G 请求字 0，并稍后读取它。
+- 在 G 阶段，该扇区保持 `g_meet_q`，并将 `l_cover0/1/2_q` 到 `g_cover_cur_q`、`g_cover_next_q` 和 `g_cover_next2_q` 进行传输拍处理。在数据切换过程中，当第 0 个字需要传输且该扇区跨越多个寄存器时，使用 `g_fwd_ready_q` 寄存器中的 `!l_pending1`，当第 0 个字不需要传输时，则使用 `!l_pending0` 寄存器。在 G 周期之后的循环中，当发生读取操作（`g_rd_fire` 被触发）时，使用 `!g_pending_next` 寄存器，否则使用 `!g_pending_cur` 寄存器。
+- 在阶段 G 的当前寄存器（`g_rd_valid_q && !g_pending_cur`）或当前边缘移交的扇区的第 0 个字（`l_handoff && !l_pending0`）处于活动状态时，会发起 `o_xr_req` 请求。活动读取操作会保留仲裁器的授权，以便下一个周期继续使用，因此流式读取无需单独请求。
+- `o_xr_en = g_rd_fire || l_stream_rd_fire`，包含 `g_rd_fire = (issue_state_q == VMU_ACTIVE) && g_rd_valid_q && i_xr_grant && g_fwd_ready_q` 和 `o_xr_addr = g_rd_valid_q ? g_rd_abs_q : l_abs_lo_q`。那么，对于任何验证序列，VMU 都是局部安全的，包括在一个验证框架中的无约束授权。
 
-Because `l_fwd_ready_q` clears on entry to L, a sector cannot stream word 0 on
-its first cycle in L: multi-word sectors at VLEN 128 still read back to back
-across sectors (one VRF read per cycle), while one-word sectors (every aligned
-sector at VLEN 256 and 512) read on two cycles of three.
+由于 `l_fwd_ready_q` 在进入 L 时会被清除，因此一个扇区在其第一个周期中无法读取第 0 个字：在 VLEN 为 128 的多字扇区中，仍然需要连续读取多个扇区的数据（每个周期读取一个 VRF），而在 VLEN 为 256 和 512 的单个字扇区中，则需要两个周期来读取数据。
 
-The verdict is computed from next-state values: an identity whose last beat
-issues on this edge and the registered write that lands on this edge no
-longer count. The request rises on the cycle before the last write of `r`
-that the sector waits for lands, the arbiter grants on the next cycle, and
-the read address is taken on the edge after the write (the VRF returns the
-value written on an earlier edge). For a two-register sector at VLEN 128, the
-first register is read on the cycle its neighbour's write is in flight, and
-the second a cycle later.
-Withholding the request while waiting keeps the grant aligned with the first
-cycle the data is valid; it does not give other owners the port, since
-off-head reads wait for an idle VMU and head-service reads for an idle
-backend.
+该判决是根据下一个状态值来计算的：一个恒等式，其中最后一个传输拍在这个边缘上，以及在这个边缘上发生的寄存写入操作不再被计算在内。该请求在 `r` 最后一次写入之前的周期中开始处理，该扇区等待时机，仲裁器在下一个周期中做出决策，读取地址则在写入之后的边缘位置获取（VRF 返回之前边缘写入的值）。在 VLEN 为 128 的双寄存器扇区中，第一个寄存器在它的邻居进行写入操作的那个周期被读取，第二个寄存器则在稍后的一个周期被读取。在等待期间暂缓请求，可以确保授予的权限与第一个周期保持一致，此时数据仍然有效，同时，不会给其他所有者分配端口，因为离线读取会等待空闲的 VMU，而头部服务读取则会等待空闲的后端。
 
-The store keeps reporting its group in `o_store_mask` from acceptance until
-capture, and the load keeps its group in `o_load_mask` until completion, or
-with `FROST_VEC_FAST_TURN=1` until its last register write. The
-vector unit's hazard checks therefore keep blocking younger arithmetic that
-writes the store's sources or reads the load's destination.
+存储系统在加载过程中将自身组标记为 `o_store_mask`，在捕获之前一直保持这一状态，而加载系统在完成加载之前，其组标记为 `o_load_mask`，或者在最后一次寄存器写入时标记为 `FROST_VEC_FAST_TURN=1`。因此，向量单元的异常检查会不断阻塞那些对存储源进行写入或读取加载目标的较晚的算术操作。
 
-Two 32-byte windows that meet share a byte of every register both include,
-and two that do not meet share none, so a store sector never reads before a
-write of a byte it captures. The test ignores where each window is cut to its
-command's bytes, so it can wait for a load sector whose window meets the store
-sector's only outside both commands' bytes; it never misses a shared byte. A
-register-granular wait would hold the store for every load identity writing
-the register: at VLEN 512 an m1 register spans two sectors, so the store's
-first sector would wait for the load's second sector, and a window that starts
-mid-register splits a register between two load sectors at every width. The
-first change waited by register; byte-range waits followed it (section 4).
+两个大小为 32 字节的窗口，如果它们包含相同的寄存器内容，则它们会共享一个字节，而如果两个窗口的内容不同，则它们不会共享任何字节。因此，存储扇区在读取它所捕获的字节之前，不会进行写入操作。该测试不关心每个窗口被切割到其命令的字节的位置，因此它可以等待一个加载扇区，该扇区的窗口在这两个命令的字节之外，它永远不会错过任何共享的字节。每个加载操作都会使存储资源等待：在 VLEN 为 512 的情况下，一个 m1 寄存器跨越两个存储扇区，因此存储资源的第一个存储扇区需要等待加载操作的第二个存储扇区。而且，每当寄存器被划分成两个存储扇区时，都会产生一个等待窗口。第一个等待的变更是“等待寄存器”，随后是“字节范围等待”（第 4 节）。
 
-### The posted-store record
+### 存储记录
 
-A posted store holds a context until its last acknowledgement, 27 to 29
-cycles after its last request (**M**). With forwarding, the next store wants a
-context while the current load holds one and the previous store, waiting for
-its acknowledgement, holds the other. With two contexts only, every store
-after the first takes the load's context once the load completes, so pairs
-stay at the baseline length (**D**, model: 648, 344 and 245 cycles at VLEN
-128, 256 and 512).
+存储的上下文会一直保持到其最后一次确认，这发生在最后一次请求后的 27 到 29 个周期（**M**）。通过转发机制，下一个存储设备在当前加载的上下文仍然有效的情况下请求上下文，而之前存储设备则继续等待其确认，此时存储设备持有另一个上下文。只有两个上下文的情况下，第一个存储加载完成后，每个存储都会使用一次加载的上下文，因此各对存储的存储长度保持不变（**D**，模型：在 VLEN 为 128、256 和 512 时，分别需要 648、344 和 245 个周期）。
 
-The record holds one captured retired store until its acknowledgements
-arrive. Its state is `rec_valid_q`, `rec_done_q`, `rec_seg0_q`, `rec_seg1_q`
-and `rec_vmt_idx_q`. Each identity and queued request retains its context bit
-(`buf_ctx_q` or `pay_ctx_q`) and has a separate record-owned bit (`buf_rec_q`
-or `pay_rec_q`).
+该记录中包含一个已退休的存储设备，直到其确认信息到达为止。其状态为 `rec_valid_q`、`rec_done_q`、`rec_seg0_q`、`rec_seg1_q` 和 `rec_vmt_idx_q`。每个身份和排队请求都保留其上下文位（`buf_ctx_q` 或 `pay_ctx_q`），并且还有一个独立的记录拥有位（`buf_rec_q` 或 `pay_rec_q`）。
 
-- **Who moves:** only a store context holding a retired span
-  (`ctx_store_q[c] && ctx_free_vmt_q[c]`). Serial stores (Case C partial
-  page-0 stores, element-run stores) stay in their context and complete there
-  after their last acknowledgement. `HM_PARTIAL_RUN` and `HM_RUN_WAIT` rely
-  on that `o_done`.
-- **When a store has captured every byte**, it can move while it still owns a
-  valid identity or queued request and the record is free. The capture-edge
-  path uses `g_last_cap_q` for the final capture or skips the final empty
-  sector. The deferred path uses registered capture and ownership state.
-  The live fatal interlock, including the current response error, gates both
-  paths. A store whose identities have all drained completes in its context,
-  as does a store with every sector inactive.
-- **The move edge:** `rec_valid_q` sets and the record takes the context's
-  segments and VMT index. Every valid identity of the context, including one
-  allocated on that edge, and every queued request of the context become
-  record-owned; an acknowledgement on the same edge still clears its
-  identity. `ctx_live_q[c]` clears directly, without `ctx_done_q` and without
-  `o_done`, and the context takes a new command from the next cycle.
-- **Drain priority** on the same edge is context 0, then context 1, then the
-  record. The record is eligible to complete on the edge after its last
-  acknowledgement. When it completes, `rec_valid_q` clears and `rec_done_q`
-  sets for one cycle. The VMU presents `o_done`, `o_vmt_done_valid` and
-  `o_vmt_done_idx = rec_vmt_idx_q`, gated by
-  `!i_fatal_stop && !resp_error_now && issue_state_q != VMU_FATAL`. Each store
-  therefore completes exactly once, and the VMT keeps one VMU release per
-  cycle.
-- **Outputs:** `o_idle` and the unit-empty test include
-  `!rec_valid_q && !rec_done_q`; `o_idle_next` includes `!rec_valid_q`;
-  `o_store_busy` includes `rec_valid_q`; every presented command's segment
-  check includes the record's two segments while `rec_valid_q`.
-- **Checks:** the request-in-range assertion uses the record's segments for a
-  record-owned queued request, since the freed context's segments are
-  overwritten by the next command.
-- **Errors:** a response error on a record-owned identity raises the fatal
-  error with `o_fatal_addr` from that identity. No `o_done` or VMT
-  release follows.
+- **谁会移动：** 仅是一个存储上下文，其中包含一个已退休的存储单元（`ctx_store_q[c] && ctx_free_vmt_q[c]`）。串行存储（案例 C 的部分页面-0 存储、元素级存储）会保持在其上下文中，并在收到最后一个确认后完成存储操作。`HM_PARTIAL_RUN` 和 `HM_RUN_WAIT` 都是依赖于 `o_done` 的。
+- **当存储已经捕获了每一个字节时** 可以在仍然拥有有效的身份或排队请求且记录空闲时移动。捕获边缘路径使用 `g_last_cap_q` 进行最终捕获，或者跳过最后一个空闲扇区。延迟路径则使用已经寄存的捕获和所有权状态。实时致命互锁现象，包括当前的响应错误，会同时影响两条路径。一个存储体中的所有身份都已耗尽，其存储功能将无法正常运作，同样，一个所有存储体都处于非活动状态的存储体也会无法正常运作。
+- **移动边缘：** 和 `rec_valid_q` 分别用于设置记录，该记录会包含上下文的段信息和虚拟内存表索引。上下文中的每个有效身份，包括在该边缘上分配的身份，以及上下文中每个排队请求，都会被记录所拥有，同一边缘上的确认操作仍然会清除该身份。 `ctx_live_q[c]` 可以直接清除，无需经过 `ctx_done_q` 和 `o_done` 的参与，此时上下文会从下一个周期获取新的命令。
+- 同一边缘上的 **排水优先级** 表示上下文 0，然后是上下文 1，最后是记录。该记录可以在其最后一次确认后在该边缘上完成。当它完成时，`rec_valid_q` 会被清除，`rec_done_q` 会设置一次。VMU 会呈现 `o_done`、`o_vmt_done_valid` 和 `o_vmt_done_idx = rec_vmt_idx_q`，这些信号由 `!i_fatal_stop && !resp_error_now && issue_state_q != VMU_FATAL` 控制。因此，每个存储设备只完成一次操作，而 VMT 每周期会释放一个 VMU。
+- **输出：**、`o_idle` 以及单位空测试包含 `!rec_valid_q && !rec_done_q`，`o_idle_next` 包含 `!rec_valid_q`，`o_store_busy` 包含 `rec_valid_q`，每个呈现的命令的段检查都包含记录的两个段，以及 `rec_valid_q`。
+- **检查：** 该断言使用记录的分段来处理由记录拥有的排队请求，因为释放的上下文的分段会被下一个命令覆盖。
+- **错误：** 表示某个记录所属的身份对象上出现了响应错误，由此引发了带有 `o_fatal_addr` 的严重错误。之后没有出现 `o_done` 或虚拟机器时间（VMT）版本发布。
 
-At VLEN 256 the deferred move is the steady state: a store captures at `a+27`
-while the record still holds the previous store, whose acknowledgement
-arrives at `a+29`. It moves a few cycles later, and the next store, which
-needs a context only by `t_w - 3 = a+50`, is not delayed (**D**).
+在存储量为 256 时，延迟移动达到稳态：一个存储单元在 `a+27` 处捕获数据，而记录单元仍然保留前一个存储单元的数据，该数据的确认到达 `a+29`。几个周期后，下一个存储单元开始移动，该存储单元只需要 `t_w - 3 = a+50` 时刻的上下文信息，因此不会延迟（**D**）。
 
-### Faults and fault-only-first
+### 故障与仅处理故障的情况
 
-Retired spans have completed translation, PMA and fault checks at the head, so
-neither command can take an architectural fault in the VMU. A response error
-still raises the sticky hart fatal error: the issue machine enters
-`VMU_FATAL` on that edge, a waiting store never completes its gather and no
-request leaves the unit. Fault-only-first loads execute as head-owned runs.
-Eligible cached runs group naturally aligned elements within one checked
-32-byte sector. Other cases use element service. The run keeps its
-head-owned descriptor and is excluded from retired-span forwarding. A
-following store sees any `vl` trim at the load's retirement.
+已退休的跨度已完成头部的地址转换、PMA 检查和错误检查，因此没有任何命令能够检测到 VMU 中的架构错误。响应错误仍然会引发“sticky hart”致命错误：问题机器在该边缘进入 `VMU_FATAL` 状态，一个存储操作永远无法完成其收集操作，且没有请求离开该单元。仅故障优先的加载操作以头部拥有的方式执行。符合条件的缓存运行组会自然地将一个已检查的 32 字节扇区内的元素对齐。其他情况则使用元素服务。该运行会保留其由头部拥有的描述符，并不会被排除在已退休扇区的转发之外。后续的存储会在加载的指令退休时看到任何 `vl` 修剪操作。
 
-### Flushes, traps, interrupts and fences
+### 陷入、陷入状态、中断和边界处理
 
-Both commands are retired, so partial and full flushes do not touch them, and
-the posted record is retired state too. Interrupt and debug-halt takes, FENCE,
-FENCE.I, SFENCE.VMA, store-conditional firing and the misaligned-access engine
-already wait for the VMT's registered "no live retired entry"; the record keeps
-its VMT entry live until the last acknowledgement, so those waits are
-unchanged. Uncached vector accesses, element runs and partial launches still
-start only when the unit, now including the record, is empty.
+这两个命令都已退休，因此部分刷新和完全刷新不会影响到它们，而已发布的记录也处于退休状态。中断和调试暂停、FENCE、FENCE.I、SFENCE.VMA、存储条件性触发以及未对齐访问引擎，都已经在等待 VMT 中经寄存的“无活动已退休条目”，记录会保持其 VMT 条目处于活动状态，直到最后一次确认，因此这些等待情况并未发生变化。未缓存的向量访问、元素运行以及部分启动仍然仅在单元为空时开始，此时该单元已包含记录。
 
-### Memory order
+### 内存顺序
 
-The store's request leaves only after the load's response for every byte it
-carries has been written, so the load is performed before the dependent store,
-as RVWMO requires for a data dependence. The VMU's reads are DMARead
-transactions answered only with the home's final grant data, so no early or
-replayed response can reach the VRF. Same-sector order against older stores,
-against the record and against older live loads is unchanged, so the
-coherence home sees the baseline's per-sector request order. Another
-agent's probe or write to the source can land between the load's response and
-the store's request, as it can on the baseline between the load and a later store.
+存储的请求仅在加载的响应中写入了它所携带的每个字节之后才进行，因此，加载在存储之前进行，这符合 RVWMO 对数据依赖性的要求。 VMU 的读取操作是通过 DMARead 事务来处理的，这些事务仅响应归属节点的最终授权数据，因此，任何提前或重放的请求都不会被发送到 VRF。与较早的存储、记录以及较早的实时负载相比，同一扇区的顺序没有变化，因此归属节点的一致性会看到每个扇区的请求顺序。另一个探测或向源存储的写入可能会在加载的响应和存储的请求之间发生，就像在加载和后续存储之间的基线情况下一样。
 
-An optional later step lets a store to the same sector as the record start
-once the record's requests have all been accepted by the line client, relying
-on the home applying same-sector writes in acceptance order. It saves 10
-cycles on every second pair at VLEN 128 only (section 4) and needs that home
-ordering proved first (section 2).
+一个可选的后续步骤允许存储将记录存储在与记录开始相同的存储块中，前提是缓存行客户端已经接受了所有记录请求，并且归属节点按照相同的存储块顺序进行写入操作。仅在 VLEN 为 128 的情况下，每对数据块的处理时间可节省 10 个周期（第 4 节），但前提是必须首先证明归属节点的排序方式（第 2 节）。
 
-## 2. Proof obligations
+## 2. 证明义务
 
-Extend `vec_vmu_ctx` (two contexts, three commands in program order, VLEN
-128) with the record and a forwarded store, and add a VLEN 512 task so one
-register spans two sectors. Its commands gain partial active masks, including
-all-inactive sectors, nonzero first elements and multi-register groups, so
-every producer form above is exercised. The harness instantiates the
-production `vec_vrf_read_arbiter` with free requests on its other two ports,
-so `o_xr_req` is checked through the real grant timing; a second task keeps an
-unconstrained grant to check the registered read gates `g_fwd_ready_q` and
-`l_fwd_ready_q`. Its route mode
-gains a one-byte VRF model that returns the last write of a watched byte on a
-read of that register, read-first on the write's edge, with all other read
-data free. Responses stay arbitrary in order and timing; safety assumes no
-fairness. An error-enabled task removes the baseline's `i_lc_resp_error = 0`
-tie-off.
+在 `vec_vmu_ctx` 中扩展（两个上下文，程序顺序中的三个命令，VLEN 128），添加记录和一个转发存储，并添加一个 VLEN 512 的任务，使得一个寄存器可以覆盖两个扇区。其命令能够获得部分激活的掩码，包括所有不活跃的扇区、非零的第一个元素以及多寄存器组，因此上述所有生成器形式都能被使用。该验证框架实例化了一个名为 `vec_vrf_read_arbiter` 的生产实例，该实例在其另外两个端口上有自由请求，因此 `o_xr_req` 通过真实的授予时间进行验证，第二个任务则保留一个无限制的授予，以验证已经寄存的读取门 `g_fwd_ready_q` 和 `l_fwd_ready_q`。其路由模式采用了一字节的 VRF 模型，该模型在读取该寄存器的数据时，会返回该字节的最后一次写入值，写入操作以先读后写的方式进行，其他所有读取数据则保持自由状态。响应顺序和时序具有任意性，安全性假设不存在公平性。一个启用了错误的任务会移除基线的 `i_lc_resp_error = 0` 约束。
 
-| Property | Target | Covers | Planted bug and the property that must catch it |
+| 属性 | 目标 | 涵盖 | 植入的漏洞以及必须捕获它的属性 |
 |---|---|---|---|
-| `p_gather_after_pending_write` (replaces `p_gather_after_older_load`), from interface observations only and byte by byte: when the VMU reads `r` for a store sector, every older load sector with a byte of `r` in that sector's window has had its response, and no older load writes one of those bytes on that edge or later | `vec_vmu_ctx` | store waits beside its load; read on the edge after the last write; second load sector answered first; a read while the load sector of the register's other bytes is still outstanding (VLEN 128 and 512) | omit the `WB_BEAT` term, so the read collides with the write and returns the old byte; beat 1 reads with beat 0's cover vector and verdict in stage G, so beat 1 of a two-register sector reads early; compare `reg_lo`/`reg_hi` without `vd`; test only windows that start at or after the store sector's; keep the first sector's window test for the next sector; count a load identity as pending only until its response arrives, so the store reads before the writeback; test the writeback beat against the window of the identity next to allocate |
-| `p_fwd_route_data`: a watched destination byte of a store request equals the byte the load's response carried for the watched source byte | `vec_vmu_ctx` route mode, VLEN 128 and 512 | byte delivered end to end with the store accepted before the load's response | the two bugs above, through the read-first VRF model |
-| `p_store_after_dependent_response`: a store request follows the response of every older load sector that shares a byte with it | `vec_vmu_ctx` | store request offered two edges and accepted three edges after the load's last write of the store's first register | count an identity as pending only once its response has arrived |
-| `p_fwd_progress` (fairness stated: the arbiter grants each request a cycle later): a waiting store reads its register within two cycles once no write to it is still to come from an older load identity whose 32-byte window meets the store sector's (the unit's rule, on ghost state) | `vec_vmu_ctx` | store reads on the cycle after the write | omit `!buf_store_q[s]`, so the store waits on its own stale identity; wait by register, ignoring the windows; count the writeback beat for any window |
-| `p_owner_conservation`: every valid identity and queued request belongs to exactly one live context or the record; `p_two_contexts` becomes two contexts plus the record | `vec_vmu_ctx` | move on the capture edge; deferred move after the record frees, with a new load in the other context; move while the last request is still queued and a new command takes the freed context | leave identities or the queued request tagged to the context after the move |
-| `p_done_once` checks that every command stays owned until its single completion. `p_posted_vmt` requires release to follow the final acknowledgement. A moved store becomes eligible on the next edge and waits behind any completing context. `o_done` and the record's VMT release pulse together. | `vec_vmu_ctx` | record and context draining on the same edge | pulse `o_done` on the move; drop or overwrite the record's completion when a context completes on the same edge; release on the first acknowledgement |
-| `p_serial_stays`: a store with `i_free_vmt_on_done == 0` never enters the record and completes only after its last acknowledgement | `vec_vmu_ctx` | serial store beside a busy record | let serial stores move |
-| `p_store_busy`, `p_idle_empty` and `p_serial_alone` extended to the record | `vec_vmu_ctx` | serial command waiting only for the record | drop the record from `o_store_busy`; drop it from the unit-empty test |
-| `p_after_older_store` extended to the record; `p_store_after_older_load` retained | `vec_vmu_ctx` | forwarded store waiting for a same-sector record | omit the record's segments from the acceptance check |
-| `p_write_after_older_gather` retained: a later load's write of `r` never precedes an older store's capture of `r` | `vec_vmu_ctx` | next load accepted on the edge after the capture | accept the next load when the older load completes instead of after the capture |
-| Producer flag: a store never reads `r` beside a live serial load | `vec_vmu_ctx` | serial load followed by a retired store | test `i_free_vmt_on_done` of the store only, not `ctx_free_vmt_q` of the load |
-| Response errors: after a load-sector error while a forwarded store waits, no store request and no completed gather; after an acknowledgement error on a record-owned identity, `o_fatal_addr` names that sector and no `o_done` or VMT release follows | `vec_vmu_ctx` error task | both errors | let the gather finish in `VMU_FATAL`; release the record's VMT entry on an error |
-| FP reservation rule: `p_reservations_disjoint`, `p_no_vmu_load_write_fp_rw` and `p_no_vmu_store_read_fp_wr` hold when the VMU accepts a store beside a live load; the `vec_unit` assertion that arithmetic reservations never meet `vmu_load_mask` or `vmu_store_mask` holds | `vec_fp_mem_overlap` queue mode with the production VMU | forwarded store waiting while an FP context is live; `p_q_store_summary` with the store only in the record | grant the exemption by removing the store's group from `o_load_mask`, so an FP reader of the load's destination issues early |
-| Admission ownership: the owner invariants of `VEC_UNIT_ADMIT_OWNER_PROOF` (`p_owner_ctx0`, `p_owner_ctx1`, `p_owner_distinct`) cover `rec_valid_q`, `rec_done_q` and `rec_vmt_idx_q`; its two loads and two dependent stores now forward | `vec_unit_prepare` admission tasks | a forwarded store in the record during admission | omit the record from the invariants (induction must fail) |
-| Vector-idle inertness: with no command presented, every VMU output equals the unit without forwarding | miter of the two `vec_vmu` builds | none | reset the record's valid bit to 1 |
+| `p_gather_after_pending_write`（替代 `p_gather_after_older_load`），仅从接口观测中获取，逐字节进行读取：当 VMU 读取存储扇区的 `r` 时，该扇区窗口内所有包含 `r` 字节的较早加载扇区都已经得到了响应，且没有任何较早的加载操作在该扇区或之后的位置写入了这些字节中的任何一个。 | `vec_vmu_ctx` | 存储操作在加载操作之后进行等待，在最后一次写入之后，读取操作在存储操作的旁边进行，第二个加载扇区会先被处理，当寄存器其他字节的加载扇区仍处于未处理状态时，可以进行读取操作（当 VLEN 为 128 和 512 时） | 省略 `WB_BEAT` 项，使得读取传输拍与写入传输拍发生冲突，并返回旧字节，传输拍 1 使用传输拍 0 的向量和阶段 G 的判决结果进行读取，因此两个寄存器扇区的传输拍 1 会提前读取数据，比较 `reg_lo`/`reg_hi`，但不考虑 `vd`，仅测试从存储扇区开始或之后的窗口。保留下一个传输拍的加载窗口测试，将加载身份视为待处理状态，直到其响应到达，因此在写回之前先读取存储，将写回传输拍与下一个要分配的身份的窗口进行测试 |
+| `p_fwd_route_data`: 存储请求中需要监控的目标字节，该字节与加载的响应中携带的源字节相同。 | `vec_vmu_ctx` 路由模式，VLEN 为 128 和 512 | 在加载的响应之前，存储已接受，字节从端到端完成存储 | 上述两个漏洞，是通过先读取数据的 VRF 模型导致的。 |
+| `p_store_after_dependent_response`: 一个存储请求在响应了所有与它有共享一个字节的较早加载扇区之后才进行。 | `vec_vmu_ctx` | 存储请求提供了两条边，在加载最后一次写入存储器的第一个寄存器之后，接受了三条边 | 只有当身份确认回复到达时，才将其视为待处理状态 |
+| `p_fwd_progress`（公平性说明：仲裁器会在每个请求之后延迟一个周期进行处理）：一旦没有来自较早的加载身份的 32 字节窗口的写入操作，存储会在两个周期内读取其寄存器。 | `vec_vmu_ctx` | 在写入后的周期中读取存储内容 | 省略 `!buf_store_q[s]`，因此存储系统仅依靠其自身的陈旧身份进行等待，在寄存器中等待，忽略传输拍，统计任何传输拍的写回次数 |
+| `p_owner_conservation`：每个有效的身份和排队请求都恰好属于一个实时上下文或记录，`p_two_contexts` 则包含两个上下文以及该记录 | `vec_vmu_ctx` | 在捕获边缘进行移动，在记录释放后延迟移动，同时在另一个上下文中加载新的内容，在最后一个请求仍被排队且新的命令占用已释放的上下文时进行移动 | 在移动后，将身份或排队请求标记为与上下文相关 |
+| `p_done_once` 检查每个命令在完成之前始终由自己持有。`p_posted_vmt` 在收到最终确认后需要释放资源。被移动的存储可以在下一个边缘时变得可用，并等待任何正在完成的上下文之后。`o_done` 以及记录的 VMT 释放脉冲结合在一起。 | `vec_vmu_ctx` | 在同一边缘上进行记录和上下文处理 | 脉冲 `o_done` 正在移动，当上下文在同一边缘完成时，会丢弃或覆盖记录的完成状态，在首次确认时释放 |
+| `p_serial_stays`: 一种存储方式，其中 `i_free_vmt_on_done == 0` 永远不会进入记录，并且只有在获得最后确认后才能完成存储操作。 | `vec_vmu_ctx` | 繁忙记录旁的串行存储 | 让存储设备发挥作用 |
+| `p_store_busy`、`p_idle_empty` 和 `p_serial_alone` 扩展至记录中 | `vec_vmu_ctx` | 仅等待记录操作的串行命令 | 从 `o_store_busy` 处移除记录，从单位-empty 测试环境中移除它 |
+| `p_after_older_store` 扩展至记录中，`p_store_after_older_load` 保留 | `vec_vmu_ctx` | 等待相同扇区记录的转发存储 | 省略验收检查中的记录部分 |
+| `p_write_after_older_gather` 被保留：之后加载的 `r` 的写入永远不会早于较早存储的 `r` 的捕获 | `vec_vmu_ctx` | 捕获后边缘处接受的下一个加载 | 在较早的加载完成后才接受下一个加载，而不是在捕获之后 |
+| 生产者标志：存储系统从非活动的串行加载操作中永远不会读取 `r` | `vec_vmu_ctx` | 串行加载后跟随一个已退休的存储操作 | 仅测试存储中的 `i_free_vmt_on_done`，而不是加载中的 `ctx_free_vmt_q` |
+| 响应错误：在加载扇区出现错误且存储请求处于等待状态后，没有存储请求，也没有完成收集操作，在记录所属的身份上出现确认错误后，`o_fatal_addr` 标识了该扇区，且之后没有释放 `o_done` 或虚拟内存 | `vec_vmu_ctx` 错误任务 | 这两种错误 | 让收集操作在 `VMU_FATAL` 完成，在出现错误时释放记录的 VMT 条目 |
+| FP 保留规则：`p_reservations_disjoint`、`p_no_vmu_load_write_fp_rw` 和 `p_no_vmu_store_read_fp_wr` 在 VMU 接受存储内容时仍然有效，`vec_unit` 断言指出算术保留永远不会满足 `vmu_load_mask` 或 `vmu_store_mask` 的条件 | 带有生产 VMU 的 `vec_fp_mem_overlap` 队列模式 | 在 FP 上下文激活期间，存储处于等待状态，`p_q_store_summary` 中的存储仅存在于记录中 | 通过从 `o_load_mask` 中移除存储的组来授予豁免，这样加载的目标位置的 FP 发射器就可以提前发射 |
+| 加载所有权：`VEC_UNIT_ADMIT_OWNER_PROOF`（`p_owner_ctx0`、`p_owner_ctx1`、`p_owner_distinct`）的所有者不变量涵盖了 `rec_valid_q`、`rec_done_q` 和 `rec_vmt_idx_q`，其两个加载操作和两个依赖存储操作现在已向前推进。 | `vec_unit_prepare` 准入任务 | 在准入过程中记录的转发存储 | 省略不变量中的记录（归纳法必然失败） |
+| 向量闲置惰性：在没有发出命令的情况下，每个 VMU 的输出结果等于单位值，无需进行转发 | 两个 `vec_vmu` 构建的斜接部分 | 无 | 将记录的有效位复位为 1 |
 
-Same-sector pipelining, if pursued later, first needs a proof over
-`coherence_dma_ingress` and the home that two writes from the hart line
-client to one sector are applied in acceptance order under probes, retries
-and evictions; its planted bug swaps two same-sector writes.
+如果之后采用同扇区流水线技术，首先需要证明在 `coherence_dma_ingress` 和归属节点的情况下，从 hart 缓存行客户端向一个扇区进行两次写入操作，在探测、重试和逐出机制下，这些写入操作是按照接受顺序进行的，其设计的错误会导致两个同扇区写入操作被交换。
 
-Put the mutations in `tests/test_vec_vmu_fwd_mutations.py`, each naming the
-assertion that must fail with a counterexample; a timeout, a syntax error, a
-failed cover or a vacuous pass does not count. Rerun `vec_vmu`, `vec_vmu_ctx`,
-`vec_scalar_boundary`, `vec_vrf_read_arbiter`, `vec_unit_prepare` (including
-the admission tasks) and `vec_fp_mem_overlap`, and the `vec_vmu`,
-`vec_unit_memorder`, `vec_unit_offhead` and `vec_head_controls` benches at all
-widths. Add VMU bench cases for a copy loop under arbitrary response delay and
-order, a second load sector answered first, masked and nonzero-`vstart`
-producer loads, same-sector stores at VLEN 128 and a record that is busy when
-a store captures. Run the vector memory programs in both memory tiers, vector
-TestRIG with nonzero trace counts and the paired performance gate.
+将断言放入 `tests/test_vec_vmu_fwd_mutations.py` 中，每个断言都需要用一个反例来证明其失败，超时、语法错误、失败的覆盖测试或无效的通过都不算数。重新运行 `vec_vmu`、`vec_vmu_ctx`、`vec_scalar_boundary`、`vec_vrf_read_arbiter`、`vec_unit_prepare`（包括接入任务）以及 `vec_fp_mem_overlap`，同时在所有宽度下运行 `vec_vmu`、`vec_unit_memorder`、`vec_unit_offhead` 和 `vec_head_controls` 的测试平台。为复制循环添加了 VMU 测试平台，在任意响应延迟和顺序下进行测试，第二个加载部分先得到响应，加载了带有掩码且非零 `vstart` 的生产者，在 VLEN 128 的同一存储区域中的存储操作，当某个存储操作被捕获时，该存储操作也会处于繁忙状态。在两种内存层上运行向量内存程序，对 TestRIG 进行向量化处理，并获取非零的跟踪计数，同时启用相应的性能门限。
 
-## 3. Interaction with faster sector production
+## 3. 与更快的扇区生产进行互动
 
-Faster sector production (section 1 of the study at this revision, rank 2 in
-its earlier ranking) pipelines the sector stages to one load sector per cycle
-and one single-word store sector per two cycles. The two changes remove
-different waits: forwarding removes the load-to-store latency wait, which
-helps every pair whose store reads the preceding load's registers, including
-one-sector m1 commands at VLEN 128 and 256; faster production shortens the
-gaps between the sectors of one command.
+更快的存储生产（本修订版中的研究第 1 节，在之前的排名中排名第 2）将存储阶段安排为每周期一个加载存储阶段，每两个周期一个单字存储阶段。这两个更改消除了不同的等待时间：转发消除了从加载到存储的延迟等待时间，这有助于每一对存储读取之前加载的寄存器的情况，包括在 VLEN 128 和 256 时的单扇区 m1 命令，更快的生产过程缩短了单个命令的各个扇区之间的间隔。
 
-A row-level model of the unit on the forwarding implementation shows how
-little of that gap is exposed. It runs the VMU's issue datapath, six
-identities with the circular allocator, the request queue, the writeback
-machine and the forwarding wait cycle by cycle against a home with one rule.
-It reproduces every line-client request of the traced m8 copy and memset
-windows at VLEN 128, 256 and 512 and of the m1 copy at VLEN 512, and the
-measured counts of all of them (**D**). The rule:
+在转发实现中，对该单元的行级模型显示，该差距几乎没有被暴露出来。它依次运行了 VMU 的发射数据路径、与循环分配器的六个交互、请求队列、写回机制以及转发机制，而所有这些操作都是针对一个具有单一规则的归属节点进行的。它复制了被追踪的 m8 副本和 memset 窗口在 VLEN 128、256 和 512 时的每一行客户端请求，以及 m1 副本在 VLEN 512 时的请求。所有这些请求的测量计数被记录为 **D**。规则如下：
 
-- The modeled home serves the hart line client one sector transaction at a
-  time in request order. A read occupies it for 5 cycles on an idle home and
-  then alternately for 4 and 5. A write occupies it for 5 cycles. A read is
-  answered 17 cycles after it starts and a write is acknowledged 27 cycles
-  after it starts (**D**, from the recorded handshakes). The traced windows
-  fit this rule, with a 2-cycle acknowledgement delay when a read follows a
-  write within four cycles.
-- Six identities with 27-cycle write acknowledgements bound an eight-sector
-  store: its seventh and eighth sectors wait for its first two
-  acknowledgements.
+- 该归属节点按照请求顺序，每次为 hart 缓存行客户端处理一个扇区事务。读取操作在空闲的归属节点上会占用 5 个周期，然后交替进行 4 个和 5 个周期。写入操作则占用 5 个周期。读取操作在开始后的第 17 个周期即可得到响应，而写入操作在开始后的第 27 个周期即可得到确认（根据记录的握手过程，**D**）。所追踪的窗口符合这一规则，即在写入操作之后紧接着进行读取操作时，确认延迟为 2 个周期。
+- 六个身份拥有 27 个周期的写确认功能，它们绑定在一个八扇区的存储上：其第七和第八扇区正在等待前两个写确认。
 
-Before pipelined production, the issue rate was one load sector every 3 cycles
-and one single-word store sector every 5, matching or beating the home's.
-Only the two-word store sectors at VLEN 128, 7 cycles each, are slower.
-Faster production therefore shortens the VLEN 128 copies and memset only, by 12 to 15 cycles (**E**,
-section 4), and leaves the VLEN 256 and 512 copies and memset, the m1 copy at
-every width, `memcpy_8` and the two-load loops unchanged:
+在流水线生产之前，发射率是一个加载扇区每 3 个周期，以及一个单字存储扇区每 5 个周期，与归属节点的速率相匹配或略快。只有位于 VLEN 128 时的两个字存储扇区，每个周期为 7 个周期，速度较慢。因此，更快的生产方式使得 VLEN 128 的副本和 memset 的加载时间缩短了 12 到 15 个周期（**E**，第 4 节），而 VLEN 256 和 512 的副本以及 memset、每个宽度的 m1 副本、`memcpy_8` 以及两个加载循环则保持不变：
 
-- In the eight-sector copies the load's reads are answered at the home's rate
-  whatever the issue rate, the store's sectors take the identities the load
-  frees at that rate, and its last two sectors wait for the first two
-  acknowledgements, whose time the home's write queue sets.
-- In the m1 copy at VLEN 512 the store's second sector would go 3 cycles
-  sooner, and so would the next load, but that load's reads queue at the home
-  behind the store's two writes, so its data arrives on the same cycle.
-- `memcpy_8` and, at VLEN 128 and 256, the two-load loops issue one sector per
-  command. At VLEN 512 the loops' two-sector loads are answered at the home's
-  rate; where the next loads do wait for the issue datapath (`saxpy_f32_n64`,
-  `axpy_f64_n64`), their reads queue behind the store's writes at the home.
+- 在八扇区的副本中，加载的读取操作以归属节点的速率进行响应，无论发射的速率如何，存储的扇区会接收加载操作释放的标识信息，并以该速率进行传输，其最后两个扇区则等待前两个确认消息，这些确认消息的时间由归属节点的写入队列决定。
+- 在 VLEN 512 的 m1 副本中，存储的第二个扇区会提前 3 个周期加载，存储的下一个加载项也会如此。但是，该加载项的读取操作会在归属节点处的队列中排队，位于存储的两个写入操作之后，因此其数据会在同一周期到达。
+- 在 `memcpy_8` 模式下，当 VLEN 为 128 和 256 时，两个加载循环每个命令会发射一个扇区。在 VLEN 512 时，两个扇区的加载任务由归属节点负责处理，在下一个加载任务等待发射路径（`saxpy_f32_n64`, `axpy_f64_n64`）时，它们的读取操作会滞留在存储的写入操作之后，位于归属节点对应的队列中。
 
-On these single-warmup counts, no listed pair leaves `known_slower.json` on
-faster production alone. With one VRF read per cycle in the store gather as
-well, `memset_256` at VLEN 128 reaches about 142 against 145 (**E**).
-Byte-range waits (section 1) are what moves the m1 copy at VLEN 512: the store
-sector reads as soon as the load sector with its bytes has written, so its
-first write reaches the home a read earlier. With the warmed benchmark
-(section 4), warming brings the scalar word copy to 168 cycles and the scalar
-memset to 128, and also shortens the vector memset prologue so faster
-production with streaming gather lets `memset_256` beat scalar at VLEN 128 and
-leave `known_slower.json`, while `memcpy_m1_word_256` stays listed at all three
-widths. The pipelined unit also trims a few cycles from the VLEN 512 runs of
-the two-load floating-point loops (`axpy_f64_n64`, `saxpy_f32_n64`) as well as
-`softmax_poly6_f32_n64` and `layernorm_f32_n64`, and from `sha256_block_64` at
-every width, which the row model above treated as unchanged. What the home serves, not how fast the
-unit issues, limits the rest; the study's line transfers, which move a 64-byte
-line in one transaction, address that.
+在这些单次预热计算中，没有任何一对存储设备在存储环境中以更快的速度离开 `known_slower.json`。在存储收集过程中，每个周期只进行一次 VRF 读取操作，因此 `memset_256` 在 VLEN 为 128 时达到约 142，而 **E** 为 145。字节范围等待（第 1 节）是指加载到 VLEN 512 的 m1 副本的存储过程：存储扇区在加载扇区中的字节被写入后立即开始读取，因此它的第一次写入会先到达归属节点。通过传输拍升温处理（第 4 节），将标量字复制次数增加到 168 次，标量 memset 操作的次数减少到 128 次，同时缩短了向量 memset 的序言部分，使得使用流式收集进行更快的生产变得更加容易。这样一来，`memset_256` 能够在 VLEN 为 128 的情况下超过标量传输拍，而 `known_slower.json` 则保持不变，同时 `memcpy_m1_word_256` 在所有三种宽度下都能保持可见。该流水线单元还从两个加载浮点循环（`axpy_f64_n64`、`saxpy_f32_n64`）的 VLEN 512 运行过程中削减了几个周期，同时从 `softmax_poly6_f32_n64` 和 `layernorm_f32_n64` 以及 `sha256_block_64` 的每次运行过程中也削减了几个周期，而上述行模型认为这些元素保持不变。归属节点所起的作用，而非设备发射的速度，决定了其余的限制，该研究的传输方式，能够一次传输 64 字节的数据，正是解决了这个问题。
 
-## 4. Expected cycles
+<a id="4-expected-cycles"></a>
 
-Assumptions behind every **E** number below:
+## 4. 预期周期
 
-1. Service latencies as traced: load request to response 17 to 22 cycles, with
-   the home answering a stream of load sectors every 4 to 5 cycles; store
-   request to acknowledgement 27 to 29 cycles. The faster-production estimates
-   come from the row model of section 3, whose home serves one sector
-   transaction at a time.
-2. Store descriptors arrive 3 to 15 cycles after their load is accepted (as
-   traced), so arrival never delays a forwarded store.
-3. The read request uses the next-state verdict, and the registered verdict
-   enables the read in the cycle after the load's last write of `r`. If the
-   request waited for the registered verdict, it would add one cycle per
-   dependent pair.
-4. One posted-store record, register-granularity waits, same-sector store order
-   kept, unless a row says otherwise.
-5. The fixed part of each call (startup, final acknowledgement, fence and
-   counter read) is unchanged.
+以下每个 **E** 数值背后的假设：
 
-### m1 copy (`memcpy_m1_word_256`)
+1. 可追踪的服务延迟：从加载请求到响应需要 17 到 22 个周期，而归属节点每 4 到 5 个周期就会响应一批加载数据，从存储请求到确认则需要 27 到 29 个周期。快速生产估算来自第 3 节的行模型，该模型中的归属节点一次只能处理一个扇区事务。
+2. 存储描述符在加载被接受后，需要 3 到 15 个周期才能到达（如追踪所示），因此其到达时间不会延迟已存储数据的传输。
+3. 该读取请求使用下一个状态的裁决结果，而已经寄存的裁决结果使得在加载操作最后一次写入 `r` 之后的周期中可以进行读取。如果请求需要等待已经寄存的裁决结果，那么每对依赖项会多等待一个周期。
+4. 一条存储记录，寄存粒度等待，同一存储订单被保留，除非行中另有说明。
+5. 每次调用的固定部分（启动、最终确认、边界处理以及计数器读取）保持不变。
 
-With forwarding, the load's final VRF write lands at `t_w`. The store enables
-its read of `v0` in the following cycle, which the VRF samples at `t_w+1`.
-The store captures and queues the sector at `t_w+2`, and the line client
-accepts the request at `t_w+3` in this schedule. The load completes at `t_w+1`,
-the registered check clears at `t_w+2` and the next load is accepted at
-`t_w+3`. A pair that opens a new sector therefore takes
-`25 + 3 = 28` cycles instead of `25 + 9 = 34` (**D**); the first pair, whose
-load is answered a cycle sooner, takes 27. From the pair model (**E**):
+### M1 副本 (`memcpy_m1_word_256`)
 
-- VLEN 256: 27, then 28: 302 cycles.
-- VLEN 128: a pair whose store opens a new sector takes 28. A pair whose store
-  shares the previous store's sector still waits for that store's
-  acknowledgement: the previous request is accepted on the edge `a` that
-  accepts this pair's load, it is acknowledged at `a+29`, and the pair takes 38
-  cycles as on the baseline. Total 606. With same-sector pipelining every
-  pair takes 28, for a total of 526.
-- VLEN 512: the store reads `v0` after the second load sector's write at
-  `a+30`, queues its two sectors at `a+32` and `a+37`, and the next load is
-  accepted at `a+38`: 230 cycles. With byte-range waits the first store sector
-  goes after the first load sector: 34 cycles per pair, 214 by the pair model
-  (one cycle either way depending on the first pair), and 210 to 213 by the
-  row model, which also queues the next load's reads behind the store's
-  writes at the home; measured 213. Faster production adds nothing at this
-  width: the store's second sector would go 3 cycles sooner, but the next
-  load's reads still wait for the home to finish the store's two writes.
+在转发过程中，加载的最终写入目标为 `t_w`。存储功能使得在下一个周期能够读取 `v0`，而 VRF 则会在 `t_w+1` 处对该数据进行处理。存储功能还会捕获并排队位于 `t_w+2` 的扇区数据，而缓存行客户端则会在 `t_w+3` 处接受该请求。加载在 `t_w+1` 时完成，经寄存的检查在 `t_w+2` 时清除，下一次加载在 `t_w+3` 时接受。因此，打开新扇区的那对操作需要 `25 + 3 = 28` 个周期，而不是 `25 + 9 = 34` 个周期（**D**），第一个加载操作在比预期早一个周期后得到响应，需要 27 个周期。根据配对模型（**E**）：
 
-### m8 copies (`memcpy_256`, `memcpy_m8_word_256`, `memmove_256`)
+- VLEN 256：27 次迭代后，进入第 28 次迭代，需要 302 个周期。
+- VLEN 128：这种存储结构下，打开一个新扇区的操作需要 28 次存储访问。一对存储与之前存储的存储体共享的存储体仍然等待该存储体的确认：之前的请求在能够接受该加载的存储体 `a` 处被接受，然后在 `a+29` 处得到确认，这对存储体需要 38 个周期才能完成操作，这与基线情况相同。总计 606 个周期。采用同扇区流水线技术时，每对操作需要 28 个时钟周期，因此总时间为 526 个时钟周期。
+- VLEN 512：存储设备在第二个加载扇区的写入操作完成后，从 `a+30` 处读取 `v0`，将 `a+32` 和 `a+37` 处的两个扇区排入队列，然后下一个加载操作在 `a+38` 处被接受：需要 230 个周期。在字节范围等待的情况下，第一个存储扇区会在第一个加载扇区之后：每对需要 34 个周期，按照成对模型计算为 214 个周期（根据第一对的情况，可能多一个周期），而按照行模型计算则为 210 到 213 个周期。在归属节点处，下一个加载的读取操作也会被排队，与存储的写入操作一起进行，实际测量结果为 213 个周期。在当前的宽度下，更快的加载并不会带来任何好处：存储的第二部分将提前 3 个周期完成，但下一个加载的操作仍然需要等待归属节点完成存储的两次写入操作。
 
-On the `eec6e71ab` baseline, all three run the same `memcpy_rvv` loop
-(`vsetvli e8,m8`, `vle8.v v0`, `vse8.v v0`). `memmove_256` takes the forward
-path because its buffers are disjoint. Their vector windows differ only in
-the cycles before the first load. On main, the aligned `memcpy_256` and
-`memmove_256` paths use an e8/m8 vector prefix and a 128-byte scalar tail.
-`memcpy_m8_word_256` uses its own e64/m8 prefix with the same size scalar tail.
+### m8 副本（`memcpy_256`，`memcpy_m8_word_256`，`memmove_256`）
 
-On the baseline at VLEN 128, the loop takes two iterations of 128 bytes, with
-four sectors per command and two VRF registers per sector.
+在 `eec6e71ab` 基准线上，所有三个系统都运行相同的 `memcpy_rvv` 循环（`vsetvli e8,m8`、`vle8.v v0`、`vse8.v v0`）。`memmove_256` 选择前进路径，因为其缓冲区是不相交的。它们的向量窗口仅在第一次加载之前的循环阶段有所不同。在主要方面，对齐的 `memcpy_256` 和 `memmove_256` 路径使用 e8/m8 向量前缀和 128 字节的标量尾部。`memcpy_m8_word_256` 则使用自己的 e64/m8 前缀和相同大小的标量尾部。
 
-| Event | Baseline (**M** unless marked) | With forwarding (**D**) |
+在 VLEN 为 128 的基准情况下，该循环需要两次迭代，每次迭代处理 128 字节的数据。每个命令包含四个扇区，每个扇区包含两个 VRF 寄存器。
+
+| 事件 | 基线值（**M**，除非另有说明） | 通过转发（**D**） |
 |---|---:|---:|
-| First load accepted | 58 | 58 |
-| Its last sector queued | 70 (**D**) | 70 |
-| Store presented | 73 | 73 |
-| Store accepted | 100 | 75 |
-| Load registers written | 82 to 97 (**D**) | 82 to 97 |
-| Store sectors queued | 107 to 128 (**D**) | 86, 93, 100, 107 |
-| Second load accepted | 129 | 108 |
-| Second load registers written | 154 to 169 (**D**) | 133 to 148 |
-| Second store's last request accepted | 201 | 159 |
-| Last acknowledgement | 228 | 186 |
+| 首次加载被接受 | 58 | 58 |
+| 它的最后一个扇区正在排队 | 70 (**D**) | 70 |
+| 存储被展示出来 | 73 | 73 |
+| 存储被接受 | 100 | 75 |
+| 已写入的加载寄存器 | 82 至 97（**D**） | 82 到 97 |
+| 存储扇区正在排队 | 107 至 128（**D**） | 86, 93, 100, 107 |
+| 接受第二次加载 | 129 | 108 |
+| 写入的第二个加载寄存器 | 154 至 169（**D**） | 133 至 148 |
+| 第二家存储商的最后请求被接受了 | 201 | 159 |
+| 最后确认 | 228 | 186 |
 
-The first store now waits at most for the load's writes and then produces a
-sector every 7 cycles; the second load's fourth sector still waits two cycles
-for the slot of the first store's second sector. The saving is 42 cycles
-(**E**): `memcpy_256` 227 → 185, `memcpy_m8_word_256` 212 → 170,
-`memmove_256` 233 → 191. With faster production as well, the store's sectors
-follow the load's writes and the home's write rate instead of its own 7-cycle
-rate, and `memcpy_256` reaches about 173 (**E**, row model), 12 cycles sooner;
-the other two copies gain the same.
+第一个存储设备现在最多只等待加载数据的写入操作，然后每 7 个周期产生一个扇区，第二个加载的第四个存储区仍然需要等待两个周期，才能有空间供第一个存储区的第二个存储区使用。节省下来的周期数为 42 个（**E**）：`memcpy_256` 从 227 减少到 185，`memcpy_m8_word_256` 从 212 减少到 170，`memmove_256` 从 233 减少到 191。随着加载速度的加快，存储系统的各个部分会跟随加载的写入操作以及归属节点的写入速率进行调节，而不是按照自己的 7 周期速率进行调节。此时，`memcpy_256` 的值约为 173（**E**，行模型），比原来的 12 周期要快，其他两个副本也获得了同样的提升。
 
-At VLEN 256 and 512, the baseline uses one command of eight one-word sectors
-and measures 184/175/187 at both widths. At VLEN 512 the load issues six
-sectors, waits for slots and queues its last sector at 86 (**D**). It
-completes at 114, and the store is accepted at 116 (**M**). The store queues
-a sector every 5 cycles (**D**). Its last request is accepted at 158 and
-acknowledged at 185 (**M**). With forwarding the store is accepted at 87,
-finds each register already written, waits one or two cycles for the slot
-its own first sector holds until acknowledged, and has its last request
-accepted at 129 or 130 (**D**). The
-saving is 28 cycles (**E**, the conservative end): `memcpy_256` 184 → 156,
-`memcpy_m8_word_256` 175 → 147, `memmove_256` 187 → 159. Faster production
-changes nothing here (**E**, row model): the load's reads are answered at the
-home's rate however fast they are issued, the store's sectors take the
-identities the load frees at that rate, and its seventh and eighth sectors
-wait for the acknowledgements of its first two, which the home's write queue
-sets (six identities, 27-cycle acknowledgements).
+在 VLEN 为 256 和 512 时，基线方案使用一条由八个字组成的命令，并且在两种宽度下分别测量出 184/175/187。在 VLEN 为 512 时，加载过程会发射六个存储单元，等待插槽，并将最后一个存储单元排入队列，时间为 86（**D**）。整个过程在 114 时完成，存储操作在 116（**M**）时被接受。存储系统每 5 个周期（**D**）将一个扇区放入队列中。其最后一个请求在 158 时被接受，并在 185 时被确认（**M**）。在转发过程中，存储被接受在 87 时刻，发现每个寄存器都已写入，等待一到两个周期，直到其自己的第一个扇区被确认，最后在 129 或 130 时刻（**D**）接受其最后一个请求。节省的周期为 28 个周期（**E**，保守的终点）：`memcpy_256` 从 184 减少到 156，`memcpy_m8_word_256` 从 175 减少到 147，`memmove_256` 从 187 增加到 159。更快的生产过程在这里并不会改变什么（**E**，行模型）：加载的读取操作以归属节点的速率得到响应，无论这些读取操作发出得多快，存储的各扇区会接收加载操作释放的标识信息，而其第七和第八个扇区则等待对其前两个队列的确认结果，这些确认结果是由归属节点的写入队列决定的（六个标识信息）， 27 次确认。
 
-### Other rows
+### 其他行
 
-- `memcpy_8` uses one 8-byte vector load/store pair on the baseline. The
-  store's request moves from `t_w+9` to `t_w+3` with forwarding, giving
-  118 → 112, 107 → 101 and 107 → 101 (**E**), against 85 scalar. On main
-  the aligned row takes the scalar `ld`/`sd` path.
-- `memset_256`: `vmv.v.x` then `vse8.v`, no load, so forwarding does not
-  apply: 165, 133 and 130 unchanged. Faster production gives about 150 at
-  VLEN 128 (**E**, row model): after the first, each 128-byte command's
-  two-word sectors take 4 instead of 7 cycles, so the second `vmv.v.x` starts
-  9 cycles sooner, and the home then takes that command's writes 5 cycles
-  apart. One VRF read per cycle in the gather would give about 142. At VLEN
-  256 and 512 the store already issues a sector every 5 cycles, the home's
-  write rate, and its last two sectors wait for the first two
-  acknowledgements: unchanged.
-- `strcpy_255`: its vector time is fault-only-first element runs
-  (`strlen_255`, with no stores, takes 5,809, 5,804 and 5,801). It is unchanged
-  at 5,920, 5,905 and 5,902.
+- `memcpy_8` 在基线状态下使用一对 8 字节的向量加载/存储操作。存储请求从 `t_w+9` 移动到 `t_w+3`，通过转发操作，使得数值从 118 变为 112、从 107 变为 101 以及从 107 变为 101（**E**），而原本的标量值为 85。在主线程中，对齐的行会采用标量 `ld`/`sd` 的路径进行处理。
+- `memset_256`: 先处理 `vmv.v.x`，再处理 `vse8.v`，没有加载操作，因此转发不适用：165、133 和 130 保持不变。在 VLEN 为 128 的情况下，更快的生产速度可以生成大约 150 个结果（**E**，行模型）：在第一个结果之后，每个 128 字节的命令中的两个字部分只需要 4 个周期，而不是 7 个周期。因此，第二个 `vmv.v.x` 的启动时间会提前 9 个周期，而归属节点则会将该命令的写入操作间隔 5 个周期。在采集过程中，每个周期进行一次 VRF 读取，大约可以存储 142 个数据块。当 VLEN 为 256 和 512 时，存储系统每 5 个周期就发射一个扇区，归属节点的写入速率也是如此，其最后两个扇区会等待前两个确认信号：情况保持不变。
+- `strcpy_255`: 其向量时间仅包含错误发生的第一个元素（`strlen_255`），没有进行存储操作，耗时分别为 5,809、5,804 和 5,801。在 5,920、5,905 和 5,902 时保持不变。
 
-### Summary
+### 总结
 
-| Pair | VLEN | Scalar | Baseline (**M**) | Forwarding (**E**) | Forwarding and faster production (**E**, row model) |
+| 配对 | VLEN | 标量 | 基线 (**M**) | 转发 (**E**) | 转发与更快的生产效率（**E**，行模型） |
 |---|---:|---:|---:|---:|---:|
 | `memcpy_m1_word_256` | 128 | 217 | 654 | 606 | 606 |
 | | 256 | 217 | 350 | 302 | 302 |
-| | 512 | 217 | 254 | 230 (214 byte-range) | 230 (210 byte-range) |
+| | 512 | 217 | 254 | 230（214 字节范围） | 230（210 字节范围） |
 | `memcpy_256` | 128 | 191 | 227 | 185 | 173 |
 | | 256 | 191 | 184 | 156 | 159 |
 | | 512 | 191 | 184 | 156 | 159 |
@@ -585,15 +227,13 @@ sets (six identities, 27-cycle acknowledgements).
 | `memcpy_8` | 128 | 85 | 118 | 112 | 112 |
 | | 256 | 85 | 107 | 101 | 101 |
 | | 512 | 85 | 107 | 101 | 101 |
-| `strcpy_255` | all | 1,092 | 5,920 / 5,905 / 5,902 | unchanged | unchanged |
+| `strcpy_255` | 全部 | 1,092 | 5,920 / 5,905 / 5,902 | 未改变 | 未改变 |
 
-### Measured on the implementation
+### 根据实施情况衡量
 
-`vec_perf_bench` on the implementation, against the same program on
-`eec6e71ab` (**M**; vector cycles, VLEN 128 / 256 / 512). Every other pair and
-every scalar count is unchanged; no pair is slower.
+在实现中，`vec_perf_bench` 与在 `eec6e71ab` 上的相同程序相比，**M** 中的向量循环次数有所不同，VLEN 为 128/256/512。每对向量和每个标量计数都没有变化，没有任何一对向量的性能下降。
 
-| Pair | Before | After |
+| 配对 | 修改前 | 修改后 |
 |---|---|---|
 | `memcpy_m1_word_256` | 654 / 350 / 254 | 606 / 302 / 230 |
 | `memcpy_256` | 227 / 184 / 184 | 185 / 159 / 159 |
@@ -603,53 +243,31 @@ every scalar count is unchanged; no pair is slower.
 | `axpy_f64_n64` | 2,749 / 1,422 / 867 | 2,072 / 1,082 / 713 |
 | `saxpy_f32_n64` | 1,421 / 757 / 477 | 1,081 / 596 / 411 |
 | `add_i32_n64` | 1,181 / 619 / 379 | 1,051 / 557 / 338 |
-| `aes128_gcm_64` | 5,531 at each width | 5,516 at each width |
-| `aes128_expand` | 772 at each width | 766 at each width |
+| `aes128_gcm_64` | 每种宽度均为 5,531 | 每种宽度均为 5,516 |
+| `aes128_expand` | 每种宽度下为 772 | 每宽度 766 个 |
 
-The m1 copy and the VLEN 128 m8 copies match the estimates exactly; the
-eight-sector copies at VLEN 256 and 512 save 25 cycles, three fewer than
-estimated. The two-load loops (`add_i32_n64`, `saxpy_f32_n64`,
-`axpy_f64_n64`) gain from the record: their store no longer holds a context
-while it waits for its acknowledgement, so the next iteration's two loads can
-both start beside it.
+m1 副本和 VLEN 128 的 m8 副本与估计值完全匹配，在 VLEN 256 和 512 时的八扇区副本节省了 25 个周期，比估计值少 3 个周期。这两个加载循环（`add_i32_n64`、`saxpy_f32_n64`、`axpy_f64_n64`）从记录中获得了好处：它们在等待确认时不再持有上下文，因此下一次迭代的两个加载操作可以同时在它们旁边开始。
 
-Byte-range waits, against forwarding (**M**; vector cycles, VLEN 128 / 256 /
-512). Every other pair and every scalar count is unchanged; no pair is
-slower.
+字节范围等待，与转发相对（**M**，向量循环，VLEN 为 128/256/512。其他所有配对以及所有标量数值都保持不变，没有哪对翅膀的飞行速度会慢于其他翅膀的飞行速度。
 
-| Pair | Forwarding | Byte-range waits |
+| 配对 | 转发 | 字节范围等待 |
 |---|---|---|
 | `memcpy_m1_word_256` | 606 / 302 / 230 | 606 / 302 / 213 |
 | `strchr_last_64` | 124 / 129 / 129 | 124 / 129 / 124 |
 
-The m1 copy at VLEN 512 lands at the row model's upper estimate (210 to 213):
-the read after the store's same-line write pair, answered a cycle late in
-the traces, is now on the path. In the benchmark's aligned copies at VLEN
-128 and 256 each register a store reads is written by one load sector, so
-nothing waits less there.
+在 VLEN 512 处的 M1 副本达到了行模型的预估范围（210 到 213）：在存储的同一行写入操作之后进行的读取操作，在跟踪的后期才得到响应，但现在已经进入了正确的路径。在基准测试中对 VLEN 为 128 和 256 的情况进行比对时，每个存储操作都会由一个加载操作读取，因此在这种情况下没有任何操作需要等待。
 
-Of the listed copy, memset and string pairs, these left or would leave the
-single-warmup `known_slower.json` (an exception is removed only on a measured
-strict win):
+在列出的副本中，memset 和字符串对，这些要么会保留，要么会离开单一的预热阶段 `known_slower.json`（只有在严格测量下才会移除异常）：
 
-- Forwarding alone: `memcpy_256` at VLEN 128 (measured 185 against 191;
-  removed).
-- Byte-range waits: `memcpy_m1_word_256` at VLEN 512 (measured 213 against
-  217; removed).
-- Faster production: none on its own (section 3). With one VRF read per cycle
-  in the store gather as well, `memset_256` at VLEN 128 (about 142 against
-  145).
+- 仅转发：`memcpy_256` 在 VLEN 128 时（测量值为 185 对比 191，已移除）。
+- 字节范围等待：`memcpy_m1_word_256` 在 VLEN 512 时出现（测量结果为 213 对 217，已移除）。
+- 更快的存储：单独使用时效果不明显（第 3 节）。在存储中执行存储收集时，每个周期仅进行一次 VRF 读取，`memset_256` 在 VLEN 为 128 时约为 142，而对照组为 145。
 
-`memcpy_m1_word_256` at VLEN 128 and 256, `memcpy_8` at every width and
-`strcpy_255` at every width stay listed.
+在 VLEN 为 128 和 256 时，`memcpy_m1_word_256` 位于该位置，在每个宽度处，`memcpy_8` 均存在，在每个宽度处，`strcpy_255` 也始终被列出。
 
-These counts come from the single-warmup benchmark of the revisions named
-above. The warmed benchmark at the forwarding merge runs each kernel untimed
-until its caches and predictors settle and keeps its fastest timed call,
-which shortens the scalar copies most. The table shows measured vector cycles
-at VLEN 128 / 256 / 512 on the forwarding merge and its warmed baseline (**M**).
+这些统计结果来自上述修订版本的单次预热基准测试。在转发合并阶段，每个内核在没有时间限制的情况下运行，直到其缓存和预测器稳定下来，然后保留其最快的测试时间，这样可以缩短标量副本的传输时间。表格显示了在 VLEN 为 128/256/512 时的向量循环次数，以及转发合并算法及其经过优化的基线版本（**M**）的结果。
 
-| Pair | Scalar | Pre-forwarding baseline | Forwarding |
+| 配对 | 标量 | 转发前基线 | 转发 |
 |---|---|---|---|
 | `memcpy_m1_word_256` | 168 | 663 / 351 / 248 | 598 / 294 / 205 |
 | `memcpy_m8_word_256` | 168 | 220 / 169 / 169 | 167 / 142 / 142 |
@@ -657,105 +275,55 @@ at VLEN 128 / 256 / 512 on the forwarding merge and its warmed baseline (**M**).
 | `memset_256` | 128 | 147 / 115 / 113 | 147 / 115 / 111 |
 | `memcpy_8` | 68 | 101 / 101 / 101 | 93 / 93 / 93 |
 
-On the forwarding merge, `memcpy_m8_word_256` leaves the list at every width
-and `memcpy_256` leaves at VLEN 128. Adding pipelined sector production with
-streaming store gather shortens `memset_256` at VLEN 128 past scalar so
-`memset_256` leaves the list at every width, and further shortens `memcpy_256`,
-`memcpy_m8_word_256`, `memmove_256` and `strcpy_255` at VLEN 128,
-`axpy_f64_n64`, `saxpy_f32_n64`, `softmax_poly6_f32_n64` and
-`layernorm_f32_n64` at VLEN 512, and `sha256_block_64` at every width, with no
-pair slower and every scalar count unchanged. `memcpy_m1_word_256` stays listed
-at every width, including VLEN 512, where byte-range waits brought it under the
-single-warmup scalar count: 205 cycles do not beat the warmed scalar's 168.
-`memcpy_8` stays listed at every width.
+在转发过程中，`memcpy_m8_word_256` 会在每个宽度处离开列表，而 `memcpy_256` 会在 VLEN 128 处离开。通过采用流水线式扇区存储与流式存储收集技术，可以在 VLEN 128 的情况下，将 `memset_256` 的延迟缩短到比标量值更短的程度，使得 `memset_256` 在每种宽度下都能留在列表中，同时还将 `memcpy_256`、`memcpy_m8_word_256`、`memmove_256` 和 `strcpy_255` 的延迟在 VLEN 128 时进一步缩短，`axpy_f64_n64`、`saxpy_f32_n64`、`softmax_poly6_f32_n64` 和 `layernorm_f32_n64` 的延迟在 VLEN 512 时缩短，而 `sha256_block_64` 在每种宽度下都能保持相同的延迟，且没有任何一对延迟值比标量值更慢，所有标量计数也保持不变。 `memcpy_m1_word_256` 在每种宽度下都仍然被列出，包括 VLEN 512 的情况，此时字节范围的传输拍使其处于单次预热标量计数之下：205 个传输拍并未超过预热后的标量值 168。`memcpy_8` 在每种宽度下也仍然被列出。
 
-### What stays out of scope
+<a id="what-stays-out-of-scope"></a>
 
-Closing the m1 copy at VLEN 128 and 256 needs several loads into one register
-group in flight at once, which needs renaming or a writeback hold that delays a
-younger load's VRF write until an older store has captured the register. Both
-change the VMU's ordering contract far more than this rule does. Software
-unrolling into independent registers is not a substitute the benchmarks may
-use.
+### 不属于范围之内的内容
 
-## 5. Timing risk
+在 VLEN 128 和 256 处关闭 m1 副本时，需要多次将加载操作同时执行到一个寄存器组中，这需要进行重命名或写回操作，以延迟较晚的加载操作的 VRF 写入，直到较早的存储操作已经捕获了该寄存器。这两种操作都会使 VMU 的排序顺序发生比这条规则所要求的更为显著的变化。软件将数据展开到独立寄存器中，并不能替代基准测试所使用的技术。
 
-The starting point is the admission change's own timing. Its added
-near-critical endpoints are outside the VMU: the clock enables of the head
-descriptor register (`vmem_head_q`, 256 active-mask endpoints), its segment
-and mask fields, the two entries' mask and page inputs, and the head MMU's
-ordinary-span registers (`first_p0_elem_q`, `run_elem_q`, segment page
-numbers). The VMU itself has few near-critical endpoints, and the admission
-change barely moves them. Its closest paths are the writeback byte-enable
-decode into `xw_en_q` (one endpoint, the tightest), the VRF read data into the
-store gather register `st_sec_data_q` (158 endpoints) and the descriptor's
-kind into the acceptance state: an eight-level path from
-`vmem_head_q.is_store` (fan-out 142) to the context clock enables.
+## 5. 时间风险
 
-New paths and their depth (**D**, six-input LUT levels):
+出发点是录取变更本身的时机。其添加的近似临界端点位于 VMU 之外：时钟使能了头部描述符寄存器（`vmem_head_q`，256 个活动掩码端点）、其段和掩码字段、两个条目的掩码和页面输入，以及头部 MMU 的普通跨度寄存器（`first_p0_elem_q`、`run_elem_q`，段页面号）。 VMU 本身几乎没有接近临界状态的端点，因此准入变更对其影响甚微。其最近的路径包括：写回字节使能，解码到 `xw_en_q`（一个端点，最紧密的路径），VRF 读取数据到存储收集寄存器 `st_sec_data_q`（158 个端点），以及描述符的类型，进入接受状态：一条八级路径，从 `vmem_head_q.is_store`（扇出 142）到上下文时钟使能。
 
-| Path | Depth | Containment |
+新的路径及其深度（**D**，六输入 LUT 级别）：
+
+| 路径 | 深度 | 遏制 |
 |---|---:|---|
-| Cover bits: each identity's absolute range against `m_abs_lo`, `m_abs_r1` and `m_abs_r2`, ANDed with `slot_meet` | compare plus window test (`slot_meet`, 3 to 4) and stage-M add, into registers (`l_cover0/1/2_q`, shifted through `g_cover_*`) | Ranges stored at allocation; `m_abs_lo = vd_vs3_q + m_reg_lo_q` and `m_abs_r1`/`m_abs_r2` add 1 and 2 in stage M ahead of the compares, and each bit ANDs the unregistered `slot_meet` |
-| Read request: slot validity next state (`wb_slot_q` match and last beat), six-way OR, the `WB_BEAT` match against `wb_abs_reg_q`, the stage qualifier (`g_pending_cur` and `l_pending0`) | 4, plus 1 in the arbiter's priority register | Depends on `wb_abs_reg_q`, `g_rd_abs_q` and `l_abs_lo_q` being registered; adding `vd` in front of either compare adds one or two levels. Never use the writeback byte-enable decode |
-| Registered read gates (`g_fwd_ready_q`, `l_fwd_ready_q`) | in parallel with the arbiter's priority register | Adds nothing to the request path |
-| Acceptance exemption and the record's segments | into the registered `cmd_clear_q` | Four more segment comparators read `vmem_head_q.seg0` and `.seg1` (8 to 12 comparators on those 68 bits). The exemption reads `cmd_fwd_q`, a registered copy of the presented command's kind and retired-span flag taken while the same command was presented the cycle before, so it adds no load on `vmem_head_q.is_store` or `.free_vmt`; a new command is checked without the exemption for its first cycle |
-| Unit-empty test with the record | stays one LUT | `rec_busy_q`, one flop equal to `rec_valid_q \|\| rec_done_q`; feeds `o_ready`, `vmu_accept` and the `vmem_head_q` clock enables, and `o_ready` stays shallower than `vmu_cmd_valid` |
-| Move into the record using `capture_last = (g_last_cap_q && g_last_q) || (l_skip && l_last_q)` when active and non-fatal and the record-free test into about 80 flops (record fields and ownership bits) | 4 to 5 | Deferred eligibility uses registered capture and ownership state. The live fatal interlock gates both moves. |
-| Record in `o_idle`, `o_idle_next`, `o_store_busy` | +1 input | From the record's valid and done flops |
-| Record completion | 1 | Serialized behind context completion inside the VMU; the VMT interface is unchanged |
-| Byte-range window test: each identity's 16-bit window base against `m_abs_base_q` (a subtraction and two compares) into `l_meet_q` and `l_cover0/1/2_q` | 3 to 4, into registers | Both operands registered; `m_abs_base_q` is its own stage-M register, one adder after the stage-A sector-base sum, off the mask path |
-| Writeback-beat term with the window test | +1 (six-way `g_meet_q`/`l_meet_q` select) | In parallel with the register compare; the select reads registered `wb_slot_q` |
+| 覆盖位：每个身份相对于 `m_abs_lo`、`m_abs_r1` 和 `m_abs_r2` 的绝对范围，与 `slot_meet` 进行与运算 | 比较加窗测试（`slot_meet`，3 到 4）与阶段 M 的加法操作，结果存入寄存器（`l_cover0/1/2_q`，从 `g_cover_*` 开始位移） | 存储范围位于分配阶段，`m_abs_lo = vd_vs3_q + m_reg_lo_q` 和 `m_abs_r1`/`m_abs_r2` 在比较阶段前分别增加 1 和 2，并且每个位与未经寄存的 `slot_meet` 进行与运算。 |
+| 传输拍：传输拍数，下一个状态的有效性（`wb_slot_q` 匹配且为最后一个传输拍），六路或运算，`WB_BEAT` 与 `wb_abs_reg_q` 的匹配，阶段限定符（`g_pending_cur` 和 `l_pending0`） | 4，加上仲裁器优先级寄存器中的 1 | 取决于 `wb_abs_reg_q`、`g_rd_abs_q` 和 `l_abs_lo_q` 是否已寄存，在比较操作前加上 `vd`，会使操作级别增加一级或两级。切勿使用写回字节启用解码方式。 |
+| 已注册读取门（`g_fwd_ready_q`、`l_fwd_ready_q`） | 与仲裁器的优先级寄存器并行 | 对请求路径没有增加任何内容 |
+| 验收豁免与记录部分 | 进入已经寄存的 `cmd_clear_q` | 另外四个段比较器负责读取 `vmem_head_q.seg0` 和 `.seg1`（在 68 位上共有 8 到 12 个比较器）。该豁免项包含 `cmd_fwd_q`，即已退休的加载命令类型的寄存副本，以及在上一个周期中呈现该命令时获取的已退休跨度标志。因此，它不会给 `vmem_head_q.is_store` 或 `.free_vmt` 带来任何负担，对于新命令，在第一个周期中不会进行豁免检查。 |
+| 带记录的单元空测试 | 保持一个 LUT | `rec_busy_q`，一个等于 `rec_valid_q \|\| rec_done_q` 的时钟，为 `o_ready`、`vmu_accept` 以及 `vmem_head_q` 的时钟启用状态赋值，而 `o_ready` 的值保持低于 `vmu_cmd_valid` |
+| 在激活且非致命的情况下，使用 `capture_last = (g_last_cap_q && g_last_q) \|\| (l_skip && l_last_q)` 进入记录状态，在无记录的测试中，大约需要 80 个浮点运算次数来完成记录字段和所有权位的处理。 | 4 到 5 | 延迟资格使用已经寄存的捕获和所有权状态。实时致命互锁门同时控制两种移动。 |
+| 记录在 `o_idle`、`o_idle_next`、`o_store_busy` 中 | +1 输入 | 从有效且已完成的记录中 |
+| 记录完成 | 1 | 在 VMU 内部通过上下文完成机制进行序列化处理，VMT 接口没有发生变化。 |
+| 字节范围窗口测试：每个身份的 16 位窗口基于 `m_abs_base_q`，通过减法和两次比较，转换到 `l_meet_q` 和 `l_cover0/1/2_q` | 3 到 4 个，存入寄存器 | 两个操作数均已注册，`m_abs_base_q` 是自身的阶段-M 寄存器，位于阶段-A 的扇区基数的一个加法器之后，位于掩码路径之外。 |
+| 带窗口测试的写回传输拍 | +1（六路 `g_meet_q`/`l_meet_q` 选择） | 与寄存器比较并行地，选择操作会读取到已经寄存的 `wb_slot_q` 值。 |
 
-To keep the vector unit's count flat:
+为了保持向量单元的数量稳定：
 
-- Forward through the VRF. A response-buffer or writeback-beat bypass into
-  `st_sec_data_q` would widen the 158-endpoint gather path.
-- The descriptor registers gain no field and no new load on their kind and
-  retired-span bits: the exemption uses `cmd_fwd_q`. A first build that read
-  `vmem_head_q.is_store` directly moved the descriptor register's clock
-  enables and data inputs, which start at that bit, into the near-critical
-  window. The two new segment comparator pairs still read the segments and
-  end in `cmd_clear_q`; if they show growth, compare registered copies of the
-  presented segments in the same way.
-- Register every decision; no new path crosses from the line client or the VRF
-  into the VMU's control in one cycle.
-- Budget: the vector unit's weighted near-critical count within 2 percent of
-  the admission change's, measured on the full design rather than a block
-  build. The whole-design timing requirement applies as for any change.
+- 通过 VRF 进行传输拍。将响应缓冲区或写回传输拍旁路到 `st_sec_data_q`，将会扩大 158 个端点的收集路径。
+- 这些描述符寄存器不会在其类型位和已退休范围位上获得任何字段或新的加载操作：该例外情况使用 `cmd_fwd_q` 作为标识。第一次读取 `vmem_head_q.is_store` 时，会直接将描述符寄存器的时钟使能位和数据输入位设置为接近临界状态。这两对新的段比较器仍然会读取段，并且最终输出 `cmd_clear_q`，如果它们显示出增长，则以相同的方式比较所呈现的段的寄存副本。
+- 记录每一个决策，在单个周期内，没有新的路径从线路客户端或 VRF 进入 VMU 的控制范围。
+- 预算：向量单元的加权接近临界数量变化幅度在 2%以内，这一数值是相对于整体设计而言的，而非针对某个特定模块构建而言的。对于任何变更，整体设计的时间要求都是适用的。
 
-Measure forwarding on top of the admission change only once that change's own
-timing is settled, so the two changes' growth can be told apart.
+只有在接纳变更完成后，才能对转发进行度量，这样才能确保两个变更的增长能够被区分开来。
 
-## 6. Scalar exactness
+## 6. 标量精确性
 
-Forwarding is local to `vec_vmu`; `vec_unit`, the VMT, the head MMU, the line
-client and every scalar path keep their logic. With no vector memory command
-presented, the record stays empty, no verdict is consulted and every VMU
-output matches the build without forwarding, as checked by the vector-idle
-miter in section 2.
+转发是局部的，仅限于 `vec_vmu`，`vec_unit`、虚拟内存管理单元、主 MMU、线路客户端以及每一个标量路径都保持它们自己的逻辑。在没有提供向量内存命令的情况下，记录保持为空，没有查询任何裁决结果，每个 VMU 的输出与构建结果一致，且没有进行转发操作，这一点通过第 2 节中的向量-idle miter 功能得到了验证。
 
-- CoreMark and `csr_test` are built without the vector extension. Their cycle
-  counts must stay exact in BRAM and DDR, default and vector-enabled, at all
-  three widths, with identical program hashes.
-- The paired suite's scalar halves run with the vector unit idle; every scalar
-  count must stay exact.
-- With vector traffic, scalar timing may change only through existing
-  vector-to-scalar interactions: VMT range holds, fence and trap drains, the
-  shared line client and the walk guard on `o_store_busy`. The record keeps
-  each of them live until the store's last acknowledgement, as the store's
-  context does on the baseline. Where a scalar count in a mixed program
-  changes, find the first divergent scalar request with an isolated replay
-  before accepting it.
+- CoreMark 和 `csr_test` 的构建并未包含向量扩展。在 BRAM 和 DDR 中，无论是在默认模式还是向量启用模式下，无论采用何种宽度，它们的循环计数都必须保持精确，并且程序哈希值也必须保持一致。
+- 该配对套件的标量部分在向量单元闲置的情况下运行，每个标量数值必须保持精确。
+- 在向量流量的情况下，标量时序的改变只能通过现有的向量到标量的交互来实现：VMT 范围的变化、 屏障指令 和 trap 的消耗、共享线路客户端以及 `o_store_busy` 上的 walk guard 都会对标量时序产生影响。该记录会保持它们各自的状态，直到存储系统发出最后的确认，就像存储系统的上下文在基线状态下所做的那样。在混合程序中，如果某个标量计数发生变化，那么需要找到第一个出现异常的标量请求，并在接受该请求之前先处理该异常。
 
-## Reproducing the measurements
+<a id="reproducing-the-measurements"></a>
 
-To reproduce a historical schedule, use its RTL revision and matching
-benchmark image. The same capture command on main records the current
-instruction streams described in [Expected cycles](#4-expected-cycles).
-The benchmark's per-window recorder marks vector windows with `2 × ID + 1`.
-The IDs are 15 (`memcpy_256`), 16 (`memset_256`), 17 (`memmove_256`), 27
-(`memcpy_8`), 41 (`memcpy_m8_word_256`) and 42 (`memcpy_m1_word_256`).
+## 重现测量结果
+
+要重现历史调度，需要使用其 RTL 版本以及匹配的基准镜像。在主记录上使用相同的捕获命令，可以记录 [预期周期](#4-expected-cycles) 中描述的当前指令流。基准测试中的每窗口记录器会用 `2 × ID + 1` 标记向量窗口。这些 ID 分别是 15（`memcpy_256`）、16（`memset_256`）、17（`memmove_256`）、27（`memcpy_8`）、41（`memcpy_m8_word_256`）和 42（`memcpy_m1_word_256`）。
 
 ```bash
 FROST_VEC_PERF_TRACE=/workspace/trace_v128.csv \
@@ -763,59 +331,32 @@ FROST_VEC_PERF_TRACE_MARKERS=31,33,35,55,83,85 \
     ./scripts/frost.py cocotb vec_perf_bench_v128
 ```
 
-Use `vec_perf_bench_v512` and a different output path for VLEN 512. The
-historical traced runs reproduce the untraced cycle counts exactly. In the
-warmed benchmark, warm-up calls carry marker 0. A short kernel shows two
-timed windows and reports the faster one.
+对于 VLEN 512，使用 `vec_perf_bench_v512` 并采用不同的输出路径。历史追踪的结果完全再现了未追踪的循环次数。在预热基准测试中，预热调用会携带标记 0。一个简短的内核描述显示了两个时间窗口，并报告其中速度更快的一个。
 
-Read VMU acceptance at the edge on which `vmu_state` leaves `VMU_IDLE` for a
-command and completion from `vmu_done`. The line client accepts a request on
-the edge after a row with both `lc_req` and `lc_ready`. The VMU captures a
-response on the edge after a row with `lc_resp`. Derive VRF reads and writes,
-store gather and payload-queue allocation from the RTL sequence, or capture
-those signals in a waveform of the same executable to observe the edges
-directly.
+在边缘处读取 VMU 的接受信息，其中 `vmu_state` 为 `VMU_IDLE` 传递命令和完成信息，由 `vmu_done` 发起。行客户端在包含 `lc_req` 和 `lc_ready` 的行之后，在边缘处接受请求。VMU 在包含 `lc_resp` 的行之后，在边缘处捕获响应。从 RTL 序列中推导出 VRF 的读写操作、存储收集以及加载队列分配，或者将这些信号捕获到相同可执行文件的波形中，以便直接观察其边界。
 
-The row model of section 3 runs the unit cycle by cycle: the issue states of
-`vec_vmu` (or pipelined stages, for faster production), six identities taken
-in circular order, the two-entry request queue under a line client that takes
-a request every cycle, the writeback machine (it picks a slot on the cycle
-after the response and writes one register per cycle, landing a cycle
-later), the forwarding verdict as the unit registers it, and the home rule of
-section 3. Each window starts from its traced first acceptance. In the model,
-a copy's next load is accepted two cycles after the store's last capture, and
-memset's next store 18 cycles after it, when its `vmv.v.x` has written the
-group. On traces of the forwarding implementation (the markers above plus
-23, 57, 65, 67 and 79
-for `dot_f32_ord_n64`, `add_i32_n64`, `saxpy_f32_n64`, `axpy_f64_n64` and
-`dot_i32_vwmul_n64`), it reproduces every line-client request row and the last
-acknowledgement of `memcpy_256`, `memcpy_m8_word_256`, `memmove_256` and
-`memset_256` at all three widths and of `memcpy_m1_word_256` at VLEN 512, and
-the last acknowledgement of the m1 copy at VLEN 256.
+第 3 节的行模型按周期逐个执行单元操作：发射状态为 `vec_vmu`（或流水线阶段，以实现更快的生产速度），按循环顺序获取六个身份信息，在每周期接收一次请求的线性客户端下，有一个两入口的请求队列，写回机器（在响应之后的一个周期中选择一个位置，每个周期写回一个寄存器，在下一个周期完成操作），转发机制以单元寄存器的形式进行记录，以及第 3 条归属规则。每个窗口都从其首次被接受的状态开始。在模型中，存储的下一个加载操作会在存储的最后一次捕获之后两个周期被接受，而 memset 的下一个存储操作则会在其 `vmv.v.x` 写入该组数据之后 18 个周期被接受。在转发实现的痕迹上（上述标记以及 `dot_f32_ord_n64`、`add_i32_n64`、`saxpy_f32_n64`、`axpy_f64_n64` 和 `dot_i32_vwmul_n64` 对应的 23、57、65、67 和 79），可以复现所有线客户端请求行，以及 `memcpy_256`、`memcpy_m8_word_256`、`memmove_256` 和 `memset_256` 在三种宽度下的最后确认信息，还有 `memcpy_m1_word_256` 在 VLEN 512 时的最后确认信息，以及 m1 副本在 VLEN 256 时的最后确认信息。
 
-The m1 pair model below encodes the rules and latencies above. With no
-options it reproduces 654, 350 and 254; the options give the estimates in
-section 4 and the two-context comparison in section 1 (`fwd=True` alone:
-648, 344 and 245).
+下面的 m1 配对模型实现了上述规则和延迟。关闭所有选项时，模型复现的周期数分别为 654、350 和 254。启用相应选项后，模型可得出第 4 节的估算值和第 1 节的双上下文对比结果。仅启用 `fwd=True` 时，周期数分别为 648、344 和 245。
 
 ```python
 def m1_copy(vlen, fwd=False, record=False, byte_range=False, pipe=False):
-    """Cycles of memcpy_m1_word_256 and the load-to-load pair periods."""
+    """memcpy_m1_word_256 的周期数及相邻两次加载的时间间隔。"""
     nsec = 2 if vlen == 512 else 1
     pairs = {128: 16, 256: 8, 512: 4}[vlen]
-    avail = [0, 0]  # edge from which each context takes a command
-    rec_free = 0  # edge from which the record takes a store
+    avail = [0, 0]  # 每个上下文都从某个边缘获取命令
+    rec_free = 0  # 存储数据的存储位置
     prev_sector, prev_release = None, 0
-    a, lc = 53, 0  # first load accepted at edge 53, context 0
+    a, lc = 53, 0  # 在边缘 53 处接受第一次加载，上下文 0
     periods = []
     for i in range(pairs):
         first, last = i == 0, i == pairs - 1
         w_last = (25 if nsec == 1 else 30) - (1 if first else 0)
         w_first = w_last if nsec == 1 else w_last - 4
         tw_last, tw_first = a + w_last, a + w_first
-        load_free = tw_last + 3  # load's context reusable
+        load_free = tw_last + 3  # 加载的上下文可复用
         oc = 1 - lc
-        sector = i // 2 if vlen == 128 else i  # two 16-byte stores per sector
+        sector = i // 2 if vlen == 128 else i  # 每个存储区有 2 个 16 字节的存储单元
         hold = prev_release if (sector == prev_sector and not pipe) else 0
         ready = max(a + 3 * nsec + 1 if fwd else tw_last + 3, hold)
         s, sc = min((max(ready, avail[oc]), oc), (max(ready, load_free), lc))
@@ -823,11 +364,11 @@ def m1_copy(vlen, fwd=False, record=False, byte_range=False, pipe=False):
         q = s
         for k in range(nsec):
             need = (tw_first if byte_range and k == 0 else tw_last) if forwarded else 0
-            q = max(q + 3, need) + 2  # read on the next edge, then capture and queue
-        r_last = q + 1  # line client accepts
+            q = max(q + 3, need) + 2  # 在下一个边缘继续读取，然后捕获并放入队列中
+        r_last = q + 1  # 线端客户端接受
         ack = r_last + (27 if last else 29)
         if record and max(q, rec_free) < ack:
-            avail[sc] = max(q, rec_free) + 1  # context freed by the move
+            avail[sc] = max(q, rec_free) + 1  # 因移动而释放的上下文
             rec_free = ack + 3
         else:
             avail[sc] = ack + 3

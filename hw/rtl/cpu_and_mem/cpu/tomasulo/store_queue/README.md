@@ -1,442 +1,101 @@
-# Store Queue
+# 存储队列
 
-The SQ holds stores from dispatch until their in-order acknowledgement. It
-has sixteen entries (`riscv_pkg::SqDepth`) and two allocation ports. Stores
-write cached memory after commit, in program order. With `PRECISE_UNCACHED=1`
-(as in `cpu_top`), Device and strict uncached stores execute at the ROB head
-with the interrupt and debug shield armed, and retire only after the AXI B
-response. While an interrupt take is armed, cpu_ooo keeps that shield from
-rising for a new precise store; during the registered drain wait before the take
-arms (as well as while armed), a deferred SC cannot acquire the store-side
-device shield either. An SC previously admitted under the atomic shield can
-still acquire or retain the store-side shield, start its precise store, and
-finish before the take. `CACHE_NORMAL_MEMORY=1` permits ordinary stores to the
-configured Normal read-cache region to commit before draining as narrow
-write-through transactions. SC and debug-page stores remain precise. The SQ also answers
-the load queue's store-to-load forwarding checks.
+存储层在分派之后会一直持有存储内容，直到收到顺序确认。它拥有十六个条目（`riscv_pkg::SqDepth`）和两个分配端口。存储内容在提交后会按照程序顺序写入缓存内存。在 `PRECISE_UNCACHED=1` 的情况下（如同 `cpu_top`），设备和严格无缓存存储会在 ROB 头部执行，此时中断和调试屏蔽已启用，并且只有在 AXI B 响应之后才会退休。在中断获取被激活的情况下，cpu_ooo 会阻止该屏蔽上升，以便进行新的存储操作，在获取激活之前（以及激活期间），延迟的 SC 也无法获取存储端设备的屏蔽。在原子屏蔽下之前已承认的 SC 仍然可以获取或保留存储端的屏蔽，开始其精确的存储操作，并在提交之前完成。`CACHE_NORMAL_MEMORY=1` 允许普通存储对配置的普通读取-缓存区域进行提交，然后再进行窄写操作。 SC 和调试页面存储保持精确性。SQ 还负责处理加载队列的存储到加载的转发检查。
 
-After allocation, a cached or buffered write-through entry receives its
-address and data, commits, writes memory and frees. A precise entry waits
-at the ROB head, writes memory, then sends
-a successful or faulting completion to the ROB; it never launches speculatively.
+在提交之后，一个缓存或缓冲的写 Through 条目会接收其地址和数据，然后提交、写入内存并释放资源。一个精确的条目会等待在 ROB 头部，写入内存，然后发送成功或发生错误的完成消息给 ROB，它永远不会进行推测式操作。
 
-## Store-to-load forwarding
+<a id="store-to-load-forwarding"></a>
 
-Unless the [load queue](../load_queue/README.md#staging-and-the-sq-check)
-has already ruled out overlap, it probes the SQ for older stores at the
-load address. With probe launch enabled, an eligible cached load can
-start its read alongside the probe and the verdict decides whether to
-keep it.
+## 存储到加载的转发
 
-For the advance check, each live slot supplies the registered address bits
-`[8:3]` and whether they identify a single, naturally aligned beat. Unknown,
-conditional, Device, misaligned and block stores veto exclusion. Sent and
-committed slots count until they leave the queue. After a gap in validity,
-the slot's next store is younger than a load that tracked the previous
-owner. The advance check uses the live slots sampled at the prior edge.
-The write buffer names the beats of the stores that have left the queue
-(see [Loads](#write-buffer)).
+除非 [加载队列](../load_queue/README.md#staging-and-the-sq-check) 已经排除了重叠的可能性，否则它会探测 SQ 中较早的存储位置在加载地址处的情况。当探测启动功能启用时，符合条件的缓存加载可以与其探测同时进行读取，而 verdict 则决定了是否继续该加载操作。
 
-The scan in [`sq_forwarding_unit.sv`](sq_forwarding_unit.sv) works at
-dword granularity, following the
-[data-tier bus contract](../../../../README.md#data-tier-bus-contract): two
-accesses conflict when they fall in the same aligned dword and their byte
-masks intersect.
+在预检查中，每个存储单元会提供已经寄存的地址位 `[8:3]`，以及该地址位是否标识了一个自然对齐的传输拍。未知、条件性、设备、未对齐以及块存储会进行否决排除。已发送和已提交的存储单元会持续计数，直到它们离开队列。在有效性中断之后，该槽位的下一个存储对象比之前存储的对象要晚。传输拍的检验使用了在先前边缘采样的实时槽位。写入缓冲区记录了已经从队列中移除的存储对象的传输拍（参见 [加载](#write-buffer)）。
 
-| Outcome | When | The load then |
+在 [`sq_forwarding_unit.sv`](sq_forwarding_unit.sv) 中的扫描以 dword 的粒度进行，遵循 [数据层总线协议](../../../../README.md#data-tier-bus-contract) 的规则：当两次访问落在同一个对齐的 dword 中，并且它们的字节掩码相交时，就会发生冲突。
+
+| 成果 | 当 | 然后加载 |
 |---------|------|---------------|
-| Forward | The newest conflicting older store covers every byte the load reads and has its data | Takes the store's aligned-dword image and extracts its bytes, as for a memory response |
-| Wait | That store covers only some of the bytes or has no data yet, or an older store's address is unknown | Checks again later |
-| No conflict | No older store overlaps | Reads the L0 cache or memory |
+| 转发 | 最新的、与较早的存储系统相冲突的存储系统，能够覆盖加载读取的每一个字节，并且其数据也与之相匹配 | 获取存储中的对齐双字镜像，并提取其字节，就像处理内存响应一样 |
+| 等待 | 该存储只覆盖了部分字节，或者还没有数据，或者较早的存储的地址未知 | 稍后再检查一次 |
+| 无冲突 | 没有较早的存储与当前存储发生重叠 | 读取 L0 缓存或内存 |
 
-The result is registered: the LQ sees it one cycle after presenting the
-check (`i_sq_check_capture_valid`). The forwarding unit registers the winning
-slot index and byte offset, and `store_queue` reads the raw payload from its
-distributed-RAM forwarding copy (`u_sq_data_fwd`) during the LQ consume cycle.
+结果已记录：LQ 在提交检查（`i_sq_check_capture_valid`）后一个周期就能看到结果。转发单元会记录获胜的槽位索引和字节偏移量，而 `store_queue` 会在 LQ 消耗周期期间从其分布式 RAM 转发副本（`u_sq_data_fwd`）中读取原始负载数据。
 
-Two ordering rules decide which stores count:
+两条排序规则决定了哪些存储会被计算在内：
 
-- A store is older than the load by ROB-tag age, and a committed store is
-  always older.
-- Among conflicting stores, the newest is decided by ring position (allocation
-  order), not by ROB-tag age. A committed store can still be waiting to drain
-  after its ROB tag has been reused, and tag age would then rank it newest and
-  forward stale data.
+- 存储比加载早 ROB-tag 年，而已提交的存储总是比加载更早。
+- 在相互竞争的存储设备中，最新的存储设备是由其标签顺序来决定的，而不是由 ROB 标签的创建时间来决定的。一个处于活跃状态的存储设备，在其标签被重新使用之后，仍然可能处于等待清空的状态。此时，标签的老化程度将决定该存储设备的排名，从而将过时的数据移出存储设备。
 
-Ring position needs no age comparison: every entry below the ring head was
-allocated after every entry at or above it, and within each half a higher
-index is newer. The unit therefore takes the highest-index conflict below the
-head when there is one and the highest-index conflict at or above the head
-otherwise, two fixed-priority picks formed in parallel from the conflict mask
-and the registered head.
+环位无需进行年龄比较：每个位于环头以下的条目都是在每个位于环头或高于环头的条目之后分配的，且每个更高索引范围内的条目中，较新的那个更为新近。因此，该单元会在存在最高索引冲突的情况下选择位于头部下方的元素，当存在最高索引冲突时，则选择位于头部或头部以上的元素。此外，该单元还会从冲突掩码和已经寄存的元素中并行选择两个固定优先级的元素。
 
-MMIO stores and store-conditionals never forward. An SC can fail and write
-nothing, so a load behind it waits for the SC to drain and then reads memory.
-A cbo.zero entry conflicts with every load in its 64-byte block, whatever
-the load's bytes, and never forwards: the load waits until the block's write
-frees the entry, then reads the zeros from memory. A younger store
-covering the load still forwards over the older block. A Zicbom entry
-(`cbo.clean`, `cbo.flush`, `cbo.inval`) takes the same block conflict, so a
-younger load of its block waits until the entry frees, even where a store
-between them covers the load. The comparisons with the load and with older
-vector ranges use the physical DDR block through cacheable, NC and IO mappings.
+MMIO 存储和存储条件指令从不转发。SC 可能会失败，从而无法写入任何数据，因此位于其后面的加载操作需要等待 SC 完成存储操作，然后再读取内存数据。一个 cbo_zero 与其 64 字节块中的每个加载项发生冲突，无论该加载项的字节数是多少，它都不会进行转发：加载项会等待，直到该块的写入释放了该条目，然后才从内存中读取零值。覆盖该加载项的较晚存储项仍然会转发该加载项。一个 Zicbom 条目（`cbo.clean`、`cbo.flush`、`cbo.inval`）会面临相同的块冲突，因此较晚的加载操作需要等待该条目释放存储空间，即使存储操作能够覆盖加载操作所占用的空间。与加载和较早的向量范围的比较，通过可缓存的、非共享的以及输入/输出映射，使用了物理的 DDR 块。
 
-On a full-flush cycle the scan can treat a squashed store's commit as visible.
-This is harmless because the LQ discards any forwarding result captured on a
-full-flush cycle (see the [load queue](../load_queue/README.md)). Committed-state
-tracking uses the flush-masked commit pulses.
+在完整的冲刷周期中，扫描可以将存储中的数据视为已提交状态。这是无害的，因为 LQ 会丢弃在完整冲刷周期中捕获的任何转发结果（参见 [加载队列](../load_queue/README.md)）。已提交状态的跟踪使用的是冲刷掩蔽的提交脉冲。
 
-## Allocation and capacity
+## 分配与容量
 
-Stores always allocate at the tail: slot 1, or slot 2 on its own, takes the
-tail entry, and slot 2 takes the next one when both slots allocate. Ring order
-is therefore program order. The SQ never refills a hole left by a discarded
-SC, because a younger store would then drain before an older one. The hole
-holds its capacity until the head passes it.
+存储系统总是从尾部开始分配：第一个存储单元，或者单独使用第二个存储单元，取尾部的数据，当两个存储单元都分配完毕时，再使用第二个存储单元。因此，存储顺序就是程序执行的顺序。SQ 永远不会回填被丢弃的 SC 留下的空缺，因为较晚的存储单元会在较早的存储单元之前被清空。这个孔在头部经过之前会保持其容量。
 
-Dispatch uses the registered `o_dispatch_full` and `o_dispatch_full_for_2`
-flags. They count this cycle's allocations but give no credit for this cycle's
-drains, flushes, or SC discards, so they err only on the side of stalling;
-early credit would let dispatch send a store the SQ cannot accept. `o_full`
-and `o_full_for_2` give the exact combinational status, and a pair of per-half
-live counters (lower and upper eight entries) drive `o_count` and `o_empty`.
-Each counter forms its half's removal from the queue's state and the flush and
-tag inputs first; the SC discard and the write completion apply next, and the
-registered commit pulses last.
+分派使用已经寄存的 `o_dispatch_full` 和 `o_dispatch_full_for_2` 标志。它们统计这一周期内的分配情况，但不会为这一周期内的消耗、冲洗或 SC 丢弃行为给予补偿，因此它们的错误只会出现在停顿方面，提前给予补偿则会让分派向存储发送 SQ 无法接受的请求。 `o_full` 和 `o_full_for_2` 分别表示具体的组合状态，而一对每半位的活动计数器（上下各八个条目）则控制 `o_count` 和 `o_empty` 的状态。每个计数器首先从队列状态中读取自己的冲刷数据以及标签输入，接下来是 SC 丢弃操作和写入完成操作，最后是已经寄存的提交脉冲。
 
-Addresses arrive from the early-address pipeline or from MEM_RS issue, and
-data from MEM_RS issue, matched to entries by ROB tag. Each early-address slot
-supplies two identical address copies, one for the lower half of the queue
-(`i_early_addr_update*.address`) and one for the upper half
-(`i_early_addr_hi*`). Each unresolved entry selects its own address source.
-A MEM_RS issue and both early slots can update three different entries on the
-same edge, regardless of their ring positions. When sources target the same
-entry, MEM_RS issue wins, followed by early slot 1 and early slot 2. Only a
-valid packet from the selected source makes the address visible. With translation on,
-an early address is captured only together with a successful translation.
+来自早期发射队列或 MEM_RS 发射的数据，以及来自 MEM_RS 发射的数据，通过 ROB 标签与队列中的条目进行匹配。每个早期发射的槽位提供两个相同的地址副本，一个用于队列的下半部分（`i_early_addr_update*.address`），另一个用于上半部分（`i_early_addr_hi*`）。每个未解决的发射都会选择自己的地址源。MEM_RS 发射以及两个早期插槽可以在同一边上更新三个不同的条目，与其环位置无关。当地址源指向同一个条目时，MEM_RS 发射会获胜，其次是早期插槽 1 和早期插槽 2。只有来自选定来源的有效数据包才能使该地址被显示出来。在地址转换功能开启的情况下，只有那些地址转换成功的内容才会被记录下来。
 
-A payload can be written before its valid bit is set when a pre-kill DMMU
-capture fires. Forwarding and the drain read a payload only after its valid bit
-is set.
+在预杀 DMMU 捕获触发时，可以在有效位尚未设置的情况下写入有效载荷。转发和 Drain 只有在有效位设置后才会读取有效载荷。
 
-## Draining to memory
+## 内存耗尽
 
-A drain cursor points at the oldest entry not yet sent. It launches when that
-entry is eligible and has its address and data, and it never skips ahead.
-An entry also waits while an older vector memory instruction that overlaps it,
-or whose range is not known yet, is still live in the vector unit's memory
-table; SC and NC/IO stores wait for every older live one, including a cached
-backing range whose PPN differs from the NC/IO alias (the load queue README, "Vector
-range holds", describes the rows; the SQ enables `CURSOR_ONLY=1` so every entry
-tracks its older-VMT row while sector derivation and range overlap run only for
-the drain cursor, and registers the hold before the drain check). The unknown
-overlap holds the cursor while its address and `is_mmio` mature; the conservative
-NC/IO hold then continues without changing the forwarding address.
-Cached and buffered write-through entries require commit. Precise uncached
-entries require ROB-head permission and the shield.
-Entry, ordering and FIFO checks prepare launch and cursor completion before
-coherent store credit arrives. Credit qualifies the cached arm last.
-Explicit store credit and precise-store permission enter the final launch and
-cursor-completion selection directly; implicit SC credit is prepared separately.
-When the SQ writes an entry's address, it records whether the address is
-cached and whether it permits write-through. NC and IO mappings of eligible
-low BRAM retain write-through permission but exclude concurrent L0 hits. Aligned
-power-of-two cached regions use a mask comparison; other maps retain the
-general range comparison, including empty or wrapping ranges.
-Each entry checks the cursor, commitment and ordering before applying its
-address class. The queue reduces the eligible serial and overlapping writes
-separately for each completion source. FIFO space, including a slot returned
-by a simultaneous completion, qualifies each group once after reduction.
-A precise uncommitted entry is uncached and cannot use buffered overlap, so
-its permission does not pass through the overlapping launch checks. Shared
-ROB-head permission and shield checks qualify the precise arm after its
-per-entry decisions have been reduced. Uncached
-completion includes the last-beat decision before address classification;
-every cached launch completes its entry. These are the same launch and
-completion conditions with no added state or cycles.
-Every store is a single 64-bit beat: sub-dword data is replicated across the
-beat and the byte strobe selects the lanes. A `cbo.zero` entry keeps `rs1`
-as its address. A cached block launches one write at the naturally aligned
-block base with zero data, every strobe set and `o_coherent_write_zero`.
-With the write buffer, its acknowledgement frees the SQ entry before the
-buffer sends the block write to the L1D. Without the buffer, the L1D
-acknowledges the SQ once it allocates the upper sector record. At the actual
-L1D write launch, the block invalidation covers all eight L0 dwords and
-clears an LR reservation on either sector. See the
-[cache library](../../../../lib/cache/README.md#line-scope-cbozero).
-An uncached (BRAM) block drains as eight zero beats with every strobe
-set, at the block base plus 0, 8, ... 56. Its entry stays the drain cursor
-through all eight launches; each beat takes a completion-FIFO slot and
-invalidates its L0 dword, and only the eighth beat's completion frees the
-entry. The beat counter prepares its local next value before coherent credit
-selects advance or hold. Its fixed-width increment wraps after the eighth
-uncached beat; a cached zero write restarts it immediately.
-A precise uncached block reports its completion, and any beat's error,
-with the eighth response. A Zicbom entry keeps `rs1` and its kind and has no
-data: it never becomes data-valid, so the write launch never selects it.
-It starts committed, at the drain cursor, not held by an older vector memory
-entry over its 64-byte block, with no write in flight or on the bus and no
-L1D store record pending, so every older store has installed in the L1D or
-completed. With `CMO_HOME` (set when the hart has the coherent hierarchy), a
-block in cached DDR goes first to the hart's Zicbom requester (`o_cmo_valid`,
-`o_cmo_kind`, `o_cmo_addr`, held until `i_cmo_ready`), and the entry proceeds
-on `i_cmo_done`: the home has recalled every L1D copy, written a dirty line to
-memory and received its B (clean, flush) or dropped it (inval). A CMO through
-an NC or IO mapping names the uncached alias of DDR and acts on the real
-block. Any other block (low BRAM, a device window, or every block without
-`CMO_HOME`) proceeds one cycle after it starts, as an ordered no-op. The entry
-is then marked sent without a write and frees on the next cycle from
-registered state, as a completed write does; the next entry drains behind it,
-and a second Zicbom entry waits until the first has freed. A flush or inval
-pulses the block-wide L0 invalidation at `rs1` on the cycle it frees.
-The ROB marks a Zicbom op done at issue wherever its block lies: cached DDR,
-low BRAM or a device window. The write outputs are registered,
-including `is_cached` for cached routing and `is_mmio` for Device bus
-attributes. An NC or IO store to low BRAM also sets `is_mmio`. The router
-uses the physical address to select the local BRAM byte lanes. `o_mem_write_buffered` identifies
-an ordinary Normal store that permits concurrent L0 hits. The wrapper uses
-the registered write-through permission and SC flag to identify retired
-uncached stores for AXI error handling. This includes NC and IO mappings
-of write-through memory, which exclude concurrent L0 hits. On direct writes
-the SQ supplies the L0 address and registers its write-through PMA with it.
-Normal SC uses the same L0 byte strobes as an ordinary store. With
-`PRECISE_UNCACHED=1` it launches alone at the ROB head. The wrapper saves
-its physical address at launch. The first cycle of a precise error result
-arms a one-cycle delayed L0 invalidation in the load queue. Holding the
-result for the MEM adapter does not repeat the clear. The SC still blocks
-younger retirement. Cached writes absorbed by the buffer update or
-invalidate L0 at the buffer's drain launch.
+排水光标指向尚未发送的最旧条目。当该条目符合条件且包含地址和数据时，排水光标就会启动，并且它永远不会跳过任何条目。在加载一个较早的向量内存指令时，如果该指令与当前指令有重叠，或者该指令的存储范围尚不清楚，那么当前指令也会等待，SC 和 NC/IO 存储会等待每一个较早的活跃指令，包括那些缓存中的存储范围，这些存储范围的 PPN 与 NC/IO 的别名不同（参见加载队列 README 中的“向量范围持有”部分，了解相关行信息）。该 SQ 使得 `CURSOR_ONLY=1` 能够工作，因此每个条目都会跟踪其较早的 VMT 行，而扇区推导和范围重叠仅适用于排水光标，并且在排水检查之前会记录保持状态。未知的重叠区域会保持光标，同时其地址和 `is_mmio` 会完成成熟过程，而保守的 NC/IO 则会在不更改转发地址的情况下继续运行。缓存和缓冲的写 Through 条目需要提交。精确的未缓存条目则需要 ROB-head 的权限以及屏蔽功能。在存储的信用到达之前，对存储进行访问、排序以及执行 FIFO 检查，以准备启动和游标完成操作。在最后，对缓存的存储进行信用验证。显式存储权限和精确存储权限直接进入最终启动和光标完成选择阶段，隐式 SC 信用额是单独计算的。当 SQ 写入某个条目的地址时，它会记录该地址是否已被缓存，以及该地址是否允许直接写入。符合条件的低 BRAM 的 NC 和 IO 映射保留了写通过权限，但排除了并发的 L0 访问。对齐的 2 的幂次方缓存区域使用掩码比较，其他映射则保留一般范围比较，包括空范围或包含边界的范围。每个条目在应用其地址类之前，都会检查光标、提交以及排序情况。队列会分别针对每个完成源，对符合条件的串行写入和重叠写入进行分离处理。FIFO 空间，包括由同时完成操作返回的槽位，在减少后，会为每个组分配一次资格。精确的未提交条目是不缓存的，无法使用缓冲重叠功能，因此其权限不会通过重叠启动检查。在每条条目的决策被减少之后，共享的 ROB 头部权限和屏蔽检查会确保精确的臂部得到满足。未缓存的传输拍在地址分类之前会包含最后的传输拍决策，每个已缓存的传输拍都会完成其条目。这些传输拍和完成条件与原有的条件相同，没有增加任何状态或循环。每个存储都是独立的 64 位传输拍：子字节数据会在传输拍中重复，而字节选通则决定了使用哪个通道。一个 `cbo.zero` 类型的条目会将 `rs1` 的地址作为自己的地址。缓存块会在自然对齐的块基础上进行一次写入操作，此时数据为零。这一操作在每次触发“Strobe”信号时都会发生，同时也会在 `o_coherent_write_zero` 状态下执行。通过写缓冲区，在缓冲区将块写入 L1D 之前，系统会释放 SQ 条目。如果没有使用缓冲区，L1D 在分配了上层扇区记录后会自行确认 SQ。在实际的 L1D 传输启动过程中，块无效操作会覆盖所有八个 L0 dword，并清除任一扇区上的 LR 预留。请参阅 [缓存库](../../../../lib/cache/README.md#line-scope-cbozero) 部分。未缓存的（BRAM）块在每次触发 strobe 时会产生八次零传输拍，这些传输拍发生在块基址的 0、8、...56 位置。在所有的八次传输拍中，该条目都保持被传输拍占用状态，每次传输拍会占用一个完成 FIFO 槽位，并使其 L0 dword 无效，只有第八次传输拍完成后，该条目才会被释放。传输拍计数器在 coherent credit 选择前进或保持操作之前，会先准备好其下一个本地值。其固定宽度传输拍在第八个未缓存的传输拍之后会结束传输，而缓存中的零值写入会立即重新启动传输。一个精确的未缓存块会报告其传输完成，任何传输拍的错误也会在第八个响应中体现出来。一个 Zicbom 条目仅包含 `rs1` 及其类型，并不包含任何数据：它永远无法成为有效数据，因此写入操作永远不会选择它。从存储点开始，没有由较早的向量内存条目占据其 64 字节块，也没有正在写入的数据或数据在传输中，也没有 L1D 存储记录待处理，因此所有较早的存储都已在 L1D 中安装或已完成。当 hart 具有连贯的层次结构时，`CMO_HOME` 被设置。缓存中的 DDR 数据首先会传输到 hart 的 Zicbom 请求者（`o_cmo_valid`、`o_cmo_kind`、`o_cmo_addr`，等待 `i_cmo_ready` 处理），然后数据会依次传输到 `i_cmo_done`。归属节点会重新获取每一个 L1D 副本，向内存写入脏数据，并接收其 B 状态（干净的、已冲刷的），或者放弃该数据（使其失效）。通过 NC 或 IO 映射的 CMO 会指定 DDR 的未缓存别名，并作用于实际块。任何其他块（低 BRAM、设备窗口或所有没有 `CMO_HOME` 的块）在开始后会按序执行一个周期，相当于一个无操作的步骤。该条目随后被标记为已发送，无需进行写入操作，并在下一个周期从寄存状态中释放。就像一次完整的写入操作一样。后续的条目会在其之后被释放，而第二个 Zicbom 条目则会等待第一个条目释放之后再进行操作。在释放周期中，发射一个冲刷脉冲，对 `rs1` 处的整个块范围的 L0 无效标记进行冲刷。ROB 标记表示在发射点所在的任何位置都已完成了一个 Zicbom 操作：无论是缓存的 DDR、低 BRAM 还是设备窗口。写入输出是已经寄存的，其中包括用于缓存路由的 `is_cached` 和用于设备总线属性的 `is_mmio`。当 NC 或 IO 存储到低电平的 BRAM 时，也会设置 `is_mmio`。路由器使用物理地址来选择本地 BRAM 的字节通道。 `o_mem_write_buffered` 标识了一个普通的普通存储，允许并发的 L0 访问。包装器使用已经寄存的写通权限和 SC 标志来标识已退休的未缓存存储，以便进行 AXI 错误处理。这包括写通内存的 NC 和 IO 映射，这些映射不允许并发的 L0 访问。在直接写入模式下，SQ 提供 L0 地址，并将其写入式 PMA 寄存器。普通的 SC 使用与普通存储相同的 L0 字节脉冲。当使用 `PRECISE_UNCACHED=1` 时，它会单独从 ROB 头部开始执行。包装器在执行时保存其物理地址。精确的误差结果的第一个周期，会在加载队列中触发一个延迟一个周期的 L0 无效操作。持有 MEM 适配器的控制权并不会使操作再次执行。该系统仍然会阻止较晚指令退休的情况发生。由缓冲更新机制处理的缓存写入操作，或在缓冲器耗尽时触发 L0 无效化处理。
 
-With `PRECISE_UNCACHED=0`, plain BRAM stores complete one
-cycle after launch with up to two writes in flight. In `cpu_top`, every
-Normal/Device store keeps its SQ entry until B. A precise store's
-SLVERR/DECERR becomes cause 7, whose trap value, the store's virtual
-address, the wrapper supplies; successful SC completion is likewise delayed
-until B. If a retired write-through store fails, the adapter retains
-ownership and raises the tile's fatal indication. The same applies to
-retired stores through Svpbmt NC and IO mappings of low BRAM, whose
-transfers carry Device attributes. Completions carry no tag,
-so the memory side must return them in launch order: each one frees the
-oldest in-flight write. Up to two plain cached writes may be in flight.
-Each acknowledgement arrives in order on the cycle after the buffer takes
-the write or, on the direct path, after the L1D accepts it. A cached SC,
-cached `cbo.zero` or MMIO store launches alone, and later SQ writes wait
-for its acknowledgement. The buffer drains independently after accepting
-ordinary cached stores.
-The in-flight class resolves completion of the previous write before launch
-credit arrives. A new launch selects its class last and takes priority over
-a simultaneous completion, without adding state or cycles.
-Launching the last write for an entry or draining a Zicbom operation sets
-the sent bit at the drain cursor. Either takes priority over an allocation
-that clears the previous owner's sent bit on the same edge.
+在 `PRECISE_UNCACHED=0` 模式下，普通的 BRAM 存储系统在启动后能够完整存储一个周期的数据，并且在存储过程中最多可以进行两次写入操作。在 `cpu_top` 模式下，每个普通/设备存储系统都会保留其 SQ 条目，直到 B 时刻。已退休的存储设备的 SLVERR/DECERR 成为第 7 个原因，其陷入值、存储设备的虚拟地址、包装器会提供这些信息，成功的 SC 完成同样会被延迟到 B 点。如果已退休的直写存储设备发生故障，适配器会保留所有权，并触发该存储设备的致命指示。同样的规则也适用于通过 Svpbmt NC 已退休的存储，以及 BRAM 较少的 IO 映射，这些存储的传输会携带设备属性。完成操作不会携带标签，因此存储端必须以启动顺序返回这些存储：每次返回操作都会释放最旧的正在进行的写入操作。最多可以有两次普通的缓存写入操作处于进行中状态。每个确认会在存储接收写入后的下一个周期依次到达，或者在直接路径上，在 L1D 接受该写入后到达。缓存的 SC、缓存的 `cbo.zero` 或 MMIO 存储会单独启动，而后续的 SQ 写入则需要等待其确认。在接收普通缓存存储数据后，存储会独立地释放资源。在启动过程中，系统会在启动信用到达之前先完成对之前写入数据的处理。新的启动操作会优先选择其对应的类别，而同时发生的其他操作则会被忽略，无需增加状态或处理周期。为某个条目启动最后一次写入操作，或执行 Zicbom 操作，会设置排水光标处的发送位。这两种操作会优先于那种会清除之前所有者发送位的分配操作。
 
-Each cached write carries `o_coherent_write_more` when another unsent
-plain store waits behind it. The SQ registers `o_coherent_next_same` when
-its next committed cached plain store matches the sector of its last plain
-cached write. On the direct path the L1D uses these hints for gathering and
-combining credit. With the write buffer, the L1D uses the hints from the
-buffer's drain stream. See the
-[cache library](../../../../lib/cache/README.md#full-line-stores).
-The sector match runs per entry in parallel with the cursor scan and, for an
-aligned power-of-two cached region, compares only the sector offset bits within
-the cached region. The room-qualified allocation targets and sent marks split
-each entry's claim before the cursor choices select one entry per launch
-outcome, dispatch valids apply next, and the write launch selects last.
+每次缓存写入时，都会携带 `o_coherent_write_more` 值，因为还有另一个未发送的普通存储数据在等待处理。当 SQ 寄存器中的 `o_coherent_next_same` 值与上次缓存写入的扇区匹配时，表示该缓存写入已被提交。在直接路径上，L1D 利用这些提示来收集和合并信用值。通过写缓冲区，L1D 利用来自缓冲区数据流的提示信息。参见 [缓存库](../../../../lib/cache/README.md#full-line-stores)。扇区匹配操作按条目进行并行处理，并与光标扫描同步进行。对于对齐的 2 的幂次方缓存区域，仅比较缓存区域内扇区偏移位。根据房间资格分配目标和发送标记，先分配每个条目的请求，然后在光标选择中根据每个启动结果选择出一个条目，接着是分派验证，最后是写入启动的选择。
 
-A plain cached write is acknowledged when the write buffer takes it, or
-when a direct write reaches one of the L1D's eight ordered sector records.
-L1D credit permits further drains while accepted bytes await installation.
-The committed-store status includes pending work in the buffer and the L1D
-for fences, Device accesses, traps and serializers. Uncached writes and SC
-wait for those stores. A cached SC carries its selected ROB tag and
-completes after the conditional cache update. The selected context blocks
-younger retirement through that write, including flush-producing
-instructions.
+当写缓冲区接收到该写操作，或者当直接写操作到达 L1D 的八个有序扇区记录之一时，便认为该写操作已被确认。L1D 的信用允许进一步的写入操作，而已接受的字节则等待安装。存储状态包括缓冲区的待处理工作以及用于 屏障指令、设备访问、陷入和序列化器的 L1D。未缓存的写入操作以及 SC 等待这些存储操作完成。已缓存的序列化器会携带其选定的 ROB 标签，并在条件性缓存更新完成后完成操作。所选的上下文块通过该写入指令来触发较晚的指令退休，包括产生冲刷的指令。
 
-An SQ entry stays visible to forwarding until the acknowledgement. After
-handoff, the buffer and L1D preserve load ordering.
+一个 SQ 条目在转发过程中保持可见状态，直到收到确认消息。在切换之后，缓冲区和 L1D 会保持加载的顺序。
 
-## Write buffer
+<a id="write-buffer"></a>
 
-When `CACHE_NORMAL_MEMORY` and `CMO_HOME` are enabled and
-`riscv_pkg::NormalStoreWbuf` is set, the wrapper can send committed stores
-through the coalescing [write buffer](store_wbuf.sv). The buffer holds
-bytes pending handoff to L1D, which acquires coherence permissions.
+## 写入缓冲区
 
-At reset the buffer owns the cached write port. At a retired FENCE with the
-SQ and buffer empty and no committed write pending, the wrapper selects the
-route for the next interval. It uses the direct SQ path if the last interval
-had vector activity or fewer than 16 eligible stores (one buffer's worth of
-dwords). Otherwise the buffer gathers the scalar stream. An interval with
-no eligible stores preserves the selection. The direct path avoids waiting
-for the last sector to close before a fence or a vector memory operation.
-It uses L1D credit, SQ lookahead, L1D completion and SQ invalidation. The
-buffer sees neither a request nor a response and passes the SQ payload
-through its idle drain mux. The wrapper enables the write port for a
-registered drain or an SQ write that goes direct or cannot be absorbed.
-Only buffered intervals use the following absorption and drain rules.
+当 `CACHE_NORMAL_MEMORY` 和 `CMO_HOME` 被启用且 `riscv_pkg::NormalStoreWbuf` 被设置时，存储层可以通过合并的 [写入缓冲区](store_wbuf.sv) 发送已提交的数据。缓冲区会保存那些需要传输到 L1D 的字节数据，而 L1D 会获取一致性权限。
 
-- **Absorb.** The buffer acknowledges a cached plain store or cached
-  `cbo.zero` to the SQ one cycle after absorption. This frees the SQ entry
-  and preserves in-order completion and two-write overlap. The SQ's
-  cached-write credit becomes the buffer's room. An absorbed write uses no
-  data-port cycle, so an independent load can still launch or hit the L0.
-- **Entries.** Four entries in program order, each one 32-byte L1D sector
-  (a zero entry: one 64-byte block). A plain store merges into the youngest
-  entry when that entry is of the same sector, unsealed and not a zero entry;
-  otherwise it allocates at the tail. Byte masks keep the latest value of
-  each byte.
-- **Drain.** The oldest unsent entry writes one dword per cycle (the 64-bit
-  beat and strobe of the data-tier bus) under the L1D's store credit, with at
-  most two writes outstanding; a zero entry writes its block alone, with
-  `o_coherent_write_zero`, and nothing follows until its done. If the L1D
-  records are full, the zero waits for twin allocation before the L1D
-  acknowledges it. The buffer keeps the entry pending throughout. The first write
-  seals the entry, and the entry frees on the L1D's done for its last write.
-  `o_coherent_write_more` and `o_coherent_next_same` describe the buffer's
-  next write. The youngest entry stays open while stores still merge into it
-  (normally four idle cycles). A 32-bit mask records which bytes have
-  received byte stores in the current sector. A repeated byte gets five
-  idle cycles to allow another merge. A first write to any other byte
-  still gets four. A retired fence, a sector change, a wider write or
-  a pass-through write clears the history. Age and demand overrides are
-  unchanged. The buffer yields for a cycle after a staged load
-  found the port busy (`o_mem_launch_blocked`), unless there are at least
-  three entries or a forced drain. A 16-cycle wait, a load waiting on the
-  buffer, or an uncached store, SC or Zicbom waiting at the SQ cursor forces
-  even an open youngest entry to drain when the port allows it. Each drain
-  carries its own registered L0 index bits and write-through permission.
-  The SQ registers those fields for direct writes.
-- **Pass-through.** SC, MMIO, uncached and Svpbmt NC/IO writes go straight to
-  the router. The buffer's valid entries join the L1D's store records in the
-  SQ's `i_coherent_store_pending`, so those writes launch only with the buffer
-  empty, and committed-empty, and with it every fence, trap, SC, AMO, LR,
-  Zicbom, device and vector ordering rule, also waits for the buffer.
-- **Loads.** The buffer answers the LQ's `sq_check` beside the SQ, registered:
-  a plain entry holding one of the load's bytes, or a zero entry of its block,
-  conflicts; the newest conflicting entry forwards when it is plain and
-  covers the load's bytes, otherwise the load waits. A check captured while
-  an overlapping store is absorbed also reports a match, without forwarding;
-  the load checks again after that store becomes a buffer entry. This closes
-  the capture-cycle gap before the deferred L0 invalidation. The SQ's result wins
-  when it matches, since its stores are younger. A load of other bytes of a
-  buffered dword can hit the L0 or read the L1D, whose beat can hold the
-  dword's old bytes. `o_fill_veto` keeps that beat out of the L0: it is high
-  in every cycle in which an entry holds, or the buffer absorbs, any byte of
-  the checked dword (for a zero, its block), and the LQ records it with the
-  read's launch. An entry vetoes until the L1D's done, after its drain wrote
-  the L0. A store is visible to loads in the SQ until the cycle after its
-  write. The buffer holds the store from that cycle until the L1D's done,
-  after which the L1D's sector record holds the sector.
-- **Probe shortcuts.** A load skips both checks when the SQ and the buffer are
-  empty, or when neither holds its beat. For the second case the buffer drives
-  two registered 16-bit sets, the values of address bits `[6:3]` and
-  `{[8:7],[5:4]}` over every buffered dword (`o_exclude_present_a` and
-  `o_exclude_present_b`), and a veto (`o_exclude_block`) that stays up while a
-  zero entry is held, because the sets name only the low sector of its block.
-  The sets follow the entries by one cycle, both for a new entry and for a
-  merge that adds a dword. The SQ still holds a store in the cycle after its
-  absorption, so a load's own sets name the store until the buffer's sets do.
-  In every other cycle with a low veto, a beat missing from either set is not
-  buffered. A beat leaves the sets one cycle after its entry frees.
+在复位时，缓冲区拥有缓存的写端口。在已退休的 FENCE 中，且 SQ 为空且没有待提交的写入操作时，包装器会选择下一个间隔的路由。如果最后一个间隔有向量活动或存储量少于 16 个符合条件的存储（相当于一个缓冲区的位数），则使用直接的 SQ 路径。否则，缓冲区会收集标量流。没有符合条件的存储的间隔则保持当前的选择。该直接路径避免了在进行向量内存操作之前等待最后一个扇区关闭。它使用了 L1D 信用、SQ 预取、L1D 完成和 SQ 无效化机制。缓冲区既不会看到请求，也不会看到响应，而是将 SQ 有效载荷通过其空闲排水复用器传递。该封装器允许对已经寄存的排水操作或 SQ 写入操作进行直接写入，或者无法被吸收的情况进行处理。只有经过缓冲的间隔才会遵循以下吸收和排水规则。
 
-Store order is program order between entries. Within one sector entry, the
-dwords drain back to back with `o_coherent_next_same`, normally into one L1D
-record; if the L1D seals the record between two of them, two stores to
-different dwords of the sector may become visible out of program order, which
-RVWMO allows without a fence. A DMA probe acts on the L1D only: like a
-committed SQ store, a buffered store performs later and is ordered after the
-DMA access.
+- **吸收。** 存储缓冲区确认了缓存中的普通存储数据，或者将 `cbo.zero` 缓存数据发送给 SQ，这一过程发生在吸收操作之后的一个周期内。这释放了 SQ 的存储空间，并保持了数据的顺序完成性和两次写入的重叠性。SQ 的缓存写入信用则变成了存储缓冲区的可用空间。加载过程中不会使用数据端口周期，因此独立的加载操作仍然可以启动或触發 L0 阶段。
+- **条目。** 按程序顺序包含四个条目，每个条目为 32 字节的 L1D 存储区（零条目为一个 64 字节的存储区）。当存储区与最年轻的存储区属于同一存储区、未被密封且不是零条目时，会将普通存储区合并到最年轻的存储区，否则，普通存储区会分配到存储区的末尾。字节掩码会保留每个字节的最新值。
+- **排水。** 是最古老的未发送条目，每个传输拍周期写入一个双字（数据层总线的 64 位传输拍和选通），在 L1D 的存储信用下，最多有两条写入操作处于待处理状态，一个零条目则单独写入其块，与 `o_coherent_write_zero` 一起，直到其完成之前不会有其他操作。如果 L1D 记录已满，零值会在 L1D 确认之前等待双端分配。缓冲区会一直保留该条目。第一次写入会密封该条目，而该条目在最后一次写入时会在 L1D 的完成操作中被释放。`o_coherent_write_more` 和 `o_coherent_next_same` 描述了缓冲区的下一次写入操作。最年轻的存储项会保持开放状态，直到其他存储项合并到其中（通常需要四个空闲周期）。32 位掩码记录了当前扇区中哪些字节已经接收到了存储数据。如果某个字节被重复存储，它将获得五个空闲周期以允许再次合并。而首次写入其他字节时，则只需要四个空闲周期。已退休的围栏、扇区切换、更宽的写入或传递写入可以清除历史记录。年龄和需求覆盖操作保持不变。在分阶段加载后，缓冲区的产量发现端口处于繁忙状态（`o_mem_launch_blocked`），除非至少有三个条目或强制排水。 16 个周期的等待、存储在缓冲器上的加载操作，或者未缓存的存储操作，都会使得 SQ 光标所在位置的任何打开的、最年轻的条目在端口允许的情况下被清空。每次清空都会携带其自身的寄存 L0 索引位和写通过权限。 SQ 寄存器存储了用于直接写入的字段。
+- **直通式。** SC、MMIO、无缓存，而 Svpbmt 的 NC/IO 写入直接发送到路由器。存储中的有效条目会添加到 SQ 的 `i_coherent_store_pending` 中的 L1D 存储记录中，因此这些写入操作只有在存储为空且已提交为空的情况下才会执行，同时还需要遵守所有的屏障、陷入、SC、AMO、LR、Zicbom、设备和向量排序规则，并且需要等待存储中的数据完成。
+- **加载。** 缓冲区在 SQ 旁边响应 LQ 的 `sq_check` 请求，记录如下：要么是一个包含加载字节的普通条目，要么是其块中的零条目存在冲突，最新的冲突条目在是普通条目且覆盖了加载字节的情况下会转发，否则加载操作将等待。在存储资源被吸收时进行的检查也会报告匹配情况，但不会进行转发，在该存储资源变为缓冲条目后，加载会再次进行检查。这会在延迟的 L0 无效化之前关闭捕获周期之间的差距。当 SQ 的结果与之前的结果匹配时，SQ 的结果会获胜，因为其存储资源是较晚的。缓冲的 dword 中的其他一些字节可能会命中 L0 或读取 L1D，而 L1D 的传输拍可以保存 dword 的旧字节。 `o_fill_veto` 会阻止传输拍从 L0 中流出：在每一个传输拍中，只要有一个条目持有或被缓冲区吸收了某个字节的被检查的 dword（对于零值，其块为空），LQ 就会记录下这一传输拍，并随读取操作一起记录。该条目会一直等待 L1D 完成，直到其 Drain 操作完成之后，才会继续处理 L0。在 SQ 中，存储的加载内容在写入后的一周期内对加载内容可见。该缓冲存储区会保存该周期内的存储数据，直到 L1D 操作完成之后，此时 L1D 的扇区记录就会保存该扇区的数据。
+- **探测快捷键。** 当 SQ 和缓冲区都为空时，或者两者都没有传输拍时，加载会跳过这两个检查。在第二种情况下，缓冲区管理两个已经寄存的 16 位集合，即每个缓冲的 dword 中的地址位 `[6:3]` 和 `{[8:7],[5:4]}`（`o_exclude_present_a` 和 `o_exclude_present_b`）。此外，还有一个“否决位”（`o_exclude_block`），在存储有零值的情况下仍然保持有效，因为这两个集合仅标识其块中的低扇区。这些集合按照一个周期的顺序进行更新，无论是新增条目还是合并时添加一个双字数据。SQ 在吸收后仍然会保留一个存储项，因此加载自己的集合名称会优先覆盖存储项，直到缓冲区的集合名称生效为止。在每一个未命中传输拍的循环中，未命中于任一集合中的传输拍不会被缓冲。一个传输拍会在其进入集合后的一周期内离开集合。
 
-## Commit and flush
+存储订单是存储之间的程序订单。在一个存储扇区内，多个存储单元连续与 `o_coherent_next_same` 相连，通常这些存储单元会存储在一个 L1D 记录中，如果 L1D 将这两个存储单元之间的记录分隔开来，那么存储扇区中两个存储单元的数据可能会以错误的顺序被访问。不过，这种情况在 RVWMO 的允许范围内，无需使用屏障来防止这种情况发生。 DMA 探测仅作用于 L1D：就像一个已提交的 SQ 存储一样，缓冲存储会在之后执行，并且在 DMA 访问之后才被处理。
 
-Cached and buffered write-through stores commit through two ports, one per
-ROB commit slot. Precise uncached stores report completion before retirement
-and free their SQ owner after B. Commit slot 2 can carry a plain store,
-`cbo.zero` or Zicbom operation. SCs and AMOs retire alone. The committed-empty
-base status is a register, with copies for its distant consumers (the ROB,
-the trap unit, and the LQ). Each output is qualified with
-pending ordinary stores, the selected SC write and the registered cached
-write strobe. Each commit port has a combinational copy
-(`i_commit_valid_comb*`) that feeds it directly, so the status turns
-non-empty at the edge that ends the commit cycle, when the registered commit
-arrives, and a fence, SC, trap, or device read never sees an empty committed
-queue while a just-committed store is still on its way in.
+## 提交并冲刷
 
-A partial flush removes uncommitted stores younger than the flush point; the
-commit-time recovery flush removes all uncommitted stores. Committed stores
-survive both, and the tail moves back over the removed entries one cycle
-later. The flush also spares entries that match the registered commit ports,
-whose committed bits are not yet set. The core does not depend on that guard:
-no store retires in the cycle before either flush, and the ROB never commits
-in a flush cycle.
+缓存和缓冲的直写存储通过两个端口进行提交，每个 ROB 提交槽位对应一个端口。精确的未缓存存储在退休前报告完成状态，并在 B 之后释放其 SQ 所有者。提交槽位 2 可以携带普通的存储、`cbo.zero` 或 Zicbom 操作。SCs 和 AMOs 单独退休。已提交但未使用的基状态是一个寄存器，其副本会传递给远程消费者（ROB、陷入单元以及 LQ）。每个输出都带有“待处理普通存储”、“选定的 SC 写入”以及“已经寄存的缓存写入脉冲”等标识。每个提交端口都有一个组合式副本（`i_commit_valid_comb*`），该副本直接为其提供数据。因此，当经寄存的提交到达时，存储队列的末尾状态会变为非空状态。而在刚刚提交的数据仍在传输过程中时，任何设备、陷入或读取操作都不会看到空的提交队列。
 
-A full flush (trap, xRET, or FENCE-class recovery) empties the SQ. Those events
-first wait for committed stores to drain, so no committed write is lost.
+部分冲刷会移除那些在冲刷点之后尚未提交的存储，而提交时的冲刷则会移除所有尚未提交的存储。已提交的存储在这两种情况下都能保留下来，且尾部会在一个周期后重新覆盖被移除的条目。冲刷还会保留那些与已寄存提交端口相匹配的条目，这些条目的提交位尚未被设置。内核并不依赖于这个保护机制：在冲刷之前的周期内，不会有任何存储操作被撤销，而且 ROB 在冲刷周期中也不会进行提交。
 
-Allocation requests in a flush cycle are dropped, as the ROB drops them.
-Dispatch can present one on a trap cycle because the front-end kill arrives a
-cycle late; accepting it would leave an entry for a ROB tag that was never
-allocated. In the following cycle, while the tail moves back, dispatch must
-not allocate at all. The SQ does not block this itself; the front end's
-refill delay after a flush guarantees it, and a simulation check flags any
-violation.
+一次完整的冲刷（陷入、xRET 或 FENCE 类恢复）会清空 SQ。这些事件首先会等待已提交的存储被冲刷掉，因此不会丢失任何已提交的写入操作。
 
-When a store-conditional fails, the ROB signals an SC discard and the SQ drops
-the entry without writing memory. The LR reservation lives in the LQ.
+在冲刷周期中，分派请求会被丢弃，因为 ROB 会将其移除。在陷入周期中，分派可以重新分派一个请求，因为前端终止请求的时间延迟了一个周期，接受该请求将会为一个从未被分配的 ROB 标签留下一个条目。在接下来的循环中，当尾部回移时，分派绝对不能进行任何分配。SQ 本身不会阻止这种情况，前端在冲刷后的回填延迟确保了这一点，而仿真检查会标记任何违反这一规则的情况。
 
-## Storage
+当存储条件失败时，ROB 会发出 SC 丢弃信号，而 SQ 则在不写入内存的情况下删除该条目。LR 预留信息存储在 LQ 中。
 
-Control fields are flip-flops, because the address CAM, the forwarding scan,
-and flushes read every entry at once. Store data lives in two distributed RAM
-copies written together via the same nibble-encoded ROB-tag match index:
-`u_sq_data_drain`, read by the drain at `drain_idx_q`, and `u_sq_data_fwd`,
-read by the forwarding path at the forwarding unit's registered winning slot
-index. The LQ
-sends four identical copies of the check address (`i_sq_check_addr` and
-`_b`, `_c`, `_d`), each compared against a quarter of the entries (four).
+## 存储
 
-## Verification
+控制字段采用触发器结构，因为地址 CAM、转发扫描以及刷新操作都需要一次性读取所有条目。存储的数据存储在两个通过相同的 nibble-encoded ROB-tag match index 共同编写的分布式 RAM 副本中：`u_sq_data_drain`，由 Drain 读取，位于 `drain_idx_q`，`u_sq_data_fwd`，由转发路径读取，位于转发单元已经寄存的获胜槽位索引处。 LQ 发送四份相同的检查地址副本（`i_sq_check_addr` 和 `_b`、`_c`、`_d`），每份副本与四分之一的条目（四份）进行比较。
 
-The `store_wbuf` cocotb target checks merging, forwarding and per-byte order
-against a byte model with variable in-order acknowledgement delays. In every
-cycle it also compares the beat sets and the veto for the LQ with the model's
-entries. Directed tests check the gather interval after repeated byte writes, a
-sector change and a retired fence, and step the sets and the veto through
-allocation, merging, a zero block and the last completion. A waiting SQ cursor
-forces a drain even when a load is blocked. The test fills both credits, reuses
-a credit on the first completion and checks forwarding until a late final
-completion.
+<a id="verification"></a>
 
-`formal/store_wbuf.sby` checks a symbolic byte at depths 14 and 20, with
-23 assertions and 11 covers within depth 24. The assertions include matching
-a load in the absorption cycle. The environment assumes the SQ credit contract
-and permits the oldest outstanding beat to complete after any delay. It
-excludes pass-through writes. Its `scan_bmc` task compares the load verdict, the
-forwarded bytes and `o_fill_veto` with a byte-by-byte walk of the entries over
-one edge from any buffer state, and `scan_cover` reaches five scenarios.
-`formal/tomasulo_wbuf_fill.sby` runs the real LQ, L0 and buffer in the wrapper
-and proves by induction that a cached read launched beside a buffered byte of
-its dword never fills the L0, even after the entry is freed.
-`formal/store_wbuf_exclusion.sby` proves by unbounded induction, with no
-assumption on any input, that both beat sets or the veto name every buffered
-dword that a load reads from, except for a write absorbed in the last
-cycle. There it models the store's SQ slot, which
-`formal/lq_sq_commit_window.sby` checks with the real queue.
-The `tomasulo_wrapper_wbuf` bench checks forwarding, loads beside a buffered
-word and drain ordering with the real SQ, LQ and ROB, including pass-through
-SC and MMIO stores, and loads that arrive in each cycle around a store's move
-from the SQ to the buffer.
+## 验证
 
-The `store_queue` cocotb target covers two-wide allocation, updates,
-forwarding, pipelined drain, flushes, and SC discard. Inline formal properties
-check live-count consistency, write prerequisites, in-flight bounds,
-forwarding (including an independent capture-time payload reference around
-`u_sq_data_fwd`), and that committed stores survive a partial flush; `sq_forwarding_unit`
-proves the standalone forwarding unit unbounded at eight entries (at sixteen
-the base case does not finish within the task budget), covers it at sixteen,
-and checks `tree_equiv` between the synthesized fixed-priority newest pick and
-the linear formal selector at the core's `SqDepth`.
+`store_wbuf` cocotb 目标会针对一个具有可变顺序确认延迟的字节模型，检查合并、转发以及每字节顺序的传输拍和目标。在每个周期中，它还会将传输拍集合以及 LQ 的否决权与模型的条目进行比较。定向测试会检查在重复进行字节写入、扇区更改以及已退休的围栏之后，加载间隔的情况，还会逐步执行设置操作以及否决操作，包括分配、合并、零块操作以及最后的完成操作。即使加载操作被阻塞，等待中的 SQ 光标也会强制进行排水操作。该测试同时满足了两个要求，在首次完成时复用了一个要求，并持续检查转发操作，直到最终完成。
 
-See the [test runner](../../../../../../tests/README.md) for commands and the
-[formal guide](../../../../../../formal/README.md) for proof scope and assumptions.
+`formal/store_wbuf.sby` 在深度 14 和 20 处检查符号字节，包含 23 个断言和 11 个在深度 24 内的覆盖。这些断言包括匹配加载操作在吸收周期中的情况。环境假设采用 SQ 信用约定，并允许最旧的未传送数据拍在任何延迟后完成。它排除了直接写入操作。其 `scan_bmc` 任务会比较加载结果、转发的数据字节以及 `o_fill_veto` 所记录的逐字节遍历结果，而 `scan_cover` 则会处理五种不同的场景。 `formal/tomasulo_wbuf_fill.sby` 负责运行真正的 LQ、L0 以及缓冲器，并通过归纳法证明：在其 DWORD 数据旁边发起的缓存读取操作，即使在条目被释放之后，也永远不会填充 L0。 `formal/store_wbuf_exclusion.sby` 通过无界归纳法证明，无需对任何输入进行假设，加载读取的每个存储的 dword 都会被传输拍或否决名标识，除了在最后一个周期中吸收的写入操作。在此过程中，它模拟了存储的 SQ 槽位，而 `formal/lq_sq_commit_window.sby` 会与实际队列进行比对。 `tomasulo_wrapper_wbuf` 测试平台检查转发、加载以及存储缓冲后的数据，同时测试排水排序功能，包括真实的 SQ、LQ 和 ROB 操作，还包括直通 SC 和 MMIO 存储操作，以及每个周期中加载的数据在存储从 SQ 到缓冲区的过程中的情况。
+
+`store_queue` cocotb 目标支持双发射分配、更新、转发、流水线排水、冲洗以及 SC 丢弃操作。形式验证存储的实时计数一致性、写入前提条件、转发过程中的边界限制（包括围绕 `u_sq_data_fwd` 的独立捕获时间负载引用），以及已提交的存储能够在部分冲刷后仍然保持有效， `sq_forwarding_unit` 证明了独立转发单元在八个条目处无界（在十六个条目的情况下，基础情况无法在任务预算内完成），在十六个条目处覆盖该问题，并在内核的 `SqDepth` 处检查 `tree_equiv` 与合成的固定优先级最新选择以及线性形式选择器之间的关系。
+
+有关命令的详细信息，请参阅 [测试运行器](../../../../../../tests/README.md)，有关证明范围与假设的信息，请参阅 [形式验证指南](../../../../../../formal/README.md)。

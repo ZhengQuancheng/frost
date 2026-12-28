@@ -1,83 +1,50 @@
-# Standalone Ethernet verification
+# 独立以太网验证
 
-The 10GBASE-R Ethernet MAC and PCS in
-[`hw/rtl/net10g`](../../hw/rtl/net10g/README.md) have their own cocotb
-benches and a portable synthesis check. The benches compile only the
-`net10g` modules, the level synchronizer they take from `hw/rtl/lib/cdc`
-(`cdc_sync.sv`), the `sdp_block_ram_dc_init` RAM wrapper, and the harnesses
-in this directory. The SRAM targets also compile the generated macro models
-in `asic/sram`. They do not depend on
-the CPU, software applications, the main test registry, or a GTY simulation
-model. The [RTL README](../../hw/rtl/net10g/README.md) describes the
-interfaces, rates, packet behavior, and implementation limits.
+[`hw/rtl/net10g`](../../hw/rtl/net10g/README.md) 中的 10GBASE-R 以太网 MAC 和 PCS 有自己的 cocotb 测试平台以及可移动的综合测试工具。这些测试平台仅编译 `net10g` 模块、它们从 `hw/rtl/lib/cdc` 获取的级同步器（`cdc_sync.sv`）、`sdp_block_ram_dc_init` 的 RAM 封装，以及该目录中的各种连接结构。 SRAM 的目标还会在 `asic/sram` 中编译生成的宏模型。这些目标不依赖于 CPU、软件应用程序、主测试注册表或 GTY 仿真模型。[RTL README](../../hw/rtl/net10g/README.md) 描述了接口、速率、数据包行为以及实现限制。
 
-CI runs the benches and the synthesis check in the pinned image. The
-`net10g-results` artifact holds the simulation results and synthesis logs,
-including those of failed runs.
+CI 运行了综合和仿真过程，这些过程都在固定的镜像中进行。`net10g-results` 文件保存了仿真结果和综合日志，包括那些失败的仿真结果。
 
-## Simulation
+## 仿真
 
-Run through frost, from the repository root:
+从存储库的根目录开始，贯穿整个文件系统：
 
 ```bash
-./scripts/frost.py run python3 tests/net10g/run.py all                # every target
-./scripts/frost.py run python3 tests/net10g/run.py codec scrambler    # selected targets
+./scripts/frost.py run python3 tests/net10g/run.py all                # 每个目标
+./scripts/frost.py run python3 tests/net10g/run.py codec scrambler    # 选定的目标
 ./scripts/frost.py run python3 tests/net10g/run.py mac_tx mac_rx mac_rx_60 mac_rx_124 integration
 ```
 
-`run.py` refuses to run outside the container. It cleans each target before
-building and puts results and build products in `sim_build/<target>/`.
-Different targets can run at the same time, but not two runs of the same
-target. Random seeds are fixed.
+`run.py` 拒绝在容器外部运行。它在构建前会清理每个目标，并将结果和构建的产品存放在 `sim_build/<target>/` 中。不同的目标可以同时运行，但同一个目标的两次运行是不允许的。随机种子是固定的。
 
-The [network block tests](../README.md#network-block-tests) also use the
-table encoder, serial scrambler and receive transition model here to check
-each PCS directly. Run `./scripts/frost.py cocotb eth10g_pcs_tx` for
-elastic transfers and `./scripts/frost.py cocotb eth10g_pcs_rx` for
-candidate slips, BER and XGMII recovery. These run in the unit jobs.
+[网络块测试](../README.md#network-block-tests) 同样使用表格编码器、串行扰码器以及接收转换模型来直接检查每个 PCS。对于弹性传输，使用 `./scripts/frost.py cocotb eth10g_pcs_tx`，对于候选滑移、误码率以及 XGMII 恢复，则使用 `./scripts/frost.py cocotb eth10g_pcs_rx`。这些操作是在单元作业中进行处理的。
 
-`mac_rx_60` and `mac_rx_124` rerun the receive tests with `MAX_FRAME_BYTES`
-set to 60 and 124, which brings the MAC's storage limits within a few frames.
-Cases that cannot occur at those limits are skipped. The runner counts only
-executed tests as passes and rejects reports with failures, errors or no
-executed cases. If `COCOTB_TEST_FILTER` is set, at least one executed case
-must match it.
+`mac_rx_60` 和 `mac_rx_124` 会重新执行接收测试，其中 `MAX_FRAME_BYTES` 分别设置为 60 和 124。这样可以将 MAC 的存储限制控制在几个帧之内。无法在这些限制内发生的案例将被跳过。执行器只将已执行的测试视为通过，而报告中的失败、错误或未执行的案例则被视为失败。如果设置了 `COCOTB_TEST_FILTER`，则至少有一个执行到的案例必须与之匹配。
 
-| Target | Coverage |
+| 目标 | 覆盖率 |
 | --- | --- |
-| `crc` | Independent zlib checks across arbitrary CRC seeds and byte masks |
-| `codec` | The published golden encoding; every legal block format, C code, and O code; malformed words, headers, and fields; ignored reserved padding |
-| `scrambler` | The published Clause 49 scrambler vectors; a serial reference; reset and enable pauses; three-error propagation and self-synchronization |
-| `sequence` | Every sequence of four blocks from the five block classes; termination lookahead; pauses and reset; explicit error and control classification |
-| `gearbox` | Independent bit queues, all packing phases, randomized slips, sparse input and reset, continuous TX output |
-| `link` | Exact block-lock thresholds and windows; signal loss; BER thresholds and the physical-clock timer; local and remote fault qualification and timeout |
-| `tx_reconcile` | Midframe faults and reset, local fault priority, link-ready deassertion during reset, paused enable and recovery at an idle boundary |
-| `mac_tx` | Independent XGMII and FCS checking, lengths, padding, termination lanes, AXIS backpressure, malformed and aborted packets, oversize and resets. Tagged PAUSE packets pass one or two held packets with checksum offload. The gap test fills the last bank and releases the hold during a control packet. |
-| `mac_rx` | Independent XGMII source and zlib FCS; both start lanes, including across enable gaps; malformed frames at every preamble position and termination lane; stalls and overflow predicted from data and descriptor capacity and accepted beats, with a complete output drain; commit tags through stalls; data and descriptor wraparound and rollback; mixed sizes; restart after early drops; clock-exact handshake release and final-beat credit; reset of the decode stage and output register |
-| `mac_rx_60`, `mac_rx_124` | The `mac_rx` cases at small frame limits, plus a frame that runs past the limit and out of space at once (reported as overlength) and admission with an empty output register |
-| `integration` | TX startup with RX parked, clocked once or locked. A second TX reset with RX parked after a healthy link checks fault signaling and backpressure. Independent 64b/66b peers in both directions check AXIS stalls from startup, every receive bit phase, invalid termination lookahead, CRC rejection and lock before midframe PMA loss. They check lock loss and reacquisition after valid headers and bound the drain of both directions to catch partial or extra frames. |
-| `mac_tx_sram_macros`, `mac_rx_sram_macros`, `integration_sram_macros` | The MAC and integration cases with the ASIC flow's SRAM models, including writes at falling edges, held TX reads, and undefined read data between accesses |
+| `crc` | 独立使用 zlib 算法对任意 CRC 种子和字节掩码进行校验 |
+| `codec` | 已发布的黄金编码，所有合法的块格式、C 代码和 O 代码，格式错误的字、头部和字段，被忽略的保留填充 |
+| `scrambler` | 已发布的第 49 条向量，序列参考，复位和使能暂停，三错误传播与自同步 |
+| `sequence` | 五个模块类别中的每一个由四个模块组成的序列，终止预测，暂停与复位，明确的错误检测与控制分类 |
+| `gearbox` | 独立的位队列、所有打包阶段、随机滑动、稀疏输入和复位、连续的 TX 输出 |
+| `link` | 精确的阻塞阈值和窗口时间设定，信号丢失，BER 阈值和物理时钟计时器，本地和远程故障检测及超时处理 |
+| `tx_reconcile` | 中框故障与复位、局部故障优先级、复位期间链接的释放、在空闲边界处的暂停启用与恢复 |
+| `mac_tx` | 独立式的 XGMII 和 FCS 检查、通道长度、填充、终止通道、AXIS 背压、畸形和中断的数据包、过大和复位。带有标记“PAUSE”的数据包可以传递一个或多个带有校验和卸载的数据包。间隙测试会填充最后一个通道组，并在控制数据包期间释放被保留的数据包。 |
+| `mac_rx` | 独立的 XGMII 源和 zlib FCS，两个通道都开始传输拍，包括跨越启用间隙，每个前导码位置和终止通道都有格式错误的帧，根据数据和描述符的容量以及接受的传输拍来预测会出现停顿和溢出，同时会出现完整的输出耗尽情况，在停顿期间进行提交标签操作，数据和描述符出现循环和回滚情况。混合大小，在提前传输拍后重新启动，与时钟精确的握手释放以及最后的传输拍奖励，解码阶段和输出寄存器的复位 |
+| `mac_rx_60`, `mac_rx_124` | 在小帧限制下的 `mac_rx` 情况，以及一个超出限制且空间不足的运行帧（被报告为过长情况），以及使用空输出寄存器的接纳操作。 |
+| `integration` | 在 RX 处于停用的状态下进行 TX 启动，时钟运行一次或锁定。在确认链路正常后，再次进行 TX 复位，此时 RX 仍处于停用状态。独立的 64b/66b 节点在双向通信中都会检查 AXIS 的停顿情况，包括启动时的停顿、每个接收位阶段、无效的终止预测、CRC 错误，以及在中帧 PMA 丢失之前的锁定情况。他们在有效的头部信息之后检查锁的丢失和重新获取情况，并限制了两个方向的流出，以捕获部分或多余的帧。 |
+| `mac_tx_sram_macros`, `mac_rx_sram_macros`, `integration_sram_macros` | 采用 ASIC 流水线的 SRAM 模型，处理 MAC 操作和集成操作的情况，包括在下降沿进行的写入操作、保持的 TX 读取操作，以及访问之间未定义的数据读取操作。 |
 
-Apart from the parked RX startup cases, the integration bench runs the transmit and receive clocks at the same period
-with different phases, so it does not test metastability or board clocking.
-Packet clock-domain crossing belongs to the enclosing
-[NIC](../../hw/rtl/peripherals/nic/README.md), not the MAC/PCS.
+除了停放的 RX 启动案例外，测试平台以相同的时钟周期运行发送和接收时钟，但相位不同，因此不会测试亚稳定状态或板级时钟同步问题。数据包时钟域的切换属于封装的 [NIC](../../hw/rtl/peripherals/nic/README.md) 部分，而非 MAC/PCS 部分。
 
-## Portable synthesis
+## 综合
 
 ```bash
 ./scripts/frost.py run python3 tests/net10g/synthesize.py
 ```
 
-sv2v, pinned in the image, converts the sources, and Yosys runs coarse
-synthesis. If the image lacks the pinned sv2v, the script downloads its
-release archive, checks the SHA-256, and caches it in `sim_build/synthesis/`.
-Transient transfer errors allow two retries after 20 and 110 seconds.
+在镜像中固定的 sv2v 模块会转换源文件，然后 Yosys 会进行粗略的综合处理。如果镜像中没有固定的 sv2v 模块，脚本会下载其发布文件，检查 SHA-256 哈希值，并将其缓存到 `sim_build/synthesis/` 中。短暂的传输错误允许在 20 秒和 110 秒后重试两次。
 
-The check fails on latches, blackboxes, structural errors, and out-of-range
-bit selects. Logs, source hashes, the converted Verilog, a JSON netlist, and
-`summary.json` stay in `sim_build/synthesis/`.
+检查在锁存器、黑盒、结构错误以及位选择超出范围的情况下失败。日志、源代码哈希值、转换后的 Verilog 代码、JSON 网表，以及 `summary.json` 的值都保存在 `sim_build/synthesis/` 中。
 
-This checks RTL structure, not FPGA RAM mapping, timing, transceiver
-operation, or interoperability with real hardware. Run any Vivado check
-natively, in an output directory separate from any active CPU build.
+此测试检查 RTL 结构，而非 FPGA 的 RAM 映射、时序、收发器操作或与实际硬件的互操作性。请在任何与活跃 CPU 构建无关的输出目录中，运行任何 Vivado 自带的测试。

@@ -1,352 +1,83 @@
-# Vector performance against scalar
+# 向量与标量性能对比
 
-The goal is for every complete vector kernel to finish faster than its scalar
-version at VLEN 128, 256 and 512. Each width is checked separately.
+目标是在 VLEN 128、256 和 512 的情况下，每个完整的向量核的完成时间都比其标量版本要快。每个宽度都会分别进行验证。
 
-Run `./scripts/frost.py cocotb vec_perf_bench_v128` and the corresponding
-`_v256` and `_v512` entries. They use cached DDR and one identical executable,
-built for minimum VLEN 128.
+运行 `./scripts/frost.py cocotb vec_perf_bench_v128` 以及相应的 `_v256` 和 `_v512` 条目。它们使用缓存的 DDR 内存，并且使用同一个可执行文件，该文件是为最小 VLEN 为 128 的情况而构建的。
 
-The program emits 81 `PAIR` rows and 79 `VARIANT` rows at each width. The
-original 53 pairs, four grouped methods and all 24 admitted short-string
-workloads are strict comparisons. Nine additional memory crossover workloads
-remain measured alternatives. Overlapping workloads appear once, under their
-existing names.
+该程序在每种宽度下分别生成 81 行 `PAIR` 数据和 79 行 `VARIANT` 数据。最初的 53 对配对方式、四种分组方法，以及所有 24 种被允许的短串工作模式，都是经过严格比较后的结果。还有九个内存交叉处理任务需要继续进行测量与分析。重叠的工作负载会以它们现有的名称出现一次。
 
-Every row requires a correct result, valid integer counts and ratio, a unique
-consecutive ID, and the expected name and width. Missing variants fail too.
-Five wrapping methods also require strict wins:
-`dot_i8_acc2_m2_n64`, `dot_i8_acc2_m4_n64`, `dot_i16_acc2_m4_n64`,
-`dot_i8_acc2_m8_n64` and `dot_i16_acc2_m8_n64`. They retain their `VARIANT`
-labels and cannot use exceptions. The other 74 variants report experimental
-methods without replacing strict workloads.
+每一行都需要一个正确的结果、有效的整数计数和比例、唯一的连续 ID，以及预期的名称和宽度。缺失的变体也是不合格的。五种包装方法也需要严格的胜利条件：`dot_i8_acc2_m2_n64`、`dot_i8_acc2_m4_n64`、`dot_i16_acc2_m4_n64`、`dot_i8_acc2_m8_n64` 和 `dot_i16_acc2_m8_n64`。它们保留着 `VARIANT` 标签，无法使用异常处理机制。另外 74 种变体则采用了实验性方法，但并未对严格的工作负载进行替换。
 
-CI rejects an unlisted ordinary loss or tie. A listed pair that wins fails
-until its exception is removed. A new ordinary workload must win without
-adding an exception. The original `strlen_empty`, `strcpy_empty` and
-`memcmp_first_256` rows and all 24 short-string rows retain main's strict
-comparison.
+CI 会拒绝未列出的普通损失或平局。如果列出的配对获胜，则会在其例外情况被移除之前失败。新的普通工作负载必须在不添加例外情况的情况下获胜。原始的 `strlen_empty`、`strcpy_empty` 和 `memcmp_first_256` 行以及所有 24 个短字符串行都保留主比较的严格性。
 
-The additional `memcpy`, `memmove` and `memset` rows at 16, 32 and 64 bytes
-report cycle counts without a performance requirement. Their names, results,
-ratios and complete coverage are still checked. They cannot enter the
-exception list or relax any admitted string comparison. Future strict
-workloads must win without adding exceptions.
+在 16 字节、32 字节和 64 字节处增加的 `memcpy`、`memmove` 和 `memset` 行用于报告循环次数，但并未对性能提出要求。这些行的名称、结果、比率以及整体覆盖率仍需要进一步验证。它们不能进入异常列表，也不能放宽任何接受的字符串比较条件。未来的严格工作负载必须在不增加异常的情况下获胜。
 
-The earlier 2026-11-30 schema-2 baseline (measured with a single untimed call
-before one timed sample) recorded 53 workloads at each width and initially lost
-43, 38 and 37 pairs (118 of 159), later adding 24 short string workloads. Those
-single-warmup schema-2 counts are superseded by the warmed schema-3 [baseline](baseline.json),
-which preserves full workload coverage across all 77 workloads at each width.
+在 2026-11-30 之前记录的 schema-2 基线数据（通过一次无时间限制的调用来测量）中，每个宽度下记录了 53 个工作负载。最初，数据丢失了 43 对、38 对和 37 对（共 118 对中的 159 对），之后又增加了 24 个短字符串工作负载。那些单一的预热 Schema-2 计数被更优的 Schema-3 [基线](baseline.json) 所取代，它能够在所有 77 种工作负载中保持完整的覆盖率。
 
-The warmed [baseline](baseline.json) (schema version 3) re-measures all 77
-workloads at each width with predictor and cache warming before timed samples.
-In the historical warmed comparison, the exception list dropped
-`dot_su8_n64` (`349` vs `309`) and `dot_u8_n64` (`350` vs `311`) at VLEN 128
-and `dot_i32_vmacc_n64` (`344` vs `342`) and
-`dot_i32_wrap_n64` (`344` vs `340`) at VLEN 512, while `dot_i8_n64` at VLEN 128
-(`286` vs `309`), `memcpy_m8_word_256` at VLEN 256 (`168` vs `169`) and VLEN
-512 (`168` vs `169`), and `dot_i32_n64` (`290` vs `365`) and
-`dot_i32_vwmacc_n64` (`290` vs `349`) at VLEN 512 moved into the losing set once
-cold scalar penalties were removed. In that comparison, warmed
-`memset_256` beat scalar at all three widths with the
-vector memory pipeline (`128` vs `115` at VLEN 256 and `128` vs `113` at VLEN
-512 on main; pipelined sector production with streaming store gather removes
-`memset_256` at VLEN 128 as well).
+经过缓存处理的 [基线](baseline.json)（模式版本 3）在采样时间之前，对每种宽度下的所有 77 个工作负载进行了预测值和缓存处理的重新测量。在历史预热对比中，例外列表删去了 VLEN 128 下的 `dot_su8_n64`（`349` 对 `309`）、`dot_u8_n64`（`350` 对 `311`），以及 VLEN 512 下的 `dot_i32_vmacc_n64`（`344` 对 `342`）、`dot_i32_wrap_n64`（`344` 对 `340`）。而 VLEN 128 下的 `dot_i8_n64`（`286` 对 `309`）、VLEN 256 和 512 下的 `memcpy_m8_word_256`（分别为 `168` 对 `169`、`168` 对 `169`），以及 VLEN 512 下的 `dot_i32_n64`（`290` 对 `365`）和 `dot_i32_vwmacc_n64`（`290` 对 `349`），在排除标量冷启动开销后均归入性能较差的一组。在那种比较中，经过处理的 `memset_256` 传输拍在三种宽度下都优于向量存储流水线（`128` 与 `115` 在 VLEN 256 时比较，`128` 与 `113` 在 VLEN 512 时比较，采用流水线存储聚合技术的传输拍则消除了 VLEN 128 时的 `memset_256`）。
 
-The [baseline](baseline.json) retains the 53 original workloads and the
-24 short-string workloads admitted with strict wins under the warmed schema-3
-snapshot. The [known-slower list](known_slower.json) gives the current
-exceptions at each VLEN. The list can only shrink against that baseline.
-Remove an exception in the change that makes the vector workload beat scalar.
-Starting short aligned loads at allocation recovers three pairs. In warmed
-simulation at VLEN 128, `dot_f32_ord_n64` takes 455 vector cycles against
-487 scalar and `dot_f32_fma_n64` takes 476 against 480. At VLEN 256,
-`dot_i32_vwmacc_n64` takes 285 against 289.
+[基线](baseline.json) 保留了最初的 53 个工作负载，以及根据 warmed schema-3 快照得到的 24 个短字符串工作负载。这些工作负载的优先级经过严格排序。[已知较慢的列表](known_slower.json) 则显示了每个 VLEN 处的当前异常情况。该列表相对于基准情况只会有所减少。在更改中移除一个异常，使得向量传输拍能够超过标量传输拍。在分配时采用短对齐的加载操作，可以恢复三对性能。在 VLEN 为 128 的仿真环境中，`dot_f32_ord_n64` 需要 455 个向量周期来完成操作，而标量操作则需要 487 个周期，`dot_f32_fma_n64` 则需要 476 个周期，而标量操作则需要 480 个周期。在 VLEN 为 256 时，`dot_i32_vwmacc_n64` 需要 285 次迭代，而正常情况是需要 289 次迭代。
 
-With the vector floating-point datapath and the vector memory changes
-(overlapped admission, load-to-store forwarding, and pipelined sector
-production with streaming store gather), cached-sector runs recovered
-additional pairs. Reusing ordinary decode across aligned operand registers
-and overlapping admission recovers
-`dot_i8_n64` at VLEN 128 (267 vector cycles against 286 scalar) and
-`dot_f32_ord_n64` at VLEN 512 (486 against 487). Streaming whole-register
-moves through the group ALU recovers `layernorm_f32_n64` at VLEN 512
-(1,545 vector cycles against 1,614 scalar). Continuous integer multiply
-and reduction feed recovers `dot_i32_wrap_n64` and `dot_i32_vmacc_n64`
-at VLEN 128 and 256. Both beat 287 scalar cycles at each width. Widening
-`saxpy_v` to vector-length-agnostic e32/m8 strips with alternating
-`v0`/`v8` and `v16`/`v24` register groups in `.vstr_early.fp.saxpy`
-(preserving the original `.text` layout) recovers `saxpy_f32_n64` across
-all three widths (`274`, `288`, and `272` vector cycles against `364`
-scalar at VLEN 128, 256, and 512). Enabling early retired vector loads
-(`FROST_VEC_EARLY_LOAD`),
-stride-8 word load spans (`FROST_VEC_STRIDE_SPAN`), and faster memory
-context turnaround (`FROST_VEC_FAST_TURN`) by default recovers 14 more
-pairs: `dot_i16_wrap_n64` at VLEN 128; `dot_i32_n64`, `dot_i32_vwmul_n64`,
-`dot_f32_fma_n64`, `sum_i32_n64`, `max_i32_n64` and `gemv_f32_8x64` at
-VLEN 256; and `dot_i32_n64`, `dot_i32_vwmul_n64`, `dot_i32_vwmacc_n64`,
-`dot_f64_fma_n64`, `sum_i32_n64`, `max_i32_n64` and `stride2_i32_n64` at
-VLEN 512. Widening the integer reduction pipeline to 128/256 bits with SEW
-early exit further accelerates `sum_i32_n64` and `max_i32_n64`.
-Widening `sum_v` and
-`max_v` to dual 32-word e32/m8 strips, `stride_v` to e32/m8 (disjoint
-register groups at VLEN 128), and `mac_i16_v` to a single e16/m8 strip,
-together with an aligned 256-byte prefix in `set_v` and store-before-load
-first-byte hit handling in `strchr_v`, recovers `sum_i32_n64`,
-`max_i32_n64`, and `stride2_i32_n64` at VLEN 128 and `stride2_i32_n64`
-at VLEN 256. The FP sum unit recovers `dot_f32_ord_n64` at VLEN 256 and
-`dot_f64_ord_n64` at VLEN 512. The unordered sum path also recovers
-`layernorm_f32_n64` at VLEN 256.
-Sector runs recover
-`strlen_255`, `strcpy_255`, `strchr_miss_255` and `strchr_last_255` at every
-VLEN. The earlier pipeline also dropped `memset_256` at VLEN 128 beyond the
-prior vector floating-point and integer recoveries.
-[added_pairs.json](added_pairs.json) retains the 34 additional workloads and
-their historical counts. Where main subsequently admitted an overlapping
-workload, its strict baseline takes precedence while both historical
-records remain unchanged. Its nine additional memory probes are classified
-as variants; all other added workloads remain strict. This cannot authorize
-a new exception or relax a strict string comparison. Additional exception
-files are forbidden.
-[variants.json](variants.json) retains all experimental coverage and permits
-promotion into strict coverage.
+随着向量浮点数据路径和向量存储方面的变化（重叠的准入、从加载到存储的转发，以及带有流式存储收集的流水线式扇区生成），缓存扇区运行恢复了额外的对。在对齐的操作数寄存器中重复使用普通的解码过程，并且通过重叠的访问方式，可以在 VLEN 为 128 时获得 `dot_i8_n64` 的结果（需要 267 个向量周期，而标量方式为 286 个周期），在 VLEN 为 512 时获得 `dot_f32_ord_n64` 的结果（需要 486 个周期，而标量方式为 487 个周期）。传送数据拍，向量通过组 ALU 在 VLEN 512 处恢复 `layernorm_f32_n64`（1,545 个向量周期，对比 1,614 个标量周期）。连续的整数乘法和减法操作在 VLEN 128 和 256 处恢复 `dot_i32_wrap_n64` 和 `dot_i32_vmacc_n64`。这两种操作在每种宽度下分别需要 287 个标量周期。将 `saxpy_v` 扩展为与向量长度无关的 e32/m8 条带，其中 `v0`/`v8` 和 `v16`/`v24` 寄存器组交替排列在 `.vstr_early.fp.saxpy` 中（保持原始的 `.text` 布局），从而在所有三种宽度（`274`、`288` 和 `272` 向量周期）上恢复 `saxpy_f32_n64`，与 `364` 标量相比，在 VLEN 为 128、256 和 512 时均如此。默认情况下，启用已退休的向量加载（`FROST_VEC_EARLY_LOAD`）、8 字步长的加载范围（`FROST_VEC_STRIDE_SPAN`）以及更快的内存上下文切换（`FROST_VEC_FAST_TURN`），可以再恢复 14 对向量加载操作：`dot_i16_wrap_n64` 在 VLEN 128 时，`dot_i32_n64`、`dot_i32_vwmul_n64`、`dot_f32_fma_n64`、`sum_i32_n64`、`max_i32_n64` 和 `gemv_f32_8x64` 在 VLEN 256 时，`dot_i32_n64`、`dot_i32_vwmul_n64`、`dot_i32_vwmacc_n64`、`dot_f64_fma_n64`、`sum_i32_n64`、`max_i32_n64` 和 `stride2_i32_n64` 在 VLEN 512 时。将整数减少流水线的位数增加到 128/256 位，并采用 SEW 提前退出机制，可以进一步加速 `sum_i32_n64` 和 `max_i32_n64` 的操作。将 `sum_v` 和 `max_v` 扩展为双 32 字 e32/m8 存储体，`stride_v` 为 e32/m8（在 VLEN 128 处为不连续的寄存器组），`mac_i16_v` 为单个 e16/m8 存储体，同时在 `set_v` 中存储一个对齐的 256 字节前缀，并在 `strchr_v` 中处理先存储后加载的首字节处理，从而可以在 VLEN 128 处恢复 `sum_i32_n64`、`max_i32_n64` 和 `stride2_i32_n64`，在 VLEN 256 处恢复 `stride2_i32_n64`。 FP 求和单元在 VLEN 256 时恢复 `dot_f32_ord_n64`，在 VLEN 512 时恢复 `dot_f64_ord_n64`。无序求和路径也在 VLEN 256 时恢复 `layernorm_f32_n64`。各个扇区运行在每一个 VLEN 时分别恢复 `strlen_255`、`strcpy_255`、`strchr_miss_255` 和 `strchr_last_255`。之前的流水线在 VLEN 128 时还丢弃了 `memset_256`，这超出了之前向量浮点运算和整数运算的恢复范围。[added_pairs.json](added_pairs.json) 则保留了另外 34 个工作负载及其历史计数。在主要探测过程中，如果出现了工作负载重叠的情况，那么严格的基准测试将优先进行，而历史记录则保持不变。另外的九次内存探测被归类为变体，所有其他增加的工作负载仍然遵循严格的基准测试标准。这无法授权新的例外情况或放宽严格的字符串比较要求。禁止添加额外的例外文件。[variants.json](variants.json) 保留了所有的实验性覆盖率，并允许提升到严格的覆盖率。
 
-CI supplies the PR base or push predecessor through `FROST_VEC_PERF_BASE`;
-local checks default to `origin/main`. Missing history fails. Run
-`./scripts/frost.py run python3 tests/vector_perf.py check-list --base-ref origin/main`
-to check the ratchet, or `check-log --vlen 128 <log>` to check saved UART output.
-For both this benchmark and the shape benchmark, save the program output
-through its single final `<<PASS>>` line. A final line ending is optional.
-A failure marker, a nonzero failure count in the firmware summary or any
-further output invalidates the capture.
+CI 通过 `FROST_VEC_PERF_BASE` 提供 PR 基础或推动前驱，本地检查默认设置为 `origin/main`。如果历史记录缺失，则测试失败。运行 `./scripts/frost.py run python3 tests/vector_perf.py check-list --base-ref origin/main` 以检查棘轮，或运行 `check-log --vlen 128 <log>` 以检查保存的 UART 输出。对于这项基准测试以及形状基准测试，都需通过最后的 `<<PASS>>` 行来保存程序输出。最后一行结尾是可选的。如果检测到故障标记，或者固件摘要或任何后续输出中出现了非零的故障计数，则捕获结果将被视为无效。
 
-All widths run in the regular Vector programs, scalar comparisons job, once
-on its BRAM matrix axis with the program forced into cached DDR. The DDR
-axis skips the duplicate. Coverage collection and startup sweeps are disabled.
-DDR latency is 80 cycles, jitter and response reordering are zero, and the
-cocotb seed is 1. Default zero register initialization keeps the samples
-comparable. Because each width shares its 4-thread simulator configuration with
-the corresponding `vec_perf_bench_shapes_v*` shard, CI builds (or restores) all
-three models once in `build-sim-models` and downloads them into the job.
-Per-width watchdogs and execution allowances are recorded in the
-registry and CI budget fixture.
+在所有常规的向量程序中，所有宽度都按照固定的顺序进行遍历，标量比较作业也是如此。在 BRAM 矩阵轴上，程序被强制进入缓存的 DDR 内存。DDR 轴上的操作会跳过重复的部分。覆盖率收集和启动扫描功能则被禁用。 DDR 的延迟为 80 个周期，抖动和响应重排序均为零，且 cocotb 的种子值为 1。默认的零寄存器初始化使得样本具有可比性。由于每个宽度都与其对应的 `vec_perf_bench_shapes_v*` 分片共享 4 个线程模拟器配置，CI 构建（或恢复）操作会在 `build-sim-models` 中一次性处理所有三个模型，并将它们下载到作业环境中。每个宽度的监控器和执行限制信息会被记录在注册表中，同时也会保存在 CI 预算配置文件中。
 
-The instruction probes report four-element `vadd` at m1/m4/m8, independent
-and dependent adds, engine/memory overlap, integer multiply/MAC, reductions,
-and vector-to-scalar results. They have no scalar kernel counterpart. The
-original i32 dots and m1 copy retain their `BENCH` output. Each probe saves
-all active results after the final counter read. The overlap probe includes
-both sums and the loaded words. The 64 signed products sum to 8031192467,
-with the wrapping implementation compared modulo 2^32. Each timed copy
-starts with the bitwise complement of its source and checks all 256 bytes.
-The legacy memory intervals have no completion fence before the final counter
-read, so posted stores may still await acknowledgement when the interval ends.
-Use the fenced `PAIR` rows below to compare complete-call costs.
+该探测报告了在 m1/m4/m8 处对四个元素的 `vadd` 进行探测，包括独立与依赖的加法、引擎与内存的重叠、整数乘法/MAC、 reductions 操作，以及向量到标量的结果。这些探测没有对应的标量内核版本。原始的 i32 点和 m1 复制操作仍然保留其 `BENCH` 输出。每个探测都会保存最后一次计数器读取之后的所有活动结果。重叠探测包括求和以及已加载的字。64 个有符号数的乘积之和为 8031192467，其模运算比较采用 2^32 的取模方式。每个定时副本都从其源数据的位补码开始，并检查所有 256 个字节。传统的内存间隔在最终计数器读取之前没有完成屏障，因此存储的数据在间隔结束时仍可能等待确认。请使用下面标出的 `PAIR` 行来比较完全调用成本。
 
-The paired rows cover integer and FP dots, memory and strings, strided
-copies, integer sum and maximum, FP32 saxpy and FP64 axpy, FP32 GEMV and GEMM,
-softmax and layer normalization, popcount, AES, GHASH, GCM and SHA-256. They
-link the shared implementations from `vec_string`, `vec_dot_int`,
-`vec_dot_fp` and `vec_crypto`. The explicit m8 copy uses the shared LMUL-8
-64-bit-element `memcpy_m8_rvv` with an aligned 64-bit scalar tail (and an
-LMUL-8 byte-element loop fallback). Benchmark callbacks can handle
-the first byte locally and then call the shared bulk entries.
-`vec_string_sweep` separately checks the shared string routines.
+这些成对的行涵盖了整数与浮点运算、内存与字符串处理、步长复制、整数求和与求最大值、FP32 的 saxpy 与 FP64 的 axpy、FP32 的 GEMV 与 GEMM、softmax 与层归一化、popcount、AES、GHASH、GCM 以及 SHA-256 等计算内容。它们连接了来自 `vec_string`、`vec_dot_int`、`vec_dot_fp` 和 `vec_crypto` 的共享实现。显式的 m8 复制使用了共享的 LMUL-8 64 位元素 `memcpy_m8_rvv`，并带有对齐的 64 位标量尾部（以及 LMUL-8 字节元素的循环备用方案）。基准测试回调可以在本地处理第一个字节，然后调用共享的批量条目。`vec_string_sweep` 会单独检查共享的字符串例程。
 
-Scalar C uses `-O2` with automatic vectorization and forced loop unrolling
-disabled. Inputs and accumulators are ordinary objects. Both sides use fused
-operations for explicit fused FP methods; ordered dots preserve sequential
-rounding. Ordinary memcpy and memset call the repository scalar library,
-including its word paths. Memmove uses its byte loop on separate buffers;
-memcmp uses an inline unsigned byte loop. The m1 and m8 copies also compare
-with a 64-bit scalar copy. The half scalar reference uses Zfhmin conversions
-and explicit half rounding. Unexpected traps fail the program.
+Scalar C 使用 `-O2` 进行自动向量化处理，并禁用强制循环展开功能。输入和累加器都是普通对象。双方都使用融合操作来实现显式的融合浮点计算方法，有序的点号保留了顺序的舍入方式。普通的 memcpy 和 memset 调用会调用存储库中的标量库，包括其路径信息。Memmove 使用其针对独立缓冲区的字节循环，memcmp 则使用内联的无符号字节循环。m1 和 m8 的复制操作也会使用 64 位标量复制功能进行比较。该半标量引用使用了 Zfhmin 转换和显式的半精度舍入操作。出现的意外情况会导致程序失败。
 
-Each side runs untimed warmup calls at a shared indirect call site to prime
-cache lines, indirect targets and branch history. The first call determines
-the warmup and sample counts. For a first call shorter than 1,024 cycles the
-benchmark keeps the smaller of two timed samples. Longer calls use one
-timed sample. Both `PAIR` and `VARIANT` keep the first scalar warm-up
-result as a reference. Every timed scalar call must reproduce it exactly.
-Each timed vector call checks every byte or every FP lane against that
-reference using the workload's tolerance. Preparation writes the complement
-of the reference for exact results and NaNs for tolerant results. Only a
-checked result can supply the minimum. Any failed sample fails the row,
-even when a later sample is correct.
+每一侧在共享的间接调用点处执行无时间限制的预热调用，以激活缓存行、间接目标和分支历史。第一次调用会确定预热时间和采样次数。如果第一次调用的周期少于 1,024 个周期，则基准测试会采用两个定时采样中较小的一个作为结果。较长的调用使用单个定时样本。`PAIR` 和 `VARIANT` 都将第一个标量预热结果作为参考。每个定时的标量调用必须完全复现该结果。每个定时的向量调用则会根据工作负载的容差，将该结果作为参考，对每一个字节或每一个浮点通道进行验证。准备工作会为精确结果写入参考值的补数，并为容忍结果写入 NaN 值。只有经过验证的结果才能提供最小值。任何失败的样本都会导致该行被标记为失败，即使后续的样本是正确的。
 
-Both sides call the same non-inlined measurement function, so their counter reads,
-call sequence and register saves are instruction-identical. A
-`fence rw,rw` before the final counter read charges both sides for completion,
-including outstanding stores. UART output, poisoning, reference copying and
-correctness comparisons are outside the interval. The printed ratio is vector
-cycles divided by scalar cycles, rounded to three decimals; the gate compares
-integer counts. Setup and call costs are included, and equality fails a strict
-comparison.
+双方调用的同一非内联测量函数，因此它们的计数器读取、调用序列和寄存器保存操作都是相同的。在最终计数器读取之前，一个 `fence rw,rw` 会为双方完成操作做准备，包括未处理的存储操作。 UART 输出、污染、参考数据复制以及正确性比较均不在该区间内。所打印的比例值是向量周期除以标量周期，结果保留三位小数，门级比较的是整数计数。设置和操作成本已包含在内，且相等性比较采用严格的比较方式。
 
-The stride-two copy uses e32/m8 for all 64 elements: a single strip at
-VLEN 256 and 512, and two strips with disjoint register groups at VLEN
-128. The wrapping 16-bit dot product (`dot_i16_wrap_n64`) uses a single
-e16/m8 strip across all 64 elements (`vmul.vv` followed by `vredsum.vs`
-and zero-extension to 16 bits).
+stride-two 复制对所有 64 个元素都使用 e32/m8 结构：在 VLEN 256 和 512 处各有一条带状结构，而在 VLEN 128 处则有两条带状结构，且两者的寄存器组不重叠。用于循环的 16 位点积（`dot_i16_wrap_n64`）则使用一条 e16/m8 带状结构来处理所有 64 个元素（`vmul.vv` 接着是 `vredsum.vs`，最后以零扩展至 16 位）。
 
-The 64-element integer sum and signed maximum each load two 32-word
-halves into disjoint e32/m8 groups. A single configuration covers both
-halves at every supported VLEN. The second reduction takes the first
-result as its seed. The sum wraps modulo 2^32 and the maximum uses the
-first input as the initial seed.
+将 64 个元素的整数和以及有符号的最大值分别加载到两个 32 字的半部分中，并将它们分配到不相交的 e32/m8 组中。在每一个支持的 VLEN 下，单个配置可以同时处理这两个半部分。第二次归约则以第一个结果为种子。该数值除以 2^32 后的余数，且最大值以第一个输入作为初始种子。
 
-For the aligned 256-byte fill, the callback writes an unrolled 256-byte
-doubleword prefix before vector admission (matching the medium-size
-prefix in `memcmp_rvv_bulk`) and tail-calls `memset_rvv` for any
-remaining bytes or shorter lengths. The shorter memory probes use the
-shared `memset_rvv` loop. The search callback starts the first-byte hit
-store before the input load, returns directly on a hit, and checks for
-NUL before the bulk search on other inputs.
+对于对齐的 256 字节填充部分，回调函数在向量被允许之前会先写入一个未展开的 256 字节双字前缀（与 `memcmp_rvv_bulk` 中的中等大小前缀相匹配），然后对于剩余的字节或较短长度的数据，会调用 `memset_rvv` 进行回调用。较短的探测则使用共享的 `memset_rvv` 循环。搜索回调在加载之前启动首字节命中存储，遇到匹配项时直接返回结果，并在对其他输入的批量搜索之前检查是否存在空字符 NUL。
 
-The DDR linker keeps the string fast paths in `.text.vstr_early`.
-Additional kernels, callbacks and constants occupy
-`.text.vperf_extra` and `.text.vdot_acc2`. The added workload driver runs
-after the admitted rows. Existing i16 and half-FMA entries can call appended
-bodies before it. Their changed instruction traces can affect later cache
-and predictor state even when every string instruction retains its address.
-Both row kinds use the same compiled measurement function. Linker assertions
-leave at least 64 KiB of stack. The sum, maximum, stride, wrapping
-16-bit dot and fill callbacks occupy `.vperf_short` at the end of
-`.text.vdot_acc2`. Use
-`python3 sw/apps/vec_perf_bench/check_layout.py reference.elf candidate.elf`
-to verify callback placement, retained entry slots and unrelated code.
-For comparisons that also freeze the whole string section use
-`python3 sw/apps/vec_perf_bench/check_layout.py --main-layout reference.elf candidate.elf`.
-It requires every original symbol's address and size, and the original
-string, scalar callback and measurement instructions, to remain unchanged.
+DDR 链接器将字符串快速路径保存在 `.text.vstr_early` 中。其他内核、回调和常量则分别存储在 `.text.vperf_extra` 和 `.text.vdot_acc2` 中。新增的工作负载驱动程序会在已允许的行之后运行。现有的 i16 和半 FMA 条目可以在其之前调用追加的体。即使每条字符串指令都保留了其地址，它们所改变的缓存和预测器状态仍可能影响后续操作。两种行类型都使用相同的编译后的测量函数。链接器断言要求至少保留 64 KiB 的堆栈空间。求和、最大值、步长、16 位点的包装以及填充回调占用了 `.text.vdot_acc2` 末尾的 `.vperf_short` 空间。使用 `python3 sw/apps/vec_perf_bench/check_layout.py reference.elf candidate.elf` 来确认回调的放置位置、保留的入口槽位以及无关代码。对于需要同时冻结整个字符串部分的比较操作，则使用 `python3 sw/apps/vec_perf_bench/check_layout.py --main-layout reference.elf candidate.elf`。这需要每个原始符号的地址和大小保持不变，同时原始字符串、标量回调以及测量指令也需保持不变。
 
-Inputs are deterministic. Ordinary dots and elementwise operations use 64
-elements; GEMV is 8 by 64 and GEMM is 8 by 8 by 8. Ordinary memory workloads
-use 256 bytes, and strings use 255 characters plus NUL. Empty strings, an
-8-byte copy and first/last mismatches expose startup costs. Crossover memory
-rows operate on exactly 16, 32 or 64 bytes. String suffixes count non-NUL
-characters: `strcpy_16` copies 17 bytes. Crypto uses one block or 64 bytes,
-with key expansion measured separately. Warm cache-resident cases do not
-establish streaming, translated-memory or all-input performance.
+输入是确定性的。普通的点操作以及元素级操作使用 64 个元素，GEMV 的维度为 8×64，而 GEMM 的维度为 8×8×8。普通的内存工作负载使用 256 字节，字符串则使用 255 个字符加上 NUL 字符。空字符串、8 字节的副本以及首尾字符不匹配都会增加启动成本。 Crossover 缓存行处理的容量分别为 16 字节、32 字节和 64 字节。字符串后缀计算的是非 NUL 字符的数量：`strcpy_16` 操作会复制 17 字节的数据。Crypto 处理的数据块大小为 64 字节，密钥扩展过程则单独进行统计。对于缓存中已存储的数据，不会产生流式传输、缓存转换后的数据或全输入性能的数据。
 
-`softmax_poly6_f32_n64` subtracts the maximum, evaluates a degree-six
-exponential polynomial on [-1, 0], then sums and normalizes. Both maximum
-reductions start from the actual first input. This measures a specified
-approximation. Layer normalization uses the population variance, epsilon
-1e-5, reciprocal square root, scale 0.75 and bias 0.125. These two kernels
-allow error <= 1e-5 times (1 + absolute reference value). Other pairs compare
-exactly; their dyadic FP inputs make reordered dot/GEMM results exact.
-Separate FP correctness tests include rounding-sensitive data.
+`softmax_poly6_f32_n64` 先减去最大值，然后在[-1, 0]区间对六次指数多项式进行求值，接着进行求和并归一化处理。这两种最大值的减少都是从实际的第一输入开始的。这种方法可以衡量一个指定的近似值。层归一化使用群体方差、ε值 1e-5、倒数平方根、缩放因子 0.75 以及偏置 0.125。这两个核函数可以确保误差控制在 1e-5 倍以内（即 1 + 绝对参考值）。其他配对则进行精确比较，它们的双精度浮点输入使得重新排序后的点积/矩阵乘法结果具有精确性。独立的 FP 正确性测试应包括对舍入敏感的数据。
 
-Grouped methods use m2/m4/m8 elementwise operations and wrapping dots, m2/m4
-widening dots with m4/m8 destinations, and m2/m4/m8 ordered FP dots. Widening
-beyond m4 would exceed EMUL. Integer reductions and wrapping accumulations
-use independent sums; full strips reuse vtype until the final tail. Ordered
-multiply/reduce rows retain their numerical order. Separately named
-`dot_f*_acc2_*` and `dot_f16_wacc2_*` methods permit reassociation: they
-alternate strips between lane accumulators, add those vectors, then reduce
-active lanes in order from +0. Conversion variants keep one accumulator when
-m4 exhausts the register file.
+分组方法采用 m2/m4/m8 元素的逐元素操作，以及带有包裹点的操作，m2/m4 操作通过 m4/m8 目标进行扩展操作，而 m2/m4/m8 操作则采用有序的浮点点操作。当扩展操作超过 m4 时，将会超出 EMUL 的承受能力。整数减少操作和包裹累积操作采用独立求和的方式，完整的剥离操作会重新使用 vtype 类型，直到最终的处理阶段。有序的乘法/减法操作后的通道会保持原有的数字顺序。分别命名为 `dot_f*_acc2_*` 和 `dot_f16_wacc2_*` 的方法允许重新组合：它们将不同通道中的向量交替存储在通道累加器中，然后将这些向量相加，最后按照从+0 开始的顺序减少活跃通道的数量。当 m4 用尽寄存器堆时，转换变体会保留一个累加器。
 
-The `dot_i32_vwmacc_n64` pair uses `dot_i32_rvv_vwmacc`, which clears
-and reduces all e64/m2 lanes. The e32/m1 strips have the same VLMAX,
-and a short final strip preserves partial sums in the inactive lanes.
-An empty input returns zero.
-[`vec_dot_int`](../vec_dot_int/main.c) checks single calls against a scalar
-sum with seeded accumulator lanes and entry VL set to zero, one or VLMAX.
-These checks run separately from the warmed measurements.
+`dot_i32_vwmacc_n64` 对使用 `dot_i32_rvv_vwmacc`，该通道会清除并减少所有 e64/m2 通道。e32/m1 通道具有相同的 VLMAX 值，而最后一个短通道则能够保留非活动通道中的部分数据。如果输入为空，则返回零。 [`vec_dot_int`](../vec_dot_int/main.c) 通过通道对单次调用进行校验，其中累加器通道的起始值被设置为零、一或 VLMAX。这些校验与经过预热后的测量数据分开进行。
 
-The u8, su8 and i16 widening dots use m4 inputs and m8 products, reduced into
-32-bit (u8/su8) or 64-bit (i16) seeds without narrowing a partial sum; `dot_u8`
-and `dot_su8` keep their original 58-byte slots in the DDR benchmark. The
-wrapping `dot_i32_vmacc` and `dot_i32_rvv_vmacc` kernels accumulate e32/m8
-lanes with `vmacc.vv`, overlap `vmv.v.i` reduction seed initialization with the
-vector loads, and keep their original 58-byte slots in the DDR benchmark.
-Wrapping alternatives retain two lane sums. Complete aligned strip pairs can use
-whole-register loads; partial inputs retain bounded element loads. The larger
-i16 and half-FMA implementations use the original entry slots to dispatch to
-appended bodies in the DDR benchmark. Other programs call their implementations
-directly. Wrapping alternatives dispatch to bodies in `.text.vdot_acc2`, after a
-fixed reserve following the string section.
+u8、su8 和 i16 的扩展点使用 m4 输入和 m8 乘积，将其简化为 32 位（u8/su8）或 64 位（i16）的种子，而不会缩小部分结果，`dot_u8` 和 `dot_su8` 则保持其原始的 58 字节存储空间，在 DDR 基准测试中保持不变。加载 `dot_i32_vmacc` 和 `dot_i32_rvv_vmacc` 向量会累积 e32/m8 通道的数据，同时 `vmacc.vv` 会与向量加载的数据进行叠加，以初始化 `vmv.v.i` 的减少操作。这些向量加载操作会保留它们在 DDR 基准测试中的原始 58 字节的存储空间。其他加载方式则保留两个通道的数据总和。完全对齐的条带对可以使用整寄存器加载，部分输入则保留有界元素加载。较大的 i16 和半 FMA 实现方式使用原始入口槽来分派到 DDR 基准测试中的附加主体中。其他程序则直接调用它们的实现方式。在字符串部分之后的固定保留量之后，将替代方案分派到 `.text.vdot_acc2` 中的主体。
 
-GEMM tiles four output rows at m2/m4 and two at m8, sharing each B strip while
-preserving each output's k-order FMA chain. FP setup and coefficient
-broadcasts move outside strip loops where registers permit. The m4 polynomial
-rematerializes one seed per strip to avoid spills.
+GEMM 在 m2/m4 输出行上放置了四个 tile，在 m8 输出行上放置了两个 tile。每个 B 条带被共享，同时每个输出的 k 阶 FMA 链也得以保留。FP 设置和系数广播发生在条带循环之外，只要寄存器允许的话。m4 多项式会为每个条带重新生成一个种子，以避免数据溢出。
 
-The string sweep covers every early offset through 80, zero and one byte,
-all eight start alignments, mapped-page crossings and the final mapped byte
-before inaccessible memory. It checks unsigned search/compare results,
-zero-length inaccessible memory operations, and `memmove` at lengths 63,
-64 and 65 across 21 displacements, including both overlap directions, equal
-pointers and disjoint buffers. It checks destination guards and all seven
-memset values. The reference check verifies that each case belongs to exactly
-one partition. The FROST observer checks the selected partition's case count,
-signature and check count on each run.
+字符串扫描涵盖了从早期偏移开始，一直到 80 字节、0 字节和 1 字节的所有阶段，包括所有八种起始对齐方式、页面交叉点，以及不可访问内存之前的最后一段映射字节。它会检查无符号的搜索/比较结果、零长度无法访问的内存操作，以及位于 21 个位移位置的 63、64 和 65 位上的 `memmove` 值，包括双向重叠、相同的指针以及不连续的缓冲区。此外，它还会检查目标地址的保护机制以及所有七种 memset 值。参考检查用于验证每个案例确切地属于一个分区。FROST 观察器会在每次运行时检查所选分区的案例数量、签名以及校验次数。
 
-For service analysis, `FROST_VEC_PERF_TRACE` enables CSV recording from the
-vector unit, engine, executors, VMU, ROB and scalar queues. `sscratch` holds
-twice the row ID for scalar and twice the ID plus one for vector, and zero
-outside a sample. `FROST_VEC_PERF_TRACE_MARKERS` limits the capture to selected
-windows. Marker overhead is excluded from the printed counts. Occupancies
-can overlap and should not be added as disjoint latency.
+对于服务分析，`FROST_VEC_PERF_TRACE` 允许从向量单元、引擎、执行器、VMU、ROB 和标量队列进行 CSV 记录。`sscratch` 为标量变量保留两倍的行 ID，为向量变量保留两倍的 ID 加一，在样本之外为零。`FROST_VEC_PERF_TRACE_MARKERS` 限制捕获范围在选定的窗口内。打印的计数中不包括标记开销。各区域的占用情况可能会重叠，因此不应将其视为独立的延迟。
 
-## Additional FP software methods
+## 其他浮点运算软件方法
 
-Run `./scripts/frost.py cocotb vec_perf_bench_shapes_v128` (and `_v256`,
-`_v512`) for the two retained FP method `PAIR` rows (`gemm_f32_8x8x8_tile4`
-and `softmax_poly6_f32_n64_group16`) and their 1,025 rounding-mode and tail
-numerical checks. The companion executable builds from this directory's scalar
-functions and `bench.c`, with the same options, warmup, counter reads and
-completion fence. The same two vector kernels (`gemm_f32_tile4` and
-`softmax_f32_group16_n64`) also serve as the vector implementations (`gemm_v` and
-`softmax_v`) of `gemm_f32_8x8x8` and `softmax_poly6_f32_n64` in `vec_perf_bench`
-via `.vstr_early.fp`, preserving the original scalar code and addresses.
+运行 `./scripts/frost.py cocotb vec_perf_bench_shapes_v128`（以及 `_v256`、`_v512`），用于两个保留的 FP 方法行 `PAIR`（`gemm_f32_8x8x8_tile4` 和 `softmax_poly6_f32_n64_group16`），并进行 1,025 次舍入模式和尾部数值检查。该辅助可执行文件由该目录中的标量函数以及 `bench.c` 构建而成，使用相同的选项、预热、计数器读取和完成屏障。相同的两个向量向量器（`gemm_f32_tile4` 和 `softmax_f32_group16_n64`）也作为 `gemm_f32_8x8x8` 和 `softmax_poly6_f32_n64` 在 `vec_perf_bench` 中的向量实现（`gemm_v` 和 `softmax_v`），通过 `.vstr_early.fp` 实现，从而保留了原始的标量代码和地址。
 
-| Method suffix | Kernel | Numerical contract |
+| 方法后缀 | 内核 | 数值约定 |
 | --- | --- | --- |
-| `_tile4` | `gemm_f32_8x8x8` | Bit-exact against scalar, including arbitrary inputs: retain k=0..7 FMA order for each output (`m2` at VLEN128, `m1` at VLEN256/512). |
-| `_group16` | `softmax_poly6_f32_n64` | Hoisted Horner with 16 logical elements: m4/m2/m1 at VLEN128/256/512. Relative-plus-absolute tolerance `1e-5 * (1 + abs(reference))` permits unordered-sum association changes. |
+| `_tile4` | `gemm_f32_8x8x8` | 与标量运算精确匹配，包括任意输入：为每个输出保留 k=0..7 的 FMA 运算顺序（`m2` 位于 VLEN128 处，`m1` 位于 VLEN256/512 处）。 |
+| `_group16` | `softmax_poly6_f32_n64` | Hoisted Horner 包含 16 个逻辑元素：m4/m2/m1，位于 VLEN128/256/512 范围内。相对与绝对的容差 `1e-5 * (1 + abs(reference))` 允许无序求和关联的变化。 |
 
-GEMM reads each B slice once for four rows: 16 vector loads at all three widths
-(using `m2` at VLEN128 so all eight columns fit in one strip), with four
-consecutive independent FMAs and unchanged per-row recurrence order.
-The softmax polynomial uses aligned coefficient groups, x and y in 28 registers
-at m4, plus separate m1 reduction seeds. No second polynomial tile is live.
+GEMM 对每片 B 向量进行四次加载：在所有三种宽度下共进行 16 次向量加载（在 VLEN128 时使用 `m2`，使得所有八列都能容纳在一个条带中），并且每次加载都采用四个连续的独立 FMAs，同时保持每行的递归顺序不变。 softmax 多项式使用了对齐的系数组，x 和 y 分别存储在 m4 的 28 个寄存器中，此外还有独立的 m1 降阶种子。目前没有第二个多项式块处于活动状态。
 
-The fixed-n64 softmax entry point keeps loop bounds constant; the general-length
-entry point checks empty inputs, short lengths and tails. After measuring, the
-companion checks cancellation, subnormals, signed zeros, rounding-sensitive
-data in all five rounding modes, and NaN/infinity cases. GEMM uses the existing
-scalar kernel bit-exactly; softmax checks scalar outputs and destination
-guards, including lengths 0/1/3/17/63/64/65. No exceptional-value throughput
-claim is made.
+固定的 n64 softmax 入口点会保持循环边界不变，通用长度的入口点则会检查空输入、短长度以及尾部情况。在测量之后，配套检查会涵盖所有五种舍入模式下的抵消情况、次正规数、有符号零，以及对舍入敏感的数据，还会处理 NaN/无穷大情况。 GEMM 严格遵循现有的标量内核实现方式，softmax 函数会处理标量输出以及目标变量，包括长度为 0/1/3/17/63/64/65 的情况。该技术并未提出关于异常值吞吐量的特殊要求。
 
-[shapes.json](shapes.json) registers the two retained methods, their scalar
-reference kernels and measured counts at every VLEN. Every companion row must
-strictly beat its same-run scalar reference with no exceptions. The gate always
-compares the actual same-run integer counts.
+[shapes.json](shapes.json) 记录了两种保留的方法、它们的标量参考核以及在每个 VLEN 处的测量计数。每一行都必须严格地与其同一运行中的标量参考值进行传输拍的比较，没有例外。门总是比较实际同一运行中的整数计数。
 
-Check the companion policy with
-`./scripts/frost.py run python3 tests/vector_perf_shapes.py check-list --base-ref origin/main`,
-or a saved run with `check-log --vlen 128 <log>`.
-The companion widths run once on the BRAM matrix axis in the separate
-Vector programs, FP software shapes VLEN128/256/512 shards, forced into cached DDR with the
-same fixed memory/start settings and coverage disabled, downloading their shared
-4-thread models from `build-sim-models`. The simulator limit
-includes the numerical checks. Method descriptions, numerical checks,
-and CI allowances are recorded in [SHAPES.md](SHAPES.md).
+请查看包含 `./scripts/frost.py run python3 tests/vector_perf_shapes.py check-list --base-ref origin/main` 的配套政策，或者查看保存的 `check-log --vlen 128 <log>` 运行结果。在单独的向量程序中，配套宽度在 BRAM 矩阵轴上运行一次，FP 软件生成 VLEN128/256/512 分片，这些分片被强制存储在缓存的 DDR 中，且内存/启动设置保持不变，同时覆盖率被禁用。这些程序从 `build-sim-models` 下载了它们共享的 4 线程模型。模拟器的限制包括数值检查。方法描述、数值检查以及置信区间的允许范围均记录在 [SHAPES.md](SHAPES.md) 中。
 
 
-## Executable result checks
+<a id="executable-result-checks"></a>
 
-Use `./scripts/frost.py run env PYTHONPATH=tests:verif python3 -m cocotb_tests.vector.program_controls`
-to run the Spike controls. They use disposable copies of the programs to
-inject traps, incorrect results, missed writes and invalid returns. The
-timer fixture exercises the shared measurement code with a bad first
-sample followed by a correct one, including a missing tolerant result.
-Add `--shards` to select all quick string partitions and their UART
-record controls instead. The normal cocotb entries always run their
-checks. In particular, `vec_stream_bench_v128`, `_v256` and `_v512` check
-both warm and timed outputs, all 14 timing rows and the configured width.
+## 可执行结果检查
+
+使用 `./scripts/frost.py run env PYTHONPATH=tests:verif python3 -m cocotb_tests.vector.program_controls` 来运行 Spike 控制程序。它们使用程序的临时副本来注入陷入、错误的结果、未命中的写入以及无效的返回值。计时器装置会先测试共享测量代码，第一个样本出现错误，然后是一个正确的样本，其中还包含一个缺失的容错结果。改为在 `--shards` 中添加选项，以选择所有快速字符串分区及其 UART 记录控制项。常规的 cocotb 条目始终会执行检查。特别是 `vec_stream_bench_v128`、`_v256` 和 `_v512` 会检查温升输出和定时输出，以及所有 14 个定时行和配置的宽度。

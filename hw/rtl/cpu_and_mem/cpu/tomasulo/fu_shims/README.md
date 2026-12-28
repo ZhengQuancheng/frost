@@ -1,388 +1,104 @@
-# Functional Unit Shims
+# 功能单元调整
 
-A shim connects a reservation station's issue port to a functional unit (FU).
-It turns the RS's `rs_issue_t` into the unit's native ports, tracks the ROB
-tags of operations in flight, applies flushes and back-pressure, and packs each
-result into a `fu_complete_t` for the slot's
-[`fu_cdb_adapter`](../fu_cdb_adapter/README.md). The arithmetic itself lives
-in [`ex_stage/`](../../ex_stage/); the shims add none. How much a shim tracks
-depends on how many operations its unit can have in flight.
+一个垫片将预留站的发射端口与功能单元连接起来。它将 RS 的 `rs_issue_t` 标签转换为设备的原生端口，同时跟踪飞行中的操作相关的 ROB 标签，实施冲洗和背压处理，并将每个结果转换为 `fu_complete_t` 格式，以便用于该插槽的 [`fu_cdb_adapter`](../fu_cdb_adapter/README.md) 配置。算术运算本身发生在 [`ex_stage/`](../../ex_stage/) 中，垫片并不会增加任何效果。垫片所跟踪的数据量取决于其单元在运行过程中能够执行的操作数量。
 
-| Shim | RS | Units | Unit latency (cycles) | In flight |
+| Shim | RS | 单位 | 单元延迟（周期） | 飞行中 |
 |------|----|-------|-----------------------|-----------|
-| `int_alu_shim` (two copies) | INT_RS | ALU | 0 (combinational) | n/a |
-| `int_muldiv_shim` | MUL_RS | Pipelined multiplier plus a 32-bit word multiplier and a 64-bit carry-less multiplier; radix-16 divider; optional `vec_cfg_unit` (`VECTOR=1`) | MUL 4 (6 with `MUL_LOW_EARLY=0`), MULH/MULHSU/MULHU 6, MULW 1 (3 with `MULW_TWO_STAGE=0`), CLMUL/CLMULH/CLMULR 1 (2 with `CL_TWO_STAGE=1`), DIV/REM 2 to 19, word DIV/REM 2 to 11, `vset*` 1 | Up to 6 multiplies (`DIRECT_MUL=1`; 4 with `DIRECT_MUL=0`), 1 divide or `vset*` |
-| `fp_shim` | FP_RS | `fp_fma_pipe` (FADD, FSUB, FMUL, FMA), inlined 2-stage fast scalar FP pipeline (FSGNJ, FMIN/FMAX/FMINM/FMAXM, FEQ/FLT/FLE/FLTQ/FLEQ, FCLASS, FMV, FLI, VARITH_F), `fp_div_unit` (FDIV, FSQRT) and `fp_engine` (conversions and FROUND) | 7 FMA pipelined; 2 fast pipelined (plus 1 shared-FIFO write cycle, 0 skid cycles when idle); 9 / 12 / 19 for FDIV.H/S/D and 8 / 12 / 22 for FSQRT.H/S/D (5 for power-of-2 divisors, 4 for power-of-4 radicands); operand-dependent on the slim engine (see below) | Up to 16 across both trackers, the 8-entry fast skid FIFO and the result FIFO, plus one on the engine or divider |
+| `int_alu_shim`（两个副本） | INT_RS | ALU | 0（组合式） | n/a |
+| `int_muldiv_shim` | MUL_RS | 流水线乘法器，配备 32 位字长乘法器和 64 位无进位乘法器，以 16 为基数的除法器，可选 `vec_cfg_unit`（`VECTOR=1`） | MUL 4（含 `MUL_LOW_EARLY=0` 时为 6），MULH/MULHSU/MULHU 6，MULW 1（含 `MULW_TWO_STAGE=0` 时为 3），CLMUL/CLMULH/CLMULR 1（含 `CL_TWO_STAGE=1` 时为 2），DIV/REM 2 至 19，字级 DIV/REM 2 至 11，`vset*` 为 1 | 最多包含 6 次乘法操作（`DIRECT_MUL=1`，4 次使用 `DIRECT_MUL=0`），1 次除法操作或 `vset*` |
+| `fp_shim` | FP_RS | `fp_fma_pipe` (FADD, FSUB, FMUL, FMA)，内联的 2 阶段快速标量浮点流水线（FSGNJ, FMIN/FMAX/FMINM/FMAXM, FEQ/FLT/FLE/FLTQ/FLEQ, FCLASS, FMV, FLI, VARITH_F)，`fp_div_unit` (FDIV, FSQRT) 和 `fp_engine` (转换和 FROUND) | 7 条 FMA 流水线操作，2 条快速流水线操作（外加 1 个共享 FIFO 写入周期，空闲时 0 个中断周期），对于 FDIV.H/S/D，有 9/12/19 条流水线路径，对于 FSQRT.H/S/D，有 8/12/22 条流水线路径（对于 2 的幂次除数，有 5 条流水线路径，对于 4 的幂次被开方数，有 4 条流水线路径），操作数取决于 Slim 引擎（详见下文） | 这两种设备的总宽度可达 16 个单位。其中，8 个入口的快速滑动型 FIFO 缓冲区，以及结果 FIFO 缓冲区，此外，引擎或分频器上还有一个额外的入口。 |
 
-The wrapper sets `int_muldiv_shim.DIRECT_MUL=1`. Each multiply result reaches
-the adapter in the cycle its arithmetic unit produces it. The registered CDB
-and consumer issue stage add two cycles: dependent MUL issues are six cycles
-apart (eight with `MUL_LOW_EARLY=0`), dependent MULH/MULHSU/MULHU issues eight,
-dependent MULW operations three (five with `MULW_TWO_STAGE=0`), and dependent
-carry-less operations three. Early multiply wakeup can let an eligible
-`INT_RS` consumer issue one cycle sooner for any multiply. With the default
-pipelines that is two cycles after `MULW` or a carry-less multiply, five
-after `MUL`, and seven after `MULH*`. The shim supplies the next result's tag
-a cycle early (`o_mul_next_tag`). See
-[early multiply wakeup](../tomasulo_wrapper/README.md#early-carry-less-products).
-With `CL_TWO_STAGE=1` both carry-less distances are one cycle longer.
-The standalone default, `DIRECT_MUL=0`, stores results in a four-entry FIFO,
-which adds at least one cycle and supports downstream back-pressure.
+包装器设置 `int_muldiv_shim.DIRECT_MUL=1`。每个乘法结果在其算术单元产生的周期中都会传递给适配器。已经寄存的 CDB 和消费者发射阶段增加了两个周期：依赖的 MUL 发射间隔为六个周期（使用 `MUL_LOW_EARLY=0` 时为八个周期），依赖的 MULH/MULHSU/MULHU 发射为八个周期，依赖的 MULW 操作为三个周期（使用 `MULW_TWO_STAGE=0` 时为五个周期），而依赖的无进位操作也为三个周期。早期的多重乘发射可以让符合条件的 `INT_RS` 消费者在任意多重乘操作之前提前一个周期进行发射。默认的流水线安排是：在 `MULW` 或没有进位的多重乘操作之后是两个周期，在 `MUL` 之后是五个周期，在 `MULH*` 之后是七个周期。该补丁将下一个结果的标签提前了一个周期（`o_mul_next_tag`）。详见 [早期乘法唤醒](../tomasulo_wrapper/README.md#early-carry-less-products)。在 `CL_TWO_STAGE=1` 模式下，两种无进位距离均增加了一个周期。独立的默认模式 `DIRECT_MUL=0` 将结果存储在四个元素的 FIFO 中，这至少会增加一个周期，并支持下游的背压。
 
 ## int_alu_shim
 
-The wrapper instantiates two copies on the dual-issue INT RS: `u_alu_shim` on
-issue port 0 (CDB slot `FU_ALU`) and `u_alu2_shim` on port 1 (`FU_ALU2`). The
-ALU is single-cycle and has no multiplier or divider; M-extension operations
-go to `int_muldiv_shim`, and the shim asserts in simulation that none arrive
-here. The tag travels with the data and `o_fu_busy` is tied low. A full
-ALU2 adapter blocks staged port-1 issue. When the ALU adapter is pending,
-port 0 can send a non-`JALR` result to ALU2 if that adapter has space and
-port 1 is empty. Empty slots can refill and port 0 can resolve non-writing
-conditional branches even with both adapters full. Each shim's result
-also goes to INT_RS, MEM_RS and MUL_RS. While early wakeup is admitted, an
-operation can issue on that result in the same cycle (reservation station
-README, back-to-back wakeup). The result remains exported while the wrapper defers consuming these lanes
-for overlapping FP activity and memory-station occupancy.
+该封装在双发射的 INT RS 架构上实例化了两个副本：`u_alu_shim` 位于发射端口 0（CDB 插槽 `FU_ALU`），`u_alu2_shim` 位于发射端口 1（`FU_ALU2`）。ALU 是单周期的，没有乘法器或除法器，M-扩展操作会发送到 `int_muldiv_shim`，而在仿真中，模拟显示没有任何操作会到达这里。标签随着数据一起传输，`o_fu_busy` 的状态为低。一个完整的 ALU2 适配器会阻塞端口 1 的发射。当 ALU 适配器处于等待状态时，端口 0 可以将非 `JALR` 的结果发送给 ALU2，前提是该适配器有空间，且端口 1 为空。空插槽可以回填，端口 0 可以处理非写入条件分支，即使两个适配器都满了。每个补丁的结果也会分别输出到 INT_RS、MEM_RS 和 MUL_RS。虽然允许提前唤醒，但某个操作仍可以在同一周期内基于该结果进行发射（预留站 README，连续唤醒）。在预留站中，结果会被导出，同时包装程序会推迟使用这些通道，以应对重叠的浮点运算活动和内存站占用情况。
 
-The RS sends conditional branches and JALR only to port 0, so only
-`u_alu_shim` sees them. Conditional branches do not write the CDB:
-`o_fu_complete.valid` follows the RS's predecoded `i_issue_writes_cdb_hint`,
-and the branch itself resolves in `cpu_ooo`'s `branch_resolution` wrapper
-around `branch_jump_unit`. JALR does complete here with its link address. ID
-precomputes that address, AUIPC's result, and the fetch-fault `xtval`, and
-dispatch places them in the immediate word, so neither the shim nor the ALU
-needs the PC. JAL never reaches an RS; the ROB writes its link value at
-allocation.
+RS 仅向端口 0 发送条件分支和 JALR，因此只有 `u_alu_shim` 能够看到它们。条件分支不会写入 CDB：`o_fu_complete.valid` 跟随 RS 预解码后的 `i_issue_writes_cdb_hint`，而分支本身则在 `cpu_ooo` 的 `branch_resolution` 封装中处理 `branch_jump_unit`。JALR 则在此处完成，并附带其链接地址。 ID 会预先计算该地址、AUIPC 的结果以及取指错误 `xtval`，然后分派这些数值到紧邻的字中，这样无论是垫片还是算术逻辑单元都不需要 PC。JAL 永远不会到达 RS，ROB 在分配时将其链接值写入其中。
 
-The shim also completes ECALL, EBREAK, illegal instructions, and fetch faults
-as exceptions, and sends a CSR instruction's write operand to the CDB; the CSR
-itself is read and written at commit. The CSR operand and the fetch-fault
-`xtval` reach the CDB value through the ALU's `i_side_result` input, which
-the ALU ORs into its early result bus; no ALU result group selects those
-operations, so the value is exact without a mux after the ALU.
+该垫片还会将 ECALL、EBREAK、非法指令以及取指错误作为异常处理，并将 CSR 指令的操作数发送到 CDB，CSR 本身则在提交时进行读取和写入操作。 CSR 操作数和取指错误 `xtval` 通过 ALU 的 `i_side_result` 输入到达 CDB 值，ALU 将这一值与操作数进行或运算，得到早期结果总线上的值，没有 ALU 结果组选择这些操作，因此该值准确无误，且 ALU 之后不需要使用多路复用器。
 
-`u_alu2_shim` sets `USE_SHIFT_AMOUNT_HINT`: the RS precomputes the shift
-amount for port 1, and the ALU uses it instead of selecting one itself. The
-hint must equal the amount the ALU would have selected.
+`u_alu2_shim` 会设置 `USE_SHIFT_AMOUNT_HINT`：RS 会预先计算端口 1 的移位量，而 ALU 直接使用这个数值，而不是自行选择。这个提示值必须等于 ALU 会选择的数值。
 
 ## int_muldiv_shim
 
-One MUL_RS issue port drives the multipliers and the divider. The full-width
-multiplier accepts one operation per cycle and takes `riscv_pkg::MulPipeDepth`
-cycles (6 at XLEN=64). With `MUL_LOW_EARLY=1` (the default), 64-bit `MUL` taps
-`u_multiplier.o_product_low_early` (the tiled core's registered low XLEN bits)
-two cycles before `S_final`, completing in 4 cycles. Four 32×32 partial
-products need two registered reduction levels. A register delays the full
-product to meet the high correction at its original edge. The shim retains
-the parameter name `MULW_TWO_STAGE` for compatibility. Its default value of
-1 selects the single-cycle `mul_low_half`. A 17×17 product and the low 15 bits
-of two cross terms suffice modulo 2^32. A carry-save reduction and two
-parallel seven-bit sums with carry selection feed the output register.
-With `MULW_TWO_STAGE=0`, MULW uses a 3-cycle unsigned tiled core
-whose first stage registers the operands (`INPUT_REGISTER`). `MULW_TWO_STAGE`
-has no effect with `SHORT_WORD_OPS=0`. The carry-less multiplier computes
-CLMUL, CLMULH, and CLMULR in one cycle. It XORs shifted AND rows in
-triples, combines six triples per group, then XORs the four groups. The
-result register takes bits 63:0, 127:64, or 126:63 of the polynomial product,
-respectively. `CL_TWO_STAGE=1` registers the groups and their
-slice controls for a two-cycle result. The parameter defaults to
-`riscv_pkg::ClMulTwoStage`, which is 0.
+一个 MUL_RS 发射端口控制着乘法器和除法器。全宽乘法器每个周期只能执行一次操作，并且需要 `riscv_pkg::MulPipeDepth` 个周期来完成这一操作（在 XLEN=64 的情况下为 6 个周期）。在 `MUL_LOW_EARLY=1` 模式下（默认设置），64 位 `MUL` 在 `S_final` 之前两个周期对 `u_multiplier.o_product_low_early`（平铺内核中已经寄存的低 XLEN 位）进行运算，整个过程共需 4 个周期。四个 32×32 的部分乘积需要两个已经寄存的降阶步骤。一个寄存器用于延迟完整乘积的计算，以便在原始边缘实现高精度的校正。该垫片保留了参数名称 `MULW_TWO_STAGE`，以便于与现有系统兼容。其默认值为 1，表示选择单周期模式下的 `mul_low_half` 选项。在 2^32 的范围内，一个 17×17 的矩阵，以及两个交叉项的最低 15 位二进制数就足够了。进位保存功能的减少，以及两个并行进行的七位求和运算，再加上进位选择功能，这些处理结果被输入到输出寄存器当中。通过 `MULW_TWO_STAGE=0`，MULW 使用了一个 3 周期的无符号分层内核，其第一阶段会寄存操作数（`INPUT_REGISTER`）。`MULW_TWO_STAGE` 对 `SHORT_WORD_OPS=0` 没有影响。无进位乘法器可以在一个周期内完成 CLMUL、CLMULH 和 CLMULR 运算。该算法通过异或运算对以三为一组的移位和行进行组合，每组组合出六个三元组，然后再对这四个组进行异或运算。结果寄存器分别存储多项式乘积的第 63 位到第 0 位、第 127 位到第 64 位以及第 126 位到第 63 位。`CL_TWO_STAGE=1` 寄存器则存储了这些组及其切片控制信息，以实现双周期的结果输出。该参数的默认值為 `riscv_pkg::ClMulTwoStage`，其值为 0。
 
-The multiply path has one tag tracker, a shift register as deep as the
-full-width unit. MULW and carry-less operations enter the tracker partway
-down to align their data with the shared tail, and with `MUL_LOW_EARLY=1`
-64-bit `MUL` enters at stage 2. In the default configuration, high products
-enter at 0 and both word and carry-less products enter at 5. An operation
-entering stage N > 0 waits if stage N−1 holds a live operation. For example,
-a high product blocks a low product two cycles later and a word or carry-less
-product five cycles later. Word and carry-less issues can alternate every cycle.
-A previously flushed entry can be overwritten. The RS presents the registered
-opcode independently of `ready`. The next-tag preview uses the tag at stage 4
-if live, otherwise the incoming issue tag. Only a valid completion uses
-this preview.
+该多路径结构包含一个标签跟踪器，以及一个深度与全宽单元相同的移位寄存器。MULW 操作和无进位操作在进入跟踪器时，其数据会与共享尾部的数据对齐，而 `MUL_LOW_EARLY=1` 为 64 位的 `MUL` 则会在第二阶段进入。在默认配置下，高位乘积在 0 处进入，而字长和无进位乘积在 5 处进入。如果阶段 N 大于 0，则进入该阶段的操作会等待，直到阶段 N-1 处有一个活动操作。例如，高位乘积会在两周期后阻塞低位乘积，而字长或无进位乘积则会在五周期后阻塞。发射和冲刷操作可以每周期交替进行。之前被冲刷的条目可以被覆盖。RS 独立地呈现已经寄存的操作码，与 `ready` 无关。如果第 4 阶段的标签仍然有效，则使用该标签进行预览，否则，使用即将发射的标签进行预览。只有有效的完成操作才会使用这种预览方式。
 
-With `DIRECT_MUL=0`, multiply back-pressure (`o_fu_busy`) limits live
-operations plus result-FIFO occupancy to four so the four-entry FIFO cannot
-overflow; the FIFO pops when its adapter takes the head or when the head is
-flushed. With `DIRECT_MUL=1`, the tracker tail drives the completion directly
-without a result FIFO and every unsquashed completion must be accepted that
-cycle. A slot collision can block issue, but FIFO credits play no role. Up to
-`MulPipeDepth` operations can be live, with one start per cycle for a
-homogeneous stream. An empty stage 2 retains the last opcode, so a short
-operation's collision check can delay refill even while the stage is empty.
-The wrapper provides
-this contract through its always-granted MUL adapter and the highest-priority
-CDB slot. Same-cycle flush filtering belongs to the adapter and arbiter.
+使用 `DIRECT_MUL=0`，将背压限制（`o_fu_busy`）乘以实时操作的结果与结果-FIFO 的占用率，使得四路 FIFO 不会溢出，当适配器获取头部数据或发生冲刷时，FIFO 会弹出数据。在 `DIRECT_MUL=1` 模式下，跟踪器尾端直接驱动发射过程，无需使用 FIFO 机制，每个未被阻塞的发射请求都必须在该周期中被接受。插槽冲突可能会阻塞发射过程，但 FIFO 机制并不起作用。最多可以有 `MulPipeDepth` 个操作处于活动状态，每个周期只能启动一个操作，以实现均匀的数据流。一个空的第二阶段会保留最后一个操作码，因此短操作的碰撞检查可以在阶段为空时仍然延迟回填。包装器通过其始终被授予的 MUL 适配器以及最高优先级的 CDB 插槽来实现这一功能。同周期冲刷过滤属于适配器和仲裁器的职责。
 
-The divider runs one operation at a time on operand magnitudes. Three setup
-cycles capture the operands, count leading zeros on both dividend and divisor
-magnitudes, and align the dividend for the quotient's bit length.
-Each radix-16 recurrence produces four quotient bits. Counted from issue, a
-normal non-power-of-two result takes
-`3 + floor((bit_length(dividend) - bit_length(divisor)) / 4) + 1`
-cycles: at most 19 cycles for full-width operands and 11 for W forms. Divide by
-zero, full-width and W-form signed overflow (`MIN64 / -1` and `MIN32 / -1`), a
-dividend magnitude below the divisor, `|divisor| == 1`, equal magnitudes, and a
-hit in the single-entry magnitude-keyed memo cache (which shares results across
-consecutive `DIV`/`REM` pairs) take two cycles. Power-of-two divisors reuse the
-alignment shifter and take three cycles. W operands use their low words, sign-
-or zero-extended according to the operation. The result stays in the divider
-until the DIV adapter takes it; every W result is sign-extended. `o_div_busy`
-is high from the start until then. It does not feed `o_fu_busy`: MUL_RS holds
-waiting divides back itself (see its
-[divide gate](../reservation_station/README.md#divide-gate-mul_rs)), so the
-multiplies in the station issue past them, and every divide the station
-presents starts at once unless a flush in the same cycle squashes it. A
-station full of waiting divides does stop dispatch.
+除法器每次对操作数进行一项运算。三个设置周期会捕获操作数，计算被除数和除数上的前导零个数，并调整被除数的位置以匹配商的位数。每次以 16 为基数的递归运算会产生四个商位。从发射开始计算，正常的非 2 的幂次结果需要 `3 + floor((bit_length(dividend) - bit_length(divisor)) / 4) + 1` 个周期：对于全宽操作数，最多需要 19 个周期，对于 W 形式，则需要 11 个周期。除以零、全宽度和 W 形符号溢出（`MIN64 / -1` 和 `MIN32 / -1`）、被除数小于除数、`|divisor| == 1`、相等的大小，以及单条目大小键记法缓存中的缓存命中（该缓存会跨连续的 `DIV`/`REM` 对共享结果）需要两个周期来完成。 “二的幂次除法”算法利用了对齐位移器，整个过程需要经历三个周期。操作数会根据操作类型，使用其低位字，并对其进行符号扩展或零扩展处理。该结果会保留在分割器中，直到有 DIV 适配器将其取走为止。所有的 W 结果都经过了符号扩展处理。`o_div_busy` 从开始一直到那时都保持高电平状态。它不会向 `o_fu_busy` 发射：MUL_RS 持有的等待分派任务会自行处理（参见其 [分频门](../reservation_station/README.md#divide-gate-mul_rs)），因此站点的乘法操作会立即分派给这些任务，而站点呈现的每个分派任务都会立即开始执行，除非同一周期内的冲刷操作将其打断。一个充满等待分派任务的站点确实会停止分派任务。
 
-With `VECTOR` set (and vector register width `VLEN`, default 256), the shim also runs `vsetvli`, `vsetivli` and `vsetvl`
-through `vec_cfg_unit`: their result (`vl` for rd, plus the new `vtype` and
-VLMAX for the commit) is registered the cycle after issue and held until the
-vector-config adapter (CDB slot 5) takes it. They share the divide gate:
-`o_div_busy` is also high while a vector-config result is held, and a flush
-covering the held operation drops it.
+当 `VECTOR` 被设置（且向量寄存器宽度为 `VLEN`，默认为 256）时，发射也会对 `vsetvli`、`vsetivli` 和 `vsetvl` 到 `vec_cfg_unit` 进行提交。它们的结果（对于读取操作为 `vl`，对于提交操作则为新的 `vtype` 和 VLMAX）会在发射后的下一个周期被注册并保留，直到向量配置适配器（CDB 插槽 5）将其处理完毕。它们共享冲刷门：当向量配置的结果被保持时，`o_div_busy` 也处于高状态，而冲刷操作会覆盖该结果。
 
-The MUL completion's tag is unspecified while `valid` is low, and so are the
-DIV completion's tag and value, so each adapter must use them only with
-`valid`. `SHORT_WORD_OPS=0` sends MULW through the full-width multiplier
-instead; only the tests and formal proofs use it.
+当 `valid` 为低值时，MUL 完成的标签是未指定的，DIV 完成的标签和值也是未指定的，因此每个适配器只能在这些情况下使用它们，且只能使用在 `valid` 的情况下。而 `SHORT_WORD_OPS=0` 会通过全宽乘数传递 MULW，只有测试和形式验证会使用它。
 
 ## fp_shim
 
-With `PIPELINE=1` (the wrapper's setting) `fp_shim` routes each FP_RS issue to
-one of four paths:
+在 `PIPELINE=1`（包装器的设置）下，`fp_shim` 将每个 FP_RS 发射路由到四条路径中的一条：
 
-- [`fp_fma_pipe`](../../ex_stage/fpu/fp_fma_pipe.sv): FADD, FSUB, FMUL and the
-  four FMA forms in all three precisions, one per cycle, a fixed
-  `riscv_pkg::FpPipeDepth` (7) cycles from issue to its result register. Every
-  operation is one fused multiply-add with one rounding. A tracker as deep as
-  the pipeline carries each operation's valid bit, ROB tag and flushed bit;
-  unflushed results write into the shared 16-entry FIFO whose head goes to its
-  own CDB adapter on slot 6 (`FU_FP_DIV`), which outranks slot 5 and the
-  engine's slot 4.
-- Inlined 2-stage fast scalar FP pipeline (`FastDepth = 2`): FSGNJ/N/X,
-  FMIN/FMAX/FMINM/FMAXM, FEQ/FLT/FLE/FLTQ/FLEQ, FCLASS, FMV.X.*, FMV.*.X,
-  FLI.* and VARITH_F across half, single and double precision, one per cycle
-  without blocking behind FDIV, FSQRT or FCVT. A 2-entry tracker carries its
-  valid, tag and flushed state. When the FMA tail is not live and the 8-entry
-  fast skid FIFO (LUTRAM payload) is empty, unflushed fast results write
-  directly into the shared 16-entry result FIFO write port (zero extra muxes
-  on `o_pipe_complete`); otherwise they enter the fast skid FIFO and drain
-  into the result FIFO write port on any cycle without a live FMA tail.
-  Because at most one pipelined operation launches per cycle, skid occupancy
-  is bounded by `PipeDepth - FastDepth = 5`.
-  `o_pipe_active` reports any operation in either tracker, the fast skid FIFO
-  or the result FIFO, including a squashed operation still draining. The
-  wrapper uses it to detect FP activity for the early-integer-wakeup guard
-  when at least two MEM_RS rows are occupied.
-  `o_pipe_busy` limits both trackers, the fast skid FIFO and the result FIFO
-  to 16 entries combined (computed from next-state occupancy), so neither FIFO
-  can overflow. The adapter can hold one more completed result.
-- [`fp_div_unit`](../../ex_stage/fpu/fp_div_unit.sv): FDIV.H, FDIV.S and FDIV.D
-  in radix 16 (four quotient bits per cycle against fifteen precomputed
-  multiples of the divisor; 9 cycles half, 12 single and 19 double for general
-  normal operands) and FSQRT.H, FSQRT.S and FSQRT.D in radix 8 (three root
-  bits per cycle, 8 cycles half, 12 single and 22 double for general normal
-  operands). Power-of-2 divisors take 5 cycles and power-of-4 radicands
-  take 4. A registered zero remainder with no nonzero input bits left
-  completes exact quotients such as `x/x` in 7 or more cycles and exact
-  roots such as `sqrt(9)` in 6 or more. Subnormal inputs add one cycle to
-  division and two to square root. Special cases take 3 cycles.
-  See the [arithmetic and alignment details](../../ex_stage/fpu/README.md).
-- `fp_engine` with `ENABLE_FMA_DIV=0` for the remaining multi-cycle
-  conversions and rounding (`FCVT*`, `FCVTMOD.W.D`, `FROUND/FROUNDNX`). This
-  specialization omits the DSP multiplier, radix-4 divider and radix-2
-  square-root state machine. The default engine keeps the full datapath
-  (including fast operations and radix-2 square root) for `PIPELINE=0`.
+- [`fp_fma_pipe`](../../ex_stage/fpu/fp_fma_pipe.sv): 在所有三种精度下，分别进行 FADD、FSUB、FMUL 以及四种 FMA 运算形式，每个运算周期进行一次发射，发射结果到结果寄存器需要固定的 `riscv_pkg::FpPipeDepth`（7 个周期）。每个运算都是一次融合乘加运算，并附带一次舍入操作。一个与流水线一样深的跟踪器，会携带每个操作的有效位、ROB 标签以及冲刷位，未冲刷的结果会被写入共享的 16 个元素的 FIFO 中，该 FIFO 的头部会指向第 6 个插槽中的自己的 CDB 适配器（`FU_FP_DIV`），该插槽的优先级高于第 5 个插槽以及引擎的第 4 个插槽。
+- 内联的 2 级快速标量 FP 流水线（`FastDepth = 2`）：FSGNJ/N/X、FMIN/FMAX/FMINM/FMAXM、FEQ/FLT/FLE/FLTQ/FLEQ、FCLASS、FMV.X.*、FMV.*.X、FLI.*以及 VARITH_F，适用于半精度、单精度和双精度，每个周期执行一次，不会在 FDIV、FSQRT 或 FCVT 之后出现阻塞。一个双条目跟踪器会记录其有效状态、标签以及冲刷状态。当 FMA 尾部未处于活动状态，且 8 个入口的快速滑动 FIFO（LUTRAM 负载）为空时，未 flushed 的快速结果会直接写入共享的 16 个入口结果 FIFO 写入端口（`o_pipe_complete` 上的额外多路复用器处于零状态），否则，这些结果会进入快速滑动 FIFO，并在没有 FMA 尾部处于活动状态的情况下，在任何周期中流入结果 FIFO 的写入端口。因为每个周期最多只启动一个流水线操作，因此滑橇设备的占用率受到 `PipeDepth - FastDepth = 5` 的限制。`o_pipe_active` 表示任一跟踪器中的任何操作，包括快速滑橇 FIFO 和结果 FIFO 中的操作，这其中还包括仍在进行的压缩操作。该封装工具用于检测 FP 活动，以便在至少有两行 MEM_RS 被占用时触发早期整数唤醒保护。`o_pipe_busy` 将两种跟踪器——快速滑动 FIFO 和结果 FIFO 的条目数限制为 16 个（根据下一状态的占用情况计算），因此这两种 FIFO 都不会发生溢出。该适配器还可以存储一个已完成的结果。
+- [`fp_div_unit`](../../ex_stage/fpu/fp_div_unit.sv): 以 16 为基数进行 FDIV.H、FDIV.S 和 FDIV.D 操作（每个周期产生 4 位商数，而除数有 15 个预先计算好的倍数，对于一般的正常操作数，需要 9 个周期完成一半的计算，12 个周期完成单个计算，19 个周期完成双重计算），以及以 8 为基数进行 FSQRT.H、FSQRT.S 和 FSQRT.D 操作（每个周期产生 3 位根数，8 个周期完成一半的计算，12 个周期完成单个计算，22 个周期完成双重计算）。 2 的幂次方除数需要 5 次循环，而 4 的幂次方的根数则需要 4 次循环。在 7 个或更多的周期中，所有输入位都为零的寄存状态会生成如 `x/x` 这样的精确商值，而在 6 个或更多的周期中，则会产生如 `sqrt(9)` 这样的精确根值。低于正常水平的输入会导致除法操作增加一个周期，而平方根运算则会增加两个周期。特殊情况需要 3 个周期。请参阅 [算术与对齐细节](../../ex_stage/fpu/README.md) 部分。
+- 对于剩余的多周期转换和舍入操作，使用 `fp_engine` 与 `ENABLE_FMA_DIV=0` 来进行处理（`FCVT*`、`FCVTMOD.W.D`、`FROUND/FROUNDNX` 亦然）。该专项设计省略了 DSP 乘法器、基于 4 进制数的除法器以及基于 2 进制数的平方根计算模块。默认引擎为 `PIPELINE=0` 保留了完整的数据路径（包括快速运算和二进制平方根运算）。
 
-The divider and the engine share one tag register, the kill and the completion
-on slot 4. FP_RS uses `DIVIDE_ISSUE_GATE` with `FP_ENGINE_GATE` to hold back
-engine and divider operations until both units and their shared adapter are
-idle. Both FMA and fast pipelined operations can issue during a divide,
-square root or conversion.
+分频器和引擎共享一个标签寄存器，kill 和 completion 位于第 4 个插槽。FP_RS 使用 `DIVIDE_ISSUE_GATE` 和 `FP_ENGINE_GATE` 来暂停引擎和分频器的操作，直到两个单元及其共享的适配器都处于空闲状态。 FMA 和快速流水线操作都可以在除法、平方根计算或转换过程中进行发射。
 
-The shim also drives a forward wake: in the cycle before an operation's result
-reaches its pipeline tail register it presents the operation's tag
-(`o_fwd_wake_*`), and in the next cycle the selected tail register
-(`o_fwd_value`). An unflushed FMA entry at `PipeDepth - 2` has priority; when
-none is present, an unflushed fast-pipe entry at `FastDepth - 2` is offered
-whenever the fast skid FIFO is empty and no live FMA/fast tail collision will
-push into it on that edge, ensuring every surviving fast offer enters the
-result FIFO directly on the next cycle. FP_RS (`FWD_WAKE`) issues a dependent
-on the wake and reads the operand from the tail register, so an eligible
-resident dependent FP chain costs 7 cycles for FMA operations and 2 cycles for
-direct-path fast operations rather than waiting on the result FIFO, CDB
-register and re-issue. The CDB broadcast still follows through the FIFO, and a
-missed or skid-deferred wake falls back to it.
+该垫片还会驱动一个前向唤醒：在操作结果到达其流水线尾寄存器的前一个周期，它会呈现该操作的标签（`o_fwd_wake_*`），而在下一个周期则呈现选定的尾寄存器（`o_fwd_value`）。在 `PipeDepth - 2` 处没有未冲洗过的 FMA 条目时，优先处理该条目，当没有此类条目时，只要快速滑移 FIFO 为空，并且没有活跃的 FMA/快速尾部碰撞事件会导致该条目被占用，那么在 `FastDepth - 2` 处处理未冲洗过的快速流水线条目。这样可以确保每一个存活的快速条目都能在下一个周期直接进入结果 FIFO。 FP_RS (`FWD_WAKE`) 在唤醒后发射一个操作数，并从尾寄存器读取操作数，因此，对于 FMA 操作，有效的居民依赖 FP 链需要 7 个周期，而对于直接路径快速操作则只需要 2 个周期，而无需等待结果 FIFO、CDB 寄存器的重新发射。 CDB 广播仍然通过 FIFO 进行传输，未命中的或延迟的唤醒信号会重新传回给 FIFO。
 
-With `PIPELINE=0`, `fp_shim` starts every FP_RS issue on one
-[`fp_engine`](../../ex_stage/fpu/fp_engine.sv), which runs every F, D and Zfh
-compute instruction one at a time. Iterative arithmetic, `FCVTMOD.W.D`,
-`FROUND`/`FROUNDNX`, and subnormal FP-to-FP conversions share an iterative
-adder. Multiplies and FMAs take their significand product from a pipelined
-DSP-tiled multiplier, and divides run a radix-4 recurrence (two quotient bits
-per cycle). Moves, comparisons, min/max, classification, sign injection,
-integer-to-FP conversions, finite FP-to-integer conversions (other than
-`FCVTMOD.W.D`), and normal-range FP-to-FP conversions have dedicated paths. One
-tag register tracks the operation in the engine. `o_fu_busy` is high while a
-nonsquashed operation occupies the engine, its result cycle included.
+在 `PIPELINE=0` 中，`fp_shim` 会在某个 [`fp_engine`](../../ex_stage/fpu/fp_engine.sv) 上开始每个 FP_RS 的发射过程，该过程会依次执行 F、D 和 Zfh 计算指令。迭代算术运算、`FCVTMOD.W.D`、`FROUND`/`FROUNDNX` 以及次正规型浮点到浮点转换都共享一个迭代加法器。乘法和傅里叶变换运算从流水线式、分块设计的 DSP 乘法器中获取其运算结果，并且采用基于 4 进制的方法进行递归计算（每个周期产生两个商位）。标签操作、比较、最小值/最大值处理、分类、符号注入、整数到浮点数的转换、有限浮点数到整数的转换（除了 `FCVTMOD.W.D` 之外），以及正常范围的浮点数到浮点数的转换，都有各自的路径。有一个标签寄存器用于跟踪引擎中的操作。 `o_fu_busy` 为高位，而当非压缩操作占用引擎时，其结果周期也会被计算在内。
 
-The engine's latency, from issue to the result cycle, depends on the operation
-and its operands. Moves, sign injection, FCLASS, comparisons and min/max take
-two cycles. Integer-to-FP conversion takes four cycles for a nonzero integer:
-operand capture, magnitude, leading-zero count and normalization, then rounding
-and packing. Zero integer conversions take two cycles. Arithmetic special results resolved during decode take three cycles. For
-FP-to-integer conversion, zero, NaN, infinity and inputs rejected by the
-exponent and sign check take three cycles. The five-cycle path handles all
-other inputs, including saturation after rounding. `FCVTMOD.W.D` uses the
-iterative path for nonzero finite inputs.
-Normal FP-to-FP widening (`FCVT.D.S`, `FCVT.S.H`, `FCVT.D.H`) completes in
-three cycles and normal-range narrowing (`FCVT.S.D`, `FCVT.H.S`, `FCVT.H.D`
-with unbiased exponent at or above destination minimum normal) completes in
-four cycles; subnormal FP-to-FP sources and destinations remain on the
-iterative normalization and rounding path. Half-precision iterative operations
-use the single-precision iteration counts. For normal operands:
+引擎的延迟，从发射到结果生成的过程，取决于操作及其操作数。移动、符号注入、FCLASS、比较以及求最小值/最大值等操作需要两个周期来完成。整数到浮点数的转换需要四个周期来完成：操作数捕获、确定数值大小、计算前零的个数以及数值归一化，最后进行舍入和打包处理。零整数到浮点数的转换则只需要两个周期。在解码过程中需要处理的算术特殊结果则需要三个周期。在从浮点数转换为整数的过程中，对于零、NaN、无穷大以及经过指数和符号检查后被拒绝的输入，需要经历三个循环。其他所有输入的处理则采用五循环路径，包括舍入后的饱和情况。`FCVTMOD.W.D` 对于非零的有限输入则采用迭代路径进行处理。正常的 FP 到 FP 扩展（`FCVT.D.S`、`FCVT.S.H`、`FCVT.D.H`）在三个周期内完成，而正常的范围缩小（`FCVT.S.D`、`FCVT.H.S`、`FCVT.H.D`，其中无偏指数等于或高于目标最小常态）则在四个周期内完成，低于常态的 FP 到 FP 的源和目标则继续处于迭代归一化和舍入过程中。半精度迭代操作使用单精度迭代次数。对于正常操作数：
 
-| Operation | Single | Double |
+| 操作 | 单个 | 双数 |
 |-----------|--------|--------|
-| FADD, FSUB | 12 to 34 | 12 to 34 |
+| FADD, FSUB | 12 到 34 | 12 到 34 |
 | FMUL | 11 | 11 |
-| FMADD, FMSUB, FNMADD, FNMSUB | 14 to 37 | 14 to 37 |
-| FDIV | 27 to 28 | 41 to 42 |
-| FSQRT | 58 to 59 | 79 to 80 |
-| FP-to-integer conversions (excl. FCVTMOD.W.D) | 3 or 5 | 3 or 5 |
-| Integer-to-FP conversions | 2 or 4 | 2 or 4 |
-| FCVT.S.D, FCVT.D.S (by destination, normal range) | 4 | 3 |
-| FCVT.S.H, FCVT.D.H (normal source) | 3 | 3 |
-| FCVT.H.S, FCVT.H.D (by source, normal range) | 4 | 4 |
-| Compares, FMIN, FMAX | 2 | 2 |
-| FCLASS, sign injection | 2 | 2 |
+| FMADD, FMSUB, FNMADD, FNMSUB | 14 到 37 | 14 到 37 |
+| FDIV | 27 到 28 | 41 到 42 |
+| FSQRT | 58 到 59 | 79 到 80 |
+| 浮点数到整数的转换（不包括 FCVTMOD.W.D） | 3 或 5 | 3 或 5 |
+| 整数到浮点数的转换 | 2 或 4 | 2 或 4 |
+| FCVT.S.D, FCVT.D.S（按目标分类，正常范围） | 4 | 3 |
+| FCVT.S.H, FCVT.D.H（正常来源） | 3 | 3 |
+| FCVT.H.S, FCVT.H.D（根据来源，处于正常范围内） | 4 | 4 |
+| 比较，FMIN，FMAX | 2 | 2 |
+| FCLASS，符号注入 | 2 | 2 |
 | FMV.X.*, FMV.*.X | 2 | 2 |
 
-An exact cancellation (a zero sum from normal operands) finishes a few cycles
-sooner than these ranges. Subnormal operands and results take longer, because
-the engine normalizes them a few bits per cycle. The slowest case, a double-precision FMA on
-subnormal operands, takes about 90 cycles.
+精确消除操作（从正常操作数产生的零和结果）比这些范围所需的时间要短一些。次正常操作数和操作结果需要更长时间，因为引擎需要每周期对它们进行几次位归一化处理。最慢的情况是在次正常操作数上进行双精度 FMA 运算，大约需要 90 个周期。
 
-## Flushes
+<a id="flushes"></a>
 
-Every multi-cycle shim takes the full and partial flush inputs. A full flush
-squashes everything in flight; a partial flush squashes operations younger
-than the flush point, using the same age comparison as the rest of the back
-end (`is_younger`, measured from the ROB head).
+## 冲洗
 
-`int_muldiv_shim` marks squashed multiplies in its tracker and optional FIFO
-and drops their results when they emerge. The pipelined multipliers have no
-mid-pipeline kill, so a squashed multiply rides to the end of its pipeline and
-is dropped there. A squashed divide is killed in the divider, which is idle
-again on the next cycle, and a divide issue that the same cycle's flush covers
-never starts. As with `fp_shim`, a flush in the cycle the divider presents its
-result is left to the DIV adapter, which sees the same flush.
+每个多周期冲刷操作都会接收完整的冲刷输入和部分的冲刷输入。完整的冲刷会冲刷所有正在进行的操作，部分的冲刷则只冲刷那些在冲刷点之后进行的操作，其年龄比较方式与其他后端操作相同（以 ROB 头部为基准计算的 `is_younger`）。
 
-`fp_shim` marks squashed pipelined operations in its tracker and FIFO, as
-`int_muldiv_shim` does, and drops them at the tail or the FIFO head. A previously
-marked tracker entry cannot wake a consumer. A flush coincident with a wake
-blocks selection and deferred capture in FP_RS. Before trap recovery, younger
-instructions can use a speculative producer value. Recovery discards their
-results and stores. The shim kills an engine or divider operation inside the
-unit (`i_kill`), which is idle again on the next cycle. With the default `LAUNCH_SQUASH=0`, an issue the same flush
-covers never starts. The wrapper sets `LAUNCH_SQUASH=1`: the issue starts, and
-a registered squash kills it in the first decode cycle, with busy low and no
-result. This mode requires no issue in the cycle after a flushed issue, which
-FP_RS guarantees because a flush keeps its stage-2 register from refilling. A
-flush on the result cycle itself is left to the FP adapter, which sees the
-same flush and does not keep a squashed result.
+`int_muldiv_shim` 标记了流水线中的压缩乘法操作，这些操作具有可选的 FIFO 功能，当结果产生时会被丢弃。流水线中的乘法器没有中间阶段的终止机制，因此压缩乘法操作会一直执行到流水线的末端，然后才被丢弃。在除法器中，一个被冲刷的除法操作被终止了，而下一个周期时，该除法器又重新处于空闲状态。同时，同一个周期中的冲刷操作所覆盖的除法发射问题也从未开始处理。与 `fp_shim` 类似，除法器在某一周期中发射的结果会被交给 DIV 适配器处理，而 DIV 适配器也会对同样的冲刷操作进行处理。
 
-## NaN boxing
+`fp_shim` 标记了其跟踪器和 FIFO 中的冲刷操作，方式与 `int_muldiv_shim` 相同，并将这些操作丢弃到 FIFO 的尾部或头部。之前被标记的跟踪器条目无法唤醒消费者。与唤醒操作同时发生的冲刷操作会阻塞 FP_RS 中的选择和延迟捕获操作。在陷入恢复之前，较晚的指令可以使用推测性生成值。恢复操作会丢弃这些指令的结果并将数据存储起来。该补丁会终止单元内的引擎或除法操作（`i_kill`），该操作在下一个周期将再次处于空闲状态。在默认设置 `LAUNCH_SQUASH=0` 下，任何被冲刷的发射都不会开始。包装器将 `LAUNCH_SQUASH=1` 设置为：发射开始，而经寄存的抑制器会在第一个解码周期中将其杀死，此时忙碌度较低且没有结果。这种模式在冲刷后的周期中不需要进行发射操作，FP_RS 能够保证这一点，因为冲刷可以防止其第二阶段寄存器被回填。结果周期本身的冲刷则由 FP 适配器负责，该适配器也会经历同样的冲刷，并且不会保留被冲刷后的结果。
 
-FP registers are 64 bits wide. `fp_engine` returns single- and half-precision
-results NaN-boxed, with the upper 32 or 48 bits all ones. Integer results
-(compares, FCLASS, conversions to integer and FMV.X.H/W/D) are not boxed.
-An improperly boxed single- or half-precision operand reads as the canonical
-NaN. FMV.X.H and FMV.X.W transfer the raw low bits with sign extension.
+## NaN 装箱
 
-Half-precision arithmetic, comparisons, classification, sign injection,
-rounding and integer conversions carry the operation of their single-precision
-form. `fp_shim` takes the format from bit `riscv_pkg::FpHalfFmtBit` of the
-issue's `jalr_imm`, which is instruction bit 26, and passes it to each unit as
-`i_half`. The units use it only with those operations. FMV.X.H, FMV.H.X, FLI.H
-and the conversions between formats have operations of their own.
+FP 寄存器为 64 位宽。`fp_engine` 返回单精度和半精度结果，这些结果被封装在 NaN 箱中，其最高 32 位或 48 位均为 1。整数结果（比较运算、FCLASS 操作、转换为整数以及 FMV.X 硬件实现）则不会被封装。未正确封装的单精度或半精度操作数会被视为标准的 NaN 值。FMV.X.H 和 FMV.X.W 会保留原始的低位比特，并对其进行符号扩展。
 
-Widening H to S or D and S to D preserves every significand bit. Once
-normalized, even a source subnormal fits in the destination exponent range.
-The engine packs the result directly after rounding preparation, skipping
-the increment and carry check. Special values still finish in decode.
-Zfa supplies FLI, FMINM/FMAXM, FROUND/FROUNDNX and FLEQ/FLTQ in all three
-precisions, and FCVTMOD.W.D. FLI reads its constant index from the RS immediate
-and captures the constant with its operands. FROUND suppresses inexact; FROUNDNX
-reports it. FCVTMOD.W.D truncates, returns the sign-extended low 32 integer
-bits, and reports the flags of FCVT.W.D with RTZ.
+半精度算术、比较、分类、符号注入、舍入以及整数转换都遵循其单精度形式的操作。`fp_shim` 从发射的 `jalr_imm` 的位 `riscv_pkg::FpHalfFmtBit` 中获取格式信息，该位对应指令的第 26 位，然后将其作为 `i_half` 传递给每个单元。这些单元仅在这些操作中使用它。FMV.X.H、FMV.H.X、FLI.H 以及这些格式之间的转换具有各自的运算方式。
 
-## Result FIFO pops
+将 H 扩展为 S 或 D，或将 S 扩展为 D，可以保留每一个有效位。一旦进行归一化处理，即使是源数据中的次正规数也能适应目标指数的范围。引擎在舍入处理之后直接打包结果，无需进行增量计算或进位检查。特殊值仍然会在解码阶段完成处理。 Zfa 提供 FLI、FMINM/FMAXM、FROUND/FROUNDNX 和 FLEQ/FLTQ 这三种精度级别的操作数，以及 FCVTMOD.W.D。FLI 从 RS 即时寄存器读取其常量索引，并使用操作数来捕获该常量。FROUND 会抑制不精确性，FROUNDNX 则会报告这种不精确性。 FCVTMOD.W.D 函数会进行截断操作，返回符号扩展后的低 32 位整数，并报告 FCVT.W.D 的 flag 信息，同时包含 RTZ 信息。
 
-The buffered `int_muldiv_shim` MUL FIFO advances the read pointer on a pop but
-leaves the slot's `valid` and `flushed` bits set. The FIFO count is the true
-occupancy. The next push to the slot overwrites the stale bits, so any logic
-that reads those bits must also check the count.
+## 结果队列前端元素被弹出
 
-## Verification
+缓冲的 `int_muldiv_shim` MUL FIFO 在弹出数据时会推进读取指针，但会保留槽位的 `valid` 和 `flushed` 位。FIFO 的计数代表了实际的占用情况。下一次将数据推入槽位时，会覆盖旧的位数据，因此任何读取这些位的逻辑也必须检查计数。
 
-Each shim has a cocotb target of the same name. `int_alu_shim_shift_hint` and
-`int_muldiv_shim_full_width` rerun the ALU and MUL/DIV tests with
-`USE_SHIFT_AMOUNT_HINT=1` and `SHORT_WORD_OPS=0`. Both buffered MUL/DIV
-configurations check the unsigned tiled reduction and its valid bits on
-every cycle of a `MULHU` stream. The `int_muldiv_shim` formal
-target checks tracker alignment with the integer and carry-less multiplier
-pipelines under arbitrary flushes and back-pressure. It also checks carry-less
-tracker tags and FIFO input data, credit bounds, and divide cancellation.
-The direct-mode tasks check each source's complete surviving issue history,
-output tags and result selection. The `*_cl2` tasks repeat the buffered and
-direct checks with `CL_TWO_STAGE=1`, `MULW_TWO_STAGE=0`, and `MUL_LOW_EARLY=0`.
-The `*_mulw2` tasks run with `MULW_TWO_STAGE=1`, `CL_TWO_STAGE=0`, and
-`MUL_LOW_EARLY=1`, matching the core defaults. The `*_mulw2_cl2` tasks set
-all three. Both sets cover the 6-stage-to-4-stage `MUL` collision guard.
-The base tasks clear all three switches. `mul_low_half` proves the one-cycle
-MULW product for every operand pair.
-`int_muldiv_shim_direct` checks exact result cycles, mixed operations, flushes,
-and tag reuse against integer models. Both direct benches check the tag
-preview one cycle before each result, the carry-less classification on
-valid results, and a held divide or remainder beside six high products
-through reset and partial flush. The benches take MUL and MULW latencies
-from the shim's defaults and the carry-less latency from
-`riscv_pkg::ClMulTwoStage`, so they check either setting.
-`int_muldiv_shim_direct_full_width` exercises direct delivery with the
-full-width MULW fallback. Both direct benches reset six live products
-alongside a running divide or a held remainder, then immediately reuse
-the same seven tags with a different divide width and mixed products.
-`mul_adapter_grant` proves the integrated acceptance
-and same-cycle flush contract with the arbiter.
+<a id="verification"></a>
 
-The `fp_shim` cocotb bench exercises the engine alone. `fp_shim_pipe` enables
-the arithmetic pipeline and checks ROB tags, forward wake, values and FIFO
-completion against the issue history. It stalls acceptance across all 16
-credits with a divide in flight, checks mixed half and single results and
-flags across a partial flush and tag reuse, and resets with five skid
-entries (the maximum reachable) or a full result FIFO.
+## 验证
 
-The `fp_shim` formal target replaces the engine with a model of arbitrary
-latency and result. The `fp_shim_pipe` proof checks that the tracker matches a ghost
-issue history, a wake precedes its tail entry, and tracker and FIFO occupancy
-stay within the credit limit. `fp_engine_op_class` proves that `fp_shim`'s
-pipelined opcode classification and FP_RS's engine-gate classification agree
-for every opcode. The wrapper checks the shim's fresh-tag and
-credit requirements at issue. After a squash the tag cannot complete or wake
-until reuse, and each live issue completes at most once.
-`fp_launch_squash` checks both launch modes of the engine-only shim against a
-launch-gated reference. It uses arbitrary combinational tile products and the
-RTL multiplier pipeline and checks the valid bit when the engine captures a
-product. The launch-squash mode assumes a bubble after a flushed issue.
-`fp_launch_squash_rs` checks the reservation station's bubble after a flush.
-The `divider` targets check the divider against
-integer division, and the `fp_engine_equiv` bench checks the FP engine against
-Berkeley SoftFloat, results and flags bit for bit. `fp_div_equiv` runs the same
-bench with FDIV and FSQRT on `fp_div_unit`, and `fp_fma_pipe_equiv` streams one vector per
-cycle through `fp_fma_pipe` against SoftFloat.
+每个垫片都有一个同名的目标。`int_alu_shim_shift_hint` 和 `int_muldiv_shim_full_width` 会重复执行 ALU 和 MUL/DIV 测试，而 `USE_SHIFT_AMOUNT_HINT=1` 和 `SHORT_WORD_OPS=0` 则负责执行这些测试。两种缓冲的 MUL/DIV 配置都会在 `MULHU` 流的每个周期中检查无符号的平铺式缩减操作及其有效位。形式验证 `int_muldiv_shim` 目标检查跟踪器与整数运算和无进位乘法流水线的对齐情况，这些流水线在任意的冲洗和反向压力下都能正常工作。它还检查无进位跟踪器标签、FIFO 输入数据、信用界限以及除法取消操作。直接模式任务会检查每个源发射的完整存活发射历史、输出标签和结果选择。`*_cl2` 任务会与 `CL_TWO_STAGE=1`、`MULW_TWO_STAGE=0` 和 `MUL_LOW_EARLY=0` 一起重复进行缓冲和直接检查。`*_mulw2` 任务则与 `MULW_TWO_STAGE=1`、`CL_TWO_STAGE=0` 和 `MUL_LOW_EARLY=1` 一起运行，与内核的默认设置相匹配。 `*_mulw2_cl2` 任务同时设置了所有三个标签。这两个标签都涵盖了从 6 阶段到 4 阶段的 `MUL` 碰撞保护机制。基础任务清除了所有三个开关。`mul_low_half` 证明了每对操作数都能得到单周期 MULW 乘积。`int_muldiv_shim_direct` 则检查了精确结果周期、混合操作、刷新以及标签重用与整数模型之间的关系。两个直接处理队列在每次结果生成前都会冲刷一次标签预览，对有效结果进行无进位分类处理，并且在复位和部分冲刷后，还会在六个高乘积旁边显示保留的除法结果或余数。这些处理单元从“shim”的默认设置中获取 MUL 和 MULW 的延迟，同时从 `riscv_pkg::ClMulTwoStage` 中获取无进位延迟，因此它们会检查这两种设置。`int_muldiv_shim_direct_full_width` 则通过全宽度 MULW 的回退机制来直接处理数据。两个直接处理队列会复位六个活跃的产品，同时还会有一个正在运行的分割或保留的余数。然后，会立即使用相同的七个标签，但采用不同的分割宽度和混合的产品。`mul_adapter_grant` 证明了与仲裁器的集成接受能力和相同的循环冲刷机制。
 
-See the [test runner](../../../../../../tests/README.md) for commands and the
-[formal guide](../../../../../../formal/README.md) for proof scope and assumptions.
+`fp_shim` 个 cocotb 测试平台单独运行引擎。`fp_shim_pipe` 启用算术流水线，并根据发射历史检查 ROB 标签、前向唤醒、值和 FIFO 完成情况。它会在所有 16 个学分上导致停顿，出现分流现象，检查混合的半结果和单结果，并在部分冲刷和标签重复使用时设置标志。最后，通过五次插入操作（最大可达次数）或完全结果 FIFO 方式来复位。
+
+形式验证中的 `fp_shim` 目标发射了一个具有任意延迟和结果的模型。形式验证中的 `fp_shim_pipe` 证明检查了跟踪器是否与幽灵问题历史相匹配，唤醒信号在其尾部进入之前出现，以及跟踪器和 FIFO 的占用情况是否保持在信用限额之内。 `fp_engine_op_class` 证明 `fp_shim` 的流水线操作码分类和 FP_RS 的引擎门分类对于每一个操作码都是一致的。包装器会检查发射的标签以及发射的信用要求。在发射过程中，标签无法完成或唤醒，除非进行重用，而每次发射最多只能完成一次。 `fp_launch_squash` 会对比仅使用引擎的发射模式的两种发射模式，与预先设定的参考值进行比对。它使用任意的组合式乘积运算，并利用 RTL 乘法器流水线进行运算，当引擎捕获到乘积时，就会检查该乘积是否有效。在冲刷发射模式下，发射模式会在冲刷之后形成一个“气泡”。 `fp_launch_squash_rs` 在冲刷后检查预留站的气泡。`divider` 目标检查除法器的整数除法性能，而 `fp_engine_equiv` 测试平台则针对伯克利 SoftFloat 对浮点运算引擎进行性能测试，并逐位检查结果和标志。 `fp_div_equiv` 使用相同的测试平台，对 `fp_div_unit` 进行 FDIV 和 FSQRT 操作测试，而 `fp_fma_pipe_equiv` 则通过 `fp_fma_pipe` 循环处理一个向量，并使用 SoftFloat 进行性能测试。
+
+有关命令的详细信息，请参阅 [测试运行器](../../../../../../tests/README.md)，有关证明范围与假设的信息，请参阅 [形式验证指南](../../../../../../formal/README.md)。

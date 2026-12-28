@@ -1,106 +1,54 @@
-# Two-lane FP measurements
+# 双通道 FP 测量
 
-These are historical notes on the two-lane checkpoint named below. Current
-executor behavior, including ordered sums and retired CSR tracking, is described
-in the [vector unit notes](../hw/rtl/cpu_and_mem/cpu/vector/README.md).
+本文记录下文所列双通道版本的历史测量结果。当前执行器的行为，包括有序求和与已退休指令的 CSR 跟踪，详见[向量单元说明](../hw/rtl/cpu_and_mem/cpu/vector/README.md)。
 
-The two-lane measurements isolate element throughput from memory and
-instruction costs. The [lane guide](vector_fp_lanes.md) lists the supported
-lane counts and gives area measurements for each.
+双通道测量将元素吞吐量与访存和指令开销分开评估。[通道指南](vector_fp_lanes.md) 列出了支持的通道数及各配置的面积测量结果。
 
-## Revisions, controls and validation
+## 修订、控制和验证
 
-The base is `60f01300b22d0d765a7c31e78ba6da857feb6cdb`; the two-lane RTL is
-`192b8945d603925825c34cd6f4c5096ab77c7fdc`. All 344 RTL files match the
-validated candidate in the profiling snapshots.
+基础值为 `60f01300b22d0d765a7c31e78ba6da857feb6cdb`，双通道 RTL 为 `192b8945d603925825c34cd6f4c5096ab77c7fdc`。所有 344 个 RTL 文件都与性能分析快照中验证过的候选方案一致。
 
-The benchmark comes from `d6d685858dee34b5b4259dab0ce158bdb9b71580`. Every
-run uses the same loadable image, SHA-256
-`071c35802b671e3560415f4c4544738f78d4d5ad5de8fac1cdf3943f18eb33f0`, at VLEN
-128, 256, and 512. Runs use cached DDR, latency 80, zero jitter and reordering,
-seed 1, and zero register initialization. The container is
-`frost:toolchain-linux`, image
-`sha256:a02697a10cea69edee047b2b28bdd356b6427398a8924e79a9a2b6a5f4636f78`, with
-GCC 16.2.0, Verilator 5.054, and cocotb 2.1.0. Each cocotb invocation starts
-with a clean build directory; compatible compiled models may be imported.
+这个基准测试数据来源于 `d6d685858dee34b5b4259dab0ce158bdb9b71580` 版本。每次运行都使用相同的可加载镜像，即 SHA-256 哈希值等于 `071c35802b671e3560415f4c4544738f78d4d5ad5de8fac1cdf3943f18eb33f0` 的镜像。该镜像在 VLEN 为 128、256 和 512 的情况下都能正常工作。这些运行过程使用了缓存的 DDR 内存，延迟为 80，无抖动现象，支持乱序执行。种子值为 1，寄存器初始化操作也是空的。该容器为 `frost:toolchain-linux`，镜像为 `sha256:a02697a10cea69edee047b2b28bdd356b6427398a8924e79a9a2b6a5f4636f78`，使用 GCC 16.2.0、Verilator 5.054 以及 cocotb 2.1.0 版本。每次调用 cocotb 时，都会从一个干净的构建目录开始，兼容的编译模型可以被导入。
 
-The two-lane validation passed:
+双通道验证通过：
 
-- 79,560 SoftFloat executor cases across VLEN 128, 256, and 512 and both VRF
-  read latency settings, plus 2,112 lane initiation checks. Coverage includes
-  all rounding modes, signed zero, subnormal and exceptional values, sNaNs,
-  flags, masking, tails, unaligned starts, supported aliases, and reset.
-- 60,000 standalone FP16 FMA differential cases on retained arithmetic, plus
-  120,000 cases on the uninstantiated FP32 and FP64 reference cores.
-- `vec_fp_test` and `vec_dot_fp` at all three widths.
-- All 13 FP workloads improve across all three widths. All non-FP comparisons
-  and all scalar counts match the base.
-- CoreMark and `csr_test` match the base across BRAM, DDR, and vector-enabled
-  DDR runs (ten control configurations in total).
-- The base and measured configuration both miss the `memset_256` gate at
-  VLEN 512.
+- 在 VLEN 为 128、256 和 512 的情况下，以及两种 VRF 读取延迟设置下，共有 79,560 个 SoftFloat 执行器案例，此外还有 2,112 个通道初始化检查。覆盖率包括所有舍入模式、有符号零、次正常值和异常值、sNaNs、标志、掩码、尾部、未对齐起始、支持的别名以及复位。
+- 在保留的算术内核上，有 60,000 个独立的 FP16 FMA 差分案例，在未经实例化的 FP32 和 FP64 参考内核上，有 120,000 个案例。
+- 在所有三种宽度下，`vec_fp_test` 和 `vec_dot_fp` 均适用。
+- 所有 13 个 FP 工作负载在三种宽度下均有所改善。所有非 FP 的比较结果以及所有标量计数与基准值一致。
+- CoreMark 和 `csr_test` 在 BRAM、DDR 以及支持向量的 DDR 运行环境中与基础值相匹配（总共有十种控制配置）。
+- 基础和测量配置都未命中位于 VLEN 512 处的 `memset_256` 门。
 
-## Profiling method
+## 分析方法
 
-The optional `FROST_VEC_FP_PROFILE` recorder samples named signals after each
-CPU edge. It observes instruction admission, lane/core launch and return, VMU
-commands and cache handshakes, ROB head/retirement, FP scalar transport, and
-the benchmark's CSR cycle reads. Marker overhead samples are removed using the
-two cycle-read values rather than a guessed offset. Every partition reconciles
-to the corresponding printed vector count, and scalar windows are also
-reconciled. The profiler leaves all benchmark counts unchanged.
+可选的 `FROST_VEC_FP_PROFILE` 记录器在每次 CPU 边缘后采样信号。它会记录指令的接收、通道/内核的启动和返回、VMU 命令以及缓存握手、ROB 的启动/指令退休、FP 标量传输，以及基准测试中的 CSR 周期读取。使用两个周期读取的值来去除向量开销样本，而不是使用猜测的偏移量。每个分区都与相应的打印向量计数进行对齐，标量窗口也进行了对齐。性能分析工具保持所有基准测试计数的不变。
 
-The profile separates execution into a disjoint occupancy partition, with FP
-execution taking priority, then VMU, memory admission, integer-vector execution,
-issue, scalar operand wait, and scalar control/configuration. Inclusive queue
-waits are tracked separately because they overlap the work blocking admission.
-No FP/VMU execution overlap or overlapping FP instruction contexts occurred in
-the two-lane checkpoint.
+该模型将执行过程划分为多个不相交的区段，其中 FP 执行的优先级最高，其次是 VMU、访存准入、整数向量执行、发射、标量操作数等待以及标量控制/配置。包容性队列等待被单独跟踪，因为它们与工作阻塞的准入存在重叠。在双通道检查点中，没有发生 FP/VMU 执行的重叠，也没有出现 FP 指令上下文的重叠。
 
-- **Element wait** is the exposed executor wait/drain while an arithmetic
-  result remains outstanding. Ordered and unordered reduction waits are tracked
-  separately.
-- **FP setup/stream/write** includes operand capture, extraction, launch,
-  reduction feedback between elements, result formatting, writeback, and flag
-  completion.
-- **Memory admission** counts head-MMU activity while neither FP nor VMU is
-  active; it includes descriptor, address/check, and retirement steps, not only
-  translation.
-- **Issue/int** includes VIQ admission/bookkeeping and the integer vector
-  executor.
-- **Control/config** includes scalar work, vector front-end gaps, calls, the
-  measurement wrapper, and vector configuration.
+- **元素等待** 表示在算术结果仍未处理时，暴露的执行器处于等待状态。有序和无序的归约等待情况分别被单独跟踪。
+- **FP 设置/数据流/写入** 包括操作数捕获、提取、启动、元素间的归约反馈、结果格式化、写回以及标志完成。
+- **访存准入** 统计 FP 和 VMU 均不活跃时队首 MMU 的活动，涵盖描述符处理、地址计算与检查、地址转换和指令退休。
+- **发射与整数执行** 包括 VIQ 准入/记账功能以及整数向量执行器。
+- **控制与配置** 包括标量工作、向量前端处理环节、调用、测量封装器以及向量配置。
 
-## Conclusions
+## 结论
 
-- Element beats launch on consecutive cycles within an instruction, while the
-  next FP instruction waits for the previous instruction to complete. GEMM
-  uses eight active columns at both VLEN 256 and VLEN 512.
-- Ordered and unordered sum reductions both use the sequential lane path in this
-  checkpoint, so changing element launch width does not shorten reduction
-  chains.
-- Memory service and admission form the largest component in the streamed dot,
-  axpy, GEMV, and GEMM kernels.
-- Independent instruction opportunities are concentrated in softmax, layer
-  normalization, and the explicit-widening half dot. Every other FP target has
-  no observed independent FP or VMU queue waits in these windows.
-- FP scalar operand transport runs through the scalar engine and mostly overlaps
-  other execution, so removing transport alone leaves most targets unchanged.
+- 一条指令内的元素按连续的数据拍传输，而下一个 FP 指令则等待前一条指令完成。GEMM 在 VLEN 256 和 VLEN 512 两种情况下都使用八个活动列。
+- 有序和无序求和归约在这一个检查点都使用了顺序通道，因此改变元素启动宽度并不会缩短归约链。
+- 内存服务和准入机制是流式点计算、axpy、GEMV 以及 GEMM 内核中最大的组成部分。
+- 独立的指令机会集中在 softmax、层归一化以及显式扩展的半点操作中。其他每个 FP 目标在这些窗口内都没有观察到独立的 FP 或 VMU 队列等待情况。
+- FP 标量操作数传输通过标量引擎进行，并且大多与其他执行过程重叠，因此仅移除传输过程的话，大多数目标仍然不会发生变化。
 
-## Reproducing and checking the profile
+## 复现并检查性能分析结果
 
-Use the frozen 53-pair benchmark image identified above with the recorder and
-analyzer from `4cc6e4a868125edd657d82f00e7898148645365a`. In that checkout,
-set `FROST_VEC_FP_PROFILE` to a CSV path under `/workspace` when running the
-registered benchmark. This example captures VLEN 256 and saves the UART log.
+使用上述通过 `4cc6e4a868125edd657d82f00e7898148645365a` 提供的记录器和分析器所识别的、已冻结的 53 对基准镜像。在该检查中，在运行已经寄存的基准测试时，将 `FROST_VEC_FP_PROFILE` 设置为 `/workspace` 下的一个 CSV 路径。此示例会捕获 VLEN 256 的数据，并保存 UART 日志。
 
 ```bash
 FROST_VEC_FP_PROFILE=/workspace/fp256.csv \
     ./scripts/frost.py cocotb vec_perf_bench_v256 > fp256.log
 ```
 
-Keep the `sw.S` disassembly from the same executable. Analyze the saved files
-in that checkout, setting `--vlen` to the width used for the capture.
+保留来自同一可执行文件的 `sw.S` 反汇编信息。分析该检查点中保存的文件，并将 `--vlen` 设置为捕获时使用的宽度。
 
 ```bash
 ./scripts/frost.py run python3 tests/analyze_vector_fp.py \
@@ -108,6 +56,4 @@ in that checkout, setting `--vlen` to the width used for the capture.
     --uart fp256.log --vlen 256 --output fp256.json
 ```
 
-The analyzer checks all 13 FP pairs and both memory references, both
-scalar/vector windows, exact cycle boundaries, consecutive samples, and
-matched lane/cache handshakes.
+该分析器会检查所有 13 对 FP 和内存引用，包括标量/向量窗口、精确的循环边界、连续样本，以及匹配的通道/缓存握手。

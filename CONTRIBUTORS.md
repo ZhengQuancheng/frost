@@ -1,153 +1,129 @@
-# Contributors
+# 贡献者
 
-## Two Sigma Employees
+## Two Sigma 员工
 
 ### Adam Bagley ([@adambagley](https://github.com/adambagley))
 
-- Original author and maintainer
+- 原始作者和维护者
 
 ### Dr. Jordan Slott ([@jslott2sigma](https://github.com/jslott2sigma))
 
-- Implemented C standard library string functions (`strcmp`, `strncpy`, `strstr`, `strchr`)
-- Implemented character classification functions (`isdigit`, `isalpha`, `toupper`)
-- Implemented number parsing functions (`strtol`, `atoi`)
-- Created the stdlib validation application
+- 实现了 C 标准库中的字符串函数（`strcmp`、`strncpy`、`strstr`、`strchr`）
+- 实现了字符分类功能（`isdigit`、`isalpha`、`toupper`）
+- 实现了数字解析函数（`strtol`、`atoi`）
+- 创建了 stdlib 验证应用程序
 
 ### Dr. Thomas Detwiler ([@tdetwile](https://github.com/tdetwile))
 
-- Optimized ALU by sharing a single subtractor across SLT/SUB operations
-- Unified immediate/register operand paths in ALU
-- Halved divider pipeline depth by folding two radix-2 iterations per stage
-- Added register stages on memory write path to improve timing closure
+- 通过在整个 SLT/SUB 操作中共享一个减法器，优化了算术逻辑单元的性能。
+- ALU 中的统一立即/寄存器操作数路径
+- 通过将每个阶段进行两次 2 的补码迭代，来减少分频器的流水线深度。
+- 在内存写入路径上增加了寄存器阶段，以改进时序收敛
 
 ### Charles Saternos ([@clsater](https://github.com/clsater))
 
-- Implemented heap memory system with arena allocator (`arena_push`, `arena_push_zero`, `arena_push_align`)
-- Implemented freelist-based `malloc`/`free`
-- Modified linker script to carve out 8KB heap region
-- Wrote original packet parser software app
+- 实现了带有竞技场分配器的堆内存系统（`arena_push`、`arena_push_zero`、`arena_push_align`）
+- 实现了基于自由列表的 `malloc`/`free`
+- 修改后的链接脚本，用于划分出 8KB 的堆区域
+- 编写了原始的包解析软件应用程序
 
 ### Erez Strauss ([@erez-strauss](https://github.com/erez-strauss))
 
-- Implemented the portable `sprintf`/`snprintf` library (`%d`, `%f`, `%e`, `%g`, `%x`, flags, width, precision, length modifiers)
-- Created the initial ~260-case integer, floating-point, string, and truncation test suite (since expanded to 344 checks)
+- 实现了可移植的 `sprintf`/`snprintf` 库（`%d`、`%f`、`%e`、`%g`、`%x`，标志、宽度、精度、长度修饰符）
+- 创建了最初的约 260 个测试用例，涵盖整数、浮点数、字符串以及截断处理的相关测试（后来扩展到了 344 个检查项）。
 
-## External
+## 外部贡献者
 
 ### Dr. Nicholas Beser ([@ndbeser](https://github.com/ndbeser))
 
-- Johns Hopkins University Applied Physics Laboratory
-- Advisor for architecting and developing the Tomasulo out-of-order back-end, the cache hierarchy, and the superscalar pipeline
+- Johns Hopkins University 应用物理实验室
+- 负责架构设计和开发 Tomasulo 乱序后端、缓存层次结构以及超标量流水线的顾问
 
 ### Prof. John Goodacre ([@goodacre-manchester](https://github.com/goodacre-manchester))
 
-- Professor at the University of Manchester, contributing in a personal capacity
-- Helps set the direction of the [roadmap](ROADMAP.md)
-- Found four RISC-V conformance bugs by differential testing against the Sail model
-- Suggested the RVFI-DII port and the TestRIG comparison against Sail that runs in CI
-- Co-authored the fixes that make the unimplemented machine HPM counters
-  read-only zero and that page-fault on a non-leaf PTE with D, A, or U set
-- Designed the 64-byte L2 and its 512-bit DDR port
-- Implemented configurable physical addressing for DDR apertures up to 128 GiB
-  across the CPU, MMUs, caches, AXI, DMA, NIC, and firmware, including full-width
-  NIC descriptors and Linux driver support, with its formal checks, the
-  physical-address test matrix in CI, and a QEMU Linux boot above 4 GiB
-- Proposed the reusable `cpu_top` integration boundary and
-  `platform_top = cpu_top + soc_top` separation, with a unified AXI4 master,
-  configurable PMA, and explicit interrupt, debug, boot, and reset interfaces
-- Implemented the VCU118 board port, including clocking, DDR4, pin constraints,
-  and build and software-loading integration
-- Implemented VCU118 RJ-45 and QSFP1 Ethernet, the GMII MAC path, SPI flash
-  boot stages, and U-Boot console and network support
-- Proposed the open ASIC flow on FreePDK45
-- Proposed an L1-level coherence unit for SMP
-- Built the architectural performance model in `perf-modeling/`, a
-  cycle-approximate model of `cpu_top` and `soc_top` correlated against
-  traces that the program bench captures from the RTL
-- Measured Linux on FROST with sysbench, `perf` and microbenchmarks, which set
-  the roadmap's Linux performance items
-- Implemented the radix-4 divider with leading-zero early termination, and
-  the FP fast paths for compares, moves, sign injection and conversions
-- Doubled the ITLB to 16 entries and removed the Sv39 sequential-fetch
-  bubble with intra-page virtual tagging
-- Added the data MMU's last-page translation bypass, which saved a cycle
-  on translated accesses to the most recently used page, and which the
-  resident-hit bypass later generalized
-- Added streaming coherent DMA, which steers fills marked non-allocating
-  toward one L2 way to reduce eviction of CPU lines by network traffic
-- Added the standard HPM counters 3 to 8 for branches, mispredictions, TLB
-  walks, L1D misses and store-queue stalls, with their OpenSBI PMU mapping
-- Added the coherent prefetch agent, which trains a stream predictor on the
-  hart's data requests and reads the lines ahead of ascending streams into
-  the L2 with Prefetch requests to the home
-- Added a self-modifying-code torture test and a next-PC check at retirement,
-  and fixed the two front-end bugs they found: stale fast-BTB predictions
-  after code or translation changes, and a compressed-instruction buffer that
-  could take a word from the wrong fetch window
-- Extended the performance model to the coherent L1D, the store drain and the
-  home's prefetcher, with a VCU118 board data set and its calibration tool
-- Moved signal declarations ahead of their first use across the RTL, as the
-  SystemVerilog standard requires, and added a yosys-slang front-end check to CI
-- Implemented the Ethernet NIC offload engine (checksums, segmentation and scatter-gather), configurable ingress buffering, 802.3x flow control, telemetry and the matching Linux driver support
-- Added mixed-tier store serialization coverage, the VCU118 4 MiB L2 configuration and a dependent-load cache-capacity measurement application
-- Preserved TLB entries across SUM/MXR changes, added Svvptc and translation events, and cached upper-level page-table pointers
-- Implemented Sscofpmf counter overflow, privilege filtering, delegated local interrupts, and programmable cycle and instruction counters
-- Implemented 64-byte Zicboz block zeroing, its coherent cache protocol and grant handling, and the matching tests and firmware integration
-- Made the Vivado build steps finish when the launcher outlives Vivado, and explain a Vivado process that dies without an error line
-- Moved the VCU118 flash boot partition to 0x04000000 behind one shared constant, with a consistency test and a programmer check that the FPGA image fits below it
-- Made the architecture-test runner report Zifencei as SKIP in the BRAM tier, where self-modifying code cannot run, so a full BRAM run ends with a clean summary
-- Added a same-address load-order test for the L1D hit path across an invalidating probe, and a cbo.zero check that an owed twin keeps the L1D's acquisition endpoint
-- Implemented Sstvala, writing the faulting instruction's bits to mtval and stval on illegal-instruction exceptions from every source, with a directed test across privilege modes and delegation
-- Implemented Zicbom, decoding cbo.clean, cbo.flush and cbo.inval with their CBCFE and CBIE gates, load-permission translation with store faults, and ordered completion in the store queue, with a directed test, bench cases, formal checks and a TestRIG trace
-- Advertised Zicbop, Zawrs, Zihpm, Zicbom and the RVA22 profile properties in the device tree and boot image, with prefetch hints as no-ops, the Zawrs wait instructions and their `mstatus.TW` rule, and directed tests for each
-- Split attributed net declarations that carried an initialiser into a declaration and a separate `assign`, so front ends that reject an attribute on an initialised net accept them
-- Fixed interrupt starvation by closely spaced device accesses, holding the next device access while an interrupt take is armed, with a program that measures interrupt-take latency across device, atomic, fence and memory-bound loops
-- Added page-pool RX fragments, tunable copying of short frames, and conditional DMA synchronization to the Linux NIC driver
-- Implemented registered receive packet lengths, compact transmit FIFOs with per-frame metadata, mailbox transfers for NIC configuration and pause events, and a bare-metal NIC throughput benchmark.
-- Added nine-bit ASIDs with global pages, the four selective forms of SFENCE.VMA, and a 512-entry second-level TLB in block RAM with a 32-entry superpage side array, with a directed test, a unit bench and formal checks
-- Implemented Zfhmin and Zfa floating-point extensions, with architecture-test references, FP engine checks and TestRIG differential coverage
-- Limited the fanout of the L1D's phase and selection registers, registered the L2's zero-fill image clear, and matched DMA ingress grants and releases by queue identity
-- Implemented Zcb, Zcmop, Zimop, and Zihintntl, with decoder, formal, architecture-test and TestRIG coverage and ISA advertisement.
-- Implemented grant responses for attached L1D loads and same-sector load merging beside the read-hit pipeline, with formal checks and directed tests
-- Kept L1D stream prefetches off sectors held by pending store records and waiting `cbo.zero` twins, closing a stale-line install that lost the upper half of a zeroed block, with a cluster reproduction test and an invariant check
-- Configured the VCU118 32 KiB L1I cache and added a directed set, eviction, `fence.i` and Sv39 `PA[12]`-crossing test across 16 KiB and 32 KiB geometries
-- Gave the store queue separate early-address and MMIO copies and the ROB link-value read comparators separate staged allocation addresses, with formal equivalence checks.
-- Simplified L2 home payload captures, registered fill update phase flags and replicated writeback reply selects while preserving qualified request and response behavior
-- Limited the fanout of the L1I's miss-slot selection registers, formed the fetch-hold polarity directly in the IMMU's copy LUTs, and applied the ID stage's illegal-instruction and fetch-fault kill after operand classification, with formal equivalence checks
-- Implemented one-cycle L1I invalidation with valid bits in flip-flops and added a JIT-style fence.i and refetch benchmark
-- Added L1I refill and L2 demand and prefetch miss events to the HPM counters, with Linux PMU mappings and directed verification.
-- Registered the VCU118 DDR initializer's AXI valid signals, applied its SLR floorplan and updated its external I/O constraints.
-- Switched out-of-context IP synthesis to project-mode runs, clocked the BSCAN debug transport at its primitives, adapted Vivado exit detection to child IP logs, and extended the L1D zero-cover budget
-- Implemented Svpbmt with PBMTE and PTE validation, PBMT in both TLB levels, coherent uncached DDR aliases, uncached memory access and PMA overrides, with directed programs, benches, formal checks and a TestRIG trace
-- Shortened the L2 home's hit path with banked UltraRAM parallel way reads, final-tag-cycle way selection, quick result offers, and dispatch-cycle lookup offers, with formal checks and home bench coverage
-- Loaded reservation-station stage-2 issue payloads on functional-unit readiness while keeping validity on the flush-qualified issue path, with a two-copy wrapper payload-twin formal check
-- Added the SYSRESET register and OpenSBI syscon-reboot support for SBI system reset, with register and device-tree tests
-- Added GMII receive-loss diagnostics, PHY error polling, and larger default receive buffering in the NIC driver
-- Implemented Ssnpm pointer masking for U-mode with PMLEN 7 and 16, including CSR controls, memory-address handling, formal checks, directed programs, and comparison with Sail.
-- Implemented Svnapot 64 KiB NAPOT leaves in the page-table walker, with reserved-encoding checks, Svpbmt alias composition, a directed program, bench cases, formal checks and a TestRIG trace
-- Advertised Ssu64xl in the device tree and boot image, with a TestRIG trace that checks the read-only UXL and SXL fields against Sail
-- Gave each quarter of the integer reservation station's entries its own register copy of the CDB issue tags, with a simulation check, an induction proof that each copy equals its tag and an equivalence proof that the copies leave the station's behavior unchanged from reset
-- Installed fully written 64-byte store blocks without fill through paired `GetMZero` acquisitions and data twins, and overlapped cached plain writes in the store queue with gathering and same-sector combining hints, with their formal checks, benchmarks, and directed tests
-- Implemented pipelined DSP multiplication and radix-4 division for single- and double-precision floating-point operations and added a regression for the latency of arithmetic operations
-- Implemented pipelined scalar floating-point arithmetic, radix-16 division and early wakeup of dependent operations.
-- Implemented Zicbom clean, flush and invalidate through the coherent cache hierarchy.
-- Extended the backing branch target buffer, added tagged indirect target prediction (ITTAGE), and switched TAGE to global direction history.
-- Added front-end redirect checks and a seeded control-flow test suite.
-- Added early recovery of mispredicted indirect jumps and a misprediction cost probe.
-- Isolated each IP synthesis run in its own Tcl Store user area and bounded the VCU118 NIC pause-event mailbox payload.
-- Added slab-like node reuse benches (`coherence_stale_line` and `node_reuse_test`) beside full-line stores, `cbo.zero` and DMA, added `FROST_BP_COUNT` branch-misprediction logging to real-program simulation, and stopped the performance model crediting L1D stream look-ahead hints by default
-- Added `--vlen` selection (`128`, `256`, or `512`) to the opt-in VCU118 vector build and software loader, naming matching `Zvl*b` extensions in the generated Linux device tree.
-- Grew the store queue to 16 entries with a fixed-priority ring-order forwarding pick, a fan-out cap on the early store-address copy, and updated forwarding and twin formal proofs.
-- Measured the vector unit with RVV microbenchmarks and handshake tracing, which guided the engine-side vector performance work (group skipping beyond `vl`, pipelined 64-bit-lane multiply/MAC and pipelined reductions, group-ALU pipelining with VMU overlap, and off-head vector-to-scalar execution).
-- Added `ldlat_probe`, a load-to-use latency regression over dependent-load rings with translation off and under Sv39
-- Added `GRANT_LAUNCH` and `PREFETCH_PORT` to the coherent L1D: a grant from Idle starts its install lookup in the same cycle, and stream-prefetch residency checks use the hit port
-- Realigned sequential fetch at the fetch-line boundary (`f1_short_win` and F1 word-1 prediction veto) and added the `fetch_align_probe` regression and formal updates
-- Proposed vector memory preparation overlap, successful per-page translation reuse, explicit register reservations, two live memory contexts and posted stores in the vector performance study, which guided their implementation and validation.
-- Added a header-only hart demand fast path to the coherent L2 home and an idle result bypass into the L1D grant register, trimming two cycles from L2-hit loads
-- Added `alulat_probe`, a dependent-ALU latency regression covering single-cycle ALU and shift chains and dual independent chains
-- Routed single-pulse profiling events onto `mhpmcounter3`–`mhpmcounter10`, mapped them to Linux `perf` stall and cache events in the device tree, and added `hpm_perf_event_test` and `perf_csr_half` coverage
-- Fixed a coherent L1D race in which a stream prefetch could request the upper sector of a `cbo.zero` block while the zero's twin waited, and added the `zero_push_during_prefetch_lookup` regression
-- Hashed the load queue's L0 index, deferred its store writes, and added a post-commit store write buffer
-- Checked the store write buffer and the deferred L0 store write inside the Tomasulo wrapper with a formal harness
-- Gave each reservation station its own registered copy of dispatch done-repair requests and backend recovery hold, with equivalence checks
-- Registered CPU and cluster memory reset copies and per-child leaf registers driven from the synchronized next reset, with formal and simulation reset coverage
+- 曼彻斯特大学的教授，以个人身份进行贡献
+- 帮助确定 [路线图](ROADMAP.md) 的方向
+- 通过与 Sail 模型的差异测试，发现了四个符合 RISC-V 标准的漏洞
+- 建议采用 RVFI-DII 端口，并对在 CI 环境中运行的 TestRIG 与 Sail 进行对比测试。
+- 共同撰写了这些修复程序，使得未实现的机器上的 HPM 计数器变为只读零值，并且当非叶 PTE 被设置为 D、A 或 U 时，会发生页错误。
+- 设计了 64 字节的 L2 缓存及其 512 位 DDR 端口
+- 实现了对 CPU、MMUs、缓存、AXI、DMA、NIC 和固件中高达 128 GiB 的 DDR 接口的可配置形式验证，包括全宽 NIC 描述符和 Linux 驱动程序支持，同时具备形式验证机制、CI 中的物理地址测试矩阵，以及大于 4 GiB 的 QEMU Linux 启动环境
+- 提出了可复用的 `cpu_top` 集成边界和 `platform_top = cpu_top + soc_top` 分离方案，采用统一的 AXI4 主控制器、可配置的 PMA，并具备明确的中断、调试、启动和复位接口
+- 实现了 VCU118 板卡接口的实现，包括时钟设置、DDR4 接口、引脚约束以及板卡与软件的集成
+- 实现了 VCU118 的 RJ-45 和 QSFP1 以太网接口、GMII MAC 路径、SPI 闪存启动模块，以及 U-Boot 控制台和网络支持功能。
+- 在 FreePDK45 上提出了开放的 ASIC 流程
+- 提出了一种用于 SMP 的 L1 级一致性单元
+- 在 `perf-modeling/` 中构建架构性能模型，按周期近似模拟 `cpu_top` 和 `soc_top`，并与程序测试平台从 RTL 捕获的跟踪记录进行比对
+- 在 FROST 平台上使用 sysbench 和 microbenchmarks 对 Linux 性能进行了测量，`perf` 是设定的路线图中的 Linux 性能指标。
+- 实现了采用前导零提前终止的基数 4 除法器，以及用于比较、移动、符号注入和转换的浮点运算快速路径
+- 将 ITLB 的条目数翻倍至 16 个，并删除了 Sv39 的连续取指机制以及页面内的虚拟标记功能
+- 增加了数据 MMU 的最后一页旁路功能，该功能在对最近使用的页面的地址转换访问中节省了一个周期，而这一功能后来被通用化到了驻留处理中。
+- 添加了流式连续 DMA 功能，该功能将标记为不分配缓存行的缓存行引导至一个 L2 缓存行，以减少网络流量导致的 CPU 缓存行逐出现象
+- 增加了用于分支、误预测、TLB 访问、L1D 未命中以及存储-队列停顿的标准 HPM 计数器 3 到 8，并为其分配了 OpenSBI PMU 映射
+- 增加了一种连贯的预取代理，该代理在 hart 的数据请求上训练一个流预测器，并将上升的缓存行提前的缓存行读取到 L2 中，并对其进行预取请求，以指向归属节点。
+- 增加了一种自修改代码测试，并在指令退休时进行了下一个 PC 检查，还修复了他们发现的两个前端错误：在代码或取指发生变化后，快速 BTB 预测仍然有效，以及压缩指令缓冲区可能导致从错误的取指窗口取指一个字的问题。
+- 将性能模型扩展到一致性 L1D、存储传输以及归属节点的预取器，并使用了 VCU118 板的数据集及其校准工具
+- 按照 SystemVerilog 标准的要求，将信号声明移置到其在 RTL 中首次使用的位置之前，并添加了 yosys-slang 前端检查来用于 CI。
+- 实现了以太网 NIC 卸载引擎（校验和、分段和散列收集功能），可配置的入站缓冲机制、802.3x 流量控制、遥测功能，以及匹配的 Linux 驱动程序支持
+- 增加了混合层存储序列化覆盖率、VCU118 4 MiB L2 配置以及一项依赖加载的缓存容量测量应用
+- 在 SUM/MXR 的更改过程中保留了 TLB 条目，增加了 Svvptc 和地址转换事件，并缓存了高级页表指针。
+- 实现了 Sscofpmf 计数器溢出处理、权限过滤、委托本地中断功能，以及可编程的循环和指令计数器功能。
+- 实现了 64 字节的 Zicboz 块清零功能、其连贯的缓存协议和权限处理机制，以及相应的测试和固件集成
+- 在启动器无法在 Vivado 运行期间完成构建步骤时，完成了 Vivado 的构建过程，并解释了在没有任何错误的情况下 Vivado 进程会终止的情况。
+- 将 VCU118 的闪存引导分区移动到 0x04000000 位置，该位置位于一个共享常量之后。同时进行了一致性测试，并确认 FPGA 镜像能够正确地适配在该分区中。
+- 在 BRAM 层，架构测试运行器将 Zifencei 标记为 SKIP，因为自修改代码无法在此层运行。因此，完整的 BRAM 运行以一份简洁的总结结束。
+- 添加了对无效探测进行 L1D 命中路径的相同地址加载顺序测试，以及一个 cbo_zero 检查，以确保 owed twin 能够保持 L1D 的获取端点
+- 实现了 Sstvala 功能，将错误指令的位写入 mtval 和 stval，以处理来自所有来源的非法指令异常，并进行了特权模式切换和委托相关的测试。
+- 实现了 Zicbom、解码 cbo.clean、cbo.flush 和 cbo.inval，并使用了相应的 CBCFE 和 CBIE 门控，实现了加载权限转换功能，同时处理了存储故障，在存储队列中实现了有序完成机制，并进行了有向测试、测试平台测试、形式验证以及使用 TestRIG 跟踪分析。
+- 在设备树和启动镜像中宣传了 Zicbop、Zawrs、Zihpm、Zicbom 以及 RVA22 配置文件属性，并将预取提示视为无操作，还介绍了 Zawrs 等待指令及其 `mstatus.TW` 规则，以及针对每个属性的定向测试。
+- 将带有初始化器的分割属性网络声明分解为一个声明和一个独立的 `assign`，这样，拒绝初始化网络上属性的前端可以接受这些声明。
+- 通过紧密间隔的设备访问操作来避免中断饥饿问题，即在中断等待期间暂停下一个设备访问操作。程序会测量在设备、原子操作、屏障操作以及内存相关循环中的中断等待时间。
+- 在 Linux 网卡驱动程序中增加了页面池接收片段功能、可调节的短帧复制功能，以及条件性 DMA 同步功能。
+- 实现了寄存接收数据包长度、带有每帧元数据的紧凑传输 FIFO、用于网卡配置和暂停事件的邮箱传输机制，以及裸机网卡吞吐量基准测试。
+- 增加了具有全局页的九位 ASIDs、四种形式的 SFENCE.VMA，以及一个由 512 个条目组成的二级 TLB，该 TLB 采用块 RAM 实现，并配备了一个 32 个条目的超级页侧阵列。同时，还进行了形式验证和单元测试。
+- 实现了 Zfhmin 和 Zfa 浮点扩展，并提供了架构测试参考、浮点运算引擎检查以及 TestRIG 差异覆盖率测试
+- 限制了 L1D 的相位和选择寄存器的扇出，清除了 L2 的零填充镜像，并根据队列身份匹配了 DMA 进站的授予和释放操作。
+- 实现了 Zcb、Zcmop、Zimop 和 Zihintntl，并进行了形式验证、架构测试以及 TestRIG 覆盖率测试，同时还进行了 ISA 公告工作。
+- 在形式验证的基础上，实现了对附加的 L1D 加载和同一扇区加载合并的加载响应处理，同时还在读取命中流水线之外进行了形式验证和定向测试
+- 将 L1D 缓存行中的数据预取存储到存储中，并将这些数据存储在处于等待状态的存储记录中，同时等待 `cbo.zero` 双缓冲器。通过集群复制测试和不变性检查，修复了因丢失已清零块的上半部分而导致的缓存行失效问题。
+- 配置了 VCU118 的 32 KiB L1I 缓存，并添加了定向集、逐出操作，`fence.i` 以及 Sv39 的 `PA[12]` 交叉测试，这些测试分别针对 16 KiB 和 32 KiB 的几何结构进行。
+- 为存储队列提供了形式验证的提前地址和 MMIO 副本，并为 ROB 链接值读取比较器提供了分阶段分配的地址，同时进行了形式等价性检查。
+- 简化的 L2 归属节点负载捕获、已经寄存的填充更新阶段标志以及复制的写回回复选择，同时保留有资格的请求和响应行为
+- 限制了 L1I 的未命中槽位选择寄存器的输出数量，直接在 IMMU 的副本 LUT 中形成了取指-保持极性，并且在操作数分类之后应用了 ID 阶段的非法指令处理和取指故障终止机制，同时进行了形式等价性检查
+- 实现了一种单周期 L1I 无效化机制，该机制在触发器中保留了有效位，并增加了一种 JIT 风格的屏障。同时增加了重新取回操作的相关基准测试。
+- 在 HPM 计数器中增加了 L1I 回填和 L2 需求及预取未命中事件，并使用了 Linux PMU 映射和定向验证。
+- 已注册 VCU118 DDR 初始化器的 AXI 有效信号，应用了其 SLR 布局规划，并更新了其外部 I/O 约束。
+- 将脱离上下文的综合技术应用于项目模式运行，对 BSCAN 调试传输进行时钟处理，将 Vivado 的退出检测功能适配到子 IP 日志中，并扩展了 L1D 的零覆盖预算
+- 采用形式验证的 Svpbmt 技术，结合 PBMTE 和 PTE 验证，在 TLB 的两个级别中都实现了 PBMT，采用连贯的无缓存 DDR 别名、无缓存内存访问以及 PMA 覆盖机制，同时还支持有向程序、测试平台、形式验证检查以及 TestRIG 跟踪功能。
+- 通过形式验证、最终标记周期方式选择、快速结果提供以及分派周期查找提供，缩短了归属节点的访问路径，同时实现了归属节点测试平台的覆盖率。
+- 在冲刷验证通过的发射路径上，保持有效性，同时加载预约-站阶段 2 的发射负载，使功能单元处于准备状态，采用双副本包装负载-双形式验证机制进行验证。
+- 增加了 SYSRESET 寄存器，并提供了 OpenSBI 的 syscon-reboot 支持，用于 SBI 系统复位，同时进行了寄存器测试和设备树测试
+- 在网卡驱动程序中添加了 GMII 接收丢失诊断功能、物理层错误查询功能，以及更大的默认接收缓冲容量。
+- 为 U 模式实现了形式验证，其中 PMLEN 为 7 和 16，包括 CSR 控制、内存地址处理、形式验证、有向程序以及与 Sail 的比较。
+- 在页表中实现了 64 KiB 的 Svnapot NAPOT，包含了预留编码检查、Svpbmt 别名组合、有向程序、测试案例、形式验证以及 TestRIG 跟踪功能。
+- 在设备树和启动映像中发布了 Ssu64xl，并使用了 TestRIG 工具来检查只读的 UXL 和 SXL 字段是否与 Sail 的字段一致
+- 为预留站每个季度的条目分配各自的 CDB 发射标签副本，并进行仿真检查，验证每个副本与其标签是否一致，同时验证这些副本在复位后不会改变预留站的行为。
+- 通过配对的 `GetMZero` 采集和数据对，完全写入了 64 字节的存储块，无需填充，并且将存储队列中的缓存普通写入与收集和同一扇区的合并提示相结合，同时进行形式验证、基准测试和指导性测试
+- 实现了用于单精度和双精度浮点运算的流水线式 DSP 乘法和四进制除法，并增加了对算术运算延迟的测试
+- 实现了流水线式标量浮点运算、16 进制除法，以及对依赖操作的提前唤醒。
+- 通过连贯的缓存层次结构实现了 Zicbom 的清理、冲刷和无效化功能。
+- 扩展了分支目标缓冲器，增加了标记间接目标预测功能，并将 TAGE 的指向方式改为全局方向历史记录。
+- 增加了前端重定向检查，并编写了一组基于种子的控制流测试。
+- 增加了对误预测的间接跳转的提前恢复机制，以及一项误预测成本的探测功能。
+- 将每个 IP 综合运行在独立的 Tcl 存储用户区域中，并限定了 VCU118NIC 暂停事件的邮件箱负载。
+- 在存储旁边增加了类似 slabs 的节点复用测试平台（`coherence_stale_line` 和 `node_reuse_test`）、在 `cbo.zero` 和 DMA 旁边也增加了这些测试平台，在真实程序仿真中增加了 `FROST_BP_COUNT` 分支预测错误记录功能，并默认停止了性能模型对 L1D 流预测提示的奖励机制。
+- 在可选的 VCU118 向量构建和软件加载器中添加了 `--vlen` 选择（`128`、`256` 或 `512`），其名称与生成的 Linux 设备树中的 `Zvl*b` 扩展相匹配。
+- 将存储队列增加到 16 个条目，采用固定优先级环形顺序的转发方式，对早期存储地址副本设置了并发限制，并更新了转发和形式验证的证明。
+- 通过 RVV 微基准测试和握手跟踪来测量向量单元的性能，这些测试为引擎侧的向量性能工作提供了指导（包括跳过 `vl` 组操作、流水线化 64 位通道乘法/MAC 操作、组级 ALU 流水线化操作以及利用 VMU 重叠的向量到标量执行操作）。
+- 添加了 `ldlat_probe`，即在不进行地址转换且处于 Sv39 条件下，针对依赖加载的环进行的加载到使用延迟的回归测试。
+- 在一致性 L1D 中添加了 `GRANT_LAUNCH` 和 `PREFETCH_PORT`：来自 Idle 的授权会在同一周期开始其安装查找操作，而流预取驻留检查则使用命中端口。
+- 在取指线边界对取指进行重新调整（`f1_short_win` 和 F1 字节预测否决），并增加了 `fetch_align_probe` 回归和形式验证更新
+- 在向量性能研究中，提出了存储准备重叠、每页地址转换的重复利用、明确的寄存器预留、两个实时内存上下文以及已发布的存储等方案，这些方案为存储器的实现与验证提供了指导。
+- 在归属节点中添加了一个仅包含头部的 hart 加载路径，并将一个空闲结果旁路到 L1D 授权寄存器，从而将 L2-hit 加载的循环次数减少了两个周期。
+- 增加了 `alulat_probe`，这是一个依赖 ALU 的延迟降低功能，适用于单周期 ALU、移位链以及双独立链结构。
+- 将单脉冲分析事件路由到 `mhpmcounter3`–`mhpmcounter10`，将它们映射到设备树中的 Linux `perf` 停顿和缓存事件，并增加了 `hpm_perf_event_test` 和 `perf_csr_half` 的覆盖率
+- 修复了一个连贯的 L1D 竞争场景，在该场景中，一个流预取操作可能会请求 `cbo.zero` 块的上级区，而零的孪生体则处于等待状态，同时添加了 `zero_push_during_prefetch_lookup` 的回归问题。
+- 对加载队列的 L0 索引进行了哈希处理，推迟了存储写入操作，并添加了一个提交后的存储写入缓冲区
+- 使用形式验证框架检查了存储中的写缓冲区以及 Tomasulo 封装内的延迟 L0 存储写操作
+- 为每个预留站分派了属于自己的分派完成维修请求和后端恢复保留的寄存副本，并进行了等价性检查
+- 在下次复位时，对注册过的 CPU 和集群内存的复位副本以及每个子节点的叶子寄存器进行形式验证和仿真复位测试，以评估其覆盖率

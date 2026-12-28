@@ -1,2852 +1,568 @@
 # FROST CPU
 
-The FROST CPU is an RV64 core with an in-order front end that fetches,
-predicts, and decodes up to two instructions per cycle, and a Tomasulo back end
-that renames them in order, executes them out of order, and retires them in
-program order. `cpu_ooo/cpu_ooo.sv` is the top level. The sections below
-describe the front end, instruction address translation, Debug Mode, and the
-glue in `cpu_ooo`; renaming, the reservation stations, the load and store
-queues, and commit are in the [back-end README](tomasulo/README.md).
+FROST CPU 是一个 RV64 内核。顺序前端每周期最多对两条指令进行取指、预测和译码。Tomasulo 后端按序重命名、乱序执行，并按程序顺序退休指令。顶层模块位于 `cpu_ooo/cpu_ooo.sv`。下文介绍前端、指令地址转换、调试模式以及 `cpu_ooo` 内的模块互连。重命名、预留站、加载队列、存储队列和提交机制详见[后端说明](tomasulo/README.md)。
 
-The [CPU and system architecture diagram](../../../../docs/diagrams/frost-architecture.svg)
-shows the front end, Sv39 translation, the memory interfaces, and in-order
-commit. The [back-end diagram](../../../../docs/diagrams/tomasulo-backend.svg)
-expands renaming, execution, result broadcast, and load/store ordering.
+[CPU 与系统架构图](../../../../docs/diagrams/frost-architecture.svg) 展示了前端、Sv39 地址转换、存储器接口和按序提交。[后端架构图](../../../../docs/diagrams/tomasulo-backend.svg) 进一步展示了重命名、执行、结果广播及加载与存储的顺序控制。
 
-## Directory contents
+## 目录内容
 
-| Path | Contents |
+| 路径 | 内容 |
 |------|----------|
-| [`cpu_ooo/`](cpu_ooo/) | `cpu_ooo.sv` and its glue submodules |
-| [`tomasulo/`](tomasulo/README.md) | Back end: dispatch, rename tables, reservation stations, load and store queues, ROB |
-| `if_stage/` | Fetch PC control, branch prediction, instruction alignment |
-| `pd_stage/` | Slot-1 instruction from the native word or its predecoded RVC expansion, early source fields, the PD branch redirect |
-| `id_stage/` | Decode for both slots |
-| `mmu/` | Instruction MMU (16-entry ITLB), data MMU (16-entry DTLB), 2,048-entry second-level TLB with a 32-entry superpage side array, shared page-table walker |
-| `misaligned/` | Misaligned-access engine (`ma_engine`) and its checks (`ma_pkg`) |
-| `csr/` | CSR file; CSR instructions execute at commit |
-| `control/trap_unit.sv` | Traps, delegation, interrupts, Debug Mode entry, and the no-CSR take that starts the misaligned-access engine |
-| `ex_stage/` | ALU, multiplier and divider, FPU, branch unit |
-| `wb_stage/` | Register file module used for the INT and FP files |
-| `vector/` | Vector unit control, legality, register file, execution units, VMT, and VMU (see [Vector state](#vector-state)) |
-| `riscv_pkg.sv` | Shared parameters, types, and predecode functions |
+| [`cpu_ooo/`](cpu_ooo/) | `cpu_ooo.sv` 及其连接子模块 |
+| [`tomasulo/`](tomasulo/README.md) | 后端：分派、重命名表、预留站、加载和存储队列、ROB |
+| `if_stage/` | 取指控制、分支预测、指令对齐 |
+| `pd_stage/` | 来自本地字体的 Slot-1 指令或其预解码的 RVC 扩展、早期源字段、PD 分支重定向 |
+| `id_stage/` | 两个插槽都进行解码 |
+| `mmu/` | 指令 MMU（16 条条目的指令 TLB），数据 MMU（16 条条目的数据 TLB），2,048 条条目的二级 TLB，并配备 32 条条目的超级页侧阵列，共享页表查找器 |
+| `misaligned/` | 错位访问引擎（`ma_engine`）及其检查项（`ma_pkg`） |
+| `csr/` | CSR 文件，在提交时执行 CSR 指令 |
+| `control/trap_unit.sv` | 陷入、委托、中断、调试模式进入，以及没有 CSR 的设置，这些都会引发不对齐访问机制的运行 |
+| `ex_stage/` | ALU、乘法器与除法器、FPU、分支单元 |
+| `wb_stage/` | 用于 INT 和 FP 文件的寄存器堆模块 |
+| `vector/` | 向量单元控制、合法性、寄存器堆、执行单元、虚拟机器码以及虚拟机器单元（参见 [向量状态](#vector-state)） |
+| `riscv_pkg.sv` | 共享参数、类型和预解码函数 |
 
-`cpu_ooo/cpu_ooo.f` is the authoritative CPU source list.
+`cpu_ooo/cpu_ooo.f` 是权威的 CPU 源列表。
 
-## Inside cpu_ooo
+## 在 cpu_ooo 内部
 
-`cpu_ooo.sv` instantiates the IF, PD, and ID stages, `dispatch`,
-`tomasulo_wrapper` (the back end), `csr_file`, two IMSIC interrupt files,
-`trap_unit`, the page-table
-walker (`mmu/ptw`), and these glue submodules from [`cpu_ooo/`](cpu_ooo/):
+`cpu_ooo.sv` 实例化了 IF、PD 和 ID 阶段，`dispatch`、`tomasulo_wrapper`（后端部分，`csr_file` 包含两个 IMSIC 中断文件，`trap_unit` 是页表遍历器（`mmu/ptw`），以及来自 [`cpu_ooo/`](cpu_ooo/) 的这些连接子模块：
 
-| Submodule | Directory | Role |
+| Submodule | 目录 | 角色 |
 |-----------|-----------|------|
-| `ooo_pipeline_control` | `pipeline_control/` | Front-end stalls, CSR and control-flow serialization, unresolved-branch tracking, post-flush holdoff, the registered trap and xRET redirect, prediction disable |
-| `frontend_validity_tracker` | `frontend_control/` | Marks which IF/PD/ID packets are real instructions and classifies unpredicted control flow ([README](cpu_ooo/frontend_control/README.md)) |
-| `decoded_bundle_queue` | `frontend_control/` | Queue of decoded two-instruction bundles between ID and dispatch, four deep by default ([README](cpu_ooo/frontend_control/README.md)) |
-| `ooo_register_files` | `register_files/` | INT and FP architectural register files, two write ports each for two-wide commit, and a bypass that forwards a same-cycle commit to dispatch; with `EXTRA_READ_PORT` (set when `MISALIGNED_HW` or `VECTOR` is enabled), one more read port on each file for the misaligned-access engine and head-executed vector memory base reads |
-| `commit_actions` | `commit/` | Register writes at commit, the delayed CSR writeback, the misaligned-access engine's load result on port 0, the retire valid, and the instret increment |
-| `branch_resolution` | `branch_recovery/` | Resolves conditional branches and JALRs from INT_RS with `branch_jump_unit` and reports them to the ROB, ignoring a branch whose checkpoint was reused. A JAL resolves when the ROB allocates it |
-| `early_misprediction_recovery` | `branch_recovery/` | Redirects fetch and restores the RAT one cycle after a checkpointed conditional branch or enabled JALR resolves as mispredicted. A staged mispredicted JAL can also launch recovery while behind the ROB head. |
-| `misprediction_flush_controller` | `branch_recovery/` | Commit-time mispredictions, full and partial flush priority, checkpoint restore and free. Fetch samples the combined flush on the same edge as the individual recovery pulses |
-| `tage_history` | `branch_recovery/` | Path and direction history recovery, conditional-branch and JALR lookup snapshots, JAL history snapshots when `EarlyJalRecovery` is set, and training at commit |
-| `ex_comb_synthesizer` | `recovery/` | Builds IF's redirect, BTB-update, and RAS-restore bus from early recovery, commit-time recovery, and correct-branch commits, in that priority |
-| `data_mem_request_router` | `memory_if/` | Data-port arbitration (SQ writes, then AMO writes, then LQ reads), staged device reads, tagged completion for the cached tier; see the [data-tier bus rules](../../README.md#data-tier-bus-contract) |
-| `perf_counter_aggregator` | `perf/` | Top-level and cache profiling counters and the counter read mux, present only with `PERF_COUNTERS=1` ([counter reference](cpu_ooo/perf/README.md)) |
+| `ooo_pipeline_control` | `pipeline_control/` | 前端停顿、控制流串行化、未解决的分支跟踪、冲刷后的延迟、已经寄存的陷入以及 xRET 重定向、预测禁用 |
+| `frontend_validity_tracker` | `frontend_control/` | 标记 IF/PD/ID 数据包是否为真实指令，并对不可预测的控制流（[README](cpu_ooo/frontend_control/README.md)）进行分类 |
+| `decoded_bundle_queue` | `frontend_control/` | 在 ID 与分派之间分派的已解码的两条指令包队列，默认深度为 4（[README](cpu_ooo/frontend_control/README.md)） |
+| `ooo_register_files` | `register_files/` | INT 和 FP 架构寄存器堆，每个文件有两个写入端口，用于两个宽度的提交操作，还有一个旁路，用于将同周期提交操作分派到分派端口，当 `MISALIGNED_HW` 或 `VECTOR` 被启用时，`EXTRA_READ_PORT` 会被设置。每个文件还有一个额外的读取端口，用于未对齐访问引擎和头执行向量内存基址的读取操作。 |
+| `commit_actions` | `commit/` | 在提交时进行的寄存器写入、延迟的 CSR 写回、端口 0 上的错位访问引擎的加载结果、有效的退休信息以及内存读数的增加 |
+| `branch_resolution` | `branch_recovery/` | 解决来自 INT_RS 的条件分支和 JALRs，使用 `branch_jump_unit` 来处理，并将结果报告给 ROB，同时忽略那些检查点被重新使用的分支。当 ROB 分配了某个 JAL 时，该 JAL 才会被解决。 |
+| `early_misprediction_recovery` | `branch_recovery/` | 在检查点标记的条件分支或启用的 JALR 被误预测后，重定向操作会在下一个周期中重新取指并恢复 RAT 的状态。即使是在 ROB 头部之后，阶段性的误预测 JAL 也可以触发恢复操作。 |
+| `misprediction_flush_controller` | `branch_recovery/` | 提交时的误预测、冲刷的完全与部分优先级、检查点恢复以及释放。取指在同一边缘对冲刷与单独恢复脉冲进行组合取指 |
+| `tage_history` | `branch_recovery/` | 分支与方向历史恢复、条件分支与 JALR 查找快照、当 `EarlyJalRecovery` 被设置时的 JAL 历史快照，以及提交时的训练 |
+| `ex_comb_synthesizer` | `recovery/` | 构建 IF 的重定向、BTB 更新以及 RAS 恢复总线，这些功能分别对应于早期恢复、提交时恢复以及正确的分支提交，按照这样的优先级进行构建 |
+| `data_mem_request_router` | `memory_if/` | 数据端口仲裁（先执行 SQ 写入操作，然后执行 AMO 写入操作，最后执行 LQ 读取操作），分阶段执行设备读取操作，为缓存层提供标记完成机制，详见 [数据层总线规则](../../README.md#data-tier-bus-contract) 部分。 |
+| `perf_counter_aggregator` | `perf/` | 顶层和缓存性能分析计数器以及计数器读取复用器，仅适用于 `PERF_COUNTERS=1`（[参考计数器](cpu_ooo/perf/README.md)） |
 
-The tagged cached reads and stores connect directly to `coherent_hart_cache`
-in `frost_hart.sv`. In `data_mem_request_router`, committed store-queue writes
-(`i_sq_mem_write_en`) take priority over a parked load (`test_disjoint_writes_over_parked_read`
-drives 2,048 back-to-back standalone writes before releasing). In `cpu_ooo`, for
-live loads still in the ROB and for head-serialized Device reads (which launch
-only at the ROB head and wait for `i_sq_committed_empty` and
-`device_accept_armed_q`), the store queue holds only finite already-committed
-stores, so once they drain—and while a blocked load occupies the 32-entry ROB
-head—no new committed stores can enter ahead of it. However, that ROB-head
-argument does not bound a parked cached load whose cached slot is marked
-`cs_drop` by an early partial branch recovery (`i_flush_en`): the router's
-held-request bit (`lq_mem_request_valid`) clears only on acceptance or a full
-flush (`i_flush_all`), whereas early partial recovery drops the speculative
-load from the ROB (while suppressing duplicate commit-time recovery for that
-branch) so the load can no longer reach the ROB head or prevent committed SQ
-writes from replenishing ahead of a held router entry. (In `cpu_ooo`,
-`cached_write_busy` and `i_mem_bus_busy` avoid parking ordinary cached reads at
-the router, leaving Device reads as the live parked class, while the router-level
-`cs_drop` partial-flush state remains outside the ROB-head bound.)
-`cached_tier_adapter` (`cpu_ooo/memory_if/`)
-has no live hardware instantiation because `frost_hart` connects directly to
-`coherent_hart_cache`, so its low-index group priority over sparse openings
-(`test_sparse_openings_recycle_low_group`) applies to component-bench traffic
-only.
+标记的缓存读取和存储直接连接到 `frost_hart.sv` 中的 `coherent_hart_cache`。在 `data_mem_request_router` 中，已提交的存储队列写入 (`i_sq_mem_write_en`) 优先于加载操作 (`test_disjoint_writes_over_parked_read` 在释放之前会连续执行 2,048 次独立写入)。在 `cpu_ooo` 中，对于仍然位于 ROB 中的实时负载，以及针对以头部顺序方式进行的设备读取操作（这些操作仅在 ROB 头部执行，并等待 `i_sq_committed_empty` 和 `device_accept_armed_q`），存储队列中仅包含已经被提交的有限数量的存储项。因此，一旦这些存储项被释放——并且当某个阻塞的负载占据着 32 个元素的 ROB 头部时——就没有新的被提交的存储项能够在其之前进入队列。不过，那个无耻的论点并不能约束已经加载到缓存中的加载内容，因为该加载内容的缓存位置被标记为 `cs_drop`，并且由于早期的部分分支恢复（`i_flush_en`），该缓存位置仍然可以被冲刷。路由器的持有请求位（`lq_mem_request_valid`）只有在接受请求或完成冲刷操作（`i_flush_all`）时才会被清除，而早期的部分恢复操作会将推测性加载从 ROB 中移除（同时抑制该分支的重复提交时间恢复），这样加载就无法再到达 ROB 的头部，也无法阻止已提交的 SQ 写入操作在持有的路由器条目之前进行补充。在 `cpu_ooo`、`cached_write_busy` 和 `i_mem_bus_busy` 中，避免在路由器处对普通缓存数据进行冲刷，将设备读取数据保留为冲刷不用的类，而路由器级别的 `cs_drop` 部分冲刷状态则保持在 ROB 头部边界之外。`cached_tier_adapter` 和 `cpu_ooo/memory_if/` 没有实际的硬件实现，因为 `frost_hart` 直接连接到 `coherent_hart_cache`，因此，对于稀疏开口（`test_sparse_openings_recycle_low_group`）而言，低索引组的优先级仅适用于组件测试平台。
 
-`cpu_ooo.sv` itself keeps the logic that ties these blocks together:
+`cpu_ooo.sv` 本身负责维护将这些模块连接在一起的逻辑：
 
-- the decoded-queue hookup, including the register copy of the head bundle's
-  control fields that dispatch reads;
-- a per-ROB-entry table of each branch's predict-time bimodal index, and
-  bimodal training at commit;
-- the `tage_history` hookup: the branches PD hands to ID, the registered
-  dispatch allocations, the commit taps, and a simulation check that each
-  committing branch trains from the entry PD saved for it;
-- branch checkpoint bookkeeping: which branch holds each checkpoint, and
-  freeing the checkpoints of flushed branches;
-- the registered write enables and addresses for the register-file bypass;
-- commit and trap glue: the commit hold while a trap or xRET waits, the
-  vector unit's commit hold, which does not hold the device access under the
-  interrupt shield, the interrupt shields that stop an interrupt from
-  re-executing an AMO or device read that has already started, the hold that
-  gives an armed interrupt priority over a new atomic or device access,
-  the quiet window around
-  [translation-changing CSR writes](#csr-writes), and the interrupt resume PC
-  (reset loads the boot address, and trap entry and xRET preset their target
-  because a halt or interrupt can precede the first retirement there).
-- the page-table walker arbitration (`walk_request_select.sv` arbitrates
-  the instruction and data MMUs, and the top-level mux adds the
-  misaligned-access engine and vector head translator).
-- the Debug Mode single-step engine and the status bits the debug module
-  reads;
-- a reset-done counter, and the `dbg_*` signals that cocotb tests read.
+- 分派后的队列连接，包括分派程序读取的指令包控制字段的寄存器副本，
+- 每个分支的预测时间双峰指数的表格，以及提交时的双峰训练，
+- `tage_history` 连接点：分支 PD 传递给 ID 的信息，已经寄存的分派分配信息，以及提交记录，并且进行一个仿真检查，确保每个提交分支都能从为其保存的入口 PD 中获取训练数据，
+- 分支检查点记账：哪个分支持有每个检查点，并释放已冲刷分支的检查点，
+- 注册写入功能为寄存器堆旁路提供了启用和寻址功能，
+- 提交与陷入机制：在陷入或 xRET 等待时，向量单元的提交机制不会暂停设备访问，中断屏蔽可以阻止中断重新执行已经开始的 AMO 或设备读取操作，这种指令退休机制使得武装中断具有高于新的原子操作或设备访问的优先级，[地址转换变化的 CSR 撰写](#csr-writes) 周围的安静窗口，以及中断复位的 PC（复位加载启动地址，陷入条目和 xRET 预设了它们的目标，因为停止或中断可能发生在第一次指令退休之前）。
+- 页表遍历器仲裁（`walk_request_select.sv` 仲裁指令和数据 MMU，而顶层多路复用器则添加了未对齐访问引擎和向量头地址转换器）。
+- 调试模式单步执行引擎以及调试模块读取的状态位，
+- 一个已复位的计数器，以及 `dbg_*` 信号，这些信号是 cocotb 测试读取的。
 
-## Front end
+## 前端
 
-### Pipeline
+### 流水线
 
-IF is decoupled around a 16-halfword, 8-window parcel queue (`fetch_parcel_queue`)
-with zero-cycle empty and partial bypass. It runs in three loosely coupled parts:
+IF 围绕一个由 16 个半字、8 个窗口组成的队列（`fetch_parcel_queue`）进行解耦，该队列具有零周期空闲状态和部分旁路功能。它由三个松散耦合的部分组成：
 
-- **Fetch (`F0`)**: `fetch_pc_decoupled` drives the live fetch PC (`o_pc`) ahead
-  of decode while instruction memory, `immu`, the two-bank fast BTB
-  (`fetch_btb_2w`), the four-bank bimodal direction predictor (`fetch_dir_4b`),
-  `backing_btb`, `tage_predictor`, and `ittage_predictor` look up the 64-bit
-  window `{W+1, W}` in parallel. A taken fast-BTB hit steers `o_pc` to the
-  predicted target immediately on the launching edge (or steps to `W+2` first
-  for a 32-bit branch spanning out of the upper halfword of `W+1`).
-  Sequential fetch normally realigns at the last word of a 32-byte fetch
-  line, supplying only `W` and stepping four bytes. Selected control-flow
-  entries retain a complete first line to preserve useful instruction pairs.
-  When two executable words map to different memory tiers, each provider
-  supplies its own word. Even at a protected entry, F0 skips prediction
-  and consumes only `W` from this window. It steps four bytes so the other
-  provider then serves `W+1` as its leading word. The usual halfword carry
-  joins a split instruction.
-  The source PC's bare PMA class supplies a grouping hint, including under
-  translation: in the uncached class, predicted returns keep a complete first
-  line and other predicted branches, jumps, and calls keep a complete first line
-  on a stable path without conditional fall-through recovery; in the cached
-  class, jumps, calls, and conditional branches keep a complete first line
-  unless a strongly-taken word-aligned conditional branch fires while recent
-  multi-cycle fetch waits are active (back-end stalls clear the wait detector
-  and hold a short cooldown), and predicted returns use the calling path's
-  recovery state while also keeping complete windows for well-predicted
-  returns when no fetch waits are active. EX and PD redirects other than pure
-  calls retain a complete first line, as do cached EX call redirects to
-  halfword-aligned targets and bare-mode cross-tier uncached-to-cached PD call
-  redirects. Reset, traps, instruction fences, and non-retargeting flushes allow
-  immediate realignment.
-  This speculative hint neither selects the physical provider nor certifies
-  response bytes or virtual/physical pairing.
-  A collapsed transfer that changes a boundary request from short to complete
-  pulses `o_fetch_cached_retarget`, including a same-PC target, so the provider
-  reloads its word-1 requirement. In strict uncached mode with
-  `CACHE_NORMAL_MEMORY=0`, that pulse also invalidates the uncached slots.
-- **Validate (`F1`)**: When the 64-bit window arrives with its predecode
-  sideband, F1 compares the provider's registered served-word tag against the
-  launched request (`f1_req_q.pc`), walks the four halfwords' instruction
-  boundaries (carrying a spanning 32-bit instruction across sequential windows),
-  validates any F0 fast-BTB prediction against real instruction boundaries,
-  size, control-flow opcode class, and fetch faults, and pushes 1 to 4 packed
-  halfword parcels plus one window metadata entry into `fetch_parcel_queue`. A
-  served-word mismatch, an uncertified complete boundary response (lacking
-  both `i_instr_word1_ready` and `i_instr_fault0`), or a false fast-BTB hit
-  triggers an F1 resteer (or rejects a collapsed-lead response and launches F0
-  so the provider reloads word 1).
-  A short line-end window pushes only the one or two halfwords remaining in
-  `W`, carries an incomplete instruction from its upper halfword, and vetoes
-  predictions that need `W+1` through the registered `btb_veto` qualifier.
-  A non-spanning prediction may retain the complete window when the matching
-  response certifies word 1. That effective width controls parcel count, carry,
-  sequential recovery and drain availability together. An F0 span-fault veto
-  suppresses the speculative RAS operation. A fault returned on a launched
-  spanning tail cancels the prediction and restores its RAS checkpoint.
-  The prepared queue drain uses the same effective width, including
-  certified expansion, so it cannot emit or pop unavailable parcels.
-- **Drain**: Drain views the head four parcels of `fetch_parcel_queue` (bypassing
-  directly from F1 with zero added cycles when the queue is empty or holds fewer
-  than four halfwords), aligns and pairs slot 1 and slot 2 across window
-  boundaries, assembles 32-bit instructions that span words or windows, expands
-  slot 2 from the predecode sideband, computes PD's split target candidates, and
-  advances the queue by 1 to 4 halfwords when PD accepts the bundle.
+- **取指（`F0`）**: `fetch_pc_decoupled` 在解码之前先取指 `o_pc` 的地址，而指令内存由 `immu` 管理，两个缓存器的快速 BTB 由 `fetch_btb_2w` 管理，四缓存器的双模式方向预测器由 `fetch_dir_4b` 管理。`backing_btb`、`tage_predictor` 和 `ittage_predictor` 则并行地查找 64 位窗口 `{W+1, W}`。受到快速分支目标转移影响的 `o_pc` 在启动边缘立即被引导到预测的目标位置（或者先移动到 `W+2`，以实现对 `W+1` 上半字之外的 32 位分支）。顺序取指通常会在 32 字节取指行的最后一个字处重新对齐，只使用 `W` 地址，并向前取指四个字节。选定的控制流条目会保留完整的第一行，以保留有用的指令对。当两个可执行字映射到不同的内存层时，每个提供者会提供自己的字。即使在受保护的入口处，F0 也会跳过预测过程，仅从这个窗口中读取 `W`。它向前移动四个字节，这样另一个提供者就会提供 `W+1` 作为其第一个字。通常的半字进位会连接到一个分割的指令上。源 PC 的裸 PMA 类提供了一个分组提示，包括以下内容：在未缓存的类中，预测的返回值会保留完整的第一行，而其他预测的分支、跳转和调用则会在稳定路径上保留完整的第一行，无需条件性跳过恢复，在已缓存的类中，跳转、调用…… 并且，除非在最近的多周期取指等待期间触发了强取的字对齐条件分支，否则停顿和分支会保持完整的第一行内容（后端停顿会清除等待检测器，并允许短暂的冷却时间），并且，预测的返回结果会利用调用路径的恢复状态，同时在没有取指等待的情况下，为预测准确的返回结果保留完整的窗口。除了纯粹的调用之外，EX 和 PD 的重定向仍然保留完整的第一行数据，同样，缓存的 EX 调用重定向到半字对齐的目标，以及裸模式下的跨层无缓存到有缓存的 PD 调用重定向也是如此。复位、陷入、指令围栏以及非重新定位的刷新操作，都可以实现立即重新调整。这个推测性提示既没有选择物理提供者，也没有确认响应字节或虚拟/物理配对。这种 collapses 的传输方式将边界请求从短脉冲转换为完整脉冲 `o_fetch_cached_retarget`，包括相同的 PC 目标，因此提供者需要重新加载其 word-1 需求。在严格的无缓存模式下，使用 `CACHE_NORMAL_MEMORY=0` 时，该脉冲也会使无缓存的插槽失效。
+- **验证（`F1`）**: 当 64 位窗口及其预解码边带到达时，F1 会将提供商的寄存服务词标签与发起的请求（`f1_req_q.pc`）进行比较，并遍历四个半字的指令边界（这些边界包含跨连续窗口的 32 位指令），能够验证任何基于 F0 快速 BTB 算法的预测结果是否与实际的指令边界、大小以及控制流操作码类型相符，并取指错误，将 1 到 4 个打包的半字数据包以及 1 个窗口元数据条目推送到 `fetch_parcel_queue` 中。存在词汇不匹配的问题，而且边界信息的完整性也不符合要求（既缺乏 `i_instr_word1_ready` 信息，也缺乏 `i_instr_fault0` 信息），或者，一个错误的快速 BTB 检测会触发 F1 重新定位操作（或者拒绝当前的崩溃响应，并启动 F0 操作，从而让提供者重新加载字 1）。一条短线路端窗口仅推送 `W` 中剩余的一两个半字，携带来自其上半字的不完整指令，并否决需要 `W+1` 到已经寄存的 `btb_veto` 限定符的预测。当匹配响应确认了字 1 时，非跨越性预测可以保留完整的窗口。该有效宽度同时控制着包裹数量、携带量、顺序恢复以及排水可用性。F0 跨越故障否决机制可以抑制推测性 RAS 操作。在已启动的跨尾操作中返回的错误会取消之前的预测，并恢复其 RAS 检查点。准备好的队列使用相同的有效宽度，包括经过认证的扩展，因此无法发出或弹出不可用的包裹。
+- **排水**: 旁路读取 `fetch_parcel_queue` 的头部四个片段（当队列为空或包含少于四个半字时，直接从 F1 旁路，不会增加任何循环次数），对槽 1 和槽 2 进行对齐和配对，使其跨越窗口边界，组装跨越字或窗口的 32 位指令，扩展槽 2 的预解码边带部分，计算目标分割候选者，当目标接受指令包时，将队列向前推进 1 到 4 个半字。
 
-The parcel banks retain the four-bank payload ring and registered row addresses.
-A four-entry logical head register holds only raw compression, fault, pairing,
-and end-of-window controls; refills beyond that head read each bank's next row.
-Every unused head-control entry is masked by occupancy. Compression comes from
-the raw halfword, including faulted arrivals, rather than its predecode sideband.
+这些存储块保留了四个存储体的有效载荷环以及已经寄存的行地址。一个四项的逻辑头部寄存器仅保存原始压缩、错误检测、配对以及窗口结束控制信息，超出该寄存器的回填数据会读取每个存储体的下一行数据。所有未使用的头部控制项都会被占用状态覆盖。压缩数据来源于原始的半字，包括出现错误的数据，而不是来自预解码后的边带数据。
 
-A 16-bit thermometer and four low-count one-hot flags describe parcel occupancy.
-Each bank has its own occupancy and write permission. IF prepares separate
-one-hot drains for no arrival and an arriving window. The two registered F1
-arrival shapes index completed updates before those drains select them; one
-final selection chooses no arrival, an untaken arrival, or a taken arrival.
-Metadata keeps its two-bank RAM, address mirrors, and bypasses. Parcel backpressure
-uses the occupancy after draining, while metadata backpressure includes the
-arrival before retirement. Empty and partial bypass still add no fetch cycle.
+一个 16 位温度计和四个低计数的异或标志用于描述包裹的占用情况。每个存储库都有自己的占用状态及写入权限。IF 为无到达情况和有到达情况分别准备了单独的异或排水操作。那两个已经寄存的 F1 到达形状索引在那些消耗操作选择它们之前完成了更新，最后一次选择会决定是选择未到达的路线、未使用的到达路线，还是已使用的到达路线。元数据保留了它的两个内存 bank、地址镜像以及旁路机制。指令退休使用取指后的占用情况，而元数据背压则包括退休前的元数据。空置和部分旁路仍然不会增加任何取指周期。
 
-PD resets or clears packet validity (`inject_nop`) at the register. Its payload
-loads on an unstalled edge and otherwise holds. In both slots ID substitutes
-a NOP for bubbles and fetch faults. A fetch fault keeps `is_real`, its PC
-and its fault qualifiers, so dispatch selects the fault operation without
-letting the fetched bytes set the ROB's AMO interrupt shield.
+PD 在寄存器中复位或清除数据包的有效性（`inject_nop`）。它的加载量集中在未挂载的边缘上，除此之外则保持稳定。在这两个槽位中，ID 指令会分别替换为 NOP 指令来处理气泡和取指错误。取指错误会保留 `is_real`、其 PC 以及错误标识，因此分派操作会选择错误的操作，而不会让取指的字节设置 ROB 的 AMO 中断屏蔽。
 
-Fetch providers expand compressed instructions as part of predecode (see
-[Instruction fetch providers](#instruction-fetch-providers)). IF builds slot 2
-from the RV64C expansion, PD does the same for slot 1 and extracts source
-registers early, and ID decodes both slots. Decoded bundles wait in the
-[decoded bundle queue](cpu_ooo/frontend_control/README.md) until dispatch
-renames them. While `mstatus.FS` is Off, ID decodes every F/D instruction as
-illegal, so it reaches dispatch as an illegal-instruction marker and never
-touches memory or FP state; the [CSR-write flush](#csr-writes) keeps that
-decode in step with FS.
+取指提供程序在预解码过程中扩展压缩指令（参见 [指令取指提供程序](#instruction-fetch-providers)）。IF 从 RV64C 扩展中构建槽 2，PD 对槽 1 执行相同的操作，并提前提取源寄存器，而 ID 则解码两个槽。解码后的指令包会等待在 [解码后的指令包队列](cpu_ooo/frontend_control/README.md) 中，直到分派操作将其重新命名。当 `mstatus.FS` 为关闭状态时，ID 会将每个 F/D 指令视为非法指令进行分派，因此该指令会被标记为非法指令，且不会触及内存或浮点状态，[CSR-写入冲刷](#csr-writes) 则负责将这种非法指令的分派信息与 FS 保持一致。
 
-Reset loads `o_pc` with the boot address at the flop and clears the parcel queue.
-`fetch_pc_decoupled` picks the next fetch PC in this priority: trap or xRET,
-FENCE-class flush (FENCE.I, SFENCE.VMA, or a
-[translation-changing CSR write](#csr-writes)), misprediction recovery, unstalled
-PD redirect, F1 validation resteer (served-word tag mismatch or false fast-BTB
-hit), hold when neither an F0 launch nor a collapsed-lead accept fires,
-spanning-branch BTB target completion, F0 or collapsed-lead fast-BTB taken
-prediction, then the sequential next window: the current word address plus
-eight bytes, or plus four bytes for a short line-end window when the entry
-policy allows realignment or the words use different ports. F1's sequential
-resteer advances by the width it actually consumed,
-including certified complete predicted windows. The sequential direction
-index uses that same increment; predicted history and RAS events retain their
-existing transfer and recovery owners.
+用启动地址复位加载 `o_pc`，并清除队列。 `fetch_pc_decoupled` 按照以下优先级选择下一个取指 PC：陷入或 xRET、FENCE 类冲刷（FENCE.I、SFENCE.VMA 或 [地址转换变更的企业社会责任报告](#csr-writes)）、误预测恢复、未停滞的 PD 重定向、F1 验证重新定位（服务字标签不匹配或假快速-BTB 命中）、在既没有 F0 启动也没有 collapsed-lead 接受触发时保持状态、跨越分支的 BTB 目标完成，如果采用 F0 或折叠式引线快速 BTB 预测方法，则下一个连续窗口的地址为当前字地址加上 8 个字节，如果条目策略允许重新对齐，或者字使用不同的端口，则加上 4 个字节即可。 F1 的连续重新定位以实际消耗的宽度进行推进，包括经过验证的完整预测窗口。连续方向索引也使用相同的增量，预测的历史记录和 RAS 事件保持其原有的传输和恢复所有者。
 
-Beside `o_pc` the controller registers `o_pc_page_cross`, set when the PC is
-the last word of its 4 KiB page, so word 1 lies on the next page. Each arm
-supplies the bit with its target: the fast BTB tests its stored target bits
-or the RAS top, F1 resteer tests the request PC without the adder, and the
-sequential arm reaches a page's last word only from the word at offset
-`0xff4`. Reset loads the boot address's bit. The IMMU reads it in place of a test of the
-PC's offset bits for word 1's page, its faults and the split hint.
+在 `o_pc` 旁边，控制器会寄存 `o_pc_page_cross` 的值，该值是在 PC 访问其 4 KiB 页面的最后一个字时设置的，因此第 1 个字位于下一页上。每个分支都会向该位提供其目标：快速 BTB 测试其存储的目标位，或者 RAS top、F1 resteer 测试请求 PC，但不包含加法器，而顺序分支则仅从偏移量 `0xff4` 处的字中获取页面的最后一个字。复位会加载启动地址的位。 IMMU 会读取这些信息，以替代对 PC 的偏移位进行测试，用于第 1 个字的页面、其错误以及分割提示。
 
-The IMMU uses PC bit 12 to select the registered first-word fault and
-port-change bits for F0 while it compares the full page tags. If both
-pages share that bit, a saved hit requires the primary verdicts to agree
-for the live window. Bare mode uses the live PMA check. F0 computes the
-sequential PC, both even predictor indices
-and the required window width before the tag match. A matching translation
-enables launch and request capture. A provider cannot publish an unresolved
-pair. A stalled entry uses the tag-qualified port change to release protection,
-and a collapsed response uses the width captured on the stall.
+IMMU 使用 PC 位 12 来选择已经寄存的第一个错误标签以及 F0 的端口变更位，同时它会比较整个页面的标签。如果两个页面共享该位，则保存的命中结果需要主判决结果一致，才能生效。裸模式则使用实时 PMA 检查。 F0 计算连续的 PC 值，包括偶数预测索引以及标签匹配之前所需的窗口宽度。有效的匹配能够使得启动和请求捕获得以实现。提供者不能发布未解决的配对。一个停顿的进入会使用带有标签的端口变更来释放保护，而一个崩溃的响应则会使用在停顿过程中捕获的宽度。
 
-The PC's span and prediction qualifiers omit the served-word comparison from
-span cancellation. When that comparison fails on a valid F1 response, the
-higher-priority resteer selects the PC instead. Request capture and RAS updates
-retain the complete cancellation condition. This keeps the same state updates
-and fetch cycles while computing the lower-priority PC arms independently.
+PC 的 span 和预测限定符在 span 取消过程中省略了服务词比较步骤。当在有效的 F1 响应上进行该比较失败时，优先级更高的 resteer 会选择 PC。请求捕获和 RAS 更新则保留了完整的取消条件。在独立计算低优先级的 PC 指令时，保持相同的状态更新和取指周期。
 
-### Branch prediction
+### 分支预测
 
-| Structure | Size | Predicts | Trained by |
+| 结构 | 大小 | 预测 | 由……培训 |
 |-----------|------|----------|------------|
-| Fast BTB (`fetch_btb_2w`) | 256 entries by default, direct-mapped in two 128-entry even/odd word banks, 2-bit counters; 512 entries as a [build option](#fast-btb-size); paired with a 512-entry (2 x 256) 6-bit-tagged F0 global-history direction override table | First taken branch, JAL, or JALR across both adjacent words `W` and `W+1` of a 64-bit fetch window; typed as a call, return, or swap | Fast BTB: mispredicted conditional branches, JALs, and JALRs; correctly predicted conditional branches at commit (registered one cycle); weak-install at commit for returns and eligible direct jumps (`JAL`/`C.J`) when `ColdReturnRedirect` is set. F0 GHR override table: allocated weakly on TAGE-qualified PD direction redirects and updated on matching PD-accepted conditional branches |
-| Backing BTB (`backing_btb`) | 1024 entries, two-way set-associative | Target of a JAL or JALR in any of the window's four halfwords that the fast BTB did not predict taken, through a PD redirect | Mispredicted JALs and JALRs at recovery. Each live qualifying backing hit in PD requests a refresh of replacement state |
-| Return address stack (`return_address_stack`) | 16 entries (`RasDepth`) | Target of a fast-BTB hit typed as a return (`jalr x0, 0(ra)`, `c.jr ra`) or coroutine swap (`jalr t0, 0(ra)`), and of a backing BTB redirect for one. With `ColdReturnRedirect` set, the default, also of one that neither BTB predicts | Speculative F0 calls/returns (registered one cycle); restored uniformly from EX recovery, unstalled PD redirects, or F1 resteers/span-tail faults |
-| Bimodal direction predictor (`fetch_dir_4b`) | 1024 2-bit counters in four halfword banks | Direction of slot-1 conditional branches without a taken BTB prediction or a tagged match, and of slot-2 ones with `Slot2BimodalFallback` set (looked up for all four halfwords in F0 and carried with each parcel) | Each conditional branch at commit |
-| Tagged direction predictor (`tage_predictor`) | Four tables of 1024 entries, hashed with 6, 18, 54 and 128 bits of direction history; 10-bit tags, 3-bit counters, 2-bit usefulness | Direction of conditional branches in either slot whose lookup matches a tag, either way (captured per window in F1 and carried in parcel-queue metadata) | Each conditional branch whose saved lookup covered its word, at commit using the saved indices |
-| Indirect target predictor (`ittage_predictor`) | Three tables of 256 entries, hashed with 8, 24 and 64 bits of path history; 11-bit tags, 2-bit confidence | Target of a non-return JALR in either slot, with a PD redirect on a hit unless a taken fast-BTB prediction matches the full indirect target | Each non-return JALR whose saved lookup covered its word, at commit using the saved indices |
+| 快速 BTB（`fetch_btb_2w`） | 默认有 256 个条目，直接映射到两个 128 个条目的偶数/奇数字库中，使用 2 位计数器，另外还有 512 个条目作为 [构建选项](#fast-btb-size)，与一个 512 个条目（2 x 256）的 6 位标签标记 F0 全局历史方向覆盖表配对使用。 | 在 64 位取指窗口中，对相邻两个词 `W` 和 `W+1` 进行取指操作，该取指操作属于 JAL 或 JALR，该取指操作被当作调用、返回或交换操作来处理 | 快速 BTB：误预测了条件分支、JALs 和 JALRs，在提交时正确预测了条件分支（寄存了一个周期），当 `ColdReturnRedirect` 被设置时，对于返回和符合条件的直接跳转（`JAL`/`C.J`），在提交时采用弱安装方式。 F0 GHR 覆盖表：在符合 TAGE 标准的 PD 方向重定向操作中弱式分配，并在匹配的 PD 接受的条件分支中更新 |
+| 支持 BTB（`backing_btb`） | 1024 个条目，双向集相联 | 在快速 BTB 未能预测到的目标中，通过 PD 重定向，找到 JAL 或 JALR 的目标，该目标位于窗口的四个半字中。 | 在恢复过程中出现了误预测的 JALs 和 JALRs。PD 请求中每个活体符合条件的回击都需要更新替换状态。 |
+| 返回地址栈（`return_address_stack`） | 16 个条目（`RasDepth`） | 快速 BTB 命中的目标，可以以回车键输入（`jalr x0, 0(ra)`、`c.jr ra`）或协程交换（`jalr t0, 0(ra)`），此外，还有由 BTB 重定向的目标。当设置 `ColdReturnRedirect` 时，默认情况下，该目标也是由 BTB 无法预测的目标。 | 推测性 F0 调用/返回（寄存周期为 1 周期），从 EX 恢复、未挂起的 PD 重定向或 F1 重新评估/跨端故障中均匀恢复 |
+| 双模态方向预测器（`fetch_dir_4b`） | 1024 个 2 位计数器，分布在四个半字寄存器中 | 槽-1 条件分支的指向：在没有被占用的 BTB 预测或标记匹配的情况下，槽-2 条件分支的指向则设置了 `Slot2BimodalFallback`（在 F0 中查询所有四个半字，并随每个数据包一起传输） | 提交时的每个条件分支 |
+| 标签：方向预测器（`tage_predictor`） | 四张包含 1024 个标签的表格，使用 6 位、18 位、54 位和 128 位的数据来存储方向历史信息，10 位的标签，3 位的数据计数器，2 位的数据有效性标志 | 在查找匹配标签的任一队列中，条件分支的方向（根据 F1 窗口捕获的信息，并包含在包裹队列元数据中的信息） | 每个条件分支，其保存的查找操作涵盖了其对应的字，在提交时使用保存的索引 |
+| 间接目标预测器（`ittage_predictor`） | 三张包含 256 个条目的表格，使用 8 位、24 位和 64 位的路径历史进行哈希处理，11 位的标签，2 位的置信度 | 在任一时间段内，目标对象都是非返回类型的 JALR，并且在命中目标对象时，如果快速 BTB 预测与完整间接目标相匹配，则会发生 PD 重定向。 | 每个非返回类型的 JALR，其保存的查找内容涵盖了其对应的字，在提交时使用保存的索引进行操作。 |
 
-A return is predicted like any BTB hit, from the lookup at its fetch window, but
-its entry is typed, so its target is the top of the return address stack
-while the stack holds an entry (the BTB target, the return's last target,
-otherwise). Any other JALR, such as an indirect call through a function
-pointer or a `switch` jump table, predicts the target it had when it last
-trained the BTB, unless the indirect target predictor has an entry for it
-(see below). A JALR always takes its computed target. A missing prediction or a
-wrong target starts checkpoint recovery the cycle after execution resolves it
-when the recovery unit is idle. A surviving JALR that resolved during another
-recovery, or with `EarlyJalrRecovery` cleared, redirects at commit. While an
-unpredicted JALR is in the front end (slot 1 of IF, PD, or
-ID, or the decoded queue) and a conditional branch or JALR is unresolved,
-`ooo_pipeline_control` stalls the front end to limit wrong-path fetch.
+像其他 BTB 命中一样，取指会预测到返回操作，从取指窗口的查找中可以得到相关信息。但是，返回操作会有一个具体的入口点，因此其目标就是返回地址栈的顶端，而栈中此时会有一个入口点（即 BTB 的目标，也就是返回操作的最后一个目标）。任何其他 JALR，例如通过函数指针的间接调用或 `switch` 跳转表，都会预测其上次训练 BTB 时使用的目标，除非间接目标预测器中有该目标的条目（见下文）。JALR 总是采用其计算出的目标。未命中的预测或错误的目标会在执行后的循环中引发检查点恢复问题，此时恢复单元处于空闲状态时会自动解决这些问题。如果在其他恢复过程中解决了问题，或者已经清除了 `EarlyJalrRecovery`，那么在提交时，JALR 会重新定向。当未预见的 JALR 出现在前端（IF、PD 或 ID 的槽 1，或已解码的队列中），且条件分支或 JALR 尚未解决时，`ooo_pipeline_control` 会停顿前端，以限制错误路径的取指。
 
-The fast BTB (`fetch_btb_2w`) splits its 256 entries into even (`PC[2]=0`) and
-odd (`PC[2]=1`) word banks of 128 entries each so a single F0 lookup inspects
-both adjacent words `W` and `W+1` in parallel without separate slot-2 BTB
-copies. Tags include `PC[1]`, so lower and upper halfwords never alias. Hits in
-`W` require `tag_hw >= o_pc[1]`; hits in `W+1` are suppressed when `W+1` wraps
-into the next tag block, which covers as many words as the table has entries.
-Word `W` has priority over `W+1` when both predict taken. A predicted-taken
-32-bit branch starting in the upper halfword of `W+1` (position 3) flags
-`o_is_span`. F0 steps to `W+2` for the upper halfword and steers to the target
-when the tail request launches or F1 accepts its collapsed response. Other taken
-hits steer `o_pc` on their F0 launch edge with zero fetch bubble. F1 truncates
-parcels after the predicted branch.
-A JAL that misses both the fast BTB and the backing BTB mispredicts once;
-recovery trains both tables so its next execution hits. With `EarlyJalRecovery`
-set, a mispredicted JAL stages at allocation. It can launch early recovery
-while behind the ROB head as soon as the recovery payload is free, without
-waiting for older unresolved checkpoints (an older branch that mispredicts
-during the two-cycle recovery window falls back to commit-time recovery). A
-mispredicted JAL that reaches the head before launch recovers at commit.
+快速的 BTB（`fetch_btb_2w`）将其 256 个标签分为偶数（`PC[2]=0`）和奇数（`PC[2]=1`）两个字库，每个字库包含 128 个标签。因此，单次 F0 查找可以并行检查相邻的两个字 `W` 和 `W+1`，而无需分别使用 Slot-2 BTB 副本。标签包括 `PC[1]`，因此字的高半字和低半字永远不会出现别名的情况。 `W` 命中要求满足 `tag_hw >= o_pc[1]`。当 `W+1` 回绕到下一个标签块时，`W+1` 的命中被抑制。每个标签块覆盖的字数等于表的条目数。若两者都预测跳转，字 `W` 优先于 `W+1`。预测到的 32 位分支从 `W+1` 的高半字（位置 3）开始，该分支的标记为 `o_is_span`。当尾部请求启动或 F1 接受其折叠后的响应时，F0 会将指令移动到 `W+2`，并转向目标地址。其他取指将 `o_pc` 引导到它们的 F0 发射边缘，且取指过程没有产生气泡。F1 在预测的分支之后截断数据包。如果 JAL 同时错过快速 BTB 和后备 BTB，则会出现一次误预测，恢复过程会同时处理这两个表，因此下一次执行时会正确命中目标。当 `EarlyJalRecovery` 被设置为该值时，分配阶段会出现误预测的 JAL。它可以在较早分支的 ROB 之后，一旦恢复负载空闲时立即启动早期恢复，无需等待较早的未解决检查点（在双周期恢复窗口期间出现误预测的较早分支将回退到提交时间恢复）。在提交时，一个误预测的 JAL 在到达头部之前被恢复了。
 
-BTB tags are fetch PCs, with no ASID or translation mode. F1 validates every
-taken fast-BTB hit against the fetched window's real instruction boundaries,
-compressed/native size, control-flow opcode class, and fetch faults, cancelling
-any stale hit on an interior halfword or non-control instruction and resteering
-fetch sequentially.
+BTB 标签是取指 PC，没有 ASID 或转换模式。 F1 会验证针对取指窗口的实际指令边界、压缩/原生大小、控制流操作码类别以及取指错误所进行的每次取指操作。这样可以消除对内部半字或非控制指令的陈旧命中，并重新顺序进行取指操作。
 
-A 512-entry direction table in `fetch_btb_2w` lets F0 anticipate PD
-redirects on history-correlated branches. It has two banks of 256 rows in
-distributed RAM. Each entry holds a valid bit, a halfword bit, a 6-bit tag
-and a 2-bit saturating counter. F0 mixes the PC with locally registered
-folds of the newest 24 global direction bits. A matching entry overrides
-a conditional fast-BTB hit only at `2'b11` or `2'b00`. Reset or invalidation
-starts a 256-cycle scrub that writes zeros to both banks and both copies.
-The scrub blocks overrides and training writes.
+`fetch_btb_2w` 中的 512 个标签方向表使得 F0 能够预测基于历史相关分支的 PD 重定向。该表由分布在 RAM 中的两排 256 行组成。每个标签包含有效位、半字位、6 位标签以及 2 位饱和计数器。 F0 将 PC 与最新 24 个全球方向比特位中本地经寄存的数据进行混合。只有当条件性的快速 BTB 命中发生在 `2'b11` 或 `2'b00` 时，匹配的条目才会覆盖原有的条件性快速 BTB 命中记录。复位或无效操作会启动一个为期 256 个周期的清除过程，该过程会将零值写入两个存储体以及两个副本中。这些擦除操作会覆盖原有的块，并影响训练过程中的写入操作。
 
-A TAGE-qualified PD direction redirect can allocate a weak entry. Accepted
-branches update matching entries through a two-stage pipeline with forwarding.
-Training uses TAGE on a hit and the raw bimodal bit on a miss, including for
-slot 2 when its PD bimodal fallback is disabled.
+TAGE 认证的专业指导工具可以分配一个较弱的进入点。通过带有转发的两阶段流水线来更新匹配的条目。训练过程中，TAGE 在命中时会被使用，而在未命中时则使用原始的双峰分布机制，包括第 2 个插槽的情况，此时其 PD 双峰分布机制被禁用。
 
-For TAGE usefulness, the fast BTB separately selects the winner its PC-only
-counters predict. A taken first word blocks the second even if the first
-fails tier or instruction validation. IF checks that winner's own position,
-size, opcode, window width and faults and marks only its starting parcel.
-`o_tage_base_taken` combines that bit with the slot's bimodal prediction
-(enabled for slot 2 only with `Slot2BimodalFallback`). When there is no
-shorter tagged match, the FTQ saves this direction as the alternate even
-if the history override steers fetch with the provider.
+为了提升 TAGE 的实用性，快速 BTB 会根据其仅基于 PC 的计数器预测结果来选出获胜者。如果第一个字被占用，即使第一个字的层级或指令验证失败，第二个字仍然可以被选中。IF 会检查获胜者的位置、大小、操作码、窗口宽度以及是否存在故障，并仅标记其起始部分。 `o_tage_base_taken` 将该位与插槽的双峰预测相结合（仅当 `Slot2BimodalFallback` 为 2 时生效）。当没有更短的标记匹配时，即使历史数据指示使用提供方进行取指，FTQ 仍会保存这一选项作为替代方案。
 
-#### Fast BTB size
+<a id="fast-btb-size"></a>
 
-`FAST_BTB_INDEX_BITS` on `cpu_ooo` and `if_stage` sets the number of fast BTB
-entries. A build selects it with `-DFROST_FAST_BTB_INDEX_BITS=<width>`.
+#### 快速 BTB 大小
 
-| | 8 (default) | 9 |
+在 `cpu_ooo` 和 `if_stage` 上设置 `FAST_BTB_INDEX_BITS`，用于指定快速 BTB 条目的数量。构建过程中通过 `-DFROST_FAST_BTB_INDEX_BITS=<width>` 来选择该值。
+
+| | 8（默认） | 9 |
 |---|---|---|
-| Entries | 256 | 512 |
-| Rows in each of the two banks | 128 | 256 |
-| Row index | `PC[9:3]` | `PC[10:3]` |
-| Tag | `PC[63:10]` and `PC[1]` | `PC[63:11]` and `PC[1]` |
-| Distance between words that share an entry | 1 KiB | 2 KiB |
+| 条目 | 256 | 512 |
+| 两列中的每一行 | 128 | 256 |
+| 行索引 | `PC[9:3]` | `PC[10:3]` |
+| 标签 | `PC[63:10]` 和 `PC[1]` | `PC[63:11]` 和 `PC[1]` |
+| 共享一个条目的字之间的距离 | 1 KiB | 2 KiB |
 
-The even bank takes its row index from a register beside the PC, which holds the
-row of `W+1` when the window starts at an odd word. `fetch_pc_decoupled` loads
-that register from the low bits of the direction predictor's 8-bit even index,
-so neither size needs another adder. `if_stage` rejects other widths. Two
-branches in one word share an entry at either size, because only the tag tells
-their halfwords apart. The backing BTB, the return stack and the direction and
-indirect predictors do not depend on this parameter.
+偶数行的行索引来自一个位于 PC 旁边的寄存器，当窗口从奇数字开始时，该寄存器保存 `W+1` 的行数据。`fetch_pc_decoupled` 从方向预测器的 8 位偶数索引的低位中加载该寄存器，因此这两种大小不需要额外的加法器。`if_stage` 则排除其他宽度。两个标签在一个字中共享相同的条目，因为只有标签能够区分它们的半字。backing BTB、返回堆栈，以及方向指针和间接指针等参数并不依赖于这个参数。
 
-The 512-entry size is experimental. It has not been qualified for timing or on
-hardware.
+512 个元素的容量是实验性的。它尚未经过时间测试或硬件验证。
 
-#### Fast-lookup training, flushes, and safety guards
+<a id="fast-lookup-training-flushes-and-safety-guards"></a>
 
-The fast BTB learns from three prioritized sources selected by
-`ex_comb_synthesizer` and registered one cycle in `if_stage`: early
-misprediction recovery (conditional branches, JALRs when `EarlyJalrRecovery` is
-set, and allocated JALs when `EarlyJalRecovery` is set), commit-time
-misprediction recovery (conditional branches, JALs, and JALRs), and correctly
-predicted conditional branches at commit. Only taken updates allocate new fast
-BTB entries. When the target stays in the branch's region (4 GiB at the default
-physical address width), a not-taken update steps a matching entry's counter
-down and leaves another branch's entry untouched on a tag miss. Any update
-(taken or not taken) whose target lies in another region clears the indexed
-row's valid bit without comparing the tag, so an aliasing entry in that row is
-also cleared. With `ColdReturnRedirect` set, the
-third source also installs correctly predicted returns. Whenever the selected
-update comes from the recovery of a JAL or JALR, it also trains the backing BTB.
-With `ColdReturnRedirect` set, correctly predicted JALs at commit also install
-into the fast BTB through the same weak-install path without strengthening an
-existing counter or writing the backing BTB.
-Training before retirement is by
-design: an early recovery writes the fast BTB (and, for a JAL or JALR, the
-backing BTB) as soon as recovery fires, while older instructions in the reorder
-buffer are uncommitted.
+#### 快速查找训练、冲洗措施以及安全防护措施
 
-A later redirect from an older branch or jump does not clear the BTB or
-cancel an update already registered for it, so an entry trained by an
-instruction that is later flushed remains in the table. A full flush
-cancels any early recovery still waiting to fire, and clears both BTBs
-only on the events after which the code or address space under an
-entry may differ: FENCE.I, SFENCE.VMA, a `satp` access, a trap, xRET, or
-Debug Mode entry that switches fetch between bare (M-mode) and Sv39
-addresses, and every take into or within Debug Mode, since a go runs
-program-buffer and abstract-command words the debug module may have
-rewritten. The clear holds for four cycles, dropping any training write
-still in flight from the old code. The fast BTB is empty after the first of
-them. The backing BTB clears one of its 512 sets per cycle after the last,
-and makes no predictions and takes no training until all are clear. An
-event during that time starts its clear again. `mstatus` and `sstatus`
-writes, and traps or returns that stay on one side of the bare-versus-Sv39
-switch (same-side M-to-M, S-to-S, S-and-U under one `satp`, or bare
-S/U-to-M), keep both BTBs, so an entry written by a flushed instruction
-before such a flush remains live.
+快速 BTB 从由 `ex_comb_synthesizer` 选定的三个优先级较高的来源中学习，并在 `if_stage` 中记录一个周期：早期误预测恢复（条件分支、当 `EarlyJalrRecovery` 被设置时的 JALRs，以及当 `EarlyJalRecovery` 被设置时的分配 JALs）、提交时误预测恢复（条件分支、JALs 和 JALRs），以及正确预测到的条件分支。只有未命中的更新会分配新的快速 BTB 条目。当目标位于分支的区域内（在默认的物理地址宽度下为 4 GiB）时，未命中的更新会将匹配条目的计数器减一，而在标签未命中的情况下，则不会修改其他分支的条目。任何已更新（无论是否完成）且目标位于其他区域的标签，无需进行比较即可清除索引行的有效位，因此该行中的重复条目也会被清除。当 `ColdReturnRedirect` 被设置时，第三个来源也会正确预测回报。每当选定的更新来自 JAL 或 JALR 的恢复时，系统也会对相应的备份 BTB 进行训练。当设置为 `ColdReturnRedirect` 时，正确地预测了 JALs 在提交时也会通过相同的弱安装路径被安装到快速 BTB 中，而无需加强现有的计数器或编写支持 BTB 的代码。指令退休前的训练是设计好的：早期恢复机制会在恢复触发时立即写入快速的 BTB（对于 JAL 或 JALR，则是 backing BTB），而重排序缓冲区中较早的指令则处于未提交状态。
 
-An entry left in the BTB by a flushed instruction can cost cycles only,
-never architectural correctness, because four guards hold:
+较早的分支或跳转后的重新指向并不会清除 BTB，也不会取消已经寄存到 BTB 的更新，因此，通过较早的指令训练出来的条目仍然会保留在表中。一次彻底的冲刷会取消所有等待执行的早期恢复操作，并且仅在以下情况下清除两个边界测试指令：当代码或地址空间与 FENCE.I、SFENCE.VMA、`satp` 访问、陷入、xRET 或切换至裸模式（M 模式）与 Sv39 地址的调试模式入口时，以及每次进入或处于调试模式时，由于 Go 运行程序、缓冲区以及抽象命令相关的代码，调试模块可能已经发生了重写。这些缓存可以保留四个周期，从而清除旧代码中仍在进行的任何训练操作。快速的 BTB 在第一个周期后就会清空。而慢速的 BTB 在最后一个周期后会清除其 512 个集合中的一个，并且在此期间不会进行任何预测或训练操作，直到所有缓存都清空为止。那段时间发生的一件事又重新开始。 `mstatus` 和 `sstatus` 的写入操作，以及陷入到“bare-versus-Sv39”开关这一侧的异常或返回操作（同一侧的 M-to-M、S-to-S、S-and-U 操作，或者在 `satp` 下的 bare S/U-to-M 操作），都会使两个 BTB 保持激活状态。因此，在如此冲刷操作之前被冲刷的指令所写入的条目仍然会保持有效。
 
-1. Only fault-free, legally decoded conditional branches, JALs, and JALRs can
-   enter early recovery; allocation checks each JAL target and branch
-   resolution checks the direction and full target of every conditional branch
-   and JALR, turning any stale direction or target into a recovery redirect.
-2. If wrong-path fetch trains an entry at the interior halfword of a 32-bit
-   instruction, at a size mismatch, or at a non-control instruction, F1
-   boundary and opcode validation cancels `btb_predicted_taken` on all pushed
-   parcels, pushes the full window unchanged, restores the speculative RAS
-   checkpoint, and resteers `o_pc` to the next sequential window (or cancels a
-   pending spanning target).
-3. Under Sv39 without a `satp` change, supervisor and user execute permissions
-   are disjoint. At F0 lookup time, fetch suppresses fast-BTB predictions
-   whenever `o_pc`'s first word faults or is outside executable PMA memory
-   (`pma_fetch_ok`, excluding device and MMIO regions), and `immu` and
-   `fetch_provider` deliver a fault-tagged window without issuing a bus read
-   for any non-executable or unmapped target. At F1 validation, any fault on a
-   predicted branch's bytes cancels the fast-BTB hit, and at drain assembly
-   `if_stage` clears `btb_predicted_taken` in both slots whenever `fetch_fault`
-   is set (including an upper-half 32-bit instruction whose second word faults
-   across a page boundary), so PD and the return address stack take no
-   prediction side effect from a faulted packet.
-4. Every architecturally fenced code or translation-space change clears both
-   BTBs and holds the clear for four cycles so no in-flight pre-flush update
-   can reinstall an entry from old code.
+冲刷后留在 BTB 中的一条指令可能只会导致周期开销，而永远不会影响架构的正确性，因为有四个保护机制在起作用：
 
-A wrong backing BTB entry is safe too, because PD acts on a backing hit only
-when the live, non-faulting, legally decoded instruction in that slot is a
-JAL or JALR of the same size, and branch resolution or commit recovery checks
-every jump target. The indirect target predictor has no clear, so its entries
-outlive these events. PD uses one only for a JALR that is not a return, and
-branch resolution checks its target.
+1. 只有无错误、合法解码的分支、JALs 和 JALRs 才能进入提前恢复阶段，分配检查每个 JAL 目标，而分支解决检查每个条件分支和 JALR 的方向和完整目标，将任何过时的方向或目标转换为恢复重定向。
+2. 如果错误路径的取指导致 32 位指令的内部半字位置出现错误、大小不匹配，或者是在非控制指令处出现错误，那么 F1 边界和操作码验证会取消 `btb_predicted_taken` 对所有已推送的数据包的影响，保持整个窗口不变，并恢复推测性 RAS 检查点，并将 `o_pc` 重新评估为下一个连续窗口（或取消待处理的跨域目标）。
+3. 在 Sv39 模式下，如果没有 `satp` 的变化，监督者权限与用户权限是不相交的。在 F0 取指时，当 `o_pc` 的第一个字发生错误或者位于不可执行 PMA 内存之外（`pma_fetch_ok`，不包括设备和 MMIO 区域）时，取指会抑制快速 BTB 预测。同时，当 `immu` 和 `fetch_provider` 提供一个带有错误的窗口时，取指不会为任何不可执行或未映射的目标发出总线读取指令。在 F1 验证过程中，对预测分支的字节发生任何错误都会使快速分支测试失败，而在耗尽汇编时，每当设置 `fetch_fault` 时，`if_stage` 会清除两个槽中的 `btb_predicted_taken`（包括一个上半部分 32 位指令，其第二字在页面边界处发生错误），因此 PD 和返回地址堆栈不会受到错误数据包的预测副作用的影响。
+4. 每一个经过架构性隔离的代码修改或地址转换空间变更都会清除两个字节计数器，并保留冲刷权限持续四个周期，这样就不会有正在进行的预冲刷更新重新安装旧代码中的条目。
 
-Debug Mode fetches program-buffer words that the debug module can rewrite.
-There the backing BTB neither trains nor refreshes, and PD uses no
-backing-BTB or ITTAGE hit and redirects no cold return.
+即使是在错误的背衬条件下进行的 BTB 操作也是安全的，因为 PD 只有在背衬受到撞击且设备处于正常、无故障状态的情况下才会采取行动，该位置上的指令在法律上是可以被解码的，这种指令属于相同大小的 JAL 或 JALR 类型，并且会检查每个目标的分支决议或提交恢复情况。间接目标预测器没有明确的界限，因此其条目会超出这些事件的时间范围。PD 仅使用一个间接目标预测器来处理不是返回操作的 JALR 操作，而分支解析则会检查其目标。
 
-Code rewritten without FENCE.I, or a valid executable mapping replaced
-without SFENCE.VMA, clears neither BTB. A stale taken BTB hit on a different
-control-flow instruction at the same address and size then costs a
-misprediction recovery, while a stale hit on a non-control instruction is
-caught and resteered in F1.
+调试模式会获取程序缓冲区中的字，这些字可以被调试模块重新写入。此时，后台的 BTB 既不进行训练，也不进行刷新，PD 也不使用后台的 BTB，也不进行 ITTAGE 操作，并且不会重新定向冷返回。
 
-PD can change the direction fetch followed for a conditional branch in either
-slot, and redirects a JAL or JALR that the BTB did not predict taken when the
-backing BTB holds it (see [Backing BTB](#backing-btb)).
-IF reads two direction predictors at the fetch PC and passes their
-directions along with the packet. For slot 1, a tagged direction, when the
-branch's lookup matches a tag, is used either way; otherwise the bimodal
-direction can only turn a branch without a taken BTB prediction (a miss, or
-a hit predicted not-taken) to taken. Slot 2 uses the tagged predictor only: a
-tagged match can turn a slot-2 branch without a taken BTB prediction to taken,
-or veto a taken slot-2 BTB prediction. `riscv_pkg::Slot2BimodalFallback` gives
-slot 2 the same bimodal rule as slot 1, from the bit of its own halfword. It
-is 0 by default: IF then sends a zero bit and PD ignores it. When the chosen
-direction differs from fetch's, PD redirects fetch to PC + offset, or for
-not-taken to the next instruction, at a cost of two bubbles, and ID gives the
-branch the new prediction so the branch unit checks the path fetch follows.
-Commit trains the bimodal entry at the carried halfword index
-(`PC[BpDirIdxBits:1]`), which IF forms from each slot's own PC and passes
-through the pipeline. A slot-2 branch's training waits, one deep, for a cycle
-in which slot 1 does not train; a newer one replaces it.
+如果未使用 FENCE.I 重新编写代码，或者未使用 SFENCE.VMA 替换有效的可执行映射，那么这两种情况都无法清除 BTB。当在相同的地址和大小下，一个旧的 BTB 判断错误地命中了另一个控制流指令时，就会导致误预测恢复的问题，当检测到对非控制指令的过时命中时，系统会将其重新调度到 F1 状态。
 
-The tagged predictor (`tage_predictor`) follows TAGE. Four tables hash the
-branch's word address with the newest 6, 18, 54 and 128 bits of the global
-direction history (described below). Each table is two 512-entry banks split
-by PC[2], so one lookup reads both words of the fetch window; the lookup
-registers and is compared with the tags the next cycle. The longest-history
-table whose tag matches provides the direction, and the next shorter match
-is the alternate. An entry has a 10-bit tag, a 3-bit counter and a 2-bit
-usefulness counter; a mispredicted branch allocates weak entries in up to two
-shortest tables above its provider whose entries are not useful
-(`ALLOC_MAX = 2`), and when no candidate allocates, each candidate's usefulness
-counts down, which ages out entries that stop being useful (a
-periodic halving of every counter changed no workload by more than 0.04
-mispredictions per 1,000 instructions in the trace model, so there is none).
+PD 可以改变条件分支时取指的方向，并重新指向一个 JAL 或 JALR，而该分支在背后的 BTB 中并未被预测到（参见 [背板 BTB](#backing-btb)）。IF 在取指 PC 处读取两个方向预测器，并将它们的方向与数据包一起传递。对于第 1 个插槽，当分支的查找与某个标签匹配时，可以使用该标签指定的方向，否则，双模态方向只能将没有被占用的 BTB 预测的分支变为被占用的情况（即未命中，或者预测不会被占用的命中）。分支 2 仅使用标记预测器：一个标记匹配可以将一个没有占用 BTB 预测的分支变为占用状态，或者否决一个已占用的分支 2 BTB 预测。`riscv_pkg::Slot2BimodalFallback` 为分支 2 提供了与分支 1 相同的双峰规则，该规则来自其自身半字的某个位。默认值为 0：如果满足条件，则发送一个零位，PD 会忽略该值。当所选方向与取指的方向不同时，PD 会将取指重定向到 PC + 偏移量，或者对于未取指的情况，则重定向到下一条指令，这一过程需要两个气泡的时间。同时，ID 会为分支单元提供新的预测值，以便分支单元能够检查取指所遵循的路径。提交会训练位于携带的半字索引（`PC[BpDirIdxBits:1]`）处的双模式入口，该入口由每个槽位的 PC 组成，并经过流水线处理。槽位 2 的分支训练会等待一个周期，在此期间槽位 1 不会进行训练，之后会有一个新的训练来替代它。
 
-`ALLOC_MAX` can be zero (no allocation) through four (all tables).
-Both `tage_predictor` and `tage_history` require positive history lengths
-in nondecreasing order, up to the direction history width. That width is
-`HIST_BITS` in the predictor and `DIR_BITS` in the history unit. The loop
-predictor also requires `HIST1 = 6` when enabled.
+带标签的预测器（`tage_predictor`）遵循 TAGE。四张表格将分支的地址与全局方向历史记录中的最新 6 位、18 位、54 位和 128 位进行哈希处理（如下所述）。每个表由两个 512 个元素的 banks 组成，通过 PC[2]进行分割，因此一次取指操作会读取取指窗口中的两个字，该取指结果会被寄存，并在下一个周期与标签进行比较。其中，历史最长的表的标签与当前标签匹配，则提供方向信息，如果找到的匹配项比当前标签短，则选择下一个较短的匹配项作为替代方向。一个条目有一个 10 位的标签、一个 3 位的计算器和一个 2 位的有用性计数器，如果预测错误，则会在其提供者的两个最短表中分配无效的弱条目（`ALLOC_MAX = 2`），当没有候选者能够分配时，每个候选者的有用性会倒计时，那些不再有用的记录会被自动删除（在跟踪模型中，每次计数器减半时，每 1000 条指令中错判的次数不会超过 0.04 次，因此实际上并没有需要删除的记录）。
 
-With `UPDATE_ALT_ON_WEAK=1`, commit also trains the alternate tagged counter
-if both entries still match the branch and the provider has a weak counter and
-zero usefulness. The update applies only to the alternate's direction counter. A
-16-entry bank of 4-bit saturating signed `use_alt_on_na` counters (`[-8, +7]`,
-indexed by bits `[3:0]` of table 0's tag; `USE_ALT_ON_NA = 1`) tracks whether
-shorter tagged alternates outperform weak, unuseful providers: when the counter
-is non-negative and a tagged alternate hits, `select_match` emits the alternate
-direction. At training, when the saved direction equals the alternate and the
-provider still owns its entry, `tage_predictor` estimates the provider's own
-direction from the current training-copy counter (`read_entry[prov].ctr[2]`) so
-provider usefulness and `use_alt_on_na` update without widening the FTQ; if an
-intervening write (for example an older branch stepping an owned alternate via
-`UPDATE_ALT_ON_WEAK`) flipped `ctr[2]` between lookup and commit, this
-training-time estimate can mis-attribute usefulness or selector credit without
-affecting architectural correctness.
+`ALLOC_MAX` 可以是零（无需分配）到四（所有表）。`tage_predictor` 和 `tage_history` 都需要以非递减顺序排列的正数历史长度，这些长度要持续到历史宽度的方向为止。该宽度在预测器中由 `HIST_BITS` 表示，在历史单位中由 `DIR_BITS` 表示。当启用时，循环预测器还需要 `HIST1 = 6`。
 
-Beside `select_match`, `tage_predictor` instantiates a post-flop 64-entry
-two-way tagged loop predictor (`loop_predictor.sv`, 2 banks × 16 sets × 2 ways;
-`LOOP_PRED_EN = 1`). It extracts a 13-bit history-free PC key (4-bit set and
-9-bit tag, with the bank supplying `PC[2]`) from table 0's index and tag, using
-tag bit 0 to separate lower and upper halfwords when `HALFWORD_KEY` is set.
-Commit training uses the TAGE tables' two-stage read and registered write
-pipeline with write-through bypass. On a misprediction with no matching entry,
-it allocates an invalid or zero-age way. If neither way qualifies, it
-decrements both ways' 2-bit age counters. A mispredicted exit can establish a
-trip count for a matching entry when confidence is zero. A
-matching exit raises confidence up to its limit on a misprediction while
-learning or on a correct prediction once ready. A different nonzero,
-nonsaturated trip replaces the old count and clears nonzero confidence. An
-override requires a trip of at least four and confidence at or above the
-threshold. The loop predictor precomputes
-override enable and direction at write time, overrides matched TAGE predictions
-at learned exit iterations (and safe body iterations), and self-heals on
-mispredicted overrides or exceeded trip counts. Because any TAGE-hit branch can
-be overridden without widening the FTQ, training with `LOOP_PRED_EN = 1`
-unconditionally estimates the provider's own direction from its current owned
-training-copy counter (`read_entry[prov].ctr[2]`), keeping TAGE usefulness and
-`use_alt_on_na` immune to in-flight loop confidence clears or evictions; as
-with `use_alt_on_na`, an intervening commit that flips a weak `3 <-> 4` counter
-before a younger re-fetched instance commits can mis-attribute heuristic
-usefulness credit without affecting architectural correctness.
+使用 `UPDATE_ALT_ON_WEAK=1` 时，提交还会训练备用标记计数器，前提是两个条目仍然与分支匹配，且提供者的计数器较弱且毫无用处。该更新仅适用于备用方向的计数器。一个由 16 个标签组成的银行，包含 4 位饱和有符号计数器 `use_alt_on_na`（`[-8, +7]`，由表 0 的标签中的位 `[3:0]` 索引，`USE_ALT_ON_NA = 1`）。该银行用于跟踪较短的标签替代品是否优于那些较弱、无用的提供者：当计数器的值为非负且某个标签替代品成功时，`select_match` 会发出该替代方向的信息。在训练过程中，当保存的方向与备用方向相等，且提供者仍然拥有其入口时，`tage_predictor` 会根据当前训练副本计数器（`read_entry[prov].ctr[2]`）来估计提供者的方向，从而提升提供者的实用性，同时，`use_alt_on_na` 会进行更新，而不会扩大 FTQ。如果某个中间的写入操作（例如，较早的分支通过 `UPDATE_ALT_ON_WEAK` 对拥有的替代路径进行切换）在查找和提交之间改变了 `ctr[2]` 的值，那么这种训练时的估计可能会错误地判断其有用性或选择器的功劳，而不会影响架构的正确性。
 
-Two branches can start in the two halfwords of one word. Fetched together,
-they look up with the same history, so if they shared entries, each would train
-the other's counter, and both would keep mispredicting when they go opposite
-ways. `riscv_pkg::TageHalfwordKey`, 1 by default, gives each halfword its own
-entries. An instruction that starts in the upper halfword, including a 32-bit
-one that ends in the next word, looks up and trains with bit 0 of every
-table's tag inverted. The predictor compares each entry it reads with both tags
-and returns two results per word. `if_stage` carries both with the window, in 14
-more bits, and uses the one of the halfword where an instruction starts. The
-lookup it saves for the branch holds the inverted tag in every table, matching
-or not, so commit trains and allocates that halfword's entries without knowing
-the halfword. Both halfwords use the same index, so they compete for one row
-in each table. With the switch at 0, both use the word's tag.
-The path history: every taken control-flow instruction shifts bits [3:2] of
-its target into a 64-bit history, which the indirect target predictor
-hashes. `tage_history` pushes the target bits the cycle after
-`fetch_pc_decoupled` loads a predicted target. The controller captures push
-and restore events with the PC load and captures zero for a held PC.
-A trap, xRET, FENCE-class flush, or commit-time recovery
-takes the history of the retired instructions. Early recovery or a PD
-redirect takes the branch's own lookup history, plus its target when taken.
-F1 resteers leave the path history unchanged. A served-window resteer
-from variable-latency fetch can look up a branch again with its earlier
-predicted target in the history. When F1 rejects a fast-BTB hit and
-resteers, the rejected target's bits stay in the history. Both cases can
-reduce prediction accuracy.
+在 `select_match` 的旁边，`tage_predictor` 实例化了一个后翻牌时可访问的 64 个元素的双向标记循环预测器（`loop_predictor.sv`，2 个银行×16 组×2 种方式，`LOOP_PRED_EN = 1`）。它从表 0 的索引和标签中提取一个 13 位的无历史记录的 PC 密钥（4 位组数和 9 位标签，其中存储库提供 `PC[2]`）。当 `HALFWORD_KEY` 被设置时，使用标签的第 0 位来区分低半字和高半字。提交训练使用 TAGE 表的双阶段读取和已寄存写入流水线，并采用旁路方式。在出现误预测且没有匹配条目的情况下，它会分配一个无效或零年龄的路径。如果这两种路径都不符合条件，它会减少这两种路径的 2 位年龄计数器。当置信度为零时，错误的退出操作可能会为匹配条目建立跳转次数。在错误预测的情况下，匹配退出操作会提升置信度至其上限，而在正确预测的情况下，置信度则会恢复到初始值。另一种非零、非饱和的跳闸操作会替换旧的计数，并清除非零的置信度。要执行覆盖操作，至少需要四次跳闸，且置信度需达到或高于阈值。循环预测器在写入时预先计算覆盖启用状态和方向，在已学习的退出迭代次数（以及安全体迭代次数）处覆盖匹配的 TAGE 预测结果，并在预测错误或行程次数超出预期时自我修复。因为任何受到 TAGE 影响的分支都可以在不扩大 FTQ 的情况下被忽略，使用 `LOOP_PRED_EN = 1` 进行训练可以无条件地估计提供者的当前拥有的训练副本计数器（`read_entry[prov].ctr[2]`）所指示的方向，从而保持 TAGE 的有效性，同时 `use_alt_on_na` 不受飞行中的循环清除或逐出操作的影响，与 `use_alt_on_na` 的情况类似，一个中间的提交会翻转一个较弱的 `3 <-> 4` 计数器，而在较晚的重新取指实例提交之前，这可能会错误地赋予启发式有用性，而不会影响架构的正确性。
 
-The tagged predictor hashes a global direction history rather than the path
-history: each conditional branch shifts in one bit, its final predicted
-direction, taken or not, and each jump its predicted target's bit 2. PD forms the
-possible history bits for each slot before the fast prediction chooses between them.
-`tage_history` pushes a packet's bit when PD passes the packet to ID, from a
-register, so a lookup sees every packet PD passed up to two fetches before
-it. A jump fetched while the backing BTB clears shifts in 0 unless the fast
-BTB or ITTAGE predicts it. Not-taken branches enter the direction history,
-which is what loop exits and correlated branches need. Early recovery
-restores the instruction's PD-time direction history and shifts in the
-resolved conditional outcome or bit 2 of
-the resolved jump target. Each of the four folded table indices shifts in that
-same bit, using the instruction's saved direction history. A trap, xRET, FENCE-class flush or commit-time
-recovery takes the retired direction history (each retired branch's outcome
-and each jump's target bit 2), with the same registered arms as the path history. A PD redirect needs no restore: the redirecting
-branch was pushed with its new direction, and nothing younger was passed.
-The path history above stays for the indirect target predictor and its
-saved-lookup restores. In the trace model this takes CoreMark-PRO loops from
-9.96 to 0.18 mispredictions per 1,000 instructions, nnet from 3.18 to 0.54
-and radix2 from 1.08 to 0.59; core rises from 2.10 to 2.87 with two tables,
-which the four tables recover (0.92).
+两个分支可以起始于一个字的两个半字中。当它们被取指时，它们会使用相同的历史记录进行查找。因此，如果它们共享了某些条目，那么每个半字都会训练另一个半字的计数器，这样两者在走向相反的方向时都会出现误预测。`riscv_pkg::TageHalfwordKey`，默认值为 1，为每个半字分配了各自的条目。一条从上半字开始执行的指令，包括一个在下一个字结束的 32 位指令，会查询并基于每个表的标签的位 0 进行训练。预测器会将其读取到的每个条目与两个标签进行比较，并在每个字中返回两个结果。 `if_stage` 在 14 个额外的位中同时携带窗口信息，并使用指令开始的那一半字体的一个位。它保存的用于分支的查找信息在每个表中都包含反转的标签，无论是否匹配，因此提交过程可以分配该半字体的条目，而无需知道该半字体的具体内容。这两个半字使用相同的索引，因此它们会争夺每个表中的一行资源。当开关处于 0 位置时，两者都会使用字的标签。路径历史：每个被使用的控制流指令都会将其目标的[3:2]位移位到 64 位的历史记录中，该历史记录会被间接目标预测器进行哈希处理。 `tage_history` 在 `fetch_pc_decoupled` 加载预测目标后的下一个周期将目标位推入内存。控制器通过 PC 加载来捕获推送和恢复事件，并记录零值以表示 PC 被保留。如果出现陷入、xRET、FENCE 类冲刷或提交时间恢复的情况，则会记录已退休的指令的历史信息。早期恢复或 PD 重定向会获取分支自身的取指历史，以及取指时对应的目标。F1 重调度器会保持路径历史不变。来自变量延迟取指的服务窗口重调度器可以再次查询分支，此时使用的是历史记录中之前预测的目标。当 F1 拒绝一个快速 BTB 命中并重新评估时，被拒绝的目标的位会保留在历史记录中。这两种情况都会降低预测的准确性。
 
-The indirect target predictor (`ittage_predictor`) follows ITTAGE. Three
-tables hash a JALR's word address with the newest 8, 24 and 64 bits of the
-64-bit path history; each table is two 128-entry banks split by
-PC[2] and is looked up, registered and checked together with the tagged
-predictor, so the same coverage check applies. An entry holds a tag and
-target bits `[IttAddrBits-1:1]`. By default this stores bits 38 through 1,
-including the Sv39 sign bit. PD sign-extends the target and clears bit 0.
-`IttAddrBits` is the larger of 39 and `PhysAddrBits + 1`, so even the
-widest bare or M-mode physical address keeps a zero above its top bit.
-Each entry also holds a 2-bit confidence counter and a usefulness bit.
-The longest-history match provides the target.
-When the provider's target is wrong its confidence drops, and at zero
-confidence the new target replaces it. The entry then loses its usefulness,
-unless the predictor's `IttageReplaceClearsUseful` parameter, set by default,
-is cleared.
-PD redirects a non-return JALR on an ITTAGE hit unless a taken fast-BTB
-prediction matches bits `[IttAddrBits-1:1]`. PD compares up to three bits
-at a time and reduces the registered equality results. At execution,
-`branch_resolution.sv` compares the full resolved and predicted targets
-for a JALR predicted taken.
+该标记预测器对全局方向历史进行哈希处理，而不是路径历史：每个条件分支会移动一位，其最终预测的方向，无论是否执行，每个跳转则移动其目标位置的 2 位。在快速预测在多个选项之间进行选择之前，PD 会为每个槽位生成可能的历史位。`tage_history` 在 PD 将数据包传递给 ID 时，从寄存器中取出数据包的位，因此每次查找都会看到在两次提取之前被传递给 ID 的数据包中的历史位。在后台 BTB 清除过程中，如果快速 BTB 或 ITTAGE 预测不需要，则取指操作会移动 0 位置。未被取指的分支会进入方向历史记录，这是循环退出和相关分支所需要的。早期恢复会恢复该指令的 PD 时间方向历史记录，并改变已解决的条件结果或跳转目标的第二位。这四个折叠表索引中的每一个都会以该指令保存的方向历史记录为基准，在同一位上进行移动。陷入一种困境，xRET，FENCE 类的冲刷或提交时恢复会采用已退休的方向历史（每个已退休分支的结果以及每个跳转的目标位 2），同时保留与路径历史相同的寄存分支。 A PD 重定向不需要恢复：重定向的分支已经包含了新的方向，并且没有传递任何较晚的信息。上述路径历史仍然保留，用于间接目标预测器及其保存的查找恢复。在追踪模型中，使用 CoreMark-PRO 时，每 1000 条指令的误预测次数从 9.96 降至 0.18，使用 nnet 时，误预测次数从 3.18 降至 0.54，使用 radix2 时，误预测次数从 1.08 降至 0.59。使用两个表格时，内核的误预测次数从 2.10 升至 2.87，而使用四个表格时，误预测次数则降至 0.92。
 
-The redirect costs two bubbles and ID gives the JALR the new target to check.
-IF restores the pre-window return stack, discarding any speculative push by
-the fast BTB. It then pushes the link once for a call and leaves the checkpoint
-unchanged for a plain indirect jump. An eligible hit supplies the jump's
-history bit directly because the comparison includes bit 2. At commit the provider's confidence
-rises only when all stored target bits match the resolved target. A wrong prediction lowers confidence
-or replaces the target if confidence is zero. A mispredicted JALR allocates in the
-shortest table above its provider whose entry is not useful. If the training
-row belongs to another tag, both copies receive that row. Because the BTB
-keeps only the last target, the indirect target predictor avoids repeated
-mispredictions on multi-target switches such as CoreMark-PRO core's state
-machine.
+间接目标预测器（`ittage_predictor`）遵循 ITTAGE 模型。三个表将 JALR 的字地址与 64 位路径历史中的最新 8 位、24 位和 64 位进行哈希处理，每个表由两个 128 个元素的数组组成，这些数组通过 PC[2]进行分割，然后一起被查询、寄存和检查，同时还会与标记的预测器一起进行验证，因此同样的应用了覆盖率检查。一个存储项包含标签和目标位 `[IttAddrBits-1:1]`。默认情况下，这些位存储的是第 38 位到第 1 位，包括 Sv39 符号位。PD 操作会扩展目标位并清除第 0 位。`IttAddrBits` 是 39 和 `PhysAddrBits + 1` 中的较大值，因此即使是最宽的裸地址或 M 模式物理地址，其最高位也保持为 0。每个条目还包含一个 2 位位的置信度计数器和一个有用性位。历史最悠久的匹配结果就是目标。当提供者的目标出现错误时，其置信度会下降，当置信度降至零时，新的目标就会取代它。除非预测器的 `IttageReplaceClearsUseful` 参数被清除，否则该条目将失去作用。PD 会在遇到 ITTAGE 命中时重新定向非返回 JALR，除非某个已使用的快速 BTB 预测与位 `[IttAddrBits-1:1]` 匹配。PD 一次最多比较三个位，并减少记录的相等结果数量。在执行过程中，`branch_resolution.sv` 会比较 JALR 预测到的已解析目标和预测目标。
 
-When PD passes a conditional branch, a JALR, or (with `EarlyJalRecovery` set)
-a JAL to ID, its lookup (for a branch the indices, tags, which tables matched,
-the alternate direction, and the history; for a JALR that is not a return the
-indirect target lookup; for a JAL only the history) goes to a 64-entry circular
-buffer. Dispatch sees them in the same order, so it gives each entry the same
-index from a pointer of its own and records it by ROB tag; every flush that
-drops entries in between rewinds both pointers to the same entry. When a
-commit-time full flush retires the owner at the commit pointer, both speculative
-pointers rewind to the retiring row while the commit pointer advances to the
-next row. The first new lookup reuses that row after any training read on the
-recovery edge. Commit trains conditional branches and non-return JALRs whose
-saved lookups covered their words, one per cycle, holding deferred slot-2
-trainings up to two deep in an oldest-first hold FIFO (`DUAL_HOLD=1`, each slot
-invalidated if its FTQ row is reused before draining),
-and frees JAL entries without training. The provider's direction counter
-moves toward the outcome. When the provider and alternate disagree, the
-two-bit usefulness counter moves up for a correct provider and down for an
-incorrect one, saturating at either end. When the provider is owned, unuseful,
-and weak, an owned alternate tagged provider's counter also moves toward the
-outcome without changing its usefulness. A misprediction allocates weak
-entries in up to two shortest eligible tables above the provider whose rows
-are free. If no table allocates, each candidate’s
-nonzero usefulness counter decreases by one. Slot-2
-branches are trained the same way, from the prediction left after any PD
-override. Each table bank keeps two copies, one read by lookups and one by
-training, and every write goes to both. When the provider's entry in the
-training copy does not hold the branch (another training replaced it after
-the lookup, or the copies powered up with different contents), training
-writes that entry back as read. With equal copies this changes nothing; with
-unequal ones it gives the lookup copy the training copy's entry, so no
-prediction keeps coming from an entry that training never updates.
+该重定向操作需要两个气泡的时间，而 ID 则为 JALR 提供了新的目标进行检查。IF 会恢复窗口前的返回堆栈，并丢弃快速 BTB 所做的任何推测性推送。然后，它会将链接推入一次以进行调用，并将检查点保持不变，以便进行普通的间接跳转。当比较包含第 2 位时，符合条件的命中会直接提供跳转的历史信息。在提交时，提供者的信心只有在所有存储的目标位与解析的目标位匹配时才会上升。如果预测错误，信心会降低，或者如果信心为零，目标会被替换。一个误预测的 JALR 标签会被分配在与其提供者相关的最短表中，而该表中的条目并无实际用处。如果训练行属于另一个标签，那么两个副本都会收到该行数据。因为 BTB 只保留最后一个目标，所以间接目标预测器可以避免在多目标切换时出现重复的错误预测，例如 CoreMark-PRO 内核的状态机。
 
-A tag present only in the training copy can stay hidden. A lookup miss
-has no provider for that row, and a matching training tag prevents a new
-allocation there. If usefulness is zero, repeated misses for the same key
-can leave the row untouched. A write to the row brings the copies back
-into agreement. This affects prediction coverage when the two memories
-start with different contents.
+当 PD 执行条件分支、JALR，或者（在 `EarlyJalRecovery` 被设置的情况下）将 JAL 传递给 ID 时，其查找操作（对于分支，查找索引、标签、匹配到的表格、替代方向以及历史记录，对于 JALR，则不需要查找间接目标，对于 JAL，仅需要查找历史记录）会进行到一个包含 64 个元素的循环缓冲区中。分派系统以相同的顺序处理它们，因此每个条目都会从自己的指针中获得相同的索引，并通过 ROB 标签进行记录，每次冲刷都会将指针重新指向同一个条目。当在提交时进行全面冲刷导致拥有者从提交指针处退休时，两个推测性指针都会回退到退休的行，而提交指针则前进到下一行。在恢复边缘进行任何训练读取之后，第一个新的查找会重新使用那一行数据。提交会处理条件分支和非返回 JALR 指令，这些指令的保存查找操作会覆盖它们所涉及的字。每个周期会进行一次提交操作。将延迟的槽 2 训练操作保留到两层深，采用最老优先的顺序存储方式（`DUAL_HOLD=1`）。如果某个槽在释放之前再次使用其 FTQ 行，则该槽将被无效化。此外，提交操作还会在不进行训练的情况下释放 JAL 条目。提供者的方向计数器向结果方向移动。当提供者与替代者意见不一致时，两位数值的计数器会上升表示提供者正确，下降表示提供者错误，计数器会在两端达到饱和状态。当提供程序被拥有、不再有用且性能较弱时，替代的标记提供程序的计数器也会趋向于该结果，但其有用性不会发生变化。错误的预测会导致在提供程序上方的两个最短的符合条件表中分配出性能较弱的条目，而这些条目的行是空闲的。如果没有表被分配，每个候选者的非零有用性计数器就会减少一。Slot-2 分支的训练方式相同，都是从任何 PD 覆盖后的预测结果中进行的。每个表库保留两份副本，一份用于查找，另一份用于训练，每次写入都会同时更新这两份副本。当提供者在训练副本中的条目不包含该分支时（在查找之后有其他训练副本取代了它，或者副本中的内容不同），训练会将该条目写回为可读状态。使用相同的副本时，这不会改变任何东西，而使用不同的副本时，它会将训练副本中的条目传递给查找副本，因此，那些从未被训练更新的条目将无法得到预测。
 
-### Backing BTB
+仅存在于训练副本中的标签可以保持隐藏状态。对于该行，没有相应的提供者，而匹配的训练标签则阻止了在该位置进行新的分配。如果其有用性为零，那么对于相同的键，重复未命中情况也可以使该行保持不变。对某一行进行写入操作会使副本重新达成一致。当两个内存的初始内容不同时，这会影响预测覆盖率。
 
-`backing_btb` is a second BTB level with 1024 entries in two ways (four for
-measurement, through `riscv_pkg::BackingBtbWays`). It holds jumps, calls and
-returns only: the BTB updates of JALs and JALRs train it, so it holds every
-jump that has mispredicted unless replacement has since taken it, or an
-update was dropped because the update one stage ahead writes the same set.
-An illegal compressed parcel reaches ID with its trap and cannot steer or allocate history. When an illegal compressed parcel or `c.ebreak` is in slot 1, PD also discards slot 2, including when reserved `C.JR x0` expands to a JALR; reserved 32-bit `OPC_BRANCH` `funct3` encodings (`010` and `011`) are excluded from conditional-branch prediction in both slots. A backing hit can redirect a live jump of the stored size. When both slots hit, a stale entry on a slot-1 ALU instruction leaves the slot-2 jump’s target and return type in control.
-PD requests a refresh for every live JAL or JALR with a size-matched backing
-hit and no taken fast-BTB prediction. This includes hits while PD holds the
-packet, hits on packets later squashed, and hits when ITTAGE supplies the
-redirect target. An accepted refresh changes only replacement state, making
-the hit way the most recently used in its set. The sets are indexed
-by the PC's word, like the BTB. An entry's tag holds the PC bits above the
-index and PC[1], with its size and whether it was trained on a return; the
-target is kept in a separate array. A miss allocates an invalid way or the
-way the set's replacement state names; a target in another `2^PhysAddrBits`-byte
-region (4 GiB at the default 1 GiB DDR aperture) invalidates the entry, as in
-the BTB. A reset or a BTB invalidation (see
-[Fast-lookup training, flushes, and safety guards](#fast-lookup-training-flushes-and-safety-guards))
-clears one set per cycle, and the backing BTB makes no predictions until
-every set is clear. A lookup made in that time returns no hit and a zero
-size, return type and target. PD takes a jump's direction-history bit from
-the target and return type without checking the hit, so an entry the clear
-has not reached adds nothing to the history.
+<a id="backing-btb"></a>
 
-The lookup follows the fetch PC (`o_pc`): the set of `o_pc`'s word and the set
-after it read on the edge that launches the 64-bit window. When that window
-arrives in F1, `backing_btb`'s window-lookup outputs (`o_win_hit`,
-`o_win_compressed`, `o_win_return`, `o_win_target`) compare the registered tags
-against all four halfwords of `f1_win_pc` (`W` and `W+1`), and `if_stage` packs
-each halfword's backing hit, size, return type, and target into its
-`fetch_parcel_queue` parcel (or holds the lookup in `f1_pred_hold_q` across
-multi-cycle fetch misses). Because each parcel carries its own backing result
-through the queue, stalls and cross-window pairing preserve the exact backing
-hit without re-reading the array; `if_stage` still exposes slot 2's return type
-and target by slot-1 size directly from the head parcel views (`view1` for
-compressed slot 1, `view2` for native slot 1) and gates `o_backing_hit[1]` on
-staying within slot 1's `2^PhysAddrBits`-byte physical-address region. A fetch redirect discards
-outstanding reads. PD registers a candidate for a slot-1 or slot-2 JAL or JALR
-whose backing entry has the instruction's size.
-When PD selects the backing target, the redirect costs two bubbles and ID
-gives the instruction the prediction. The ROB checks
-a JAL's target at allocation, and the branch unit a JALR's at execution, as
-for any prediction. The instruction's own encoding, by the rules recovery
-uses, names its return address stack operation: a call pushes its link
-address, a return pops, and a coroutine swap does both. An entry trained on
-a return targets the top entry of the packet's recovery point while the
-stack holds an entry, and its stored target otherwise; an entry whose type
-does not match the instruction at its PC costs only a misprediction. IF
-performs the restore and post-restore operation on the unstalled cycle that
-releases the redirecting bundle from PD (see [Return
-address stack recovery](#return-address-stack-recovery)). Asserting
-`i_disable_branch_prediction` suppresses fast-BTB steering and masks
-backing-BTB hits, ITTAGE hits and cold returns in PD. Debug Mode masks the same
-three in PD but leaves fast-BTB steering on. Bimodal and tagged direction
-predictions can still redirect through PD in both cases. With
-`ColdReturnRedirect` clear, a jump the backing BTB predicts is not copied into
-the fast BTB: its correct prediction sends no update, so the fast BTB keeps the
-entry in that slot and the jump costs the PD redirect for as long as that entry
-stays. With `ColdReturnRedirect` set, correctly predicted returns and eligible
-direct jumps (`JAL`/`C.J`) can install into the fast BTB at commit as described
-next, while correctly predicted non-return JALRs still send no update.
+### 背板 BTB
 
-`riscv_pkg::ColdReturnRedirect` (1 by default) adds a PD redirect for a cold
-return: a return or coroutine swap that the fast BTB does not predict and for
-which the backing BTB has no entry at its PC. PD sends it to the top entry of the
-packet's recovery point, at the two-bubble cost of a backing redirect, and
-applies its stack operation. The stack must hold an entry. A backing entry of
-the other instruction size blocks the redirect, and so does the mask above, which
-PD receives as `i_jump_predict_ok`. That permission is registered with the hit
-flags, which a flush clears even while a stall holds the packet. A cold return
-uses no backing entry and requests no refresh. With the switch clear, the return
-recovers after execution like any other unpredicted jump.
+`backing_btb` 是第二个 BTB 级别，拥有 1024 个条目，通过两种方式实现（通过 `riscv_pkg::BackingBtbWays` 实现，共四种方式）。它只持有跳转、调用和返回操作：JALs 和 JALRs 的更新会训练它，因此它会持有所有被误预测的跳转操作，除非有替代操作将其替换，或者由于前一步的更新写入了相同的集合而导致该更新被丢弃。一个违规的压缩包裹触发陷阱，无法进行转向或分配历史记录。当第 1 个分支中存在非法压缩包裹或 `c.ebreak` 时，PD 也会丢弃第 2 个分支，即使预留的 `C.JR x0` 扩展为 JALR 也是如此，预留的 32 位 `OPC_BRANCH` 和 `funct3` 编码（`010` 和 `011`）在这两个分支中都不会被考虑用于条件分支预测。一次背击动作可以重新调整存储体大小的跳跃行为。当两个槽位都满足条件时，槽位 1 的 ALU 指令中的过时条目会使槽位 2 的跳转目标和返回类型处于控制之中。PD 要求对所有使用相应大小护盾的 JAL 或 JALR 飞行目标进行刷新处理，同时要求不会出现被占领的快速 BTB 预测情况。这包括在 PD 持有数据包时的命中、之后被合并的数据包上的命中，以及 ITTAGE 提供重定向目标时的命中。被接受的刷新只会改变替换状态，从而使该命中方式成为其集合中最最近使用的命中方式。这些集合是根据 PC 的字进行索引的，就像 BTB 一样。该条目的标签包含了索引以上的 PC 位以及 PC[1]，还包含了该标签的大小以及是否曾在返回过程中进行过训练，目标则存储在一个单独的数组中。未命中会分配一个无效的路径，或者该路径不符合目标集的替换状态名称，位于另一个 `2^PhysAddrBits` 字节区域的目标（在默认 1 GiB 的 DDR 内存配置下为 4 GiB）也会使该条目无效，就像 BTB 中的情况一样。复位或 BTB 无效化（参见 [快速查找训练、冲洗措施以及安全防护措施](#fast-lookup-training-flushes-and-safety-guards)）会每周期清除一组数据，而目标所在的 BTB 在每组数据都被清除之前不会进行任何预测。在此期间进行的查找操作不会返回任何命中结果，且返回的结果包括零大小、零类型和目标。 PD 从目标处获取跳跃方向历史信息以及返回类型，而无需检查是否命中目标，因此，尚未达到目标的条目不会对历史记录产生任何影响。
 
-With the switch set, the commit of a correctly predicted return or eligible
-checkpointed direct jump (`JAL`/`C.J`) also requests a fast-BTB weak install,
-allowing later fetches to predict at F0 without a PD redirect while the entry
-remains resident. A higher-priority recovery or slot-1 commit in the same cycle
-can take that write (see [BTB training order](#btb-training-order)), and a
-target outside the fast BTB's `2^PhysAddrBits`-byte region cannot be installed;
-in either case the jump redirects from PD again. IF recognizes the install as a
-jump update without a recovery (`branch_taken` clear). It does not train the
-backing BTB. An entry that predicts taken keeps its counter, and any other entry
-becomes weakly taken, because IF reads a strong jump as one that recovered
-repeatedly. Promoted direct calls preserve their call classification for RAS
-pushes and are never marked as returns; correctly predicted non-return JALRs do
-not install.
+取指过程遵循取指指针（`o_pc`）：即 `o_pc` 所指向的指令集，以及在其之后从边缘处读取的指令集，这些指令集会启动 64 位窗口。当该窗口到达 F1 时，`backing_btb` 的标签查找输出（`o_win_hit`、`o_win_compressed`、`o_win_return`、`o_win_target`）会将经寄存的标签与 `f1_win_pc` 的所有四个半字（`W` 和 `W+1`）进行比较，而 `if_stage` 会将每个半字的背景信息、大小、返回类型以及目标信息存储到其 `fetch_parcel_queue` 中（或者在多周期取指失败的情况下将查找信息存储在 `f1_pred_hold_q` 中）。因为每个数据包在队列中都会携带自己的返回结果，所以停顿和跨窗口配对机制能够在不重新读取数组的情况下，保持准确的返回结果。`if_stage` 仍然可以直接从头部数据包中读取第 2 个插槽的返回类型和目标，该目标比插槽位置多 1 个位置（`view1` 表示压缩后的第 1 个插槽），对于原生插槽 1，`view2`，在保持位于插槽 1 的 `2^PhysAddrBits` 字节物理地址区域内时，`o_backing_hit[1]` 门。取指重定向会丢弃未完成的读取操作。PD 会为目标 slot-1 或 slot-2 的 JAL 或 JALR 候选操作寄存一个具有该指令大小的 backing entry。当 PD 选择目标目标时，重定向需要两个气泡的时间，而 ID 会为该指令提供预测结果。 ROB 在分配时检查 JAL 的目标，而在执行时则检查 JALR 的分支单元，就像任何预测一样。指令本身的编码，根据规则恢复使用的命名，其返回地址堆栈操作包括：调用时推送链接地址，返回时弹出地址，而协程交换则同时执行这两种操作。一个针对目标进行训练的条目，会指向数据包恢复点中的顶部条目，而堆栈中则持有另一个存储的目标，如果一个条目的类型与当前指令不匹配，那么该条目只需承担误预测的成本。 IF 对未停机的循环执行恢复和恢复后的操作，从而将重定向指令包从 PD 中释放出来（参见 [返回地址栈恢复](#return-address-stack-recovery)）。断言 `i_disable_branch_prediction` 可以抑制快速-BTB 转向，并屏蔽 PD 中的反向-BTB 命中、ITTAGE 命中以及冷返回情况。调试模式会屏蔽 PD 中的相同三个功能，但会保留快速双向传输控制功能。在两种情况下，双模态和标记方向预测仍然可以通过 PD 进行重定向。在 `ColdReturnRedirect` 为空的情況下，跳转到后台 BTB 所预测的目标地址时，该目标地址不会被复制到快速 BTB 中：其正确的预测不会引发任何更新，因此快速 BTB 会保留该槽位中的条目，而跳转到该地址的操作会持续消耗 PD 重定向资源，直到该条目被删除为止。在 `ColdReturnRedirect` 被设置的情况下，正确预测的回报和符合条件的直接跳跃（`JAL`/`C.J`）可以在提交时按照以下描述安装到快速 BTB 中，而正确预测的非回报 JALRs 则仍然不会发送任何更新。
 
-### Two-wide fetch and dispatch
+`riscv_pkg::ColdReturnRedirect`（默认值为 1）会添加一个 PD 重定向，用于处理冷返回的情况：即一种返回或协程交换的情况，这种情况是快速 BTB 无法预测到的，而对应的 backing BTB 在其 PC 处没有相应的条目。 PD 将其发送到数据包恢复点的顶部条目，通过一次两次的缓冲重定向来实现，并应用其堆栈操作。堆栈中必须包含一个条目。另一个指令大小的缓冲条目会阻塞重定向，上面的掩码也会起到同样的作用，PD 将其接收为 `i_jump_predict_ok`。该权限已记录在“hit flags”中，即使出现停顿现象，冲刷也能清除这些标记。冷返回操作不会使用任何后备条目，也不会请求任何刷新操作。在开关被清除后，返回操作就像其他不可预测的跳转一样，能够在执行结束后恢复。
 
-IF pairs two instructions only when all of these hold:
+在开关设置为开启的情况下，对于正确预测的返回或符合条件的检查点直接跳转（`JAL`/`C.J`），提交操作也会请求进行快速-BTB 弱安装，这样在条目仍然处于驻留状态的情况下，后续获取操作可以在 F0 级别进行预测，而无需通过 PD 重定向。在同一周期中，优先级更高的恢复或目标 1 提交可以执行该写入操作（参见 [BTB 训练指令](#btb-training-order)），而位于快速 BTB 的 `2^PhysAddrBits` 字节区域之外的目标无法被安装，在这两种情况下，跳转都会从 PD 重新进行重定向。IF 将这种安装识别为无需恢复的跳转更新（`branch_taken` 清除）。它不会训练背靠背的 BTB。预测被取走的条目会保留其计数器，而其他的条目则会被弱化为被取走的状态，因为 IF 会将连续的强跳转视为一次恢复。被提升的直接调用会保留其调用分类，适用于 RAS 推送，且永远不会被标记为返回调用，正确预测的非返回 JALR 调用则不会被安装。
 
-- Slot 1 can be a conditional branch when the fetch path is sequential
-  and slot 2 is not control flow. Jumps always end a bundle.
-- Slot 1 is not a native SYSTEM, MISC-MEM, or AMO instruction (CSR accesses,
-  ECALL, EBREAK, xRET, WFI, SFENCE.VMA, FENCE, FENCE.I, and atomics including
-  LR/SC). The Zimop may-be-operations (SYSTEM with funct3 100) are the
-  exception: they write zero to rd and touch no other state, so they pair
-  like an integer instruction, in either slot.
-- Slot 2 is not a native SYSTEM (other than a may-be-operation), MISC-MEM,
-  AMO, FP-compute (OP-FP or fused multiply-add) or vector instruction (OP-V, OP-VE,
-  or LOAD-FP and STORE-FP with a vector width). After a non-control
-  instruction it may be a branch or jump. The fast BTB, tagged direction
-  predictor and backing BTB can predict control flow in slot 2. The bimodal
-  fallback covers slot 1 only, unless `Slot2BimodalFallback` is set.
-- Enough parcels are available in `fetch_parcel_queue` (including zero-cycle
-  empty and partial bypass from the arriving F1 window) to cover both
-  instructions' halfwords. Because the queue stitches parcels across 64-bit
-  window boundaries, a pair can straddle two consecutive windows without a
-  window-boundary bubble.
-- Neither slot 1 nor slot 2 carries a fetch fault (a faulting slot 2 is
-  deferred and emitted alone as slot 1 on the next cycle so the fault attaches
-  to the right PC).
+### 双发射取指与分派
 
-With `riscv_pkg::PairBranchFallthrough` enabled (the default), IF checks
-the stored conditional-branch bit when assembling parcels. The queue
-distinguishes control flow from eligible non-control starts. Only the
-latter may follow a branch, including on an empty or partial bypass.
-A fast taken prediction at the branch position keeps the branch alone, even
-if PD later redirects to the fall-through. Otherwise IF can deliver the
-sequential instruction with the branch. The branch keeps its own window's
-lookup history. If PD predicts taken, it turns slot 2 into a bubble before
-ID and redirects fetch. Only a not-taken prediction keeps both instructions.
+IF 仅在所有条件都满足时才会连接两条指令：
 
-A CSR instruction reads and writes its CSR at commit, and its CDB broadcast
-carries only its write operand, so dispatch holds everything younger until the
-CSR's result is written back. A slot-2 partner would slip past that hold. The
-predecode puts CSR accesses in one serializing class with the other native
-SYSTEM instructions (all but the may-be-operations), MISC-MEM, and AMO
-instructions, and that class never leads a pair.
-Retirement checks the two oldest ROB entries even if they came from separate
-fetch bundles. PAUSE, legal WRS hints and completed cache-block operations
-can retire with their neighbor. Atomics and the serialized operations that
-use the ROB's head-only machinery retire alone. FP-compute instructions stay
-out of slot 2 to keep FP
-reservation-station back-pressure off the slot-1 dispatch path, and vector
-instructions so that at most one reaches the ROB per cycle; the next bundle
-takes them as slot 1.
+- 当取指路径是顺序的且分支位置 2 不是控制流时，分支位置 1 可以是一个条件分支。跳转总是会结束一个指令包。
+- 第 1 个槽位不是本地的 SYSTEM 指令、MISC-MEM 指令或 AMO 指令（包括 CSR 访问、ECALL、EBREAK、xRET、WFI、SFENCE.VMA、FENCE、FENCE.I 以及原子操作，包括 LR/SC）。 Zimop 可能操作（具有功能 100 的系统）是例外：它们只在 rd 中写入零，并且不会触及其他状态，因此它们像整数指令一样，可以放在任一插槽中。
+- 第 2 槽位不是原生 SYSTEM（除了可能的操作）、MISC-MEM、AMO、FP 计算（OP-FP 或融合乘法加法）或向量指令（OP-V、OP-VE，或者带有向量宽度的 LOAD-FP 和 STORE-FP）。在非控制指令之后，它可以是分支或跳转。快速的 BTB、标记方向预测器以及后盾的 BTB 能够预测第 2 个槽中的控制流。双模态回退仅覆盖第 1 个槽，除非设置了 `Slot2BimodalFallback`。
+- 在 `fetch_parcel_queue` 中有足够的旁路可用（包括来自到达的 F1 窗口的零周期空旁路和部分旁路），以覆盖两个指令的半字。由于队列将旁路片段跨接在 64 位窗口边界之间，因此一对旁路可以跨越两个连续的窗口，而不会产生窗口边界上的气泡。
+- 无论是槽 1 还是槽 2 都没有出现取指错误（出现错误的槽 2 会被延迟，并在下一个周期单独作为槽 1 被报告，因此错误会附加到正确的 PC 上）。
 
-Dispatch treats a bundle as a unit: slot 2 fires only with slot 1, and if slot
-2 lacks a resource the whole bundle waits. A pair can contain at most one
-control instruction, which owns the checkpoint. A slot-1 branch saves the
-map before slot 2's rename so a taken misprediction discards the partner's
-result. The
-[dispatch README](tomasulo/dispatch/README.md) has the resource checks, and
-the [ROB README](tomasulo/reorder_buffer/README.md) covers two-wide commit.
+在 `riscv_pkg::PairBranchFallthrough` 启用的情况下（默认状态），IF 在组装包裹时会检查存储的条件分支位。队列能够区分控制流和符合条件的非控制开始操作。只有后者可以在旁路为空或部分旁路的情况下跟随分支操作。在分支位置进行快速预测后，即使 PD 后来会重定向到“fall-through”情况，分支仍然会被保留。否则，IF 可以执行包含分支的连续指令。分支会保留其自身的窗口查找历史记录。如果 PD 预测取指成功，它会将第 2 个槽位变成气泡，然后再进行 ID 操作，并重新取指。只有预测取指失败的情况下，才会保留两条指令。
 
-### Instruction fetch providers
+该 CSR 指令在提交时读取并写入其 CSR，而其 CDB 广播仅包含其写入操作数，因此分派会保留所有数据，直到 CSR 的结果被写回为止。一个与 Slot-2 合作的合作伙伴可以悄悄绕过那个据点。指令退休将 CSR 取指放入一个指令包中，该指令包包含其他原生 SYSTEM 指令（除 may-be-operations 外）、MISC-MEM 和 AMO 指令，而且这个指令包从不以成对形式出现。指令退休会检查两个最老的 ROB 条目，即使这些条目来自不同的取指指令包。 PAUSE、合法的 WRS 提示以及已完成的缓存块操作可以与它们的邻居一起退休。使用 ROB 的仅头部机制的原子操作以及序列化操作则单独退休。 FP 计算指令不进入第 2 个插槽，以防止 FP 预留站对第 1 个分派路径产生背压，而向量指令则确保每个周期最多只有一个向量指令到达 ROB，下一个指令包会将这些向量指令作为第 1 个插槽的指令处理。
 
-`frost_hart` feeds IF from two instances of `fetch_provider`, selected using the
-configured physical-memory attributes:
+分派将指令包视为一个独立单元：只有当第 1 个槽位有资源时，第 2 个槽位才会触发分派，如果第 2 个槽位没有资源，那么整个指令包将等待。一个指令包最多只能包含一个控制指令，该控制指令负责管理检查点。一个分支 1 在分支 2 重命名之前保存了地图，因此如果预测错误，就会丢弃伙伴的结果。[分派 README 文档](tomasulo/dispatch/README.md) 负责资源检查，而 [ROB README](tomasulo/reorder_buffer/README.md) 则负责处理双发射提交。
 
-| Provider | Serves | Response |
+<a id="instruction-fetch-providers"></a>
+
+### 指令取指提供程序
+
+`frost_hart` 从两个 `fetch_provider` 实例中获取数据，这两个实例是根据配置的物理内存属性进行选择的：
+
+| 提供者 | 服务 | 响应 |
 |----------|--------|----------|
-| Uncached, 8-byte blocks | Executable uncached Normal memory | Narrow AXI reads, two owned slots, no victim cache or next-block prefetch |
-| Optional Normal cache, 32-byte lines | Same Normal region with `CACHE_NORMAL_MEMORY=1` | Two AXI fill slots and a direct-mapped cache, 256 lines by default |
-| Cached, 32-byte lines | Executable cached Normal memory | Two L1I fill engines, next-line prefetch, a 64-line direct-mapped cache (2 KiB), and opposite-engine borrowing for a missing xRET return demand behind an unrelated fill |
+| 未缓存，8 字节块 | 可执行的未缓存普通内存 | 窄范围 AXI 读取，两个已占用的槽位，没有待替换行的缓存或下一块预取 |
+| 可选普通缓存，32 字节缓存行 | 具有 `CACHE_NORMAL_MEMORY=1` 的相同正常区域 | 两个 AXI 缓存槽和一个直接映射缓存，默认情况下为 256 缓存行 |
+| 缓存，32 字节的线路 | 可执行的缓存普通内存 | 两个 L1I 填充引擎、下一行预取、一个 64 缓存行直接映射的缓存（2 KiB），以及用于解决未命中请求的对立引擎借用机制 |
 
-FROST low BRAM sits behind the SoC AXI slave. Both providers generate their
-predecode metadata from returned instruction bytes. A bus error creates an
-instruction access fault and never installs a cache entry; direct-mode fault
-records remain indexed by physical line parity so an unrelated response cannot
-overwrite a live demand fault. Device regions
-cannot be fetched. FROST enables the optional Normal cache; its entries survive
-branches and invalidate on FENCE.I, reset, and debug GO requests. The
-[debug GO contract](../../cpu_top/README.md#optional-normal-read-caching-and-write-through-stores)
-orders invalidation before CPU acceptance. Next-line prefetches require
-an executable successor in the same tier and within the physical address width.
-A carry out of the last line suppresses prefetch even if address zero is
-executable. A demand across a page still uses the translated second PA.
-The standalone
-CPU defaults to strict uncached access. The `low_bram_fetch_presenter` serves
-the RVFI fixtures and component tests.
+FROST 低级别的 BRAM 位于 SoC AXI 从设备的后面。两家供应商都是从返回的指令字节中生成预解码元数据。缓存错误会导致指令访问故障，且不会建立缓存条目，直接模式故障记录仍按物理缓存行奇偶性进行索引，因此无关的响应无法覆盖正在发生的故障。设备区域无法被取指。 FROST 支持可选的普通缓存功能，它的条目在分支操作下仍然有效，但在 FENCE.I 中会被置为无效状态。同时，在复位和调试 GO 请求下，这些条目也会被置为无效状态。[调试 GO 约定](../../cpu_top/README.md#optional-normal-read-caching-and-write-through-stores) 级别的无效处理是在 CPU 确认之前进行的。下一行预取操作需要在同一层级中，并且其物理地址宽度与当前地址相同的情况下，能够找到相应的可执行后继指令。执行最后一行代码会抑制预取操作，即使地址零是可执行的。跨页面的请求仍然使用地址转换后的第二个 PA。独立的 CPU 默认采用严格的无缓存访问方式。`low_bram_fetch_presenter` 用于 RVFI 固定装置和组件测试。
 
-At a translated page boundary, the two words may use different providers.
-Each fills its own physical line. A jump within the first page can reuse
-a resolved crossing translation even when the new window no longer crosses.
-The IMMU qualifies the split it captured with the page pair and fault bits
-by the PC's registered page-end bit, so it indicates a split before the
-virtual page comparison finishes.
-The hart holds fetch on a change of word-0 owner or split state. On the
-following cycle a registered change involving a split suppresses any held
-reply and reloads both providers at the same PC. Only the full translation
-can authorize reads. The IMMU prevents a direct change between split
-windows on different pages. Even two splits with the same owners pass
-through a single-owner selection. Bare fetch can split only at adjacent
-executable regions.
-For a split, the hart waits for both responses and
-selects the bytes, predecode sideband and access fault of each word from its
-owner. Word 0 supplies the virtual window tags. A translation fault needs
-no read for the faulted word, so the word-0 provider carries the fault.
-The real-memory RVFI fixture joins the low BRAM and cached responses the
-same way. The directed `hart_mixed_page_word1` and
-`presenter_mixed_page_word1` tests check both directions, including loops
-from a spanning branch at `…ffa` or a compressed branch at `…ffc` back to `…ff4`.
-For the compressed branch, fetch falls through to `…000` eight times, and each
-time it takes a capture: that page is in the other PMA tier from the `…ffc`
-word, so the saved window cannot supply it. Instruction delivery holds on every
-exit. If a speculative backedge reaches `…ffc` again, the final redirect to
-`…ffe` captures its starting parcel, and the following step to `…000` captures
-that page.
+在页面转换的边界处，这两个字可能会使用不同的提供者来提供服务。每个容器都占据着自己的物理空间。在页面内的跳转过程中，即使新的窗口不再经过原来的交叉路口，也可以重复使用已经解析过的交叉路口信息。 IMMU 根据页面对和错误位，通过 PC 经寄存的页面结束位来判定取指结果，因此它在虚拟页面比较完成之前就指示了取指中断。hart 在 word-0 的所有者或取指状态发生变化时才会进行取指操作。在下一个周期中，如果发生了涉及分割的寄存更改，则会取消任何已保存的回复，并在同一台计算机上重新加载两个提供者。只有完整的地址转换才能授权读取。IMMU 可以防止在不同页面上的分割窗口之间进行直接更改。即使是由相同所有者管理的两个分片，它们也会经过单所有者选择流程。单纯的取指只能在相邻的可执行区域之间进行分片。对于分片操作，hart 会等待两个分片的响应，然后从每个分片的拥有者那里获取对应的字节、预解码边带信息以及访问错误信息。 Word 0 提供虚拟窗口标签。地址转换错误不需要对出错字进行读取，因此字 0 的提供者会承担这个错误。真实内存的 RVFI 装置以相同的方式连接到低级别的 BRAM 以及缓存的响应。定向的 `hart_mixed_page_word1` 和 `presenter_mixed_page_word1` 测试会检查两个方向，包括从 `…ffa` 处的分支或 `…ffc` 处的压缩分支返回到 `…ff4` 的路径。对于压缩分支，取指会八次跳转到 `…000`，每次都需要捕获该分支：该分支对应的页面位于 `…ffc` 字的另一个 PMA 层，因此保存的窗口无法提供该页面。指令传递在每次退出时都会暂停。如果某个推测性回程再次到达 `…ffc`，那么最终指向 `…ffe` 的重定向会捕获其起始包裹，而接下来指向 `…000` 的重定向则会捕获该页面。
 
-Both `fetch_provider` instances use the front end's 32-byte realignment
-boundary (`FETCH_LINE_BYTES`). A provider may fill or prefetch only its
-own tier. A BRAM-to-DDR crossing therefore uses the coherent instruction
-path for DDR after FENCE.I, even when the new bytes reside in a dirty L1D
-line. Within a tier, IF requests word 1 at protected entry-line
-crossings and for non-spanning F0 predictions that need it.
-Cached return recovery suppresses optional predicted-word waits. The provider
-captures this requirement with the owed virtual PC, physical word pair and
-faults; a live predictor change cannot change a held request. Such a request
-waits for both words or an owned fault. Other same-tier boundary requests
-may publish word 0 alone.
-The registered `o_instr_word1_ready` certificate accompanies the response
-identity and denotes resident word-1 bytes or its fault. F1 can expand a
-short predicted window only with that certificate. A word-1 fault remains
-attached to word 1 and suppresses any prediction that uses it; an unconsumed
-following-line fault belongs to a later window. A reload with translation
-pending retains the fault until the resolved candidate lines can be compared
-with its physical tag. A retarget or invalidation still clears the old record.
-Away from a boundary, both words of a 32-byte provider window share a line.
+两个 `fetch_provider` 实例都使用前端 32 字节的重新对齐边界（`FETCH_LINE_BYTES`）。提供者只能填充或预取其自身的缓存层。因此，当新的字节位于脏的 L1D 缓存行中时，BRAM 到 DDR 的跨接仍然使用 FENCE.I 之后的一致性指令路径来处理 DDR 操作。在某一层级内，IF 请求会在受保护的入口线交叉点处处理第 1 个字，以及需要处理的非跨越 F0 预测。缓存的返回恢复机制可以抑制可选的预测字等待时间。该提供商通过虚拟 PC、物理字对以及故障来满足这一需求，实时预测器的更改无法改变已持有的请求。此类请求会等待字对或已处理的故障。其他同级边界请求则可能仅发布字 0。经寄存的 `o_instr_word1_ready` 证书与响应身份一同提供，用于标识驻留的字 1 字节或其错误。F1 仅能使用该证书来扩展短预测窗口。标签 1 仍然与标签 1 相关联，并会抑制任何使用该标签的预测，未被使用的后续行错误属于较晚的窗口。在地址转换尚未完成的情况下进行重新加载时，该错误会一直保留，直到可以将其与物理标签进行比较的候选行被确定为止。重新定位或无效化处理仍然会清除旧记录。在边界之外，32 字节提供者窗口中的两个字共用同一行。
 
-IF tolerates any provider latency. When no valid window arrives, F0 holds `o_pc`
-and F1 retains its launched request (`f1_req_q` and `f1_pred_hold_q`) while the
-provider completes the owed fetch. Drain supplies complete instructions from
-buffered or arriving parcels. If only the non-faulting low half of a 32-bit
-instruction is available at the head, drain emits a NOP bubble until the upper
-half arrives, even when the queue is nonempty. A collapsed-lead fetch (when a
-miss arrives while `f1_req_valid_q` is clear) arms `collapsed_armed_q` and
-accepts the returning window without adding a launch cycle. Redirects and F1
-resteers retarget the provider via `o_fetch_redirect` /
-`o_fetch_cached_retarget`. `fetch_pc_decoupled` also
-registers `o_fetch_xret_retarget` on an xRET arm-1 redirect (`MRET`, `SRET`, or
-`DRET`). In the cached direct-mapped `fetch_provider`, a published xRET window
-arms a registered hint that is spent only on `i_retarget && i_xret_retarget` to
-enable opposite-engine borrowing for the return target; intervening non-xRET
-retargets (such as a PD redirect, an F1 resteer, or a collapsed-boundary
-retarget on the path fetched past the xRET) clear any active refill priority
-without consuming the hint. On an `i_retarget` or `i_invalidate` cycle,
-`fetch_provider` suppresses miss fills and victim copies from its stale
-registered ask so abandoned pre-redirect lines do not occupy fill slots ahead
-of the recovery target.
+IF 能够容忍任何提供商的延迟。当没有有效的窗口到达时，F0 会保持 `o_pc`，而 F1 则保留其已发起的请求（`f1_req_q` 和 `f1_pred_hold_q`），同时让提供商完成所需的取指操作。系统会从缓冲中或即将到达的数据包中释放资源。如果 32 位指令中未出现错误的那一半数据能够在队列的头部被获取，那么 Drain 系统会持续发出 NOP 指令，直到那一半数据到达队列的尾部，即使队列中还有其他数据。当未命中事件发生且 `f1_req_valid_q` 为清空状态时，取指操作会激活 `collapsed_armed_q`，并接受返回的窗口数据，同时不增加启动周期。重定向操作以及 F1 重新定位操作通过 `o_fetch_redirect` / `o_fetch_cached_retarget` 来重新定位提供者。`fetch_pc_decoupled` 还会在 xRET 臂 1 重定向操作中将 `o_fetch_xret_retarget` 寄存到 `MRET`、`SRET` 或 `DRET` 上。在缓存的直接映射 `fetch_provider` 中，一个已发布的 xRET 窗口会触发一个已经寄存的提示，该提示仅用于 `i_retarget && i_xret_retarget`，以启用返回目标的逆向引擎借用，中间的非 xRET 重定向（例如 PD 重定向、F1 重新定位） 或者是在取指路径上回填的重新目标设定，取指完成后会清除所有活跃的回填优先级，而不会消耗提示信息。在 `i_retarget` 或 `i_invalidate` 周期中，`fetch_provider` 会抑制未命中的填充操作以及待替换行中的副本操作，从而避免被放弃的预重定向行占用恢复目标之前的填充槽位。
 
-`cpu_ooo` drives `i_fetch_trap_hold` from `fetch_trap_hold_q` for unconditional
-traps, xRET, and selected fence and CSR instructions. While the hold is
-asserted, IF marks both slots as NOPs and pauses F0 launches, parcel-queue
-drain, and next-line prefetch (`o_fetch_line_after_ok`). A recovery redirect,
-a PD redirect, or reset clears the hold.
+`cpu_ooo` 从 `fetch_trap_hold_q` 处为无条件陷入、xRET 以及某些 屏障指令 和 CSR 指令驱动 `i_fetch_trap_hold`。当 hold 状态被激活时，IF 会将这两个插槽标记为 NOP，并暂停 F0 启动、队列排空以及下一行的预取操作（`o_fetch_line_after_ok`）。通过恢复重定向、PD 重定向或复位可以清除 hold 状态。
 
-On IF acceptance into PD, `if_s1_trap_hold_set` detects a slot-1 fetch fault,
-a compressed trap such as `C.EBREAK` (`0x9002`) or the illegal parcel `0x0000`,
-and the 32-bit encodings for `ECALL`, `EBREAK`, `MRET`, `SRET`, `DRET`,
-`FENCE.I`, `SFENCE.VMA`, `SINVAL.VMA`, `satp` accesses, and write-intent
-`mstatus`/`sstatus` accesses. The hold asserts on the next cycle. IF leaves
-slot 2 empty for a slot-1 fetch fault or one of these serializing 32-bit
-instructions. PD suppresses slot 2 for the compressed traps.
+在 IF 接受进入 PD 时，`if_s1_trap_hold_set` 检测到一个槽 1 取指错误，这种错误类似于 `C.EBREAK`（`0x9002`）或非法数据 `0x0000`，以及 `ECALL`、`EBREAK`、`MRET`、`SRET`、`DRET`、`FENCE.I`、`SFENCE.VMA`、`SINVAL.VMA`、`satp` 的 32 位编码，以及写入意图 `mstatus`/`sstatus` 的访问。陷入在下一个周期会触发中断。如果取指器让第 2 个槽位保持空位，那么可能会遇到一个槽位-1 的取指错误，或者遇到这些串行化的 32 位指令中的某一个。对于压缩中断，处理器会抑制第 2 个槽位的状态。
 
-Slot-1 32-bit instructions first found illegal in ID can arrive in a pair.
-After ID registers the decoded packets, `id_slot1_uncond_trap` covers these
-slot-1 traps and `id_slot2_uncond_trap` covers slot-2 traps. With
-uninterrupted pipeline advance, the hold asserts three cycles after IF
-acceptance. IF can deliver up to two more wrong-path bundles in the two
-intervening drain cycles. Each instruction pair consumes two to four 16-bit
-parcels, for a maximum of eight parcels total. A PD redirect from younger
-work can clear the hold before the trap reaches the ROB head. Recovery
-flushes all younger wrong-path work, preserving the trap save, architectural
-register state, and retirement order.
+在 Slot-1 中，32 位指令首次被发现存在非法情况，这种情况会以一对的形式出现。在 ID 寄存器解码后的数据包中，`id_slot1_uncond_trap` 负责处理这些陷入 Slot-1 的情况，`id_slot2_uncond_trap` 则负责处理陷入 Slot-2 的情况。在流水线连续运行的情况下，hold 信号会在 IF 接受后三个周期才被触发。 IF 可以在接下来的两个 Drain 周期中再陷入两个错误的指令包。每对指令会消耗两到四个 16 位的指令包，总共最多可消耗八个指令包。较晚的指令可以重新指向 PD，从而在陷入 ROB 之前清除阻塞。指令退休会清除所有较晚的误路径操作，从而保留陷入的保存、架构寄存器状态以及指令退休顺序。
 
-Every 32-bit word carries 86 bits of predecode metadata. Eighteen bits
-describe instruction size, pairing, control flow, conditional branches
-and slot-2 eligibility. Each halfword also has its full RV64C expansion,
-illegal flag and indirect-jump flag (JALR, C.JR, C.JALR). The expansion's
-source-register fields are stored separately, and PD takes a compressed
-instruction's register fields from them. CPU fetch fills compute the metadata
-with `riscv_pkg::imem_make_sideband`. The generator
-`sw/common/generate_imem_predecode_init.py` mirrors that function for the
-optional instruction-memory metadata banks used by component tests.
+每个 32 位字携带 86 位预解码元数据。其中 18 位描述指令大小、配对方式、控制流、条件分支以及是否适用于槽 2 模式。每个半字还包含完整的 RV64C 扩展信息、非法标志以及间接跳转标志（JALR、C.JR、C.JALR）。扩展的源寄存器字段是分开存储的，PD 从它们中提取压缩后的指令寄存器字段。CPU 取指过程将元数据填充为 `riscv_pkg::imem_make_sideband`。生成器 `sw/common/generate_imem_predecode_init.py` 对组件测试所使用的可选指令内存元数据库执行相同的操作。
 
-### Operation encoding
+### 操作编码
 
-FROST traps on the reserved SLLIW, SRLIW and SRAIW encodings with `imm[5]` set.
+在已预留的 SLLIW、SRLIW 和 SRAIW 编码中，设置了 `imm[5]` 的陷入情况。
 
-Compressed HINTs execute as their base instruction expansions. In particular,
-`C.NTL` expands to `ADD x0, x0, rs2` and leaves a live LR reservation intact.
+压缩的提示指令会按照其基本指令扩展形式执行。具体来说，`C.NTL` 会扩展为 `ADD x0, x0, rs2`，同时保留 LR 区域的预留空间不变。
 
-`id_stage/instr_decoder.sv` maps each instruction to an eight-bit
-`riscv_pkg::instr_op_e` value, while `id_stage/instr_operand_classifier.sv`
-extracts its reservation station, register-operand flags and serialization
-flags directly from the 32-bit instruction word in parallel. Explicit anchors
-in `instr_op_e` (`ROL = 8'd76` and `ADDIW = 8'd170`) hold `ROL..RORI` and
-`SLLIW..RORIW` at the ordinals `riscv_pkg::projected_shift_controls` decodes by
-bit position, while `SLL..SRAI` precede any folded member. New members are
-appended after the last member so an insertion or deletion never disturbs the
-shift ordinals (an insertion among the word shifts or a deletion ahead of
-`SRAI` compiles and is caught only by `alu.sv`'s simulation assertions and the
-`alu_shift_hint` formal check).
+`id_stage/instr_decoder.sv` 将每条指令映射到一个八位的 `riscv_pkg::instr_op_e` 值，而 `id_stage/instr_operand_classifier.sv` 则并行地从 32 位指令字中提取其预留站、寄存器操作数标志以及序列化标志。在 `instr_op_e`（`ROL = 8'd76` 和 `ADDIW = 8'd170`）中的显式锚点将 `ROL..RORI` 和 `SLLIW..RORIW` 固定在位序为 `riscv_pkg::projected_shift_controls` 的位置上，而 `SLL..SRAI` 则位于任何折叠成员之前。新成员会附加在最后一个成员之后，因此插入或删除操作不会干扰移位序数（在字移位之间进行插入或在 `SRAI` 之前进行删除操作，只会被 `alu.sv` 的仿真断言和 `alu_shift_hint` 的形式验证检测到）。
 
-Operations use one `instr_op_e` value per operation across widths and CSR
-source forms when width, sign or CSR operation travels in fields already
-carried to the consumer (`mem_size`, `mem_signed`, the ROB's
-`csr_op` field, or `vec_unit`'s per-tag instruction copy). Scalar integer and
-floating-point loads and stores, load-reserved, store-conditional and each
-atomic read-modify-write function share one operation across widths and
-signedness, taking width from `mem_size` (`funct3[1:0]`) and, for integer loads
-and `LR`, load sign from `mem_signed` (`!funct3[2]`, zero for floating-point
-loads and AMOs). Register and immediate CSR accesses use two operations
-(`CSR_REG` and `CSR_IMM`); dispatch writes `funct3` into the ROB entry's
-`csr_op` field (clearing `csr_op[1:0]` when a set or clear form has `rs1` or
-`uimm` equal to zero), and `csr_file` reads `rob_commit.csr_op` at commit.
-Vector instructions use class operations (`VARITH`, `VARITH_X`, `VARITH_F`,
-`VARITH_C`, `VARITH_M`, `VTOX`, `VTOF`, `VLOAD`, `VSTORE`) alongside `VSETVLI`,
-`VSETIVLI`, and `VSETVL`, with `vec_unit` keeping its own per-tag instruction
-copy
-written at allocation from `from_id_to_ex.instruction`. Half-precision
-arithmetic, comparisons, classification, sign injection, rounding and integer
-conversions use the single-precision operations, so FADD.H decodes to `FADD_S`.
-`fp_shim` reads the format from instruction bit 26, which FP_RS carries in
-`jalr_imm` (`riscv_pkg::FpHalfFmtBit`). The other scalar floating-point compute
-operations are the next candidates for folding, as they differ by `funct7` and
-`rs2`, which the same field holds.
+在操作中，无论宽度、符号还是 CSR 操作是否出现在已传递给消费者的字段中（`mem_size`、`mem_signed`、ROB 的 `csr_op` 字段，或 `vec_unit` 的每标签指令副本），每个操作都会使用一个 `instr_op_e` 标签值。标量整数和浮点数的加载与存储、加载保留、存储条件以及每个原子读取-修改-写入函数都共享一种操作方式，这种操作方式在宽度和符号性方面具有通用性，其宽度来自 `mem_size`（`funct3[1:0]`），对于整数加载以及 `LR`，其加载符号来自 `mem_signed`（`!funct3[2]`，对于浮点数的原子操作则为零）。注册和立即的 CSR 访问使用两个操作（`CSR_REG` 和 `CSR_IMM`），分派将 `funct3` 写入 ROB 条目的 `csr_op` 字段（当设置或清除操作中的 `rs1` 或 `uimm` 等于零时，将 `csr_op[1:0]` 清零），并且在提交时 `csr_file` 会读取 `rob_commit.csr_op`。向量指令使用类操作（`VARITH`、`VARITH_X`、`VARITH_F`、`VARITH_C`、`VARITH_M`、`VTOX`、`VTOF`、`VLOAD`、`VSTORE`）以及 `VSETVLI`、`VSETIVLI` 和 `VSETVL`，其中 `vec_unit` 拥有其自己在分配时由 `from_id_to_ex.instruction` 生成的每个标签对应的指令副本。半精度算术、比较、分类、符号注入、舍入以及整数转换都使用单精度运算，因此 FADD.H 的解码结果为 `FADD_S`。`fp_shim` 从指令的第 26 位读取格式信息，该信息由 FP_RS 传递到 `jalr_imm` 中（`riscv_pkg::FpHalfFmtBit`）。其他标量浮点计算操作也是接下来需要合并的候选项，因为它们在 `funct7` 和 `rs2` 上存在差异，而这两个值由同一个字段存储。
 
-## Address translation
+## 地址转换
 
-`if_stage` uses `mmu/immu` to translate the fetch PC into the physical
-addresses of the window's two words, with a fault flag for each word. In Bare
-mode and in M-mode, word 0 takes the low `PhysAddrBits` bits of the PC. Word 1
-uses the next aligned word address, wrapping at that same width. Both addresses
-are available combinationally, and the Bare PMA checks use the full XLEN
-address.
+`if_stage` 使用 `mmu/immu` 将取指 PC 转换为窗口中两个字的物理地址，每个字都有一个错误标志。在裸模式和 M 模式下，第 0 个字取 PC 的低 `PhysAddrBits` 位。第 1 个字使用下一个对齐的地址，以相同的宽度进行循环。这两个地址可以组合使用，而基本的 PMA 检查则使用完整的 XLEN 地址。
 
-Under Sv39, `FETCH_PAGE_KEYS=2` keeps a primary window and a saved
-window. Both compare the full virtual page and share a privilege and ASID.
-The saved window supplies a page only when its PMA tier matches that of the
-primary window's word 0, so a move to the other tier takes a capture.
-A hit takes the live page offset without a bubble. A window crossing a
-4 KiB boundary also requires the exact starting PC, including the parcel
-offset. A miss takes one capture cycle and can need another for the next-page
-sample. An ITLB miss stalls IF until the walk returns.
+在 Sv39 架构下，`FETCH_PAGE_KEYS=2` 维护一个主窗口和一个备用窗口。这两个窗口都会比较完整的虚拟页面，并共享相同的权限和 ASID。备用窗口只有在其 PMA 层与主窗口的第 0 层匹配时才会提供页面数据，因此要切换到其他层需要进行捕获操作。未命中会导致实时页面偏移的停顿。当窗口跨越 4 KiB 的边界时，还需要精确的起始 PC 值，包括包裹偏移量。未命中则需要一个捕获周期，可能需要另一个周期才能处理下一页的样本。ITLB 未命中会导致 IF 停顿，直到遍历返回为止。
 
-The primary tracks the walk. The three low virtual page bits select the
-address payload in parallel with the full tag checks. Two pages whose
-numbers differ by a multiple of eight share a bank. Capturing either one
-replaces the other, even if the displaced page was used last. Otherwise
-the most recently used window survives a miss to a third page.
-Recapturing a crossing replaces the key for its own page. The saved
-window holds the joined physical pages and both fault verdicts. Refused
-walks stay on the primary and fault memo paths. `FETCH_PAGE_KEYS=1` keeps
-just the primary.
+主要标签跟踪路径。三个较低的虚拟页位与完整的标签检查并行选择地址负载。编号相差 8 的倍数的两个页共享同一页组。捕获其中一个页可以替代另一个页，即使被替换的页最后才被使用。否则，最近一次使用的窗口在未命中时仍然保留，直到再次访问第三页。重新捕获交叉点会替换其自身页面的键。保存的窗口保留了被连接的物理页面以及两个错误结果。被拒绝的访问操作仍然保留在主要路径和错误记录路径上。`FETCH_PAGE_KEYS=1` 仅保留主要路径。
 
-A privilege change, deactivation, full flush or translation invalidation
-discards both old results. This includes every satp access and all
-SFENCE.VMA and SINVAL.VMA filters. The ITLB still applies the requested
-ASID, global and address filters. SUM and MXR affect data accesses only.
-Fetch requires execute permission and a matching U bit.
+特权变更、停用、完全冲刷或地址转换无效会丢弃所有旧的结果。这包括所有的 satp 访问以及所有的 SFENCE.VMA 和 SINVAL.VMA 过滤器。ITLB 仍然会应用所请求的 ASID、全局过滤器和地址过滤器。SUM 和 MXR 仅会影响数据访问。取指需要执行权限以及匹配的 U 位。
 
-Each ITLB entry checks fetch permissions, PMA and the superpage successor
-before winner selection. The
-instruction-side instance disables unused data permission and PMA verdicts.
-Walk responses supply a separate successor candidate. A window within one page
-uses word 0's physical page and faults for both words.
-The word-1 address uses the sampled next-page VA on a fault from the separate
-page lookup. A captured selector chooses that address. The primary
-window's word-1 page is captured as the hit's stored PPN bits and its superpage size,
-and the sampled next-page VA supplies a superpage's low page bits when the
-address is read. The first-word fault is the last verdict the ITLB settles, so
-the registers that take it on a capture (word 1's fault and its cause, the
-VA-placeholder select and the neighbor-miss flag) form their clear, capture or hold choice,
-the crossing and the next-page verdict first, and take the first-word fault
-and the superpage successor in one final LUT each.
+每个 ITLB 条目在选择获胜者之前，会检查取指权限、PMA 以及超级页的继任者。指令侧的实例会禁用未使用的数据权限和 PMA 裁决。Walk 响应会提供一个独立的继任者候选者。在一个页面内的一个窗口使用第 0 个字所在的物理页面，并且同时出现错误。第 1 个字的地址则使用从单独页面查找中获得的错误情况下的采样下一个页面的虚拟地址。捕获的选择器会选择那个地址。主窗口的 Word-1 页面被捕获为命中记录的 PPN 位及其超页面大小，而当地址被读取时，采样到的下一页面的 VA 会提供超页面的低页面位。 “首词错误”是 ITLB 最终做出的判决结果，因此，那些负责进行捕获的寄存器（字 1 的错误及其原因），VA-placeholder select 和 neighbor-miss 标志决定了他们选择的是“清除”、“捕获”还是“保留”，先处理交叉引用和下一页的判决内容吧，并分别通过最终性的逻辑判断来决定谁应该承担首词错误的责任，以及谁应该继承超级页面的职责。
 
-On Sv39 issue the data MMU compares the address base and offset with all
-16 DTLB tags. For each nine-bit VPN field the stored tag determines the
-carry required at every bit. Adjacent carry checks run in parallel, with
-one shared carry into each field. The leaf level selects which fields must
-match. The lowest matching slot has the same priority as the S1 lookup.
-On Xilinx the two matches in each pair select the clean and device verdicts
-in one LUT each. The IO bit follows the PPN in parallel with these checks.
+在 Sv39 发射时，数据 MMU 会将地址基址和偏移量与所有 16 个 DTLB 标签进行比较。对于每个九位数的 VPN 字段，存储的标签决定了每个位所需的进位。相邻的进位检查是并行进行的，每个字段都有一个共享的进位。叶子级会选择必须匹配的字段。最低匹配插槽的优先级与 S1 查找的优先级相同。在 Xilinx 中，每对匹配结果中的两个选择分别通过同一个 LUT 来确定清洁状态和设备 verdict。IO 位与 PPN 并行进行这些检查。
 
-A clean, uniform hit enters S2 directly if the skid is empty and S1 is
-empty or killed. Its PPN comes from the winning entry, with VPN offset
-bits substituted for a superpage. S2 captures three groups of PPN candidates,
-the S1 result and a one-hot choice together, then selects the PPN from those
-registers in that same cycle. This preserves the one-cycle bypass and all
-output payloads, including cycles without a valid result. Permission or PMA refusals, mixed
-superpages, noncanonical addresses and trapping misalignment resolve in
-S1. A refill on the issue edge also sends the operation through S1 so it
-sees the replacement. Translation invalidation suppresses direct hits.
+如果滑道为空且 S1 也为空或被摧毁，那么一个干净、统一的命中会直接进入 S2。其 PPN 来自获胜的条目，而 VPN 偏移位则被替换为超级页面。 S2 捕获了三组 PPN 候选者、S1 的结果以及一组 one-hot 选择，然后在同一周期内从这些寄存器中选择 PPN。这样可以保留一个周期内的旁路处理以及所有输出负载，包括没有有效结果的周期。发射的权限或 PMA 拒绝、混合超级页面、非规范地址以及陷入对齐问题在 S1 中得到解决。在发射端进行回填操作时，也会通过 S1 来传递该操作，以便能够看到替换的结果。地址转换无效则会抑制直接命中。
 
-Each entry stores load and store permission for the effective data
-privilege, SUM and MXR. The live ASID selects local and global entries.
-A permission-context change suppresses direct hits until the next edge
-refreshes the verdicts. A fill registers its permissions and PMA together.
+每个条目都存储了针对有效数据特权、SUM 和 MXR 的加载和存储权限。实时 ASID 会选择本地和全局条目。权限上下文的更改会抑制直接访问，直到下一次边缘刷新结果。填充操作会将权限和 PMA 一起存储起来。
 
-S1 checks PMA at the translated 4 KiB page base. Every 4 KiB entry therefore
-qualifies its registered device and atomic flags for the whole leaf. A superpage
-qualifies when no data PMA or uncached-alias boundary lies inside its physical
-range. A superpage containing a device window and an unmapped page has its
-whole-leaf flag clear. Both interfaces report PPN bits above the physical
-width separately from the PMA flags.
+S1 在已地址转换的 4 KiB 页面基础上进行了 PMA 检查。因此，每 4 KiB 的数据条目都符合其寄存设备的要求，同时这些条目也符合原子标志的全部规则。当一个超页面内的数据既不存在于 PMA 范围内，也不存在于未缓存的别名边界内时，该超页面就符合了资格条件。包含设备窗口和未映射页面的超级页面，其全页标志被清除。两个接口分别报告物理宽度之上的 PPN 位，这些位与 PMA 标志分开。
 
-The issue VA is the base-plus-offset sum. The lookup stage's advance, which
-depends on the DTLB hit, and the skid choice for the lookup stage each select
-between a held VA and that sum in one LUT per bit after the full sum, so
-neither enters the adder's operands.
+发射后的补偿金额就是基础费用加上补偿金额的总和。查找阶段的进展，取决于是否成功命中了 DTLB 表，在查找阶段，选择存储单元会在每个比特位置上，从存储的 VA 值与总和中选择一个来进行处理，所以，它也不会进入加法器的操作数中。
 
-The 16-entry ITLB and the data side's 16-entry DTLB share one read-only
-page-table walker in `cpu_ooo`. Inside `dmmu.sv`, a 2-way, 128-set (256-entry,
-1 MiB) distributed-RAM S1 4 KiB translation cache sits alongside the DTLB on
-the S1 lookup stage. Clean 4 KiB leaves returned by the walker can fill the
-DTLB and enter the S1 cache one cycle later. Invalidation blocks capture of a
-new S1 fill. A captured fill writes with its saved ASID unless
-`i_tlb_flush.en` cancels the write. A leaf evicted from the 16-entry DTLB
-can resolve in S1 with live permission and Svpbmt/PMA checks, without
-requesting the L2 TLB or walker. Such a hit writes the leaf back into the
-DTLB on the next cycle, so the page's later accesses take the issue bypass
-again and its stores the early address lookups, which read only the DTLB.
-The refill takes the DTLB's install port for that cycle (a walk
-response arriving then is for an operation already killed and can still
-fill the S1 cache). An invalidation, flush or ASID change in that cycle
-drops the refill into the DTLB. Selective page flushes
-clear the addressed set; ASID-only and full flushes clear the S1 cache valid
-bits in one cycle. `walk_request_select` picks the requester from
-registered state: the data side while its S1 holds an op without a walk, the
-instruction side otherwise. An instruction request that the data side turned
-away, in a cycle where the port was ready and the data op did not ask, goes
-first in the next cycle. `test_data_walk_train` checks 2,048 consecutive
-accepted D walks followed by one idle-select handoff across stalls; in `cpu_ooo`,
-the single-outstanding page-table walker lowers `i_ready` after each miss,
-`dmmu` asserts `o_walk_hold` only once per `S1` miss until accepted (`s1_walk_asked_q`),
-and finite ROB/LSQ capacity bounds concurrent data ops while an `S1` hit, fault,
-or kill drops `i_d_valid` and—when the data side is selected and the shared port
-is ready on that cycle—grants instruction priority for a waiting `I` request on
-the next ready cycle.
-The misaligned-access engine (`MISALIGNED_HW=1`) and vector head translator
-(`VECTOR=1`) run at the ROB head and each have their own input to the shared
-L2 TLB and walker. When `walk_hold` is clear, `cpu_ooo` gives priority to a
-misaligned-access request, then to a vector head request, then to the output
-of `walk_request_select`. The walker leaves PTE writes to software (Svade).
-A leaf with A=0, or a store to a leaf with D=0, raises a page fault. SFENCE.VMA,
-`satp` accesses, and `mstatus` writes that change MPRV (or MPP under MPRV)
-discard any walk in flight and clear the walker's pointer cache. The
-"Address-space IDs and SFENCE.VMA" section below describes which TLB entries
-they remove.
+16 个项的 ITLB 与数据侧的 16 个项 DTLB 在 `cpu_ooo` 中共享一个只读页表遍历器。在 `dmmu.sv` 中，一个支持 2 路、128 个集合（256 个项，1 MiB）的分布式 RAM S1 4 KiB 转换缓存与 DTLB 位于 S1 查找阶段。清理 4 KiB 的缓存数据后，这些数据可以在一个周期后填充 DTLB 并进入 S1 缓存。无效化块会捕获新的 S1 缓存数据。被捕获的数据会按照其保存的 ASID 进行写入，除非 `i_tlb_flush.en` 取消了该写入操作。从 16 个条目组成的 DTLB 中移除的一片叶子可以在 S1 阶段，在具有有效权限以及 Svpbmt/PMA 检查的情况下完成解析，无需请求 L2 TLB 或 页表遍历器。这样的命中会将数据写回 DTLB，在下一个周期中再次进行发射，因此该页面的后续访问会再次使用旁路，并存储早期的地址查找结果，这些查找结果只是读取 DTLB 中的数据。回填会使用该周期中的 DTLB 的安装端口（此时到达的响应是针对已经终止的操作，仍然可以回填 S1 缓存）。在该周期中，如果发生了无效化、冲刷或 ASID 的变化，回填操作就会将内容放入 DTLB 中。选择性页面刷新会清除被指定的缓存，仅针对 ASID 的刷新以及完全刷新会在一个周期内清除 S1 缓存中的有效位。`walk_request_select` 从已经寄存的状态中选取请求者：数据侧在它没有进行任何操作时，S1 缓存会保持有效状态，而指令侧则不会。在端口已准备好且数据操作未发出请求的周期内，如果数据侧发出指令请求，那么该请求将在下一个周期中优先处理。 `test_data_walk_train` 检查了连续 2,048 次被接受的 D 路径传输，随后是一次在多个停顿点之间的空闲切换传输，在 `cpu_ooo` 中，每次未命中时，单独的页表遍历器都会降低 `i_ready` 的值，在每次 `S1` 未命中时，`dmmu` 只会使 `o_walk_hold` 状态改变一次，直到被接受为止（`s1_walk_asked_q`），在出现 `S1` 故障或错误的情况下，同时进行的数据操作能力受到有限的限制，或者终止 `i_d_valid` 的传输任务，当数据侧被选中且共享端口在该周期准备好时，将指令优先级赋予下一个准备好的 `I` 请求。未对齐访问引擎（`MISALIGNED_HW=1`）和向量头地址转换器（`VECTOR=1`）在 ROB 头部运行，它们各自有自己的输入到共享的 L2 TLB 和处理器。当 `walk_hold` 为空时，`cpu_ooo` 会优先处理未对齐访问请求，然后处理向量头请求，最后处理 `walk_request_select` 的输出。行者离开 PTE，将信息写入软件中（Svade）。当存储器的 A 值为 0 时，或者当存储器的 D 值为 0 时，存储器的存储内容会引发缺页异常。SFENCE.VMA，访问 `satp` 数据，而 `mstatus` 数据则会修改 MPRV（或在 MPRV 下的 MPP）状态。这些修改会丢弃所有正在进行的读写操作，并清除读取器指针的缓存。以下“地址空间 ID 与 SFENCE.VMA”部分描述了它们会移除哪些 TLB 条目。
 
-A 4-way, 512-set second-level TLB (`l2tlb.sv`, 2,048 entries, 8 MiB of 4 KiB
-pages, block RAM) sits between the shared request port and the walker. While
-idle with no real walk request, `cpu_ooo` drives a speculative pre-read from
-the registered fetch PC. When the following cycle's walk request matches that
-pre-read's VPN and ASID, a hit answers one cycle after the request fires and a
-miss reaches the walker on the request cycle itself; otherwise a hit answers
-two cycles after the request fires and a miss reaches the walker one cycle
-later. The request port is ready again on the registered hit-response cycle so
-the next lookup or speculative pre-read starts without a bubble. It stores the
-clean 4 KiB translations that the walker returns. Clean 2 MiB and 1 GiB leaves
-go to a 32-entry fully associative superpage side array beside it
-(`SP_ENTRIES`): tags, ASIDs, global bits and levels in flops, compared
-level-masked in the same cycle as the block RAM ways, and PPNs and permissions
-in distributed RAM, read in the same compare cycle, so a superpage hit has the
-same latency as a 4 KiB hit for any page of its region. Neither array holds
-negative entries, so once the store has drained, the next walk sees a PTE
-that changed from invalid to valid without SFENCE.VMA (Svvptc). SUM and MXR
-stay out of the entries, so toggling them needs no flush. `cpu_ooo` takes
-`L2TLB_SETS` (0 removes both arrays; any other value must be a power of two of
-at least 2, as must the way count).
+一个 4 路、512 个元素的二级 TLB（`l2tlb.sv`，2,048 个条目，8 MiB 的 4 KiB 页面，块 RAM）位于共享请求端口和处理器之间。当没有实际的处理器请求时，`cpu_ooo` 会执行从已经寄存的取指 PC 开始的推测性预读取操作。当下一个周期的访问请求与预读取的 VPN 和 ASID 匹配时，未命中会在请求触发后的一个周期内得到响应，而未命中则会在请求周期本身时到达访问者。否则，未命中会在请求触发后的两个周期后得到响应。在经寄存的响应周期中，请求端口再次准备好，因此下一次查找或推测性预读可以无延迟地开始。存储着 页表遍历器 返回的干净 4 KiB 的地址转换数据。清理 2 MiB 和 1 GiB 的标签后，将其分配到其旁边的一个 32 个元素的完全关联超页侧数组中（`SP_ENTRIES`）：包括标签、ASIDs、全局位以及 flops 中的各个级别。这些数据的比较操作与块 RAM 的方式相同，且发生在同一比较周期内，同时，分布式 RAM 中的 PPNs 和权限也在此同一比较周期内被读取，因此，对于其区域中的任何页面，超级页面访问的延迟与 4 KiB 的访问延迟相同。两个存储单元都不包含负条目，因此一旦存储被冲刷后，下一次遍历会看到一个从无效状态变为有效状态的 PTE，而无需使用 SFENCE.VMA（Svvptc）。SUM 和 MXR 不会出现在这些条目中，因此切换它们不需要进行冲刷。 `cpu_ooo` 取 `L2TLB_SETS`（0 会删除两个数组，任何其他值都必须是至少等于 2 的 2 的幂，计数方式也必须如此）。
 
-### Address-space IDs and SFENCE.VMA
+### 地址空间 ID 与 SFENCE.VMA
 
-`satp.ASID` is nine bits wide (ASIDLEN = 9): writing all ones to the field and
-reading it back, the way Linux probes it, returns `0x1FF`. Every L1 and L2 TLB
-entry carries the ASID it was installed under and the leaf's global bit (the
-walker ORs the bit over the levels it descended). A lookup matches an entry of
-its own ASID, or a global entry under any ASID.
+`satp.ASID` 有九位宽（ASIDLEN = 9）：将字段全部设置为 1，然后像 Linux 那样读取该字段，会返回 `0x1FF`。每个 L1 和 L2 TLB 条目都包含其安装时的 ASID，以及叶节点的全局位（处理器在向下遍历各个层次时将该位进行或运算）。查找操作会匹配其自身 ASID 的条目，或者任何 ASID 下的全局条目。
 
-- A `satp` write that changes the ASID leaves every entry in place, so a
-  context switch between two address spaces whose pages are resident walks
-  nothing. The walker's pointer cache is untagged and still empties.
-- A `satp` write that changes the root under the same ASID flushes every
-  entry, for software that never assigns ASIDs. An `mstatus` write that
-  changes MPRV (or MPP under MPRV) flushes every entry.
-- SFENCE.VMA reads rs1 (the virtual address) and rs2 (the ASID) exactly as the
-  privileged spec defines. rs1 = x0 and rs2 = x0 flush everything; rs1 only
-  flushes the entries covering that page in every ASID, global included;
-  rs2 only flushes the entries of that ASID that are not global; both flush
-  the non-global entries of that ASID covering that page. A superpage entry
-  covers every page it maps.
-- The operands travel with the SFENCE.VMA: dispatch tags the instruction with
-  which registers are not x0, the MEM_RS holds it for rs1 and rs2 and hands
-  both to the ROB when it issues, and the ROB serializer keeps the instruction
-  at the head until they have arrived. The ROB exports the head's filter for
-  the length of the SFENCE window.
-- In the second-level TLB, a page flush (with or without an ASID) reads one
-  set, an ASID flush without a page scans all 512 sets, and flush-all clears
-  the valid bits in one cycle. The superpage
-  side array applies the flush's filter to all its entries in the flush's
-  first cycle; a page flush removes the superpage whose region holds the page.
-  While a flush runs the arrays accept no request.
-- Svinval's `sinval.vma` shares the `SFENCE_VMA` operation, selective VA/ASID
-  filter, serializer drain and U-mode/`mstatus.TVM` check; `sfence.w.inval`
-  and `sfence.inval.ir` decode as `FENCE` in M and S modes (regardless of
-  `mstatus.TVM`) and raise illegal-instruction in U-mode through ID's
-  registered `i_priv_is_u` gate.
+- 一个 `satp` 写操作会改变 ASID，但所有缓存中的条目都保持不变，因此两个地址空间之间的上下文切换不会影响到这些缓存。上下文切换的指针缓存未被标记，仍然处于空状态。
+- 一个 `satp` 写操作，该操作会改变同一 ASID 下的根节点，会刷新所有条目，适用于那些从不分配 ASID 的软件。一个 `mstatus` 写操作，该操作会改变 MPRV（或 MPRV 下的 MPP），也会刷新所有条目。
+- SFENCE.VMA 按照特权规范的定义，精确地读取 rs1（虚拟地址）和 rs2（ASID）。当 rs1 = x0 且 rs2 = x0 时，会冲刷所有内容，当仅使用 rs1 时，只会冲刷每个 ASID 中该页面对应的条目，包括全局条目，当仅使用 rs2 时，只会冲刷该 ASID 中不属于全局的条目，这两种情况都会冲刷该页面对应的该 ASID 中的非全局条目。一个超级页面条目涵盖它所映射的所有页面。
+- 这些操作数会随着 SFENCE.VMA 一起传输：分派会为那些不是 x0 的寄存器分配标签，MEM_RS 则用于存储 rs1 和 rs2 的值，并在发射时将这两个值传递给 ROB，ROB 的序列化器会一直保留该指令，直到所有操作数都到达为止。 ROB 将头部的过滤器导出为 SFENCE 窗口的长度。
+- 在第二级 TLB 中，冲刷一个页面（无论是否使用 ASID）会读取一个集合，而无需页面扫描的情况下进行 ASID 冲刷则会扫描所有 512 个集合，而完全冲刷则会在一个周期内清除所有有效位。冲刷侧数组在冲刷的第一个周期中，对其所有条目应用冲刷的过滤器，页面冲刷会移除包含该页面的区域所在的超级页面。在冲刷过程中，数组不会接受任何请求。
+- Svinval 的 `sinval.vma` 与 `SFENCE_VMA` 操作共享，具有选择性 VA/ASID 过滤器、串行器漏极输出以及 U 模式/`mstatus.TVM` 检查功能，`sfence.w.inval` 和 `sfence.inval.ir` 在 M 模式和 S 模式下被解码为 `FENCE`（无论 `mstatus.TVM` 的值如何），并在 U 模式下通过寄存在 `i_priv_is_u` 门中的 ID 来触发非法指令异常。
 
-Svnapot. A level-0 leaf with N (bit 63) set and PPN[3:0] = 1000 maps a
-64 KiB range. The walker replaces PPN[3:0] with VPN[3:0] and returns the
-requested 4 KiB page; both TLB levels store it as a level-0 entry. Every
-other encoding with N set is a page fault, including non-leaf pointers and
-superpage leaves. A range update requires fences covering all sixteen
-pages, or an address-space fence. One address fence removes the named
-page's entry with the usual ASID and global filters. The walker reads the
-requested PTE slot and does not compare the range's other PTEs. A clear A
-bit faults the walk; a clear D bit faults a store at the requesting MMU.
-The hardware does not update either bit.
+Svnapot。一个级别为 0 的存储单元，其第 63 位被设置，且 PPN[3:0]等于 1000。它存储 64 KiB 的数据范围。存储单元会将 PPN[3:0]替换为 VPN[3:0]，并返回请求的 4 KiB 数据页，两个 TLB 级别都将该数据页存储为级别为 0 的条目。任何使用 N 集的编码方式都会导致缺页异常，这包括非叶指针和超级页面叶节点。范围更新需要覆盖所有十六个页面的边界结构，或者采用地址空间边界结构。一个地址边界结构可以移除指定页面的条目，同时采用常规的 ASID 和全局过滤器。存储器读取所请求的 PTE 插槽，并不比较该范围中其他 PTE 的状态。如果 A 位为清零，则存储器发生错误，如果 D 位为清零，则请求存储器的 MMU 发生错误。硬件不会更新这两个位的状态。
 
-Svpbmt. The walker checks a leaf's PBMT field (PTE bits 62:61) against
-`menvcfg.PBMTE`, sampled when the walk starts: with PBMTE clear any nonzero PBMT is a
-page fault, and with it set PBMT 3 in a leaf and any nonzero PBMT in a non-leaf are
-page faults, as are bits 60:54. An NC or IO leaf over
-cached DDR answers the PPN of the uncached alias of DDR after any Svnapot
-PPN substitution (riscv_pkg "Svpbmt":
-bit 30 for 1 GiB of DDR, bit 32 for the 2 GiB window of the VCU118 map,
-and bit c for a 2^c-byte window of c >= 32, which leaves its top 2 GiB
-without an alias and makes an NC or IO leaf there an access fault). DDR
-windows below 1 GiB and custom maps disable the alias. The walker refuses an
-NC or IO leaf if any part overlaps DDR without an alias, the alias window
-itself or, at 2 GiB, the addresses between DDR and the window.
-This includes a 2 MiB or 1 GiB superpage beginning below a relocated DDR
-window, since a single TLB entry would authorize every page in the leaf.
-Svnapot still installs only the requested 4 KiB page. Page-permission faults
-take precedence over this PMA refusal. Device mappings outside those ranges
-are unaffected. The alias window is not in the PMA map: an untranslated
-access there, or a leaf of any PBMT whose own PPN is there, is an access
-fault. An NC or IO leaf over DDR that the walker moved into the window is a
-device page in the DTLB's per-entry checks and the walk-response checks, so
-the DMMU classifies the op MMIO, and the load queue's PMA check accepts the
-window for MMIO entries. NC/IO loads over the DDR alias or low BRAM issue at the
-ROB head and bypass L0, L1D and store forwarding. Every NC or IO data
-access, scalar or vector, leaves the core with Device attributes
-(`AxCACHE=0000`) and its own byte address and size. The physical address
-selects them for the DDR alias. Low BRAM is Normal memory by address, so
-the MMIO bit that travels with a scalar load or store, or the page class
-of a vector beat, selects them there. IO is non-idempotent
-even when backed by RAM. The DMMU selects the IO bit with the translated
-PPN, including on a direct DTLB hit. The LQ carries that bit in the read
-kind. The router parks IO loads until older committed stores drain and
-the [interrupt shield](tomasulo/load_queue/README.md#device-read-interrupt-shield)
-is active. An interrupt or debug halt can cancel a parked request before
-acceptance. After acceptance, the trap unit waits for the IO load to retire.
-NC memory reads can issue immediately and replay on return from a trap or
-debug halt. Both scalar queues hold NC/IO accesses behind every older live vector memory
-owner, including a cached backing range with a different PPN. Younger vector
-entries do not hold an older scalar access.
+Svpbmt。遍历器会检查叶节点的 PBMT 字段（PTE 位 62:61）与 `menvcfg.PBMTE` 的值是否一致，该值是在遍历开始时获取的。如果 PBMTE 被清除，则任何非零的 PBMT 值都表示缺页异常，如果 PBMTE 被设置为 3，则叶节点中的任何非零 PBMT 值以及非叶节点中的任何非零 PBMT 值都会表示缺页异常，位 60:54 也是如此。在缓存的 DDR 数据之后，一个 NC 或 IO 叶子节点会替代未缓存的 DDR 的 PPN。在进行 Svnapot PPN 替换之后，riscv_pkg 的位 30 表示 1 GiB 的 DDR，位 32 表示 VCU118 映射中的 2 GiB 区间，位 c 表示 c >= 32 的 2^c 字节区间。这样，DDR 的前 2 GiB 没有对应的别名，从而导致 NC 或 IO 叶子节点的访问失败。当 DDR 内存容量低于 1 GiB 时，以及使用自定义映射时，别名功能会被禁用。如果任何部分与没有别名的 DDR 内存区域、别名窗口本身发生重叠，或者当内存容量为 2 GiB 时，DDR 内存区域与窗口之间的地址发生重叠，则行走者会拒绝访问该区域。这包括在重新定位的 DDR 窗口下方开始的 2 MiB 或 1 GiB 大小的超级页面，因为单个 TLB 条目可以授权页面中的每一页。Svnapot 仍然只安装请求的 4 KiB 页面。页面权限错误优先于这种 PMA 拒绝。这些范围之外的设备映射不会受到影响。别名窗口不在 PMA 映射中：如果进行了未地址转换的访问，或者任何 PBMT 的叶子节点存在自身的 PPN，则属于访问故障。在加载器进入窗口时，位于 DDR 之上的 NC 或 IO 叶子节点是 DTLB 中每条记录的检查以及响应检查的组成部分，因此 DMMU 会对操作内存请求进行分类，而加载队列的 PMA 检查则接受用于内存请求条目的窗口。在 ROB 头部进行 NC/IO 加载，或者发射低 BRAM 数据，并旁路 L0、L1D 以及存储转发。每一个 NC 或 IO 数据访问，无论是标量还是向量操作，都会使核心保留设备属性（`AxCACHE=0000`）以及自己的字节地址和大小。物理地址会将这些数据选中，用于 DDR 别名。低 BRAM 指的是按地址存储的普通内存，因此随着标量加载或存储操作而传输的 MMIO 位，或者向量传输拍的页面类，会在这里选择这些内存。即使 IO 操作由 RAM 支持，它也是不可幂等的。DMMU 会根据转换后的 PPN 来选择 IO 位，包括在直接 DTLB 命中的情况下也是如此。该 LQ 在读取操作中携带该位。路由器会暂停 IO 加载，直到较早的存储单元中的数据被清除，并且 [中断屏蔽](tomasulo/load_queue/README.md#device-read-interrupt-shield) 处于激活状态。中断或调试暂停可以在请求被接受之前取消暂停的请求。在请求被接受后，陷入单元会等待 IO 加载完成退休。 NC 内存读取可以立即发射，并在从陷入或调试暂停返回后重新执行。两个标量队列都保留着较早的现场向量内存所有者的 NC/IO 访问记录，其中包括一个具有不同 PPN 的缓存后台范围。较晚的向量条目并不保留较早的标量访问记录。
 
-Store completion depends on the physical region, not on the attributes or
-the page type. DDR alias stores wait for
-the bus response. With `CACHE_NORMAL_MEMORY` enabled, plain scalar NC and IO
-stores to write-through BRAM can retire before the response. A late SLVERR
-or DECERR stops the hart with a sticky fatal error at the physical address.
-The adapter retains the write and a following fence cannot retire. Stores to
-the debug pages and physical devices remain precise regardless of PBMT.
+存储完成取决于物理区域，而不是属性或页面类型。DDR 别名存储会等待总线响应。当 `CACHE_NORMAL_MEMORY` 启用时，普通的标量 NC 和 IO 存储可以写入直接访问的 BRAM，从而在响应之前退休。一个延迟的 SLVERR 或 DECERR 会在物理地址处以致命的错误停止 hart 的运行。该适配器保留了写入操作，而后续的 屏障指令 则无法退休。存储到调试页面和物理设备中的数据，无论采用 PBMT 技术还是其他技术，都保持精确性。
 
-Each DDR alias access bypasses the hart's private data caches. The SoC sends
-a single AXI beat at the real DDR address and original access size through
-the coherent DMA port. The home probes L1D and merges dirty data.
-The bridge translates `AxCACHE=0000` into the `non_alloc` placement hint.
-A streaming miss installs the line in L2 way 0
-unless a new hit pins that way in the same set and a retry uses normal
-replacement. A hit can use any resident way. Two loads separated by
-`fence iorw, iorw` each reach the home, but only the first needs an external
-DDR read if it fills a cold line that stays resident. Switching
-between cacheable and uncached views requires the Svpbmt sequence
-`fence iorw, iorw; cbo.flush; fence iorw, iorw`, with the flush naming that
-location.
+每个 DDR 别名访问都会绕过 hart 的私有数据缓存。SoC 通过 coherent DMA 端口向真实 DDR 地址和原始访问大小发送一个 AXI 传输拍。归属节点探测 L1D 并合并脏数据。桥接器将 `AxCACHE=0000` 转换为 `non_alloc` 的放置提示。未命中会导致缓存行以 L2 方式 0 进行安装，除非在同一集合中再次命中该缓存行，并且重试操作采用常规替换方式。一个“命中”可以基于任何有效的路径发生。两个分别被 `fence iorw, iorw` 隔开的加载项都到达了归属节点，但只有第一个加载项需要外部 DDR 读取，因为它填充了一条保持驻留的冷线。在缓存可访问视图和不可缓存视图之间切换需要 Svpbmt 序列 `fence iorw, iorw; cbo.flush; fence iorw, iorw`，并且冲刷操作用于标识该位置。
 
-The walk response carries the field (`ptw_resp_t.pbmt`). The second-level TLB
-(4 KiB array and superpage array), the DTLB and the ITLB store it and return
-it on a hit. Over low BRAM, which has no alias, the DTLB's per-entry checks
-and the walk-response checks apply the field: the page is MMIO and refuses
-AMOs. AMO, LR, SC and `cbo.zero` on an NC or IO page
-are access faults, and so is an instruction fetch (PMA overrides the Svpbmt
-chapter permits). The walk cache holds only pointers, whose PBMT field must be
-zero.
+该存储响应携带字段（`ptw_resp_t.pbmt`）。第二级 TLB（4 KiB 的数组和超级页数组）、DTLB 以及 ITLB 都会存储该字段，并在访问时将其返回。在低 BRAM 的情况下，由于没有别名，DTLB 的每条目检查以及存储响应检查都会应用该字段：该页面属于 MMIO 类型，因此会拒绝 AMO。在 NC 或 IO 页面上，AMO、LR、SC 以及 `cbo.zero` 都是访问故障，取指也是如此（PMA 的覆盖允许了 Svpbmt 章节的规定）。缓存仅保存指针，其 PBMT 字段必须为零。
 
-With the misaligned-access engine, a misaligned load or store to a permitted
-NC/IO DDR page raises an access fault (cause 5 or 7). The X3 and VCU118 maps
-have an uncached DDR alias. Misaligned NC/IO accesses to low BRAM or mapped
-device registers raise an address-misaligned exception (cause 4 or 6). Vector
-loads and stores follow the same NC/IO rules per element.
-Without the engine, otherwise permitted scalar NC/IO loads and stores trap
-for misalignment after translation.
+在加载/存储未对齐的情况下，对允许使用的 NC/IO DDR 页面进行加载或存储操作会引发访问故障（原因 5 或 7）。X3 和 VCU118 映射具有未缓存的 DDR 别名。对低 BRAM 或映射设备寄存器的加载/存储操作未对齐时，会引发地址未对齐异常（原因 4 或 6）。向量加载和存储按照每个元素的相同 NC/IO 规则进行。如果没有该引擎，其他被允许的标量 NC/IO 加载和存储在平移后会导致陷入不准确的对齐状态。
 
-The walker keeps a walk cache of upper-level pointers: 16 level-1 pointers
-(the level-0 table of a 2 MiB region) and 4 root pointers (the level-1 table
-of a 1 GiB region). A walk looks both up in one registered cycle and starts
-at level 0 or level 1 on a hit, so it makes one or two dependent line reads
-instead of three. Only a valid non-leaf PTE that a walk descends through fills
-it; an invalid or faulting PTE never does (Svvptc), and the walk invalidate
-empties it. The cache is on the miss path only. The data MMU stores no
-refusals, and an operation takes one only from a walk it requested itself
-(`s1_walk_asked_q`). A refusal read for a flushed operation leaves a later
-operation on the same page in `S1`, still asking for its own walk, because a
-store between the two may have made the PTE valid. A clean leaf read for the
-flushed operation does resolve the later one. The instruction MMU expires
-its fault memo and completed registered refusals every 64 clocks, so wrong-path faults
-cannot retain invalid PTEs indefinitely. Full flushes drop verdicts even
-when a response arrives on the flush edge. A clean retarget captured exactly
-as an old refusal expires retries one clock later; held clean translations
-remain valid. A known first-word fault completes a crossing window
-without waiting for a missing neighbor, so slow refused walks cannot
-alternate indefinitely as negative-cache entries expire. A partial result is
-not expired, preserving a first-page response that arrives on the expiry
-edge beside a warm faulting neighbor. The [RTL overview](../../README.md) lists the supported
-page sizes, and the [cache README](../../lib/cache/README.md) describes the
-walker's port into the cache hierarchy.
+缓存器保存了高层指针的缓存信息：16 个一级指针（2 MiB 区域的一级表），以及 4 个根指针（1 GiB 区域的一级表）。 “walk”在单次寄存周期中可以同时向上移动，并且从 0 级或 1 级开始。因此，它只需要进行一两次依赖行的读取操作，而不是三次。只有有效的非叶级 PTE 才会被“walk”访问，无效的或存在故障的 PTE 则永远不会被访问（Svvptc）。当“walk”访问到无效的 PTE 时，该 PTE 会被置空。缓存仅存在于未命中的路径上。数据 MMU 不存储拒绝信息，且一个操作仅需要从它自己请求的路径（`s1_walk_asked_q`）中获取一次。对于冲刷操作进行的读取，会导致对同一页的后续操作仍然在 `S1` 中请求自己的读取，因为两次存储操作可能会使 PTE 保持有效状态。而对于冲刷操作进行的干净读取则能够解决后续的读取问题。该指令 MMU 每 64 个时钟周期就会更新其故障记录以及已完成的拒绝记录，因此错误路径的故障不会无限期地保留无效的 PTE。即使冲刷操作在冲刷边缘发生时，完全冲刷也会使裁决无效。一个干净的重新定位，正如一个旧的拒绝那样，在一分钟后再次尝试，保持的干净地址转换仍然有效。已知的首次未命中故障可以在不等待缺失的邻居的情况下完成交叉窗口操作，因此，由于负面缓存条目的到期，缓慢的拒绝路径无法无限期地交替进行。部分结果尚未过期，保留了在过期边缘到达的、与热故障邻居相邻的初始页面响应。[RTL 概述](../../README.md) 列出了支持的页面大小，而 [缓存 README](../../lib/cache/README.md) 则描述了访问者进入缓存层次结构的端口。
 
-### Ordering page-table stores
+<a id="ordering-page-table-stores"></a>
 
-Software must execute SFENCE.VMA between a store to a PTE and an access that
-needs the new value. A page-table walk is an implicit read, and the privileged
-specification does not order implicit reads with the hart's own earlier
-stores. The data and instruction MMUs request a walk for a miss without
-waiting for older stores to leave the store queue, so the walk can read the
-PTE as it was before the store. The access then uses the old translation or
-takes a page fault, and the specification allows both. SFENCE.VMA waits for
-committed stores to drain, discards any walk in flight and the TLB entries it
-names, and refetches the instructions after it, which therefore see the new
-PTE. The Svinval sequence `sfence.w.inval`, `sinval.vma`, `sfence.inval.ir`
-orders them the same way.
+### 订单页面存储
 
-Svvptc removes the fence for one change only: a PTE that goes from invalid to
-valid becomes visible to later walks within a bounded time. An access right
-after the store can still take a page fault, so the handler must retry it. A
-trap waits for committed stores to drain, and nothing keeps the refusal across
-it, so the first retry reads the new PTE (`asid_test` allows one fault). Every
-other translation-affecting change whose new value must be observed needs the
-fence.
+软件必须在将数据存储在 PTE 之后，以及需要获取新值的访问操作之前，执行 SFENCE.VMA 指令。页表遍历是一种隐式的读取操作，而特权规范并不规定隐式读取操作应该优先于 hart 之前存储的数据。这些数据和指令 MMU 请求进行一次未命中时的遍历操作，而不需要等待较早的存储操作从存储队列中移除，这样就能在存储操作之前读取 PTE 的原有状态。访问过程可能会使用旧的地址转换方式，或者出现缺页异常的情况。而规范允许这两种情况的发生。 SFENCE.VMA 会等待已提交的存储数据被清除，丢弃所有正在执行的指令以及它所命名的 TLB 条目，然后重新获取后续的指令，这样这些指令就能看到新的 PTE 了。Svinval 的序列 `sfence.w.inval`、`sinval.vma`、`sfence.inval.ir` 以相同的顺序对它们进行排序。
 
-The vector head translator and the misaligned-access engine do wait for older
-stores before they walk. Software must not rely on that.
+Svvptc 仅对一种情况进行存储移除：从无效状态变为有效状态的 PTE 在有限时间内对后续的访问可见。在存储操作之后，访问权限仍可能出现缺页异常，因此处理程序必须重新尝试该操作。一个陷入状态会等待已提交的存储数据被清除，而没有任何东西能够阻止其陷入状态，因此第一次重试时会读取新的 PTE（`asid_test` 允许一次错误）。每一个需要观察新值的地址转换相关更改都需要使用“围栏”机制。
 
-## Misaligned accesses
+向量头地址转换器和未对齐访问引擎在执行操作之前会等待较早的存储操作。软件不得依赖这一点。
 
-`misaligned/ma_engine.sv` performs one misaligned plain load or store in
-cacheable DDR as one or two 32-byte sector transactions. `cpu_ooo`
-instantiates it when the `MISALIGNED_HW` parameter is set. The parameter
-defaults to 0 at the core and requires the cached tier. The X3, VCU118 and
-simulation builds enable it by default.
-FROST uses the lower alignment priority allowed by the privileged ISA
-(synchronous exception priority table). For scalar loads, stores, LR, SC and
-AMOs, translation and page permissions take precedence over physical access
-checks, which take precedence over alignment. For example, a denied Sv39
-leaf raises cause 13 or 15. A permitted leaf naming an unmapped address
-raises cause 5 or 7, as it would in Bare mode. Both cases report the
-original effective address. Without the engine, an otherwise permitted
-misaligned access raises cause 4 or 6.
+<a id="misaligned-accesses"></a>
 
-With the engine, a plain load or store whose address-misaligned exception
-reaches the ROB head is an assist. LR, SC and AMOs keep the exception, and
-so does any access in Debug Mode, which parks as before. The
-trap unit takes an assist like a memory replay, without CSR effects: it
-flushes the pipeline, redirects fetch to the instruction after the access and
-starts the engine with the head's address, size, sign, register numbers and
-FP flag. While the engine runs, dispatch is held, so nothing younger enters
-the ROB, and interrupts and halt requests wait behind the same shield as an
-AMO. The engine reads a store's data through an extra read port on each
-register file, translates through the page-table walker when translation is
-on, and makes its sector requests on the hart's line client. A load's result
-is written through commit port 0, one cycle after completion, and the access
-counts as one retired instruction (`minstret` and a single step). Half- and
-single-precision FP loads are NaN-boxed to 64 bits; FP stores transfer the
-low bits for their access size. If a part faults, the engine's exception is taken as the instruction's own, with its
-cause and trap value, and `mepc` or `sepc` holds the access's PC.
+## 错位访问
 
-The engine waits for older vector memory work before it uses the shared line
-client. The registered owner selects its requests before the first sector
-issues. A simulation check pairs each accepted engine request with a request
-of the same identity at the shared port.
+`misaligned/ma_engine.sv` 执行一次未对齐的普通加载或存储操作，这些操作在可缓存的 DDR 中通过一次或两次 32 字节的存储事务来完成。`cpu_ooo` 在 `MISALIGNED_HW` 参数被设置时触发该操作。该参数的默认值在内核中为 0，且需要用到缓存层。X3、VCU118 和仿真版本默认启用了此功能。 FROST 使用特权 ISA 所允许的较低对齐优先级（同步异常优先级表）。对于标量加载、存储、LR、SC 和 AMO，转换和页面权限优先于物理访问检查，而物理访问检查则优先于对齐处理。例如，被拒绝的 Sv39 页引发异常，导致异常码为 13 或 15。而允许的对未映射地址的访问则引发异常，异常码为 5 或 7，这与裸模式下的行为相同。这两种情况都会报告原始的有效地址。如果没有引擎，原本被允许的未对齐访问也会引发异常，异常码为 4 或 6。
 
-An access is split at the first sector boundary it crosses. `ma_pkg` checks
-each part in architectural order: page fault, then access fault (a physical
-address outside the map), then region. Only cached DDR is served; another
-mapped region gives the address-misaligned exception. The lower part's
-verdict is decided first. The trap value is the original virtual address,
-except for a page or access fault of the upper part, which reports the upper
-part's first byte (the page base when the access crosses a page). The engine
-issues no memory request until both parts have passed, so a faulting store
-writes nothing. It then issues the lower sector's request before the upper
-one and waits for both responses. A load response error gives a load access
-fault whose trap value is the first byte of the lowest failed part: the
-original virtual address when the lower part failed, otherwise the upper
-part's first byte. A store response error and a hart stop are terminal at
-once, with no further request. A failed write sets `o_fatal_error` and records
-the failing sector's physical base from the response identity until reset,
-even if the hart stops on the same edge. A hart stop alone leaves the flag
-clear and makes even an idle engine busy until reset. The registered dispatch
-hold samples the stop on the same edge as the engine, so neither dispatch
-slot allocates in that terminal state.
-`hw/rtl/lib/line_align.sv` moves the access between register order and the two
-sectors.
+对于该引擎来说，当地址错位的异常到达 ROB 头部时，加载或存储操作可以起到辅助作用。LR、SC 和 AMO 会保留该异常信息，而在调试模式下进行的任何访问操作也会保留该异常信息，就像之前一样。陷入单元像内存回放一样接受协助，而不受 CSR 效应的影响：它会清空流水线，将取指重新指向访问之后的指令，并以头部的地址、大小、符号、寄存器编号以及浮点标志开始执行引擎。在引擎运行期间，分派操作被暂停，因此没有较晚的请求进入 ROB，而中断和停止请求则等待在同一屏蔽下，与 AMO 一起等待。该引擎通过每个寄存器堆上的额外读取端口读取存储的数据，在需要进行转换时通过页表遍历器进行转换，并在 hart 的缓存行客户端上发出扇区请求。加载的结果通过提交端口 0 在加载完成后一个周期后写入，该访问算作一条已退休的指令（`minstret` 和一步操作）。半精度和单精度浮点加载操作会将其结果打包为 64 位 NaN 值，浮点存储操作则会将低位比特用于访问大小的计算。如果某个部件出现故障，引擎会将异常视为该指令自身的异常，包括其原因和陷入值，而 `mepc` 或 `sepc` 则保存该指令的 PC 值。
 
-A fatal stop holds dispatch, issue, commit, the front end, interrupt entry,
-and debug halt in every configuration, with or without the misaligned-access
-engine.
-Frontend admission uses a local copy of the stop and closes one clock later.
-A halt or step request after the stop is ignored, and the debug module reports
-the hart as unavailable until the reset that clears the stop. An exception
-latched in the cycle before the stop may still enter its handler state once;
-nothing retires and no new data-side request leaves the hart afterwards.
+该引擎在使用共享缓存行客户端之前，会等待较早的向量内存工作完成。经寄存的所有者会在第一个扇区发射之前选择自己的请求。仿真检查会将每个被接受的引擎请求与共享端口上相同身份的请求进行配对。
 
-## Debug Mode
+访问在第一个扇区边界处被分割。`ma_pkg` 按照架构顺序检查每个部分：首先是缺页异常，然后是访问错误（即映射地址位于映射范围之外的情况），最后是区域错误。只有缓存中的 DDR 内存会被服务，如果映射到的区域存在地址错位的情况，则会引发异常。首先决定下部分的判决结果。陷入值就是原始虚拟地址，除非是上部分出现了缺页异常或访问错误，这时会报告上部分的第一个字节（当访问跨越一个页面时，就是页面基址）。该引擎在两部分都完成之前不会发出任何内存请求，因此出现错误的存储不会写入任何数据。然后，它会在上层扇区发出请求之前先发出下层扇区的请求，并等待两个扇区的响应。加载响应错误会导致加载访问故障，其陷入值是最低失败部分的第一个字节：即下层部分失败时的原始虚拟地址，否则就是上层部分的第一个字节。存储响应错误和 hart 停止会立即终止，无需进一步处理。失败的写入操作会设置 `o_fatal_error`，并记录故障扇区的物理基础信息，这些信息会一直保留到复位为止，即使 hart 在相同的边缘处停止运行。仅发生 hart 停止的情况也会使该标志变为无效，并且会使空闲的引擎变得忙碌，直到复位为止。分派在与引擎相同的边缘处停止，因此没有任何分派槽位在该终端状态中分配。`hw/rtl/lib/line_align.sv` 负责在寄存器顺序和两个扇区之间移动访问权。
 
-FROST implements Debug Mode from the RISC-V Debug Specification 0.13.2. The
-[RTL overview](../../README.md#debug) describes the debug module and its JTAG
-transport. Inside the CPU the work is divided like this:
+无论是否包含不对齐访问引擎，这种致命停止都会在每种配置中保持分派、发射、提交、前端、中断进入以及调试暂停。前端的准入会使用停止状态的本地副本，并在稍后的时钟时刻关闭它。在停止之后发出的复位或步骤请求将被忽略，调试模块会报告 hart 无法使用，直到复位操作清除停止状态。在停止操作之前的循环中捕获的异常，仍有可能进入其处理状态一次，之后没有人员退休，也没有新的数据侧请求离开 hart。
 
-| Module | Debug Mode role |
+## 调试模式
+
+FROST 根据 RISC-V 调试规范 0.13.2 实现了调试模式。[RTL 概述](../../README.md#debug) 部分描述了调试模块及其 JTAG 传输机制。在 CPU 内部，工作的划分如下：
+
+| 模块 | 调试模式角色 |
 |--------|-----------------|
-| `csr/csr_file.sv` | Holds `dcsr`, `dpc`, `dscratch0`, `dscratch1`, and `ddata` (the debug module's data0/data1). On entry it saves `dpc` and `dcsr.cause`/`prv` and switches to M privilege; `dret` restores `dcsr.prv` and clears MPRV when returning below M |
-| `control/trap_unit.sv` | Treats Debug Mode as a third trap target: halt requests and step completion (ahead of all interrupts), the debug module's `go` redirect, `ebreak` routing by `dcsr.ebreakm/s/u`, and re-parking without CSR side effects on any exception in Debug Mode. Masks M and S interrupts in Debug Mode and while a step is armed |
-| ROB | Runs `dret` through the MRET path, and raises illegal-instruction for `dret` or a debug CSR outside Debug Mode |
-| `cpu_ooo.sv` | The single-step engine, and the status the debug module reads (`o_debug_mode`, `o_dbg_parked`, `o_dbg_cmd_err`). BRAM stores reach the debug module from the memory side, where they are accepted |
+| `csr/csr_file.sv` | 保存 `dcsr`、`dpc`、`dscratch0`、`dscratch1` 和 `ddata`（调试模块的数据 0/数据 1）。进入时，会保存 `dpc` 以及 `dcsr.cause`/`prv`，并切换到 M 权限，返回时，`dret` 会恢复 `dcsr.prv` 并清除 MPRV。 |
+| `control/trap_unit.sv` | 将调试模式视为第三个陷入目标：停止请求和步进完成（在所有中断之前），调试模块的 `go` 重定向，`ebreak` 通过 `dcsr.ebreakm/s/u` 进行路由，以及在调试模式下对任何异常进行重新停放，而不产生 CSR 副作用。在调试模式下，以及当步进功能被激活时，Masks M 和 S 会中断。 |
+| ROB | 遍历 `dret` 到 MRET 路径中的各个节点，并在 `dret` 处引发非法指令异常，或者触发调试模式外的调试信号。 |
+| `cpu_ooo.sv` | 单步引擎，以及调试模块读取的状态（`o_debug_mode`、`o_dbg_parked`、`o_dbg_cmd_err`）。BRAM 存储从内存侧传递给调试模块的数据，这些数据会被调试模块接收。 |
 
-When `EBREAK` or `C.EBREAK` traps to M or S mode, FROST records the
-instruction PC in both `xepc` and `xtval`.
+当 `EBREAK` 或 `C.EBREAK` 陷入 M 模式或 S 模式时，FROST 会在 `xepc` 和 `xtval` 中记录指令的 PC 值。
 
-The core fixes `dcsr.mprven` at one and `stepie`, `stopcount` and
-`stoptime` at zero. The counter inhibits still apply in Debug Mode.
-Both WRS instructions and WFI retire as NOPs there.
+内核将 `dcsr.mprven` 设置为 1，将 `stepie`、`stopcount` 和 `stoptime` 设置为 0。在调试模式下，计数器抑制功能仍然有效。无论是 WRS 指令还是 WFI 指令，在调试模式下都被视为 NOP 指令。
 
-Reset seeds the interrupt resume PC with `i_boot_addr`. A halt request
-at reset release therefore saves the boot address in `dpc` before the
-first instruction executes. A `dret` without a debugger edit resumes at
-that first instruction.
+复位种子会触发中断，并通过 `i_boot_addr` 使 PC 恢复运行。因此，在复位释放时发出暂停请求，可以在第一条指令执行之前将引导地址保存在 `dpc` 中。一个没有使用调试器的 `dret` 代码段，会从上一个指令处继续执行。
 
-A halt request can take priority over an EBREAK waiting for a store to
-drain. The halt saves the EBREAK address in `dpc`, so resuming at that
-address still executes the breakpoint.
+暂停请求可以优先于等待存储资源释放的 EBREAK。暂停操作会将 EBREAK 地址保存在 `dpc` 中，因此在该地址处恢复程序仍能执行断点。
 
-A `dret` with `dcsr.step` set arms a single step. The first retirement after
-that (a commit, an xRET, or a trap that does not enter Debug Mode) completes
-the step, and the trap unit halts before the next instruction. While a step is
-armed, commit is one-wide, and a `wfi` runs as a `nop`, so a step over the
-instruction before a `wfi` halts at the `wfi`. Because trap entry presets the
-interrupt resume PC to the trap target, a stepped instruction that traps halts
-with `dpc` at the handler's first instruction, as the specification requires.
+一个带有 `dcsr.step` 设置的 `dret` 迈出一步。之后的第一个指令退休（提交、xRET 或陷入但不进入调试模式）完成这一步，陷入的单元会在执行下一条指令之前停止。当某一步处于提交状态时，提交是一步宽，而 `wfi` 作为 `nop` 运行，因此，在 `wfi` 之前的指令被跳过，并在 `wfi` 处停止。因为陷入入口会将中断恢复的 PC 设置为陷入目标，所以导致陷入的逐步指令会在处理器的第一条指令处以 `dpc` 停止，这符合规范要求。
 
-## AIA interrupt files
+<a id="aia-interrupt-files"></a>
 
-The machine and supervisor IMSIC files live beside the CSR file inside
-`cpu_ooo`. Each has 63 identities and a registered MSI ingress. APLIC direct
-lines pass through at reset. The CSR file implements Smaia and Ssaia,
-including exact major-interrupt selection in `mtopi` and `stopi`, read-only
-zero major priorities and `mvien`, and `mvip` aliases of software pending
-bits. The Sscofpmf local counter-overflow interrupt (13) has the lowest
-default priority in both; `mvip` bit 13 reads zero because `mvien` bit 13
-does. The trap unit samples the locally enabled sources for each target
-and registers one source, cause and vector offset per target. On the take
-edge it rechecks that source's pending bit, enable and delegation. The
-live check can cancel the take. Only the registered choice supplies the
-cause and vector offset.
+## AIA 中断文件
 
-If the armed choice withdraws while another sampled source survives,
-commit stays held and no head exception or xRET enters. The trap unit
-registers the highest-priority survivor for the next cycle. Each further
-withdrawal costs one cycle and removes at least one source from the same
-set. A returning level cannot starve a steady request by rejoining that
-set. If the set empties, only sources present in both the latest sample
-and the current levels can continue the retry. Debug requests retain
-priority, and the AMO and device-read shields still allow retirement.
+机器和主管的 IMSIC 文件与 CSR 文件一起存储在 `cpu_ooo` 中。每个文件包含 63 个身份以及一个已经寄存的 MSI 入口。在复位时，APLIC 直接线路会经过这些文件。该 CSR 文件实现了 Smaia 和 Ssaia 功能，包括在 `mtopi` 和 `stopi` 中进行精确的主中断选择、`mvien` 中的只读零级优先级，以及 `mvip` 中的软件挂起位别名。 Sscofpmf 本地溢出中断（13）在两种情况下都具有最低的默认优先级，由于 `mvien` 位 13 的设定，因此 `mvip` 位 13 的值为零。陷入单元会对每个目标和目标寄存器中的向量源进行采样，并为一个目标生成一个向量偏移量。在获取向量的过程中，会再次检查源向量的待处理位、启用状态以及委托状态。实时检查可以取消获取操作。只有已经寄存的选择才提供原因和向量偏移量。
 
-The M priority block is sampled alongside the sources. An M request
-already sampled blocks an armed S interrupt even while M arms. When the
-last M source falls, S waits one cycle for the block to clear. If MTIP
-first rises on the edge that would take an armed delegated STI over a
-head ECALL, STI enters. MTIP participates at the next interrupt decision.
+如果陷入状态的计算机在另一个被抽样的源仍然存在的情况下提交，那么提交操作将保持暂停状态，不会触发任何异常或 xRET。陷入单元会记录下一个周期中优先级最高的存活源。每次进一步的提交操作都会消耗一个周期，并且至少会从一个相同的集合中移除一个源。指令退休后的返回级别无法因重新加入该集合而让持续请求陷入无法处理的状态。如果该集合为空，只有最新样本和当前级别中存在的来源才能继续重试。调试请求仍具有优先权，而 AMO 和设备读取屏蔽仍然允许指令退休。
 
-Progress assumes level-sensitive sources. If different M sources pulse
-on alternate cycles with no overlap, every sample blocks S but no M
-source survives to its take edge. That pattern can hold an armed S
-interrupt until one M level persists or a sample has no M request.
+M 优先级块会与源一起被采样。已经被采样的 M 请求会阻塞已激活的 S 中断，即使 M 正在激活中断。当最后一个 M 源被移除后，S 会等待一个周期，直到该阻塞状态被清除。如果 MTIP 首先从边缘上升，那么就需要一个武装的 STI 来接管头部 ECALL，然后 STI 进入。MTIP 将参与下一次中断决策。
 
-The simulation watchdog checks for a take, raw head retirement, or withdrawal
-of the armed request. It reports a stall on the 4,096th consecutive sample with
-a live pick, the trap drain empty, and any admitted scalar, coherent,
-misaligned or vector work serviced. A deferred atomic owes no result. After a
-single step completes, the watchdog excludes the next scalar head, including
-an atomic, while debug entry is pending. It samples service independently of
-the shield outputs, so a shield left asserted after service can still time out.
-With `FROST_SIM_ASSERTIONS`, the diagnostic follows the simulator's runtime
-assertion setting. The device shield also has its own
-[drain and service watchdog](tomasulo/load_queue/README.md#device-read-interrupt-shield).
+进度假设了具有级别敏感性的源。如果不同的 M 源在交替的周期内脉冲，且它们之间没有重叠，那么每个样本只会触发 S 中断，而没有任何 M 源能够存活到其触发时刻。这种模式可以持续直到有一个 M 级别存在，或者某个样本没有 M 请求为止。
 
-The cycle after a CSR commit refreshes that sample before any M or S
-interrupt can enter. Two kinds of updates need one extra cycle because
-their interrupt lines are registered.
+仿真看门狗检查中断是否被接受、队首指令的原始退休信号是否有效，或已就绪的请求是否撤销。如果连续 4,096 次采样时选中的请求仍然有效，陷阱处理所需的排空已经完成，且所有已接收的标量、一致性、非对齐或向量操作都已得到服务，看门狗就会报告停顿。被推迟的原子操作无需返回结果。单步执行完成后，在等待进入调试模式期间，看门狗会排除下一条队首标量指令，包括原子指令。看门狗独立于屏蔽信号采样服务状态，因此若服务完成后屏蔽信号仍然有效，仍可检测到超时。启用 `FROST_SIM_ASSERTIONS` 时，该诊断遵循仿真器的运行时断言设置。设备读取的中断屏蔽逻辑还设有独立的[排空与维护看门狗](tomasulo/load_queue/README.md#device-read-interrupt-shield)。
 
-- After a write to `mireg` or `sireg` or a claim through `mtopei` or
-  `stopei`, the IMSIC registers its new line. A newly enabled external
-  interrupt can outrank a timer already armed at the same privilege.
-- After a write to `stimecmp`, the timer registers the result of
-  `mtime >= stimecmp`. The extra sample lets an enabled STIP outrank
-  a simultaneous LCOFIP. The comparator runs continuously, so changing
-  `menvcfg.STCE` only selects between this result and the software STIP
-  bit and needs no extra cycle.
+在提交之后，循环会重新刷新该样本，这样在任何 M 或 S 中断发生之前，样本就会得到更新。有两种类型的更新需要额外的一个循环时间，因为它们的中断线路需要被寄存。
 
-At CSR commit the core registers a dispatch hold for the entire refresh
-if any source is pending. A level can first rise during
-the refresh, even after an unrelated CSR. To cover that case the core
-also reserves the cycle when a local enable is set or the CSR writes
-`mie` or `sie`, provided the hart is below M or `mstatus.MIE` is set.
-Status writes already cause a full flush. This keeps a younger atomic
-operation from acquiring its interrupt shield ahead of the interrupt.
+- 在向 `mireg` 或 `sireg` 写入数据，或者通过 `mtopei` 或 `stopei` 进行请求之后，IMSIC 会记录新的线路。一个新启用的外部中断可以优先于同一特权下已经启动的定时器。
+- 在向 `stimecmp` 写入数据后，计时器会记录 `mtime >= stimecmp` 的结果。额外的采样使得启用的 STIP 能够优先于同时进行的 LCOFIP。比较器持续运行，因此改变 `menvcfg.STCE` 只需在这两个结果之间选择即可，无需额外的周期。
 
-The trap unit checks the updated state during the refresh, including new
-arrivals. Only its drain request extends the hold through arming and store
-drain. Without that request the reservation costs at most one dispatch
-cycle for ordinary CSRs and two for the updates above. The first cycle
-overlaps register writeback when the CSR has a destination.
-The refresh leaves the CSR's own retirement and the exception, debug and
-xRET take paths unchanged.
+在 CSR 提交时，如果任何源设备处于等待状态，内核会为整个刷新过程分派一个等待任务。即使在与当前 CSR 无关的情况下，刷新过程期间也可能出现级别提升的情况。为了处理这种情况，当本地使能被设置或 CSR 写入 `mie` 或 `sie` 时，内核还会保留一个周期，前提是 hart 的值低于 M 或者 `mstatus.MIE` 被设置。状态写入本身就已经会导致全面的冲刷。这可以防止较晚的原子操作在中断到来之前就获取其中断屏蔽。
 
-The ROB samples indirect-access legality at allocation. Serialized
-select writes prevent a younger access from using stale legality. The files
-report `*topei` and their lines from their registers a cycle late. CSR commits
-never come in consecutive cycles, which a simulation assertion checks, so
-every CSR access sees the effect of the one before it.
-See the [CPU interface](../../cpu_top/README.md#interrupt-and-debug-controls).
+存储单元在刷新过程中会检查更新的状态，包括新到达的数据。只有其消耗请求会延长保留时间，通过武装和存储消耗来实现。如果没有该请求，普通 CSR 的保留时间最多只需要一个分派周期，而上述更新的保留时间则需要两个分派周期。第一个周期与寄存器写回的时间重叠，此时 CSR 有一个目标地址。刷新操作不会影响 CSR 自身的指令退休、异常处理、调试以及 xRET 等功能路径。
 
-## State-enable CSRs
+ROB 在分配时采样间接访问的合法性。串行选择写入操作可以防止较晚的访问使用已失效的合法性信息。文件中的 `*topei` 及其行数据比实际寄存器中的数据晚一个周期。断言不会连续出现在不同的循环中，这一点可以通过仿真断言来检测，因此每次对断言的访问都会受到前一个断言的影响。请参阅 [CPU 接口](../../cpu_top/README.md#interrupt-and-debug-controls)。
 
-FROST implements Smstateen and Ssstateen v1.0 for M/S/U operation.
-The [ratified specification](https://docs.riscv.org/reference/isa/v20260120/priv/smstateen.html)
-and the [AIA access rules](https://github.com/riscv/riscv-aia/blob/main/src/CSRs.adoc#access-control-by-the-state-enable-csrs)
-define the following fields. All eight registers reset to zero.
+<a id="state-enable-csrs"></a>
 
-| CSR | Address | Writable mask | Controlled state below M |
+## 状态启用的 CSRs
+
+FROST 实现了用于 M/S/U 操作的 Smstateen 和 Ssstateen v1.0。[批准规范](https://docs.riscv.org/reference/isa/v20260120/priv/smstateen.html) 和 [AIA 访问规则](https://github.com/riscv/riscv-aia/blob/main/src/CSRs.adoc#access-control-by-the-state-enable-csrs) 定义了以下字段。所有八个寄存器都复位为零。
+
+| CSR | 地址 | 可写入掩码 | M 以下的受控状态 |
 |---|---|---|---|
-| `mstateen0` | `0x30C` | `0xDC00000000000000` | SE0 (63): `sstateen0`; ENVCFG (62): `senvcfg`; CSRIND (60): `siselect` and `sireg`; AIA (59): `stopi` and indirect priorities; IMSIC (58): `stopei` and indirect interrupt-file registers |
+| `mstateen0` | `0x30C` | `0xDC00000000000000` | SE0 (63): `sstateen0`; ENVCFG (62): `senvcfg`; CSRIND (60): `siselect` 和 `sireg`; AIA (59): `stopi` 及间接优先级; IMSIC (58): `stopei` 及间接中断文件寄存器 |
 | `mstateen1` | `0x30D` | `0x8000000000000000` | SE1 (63): `sstateen1` |
 | `mstateen2` | `0x30E` | `0x8000000000000000` | SE2 (63): `sstateen2` |
 | `mstateen3` | `0x30F` | `0x8000000000000000` | SE3 (63): `sstateen3` |
-| `sstateen0`–`sstateen3` | `0x10C`–`0x10F` | `0` | No implemented user state requires these enables |
+| `sstateen0`–`sstateen3` | `0x10C`–`0x10F` | `0` | 没有实现的使用者状态需要启用这些功能 |
 
-All other bits are read-only zero. In state-enable register 0, C (0) has
-no custom state accessible below M: profiling CSRs require M and `ddata`
-requires Debug Mode. FCSR (1) reads zero because `misa.F=1`; F/D use FS,
-and V uses VS. JVT (2), CTR (54), SRMCFG (55), P1P13 (56) and CONTEXT (57)
-read zero because Zcmt, Smctr/Ssctr, Ssqosid, H and Sdtrig are absent.
-Reserved bits read zero, including the entire remaining contents of
-registers 1–3. The upper halves of the S views read zero. RV32 high-half
-addresses and every `hstateen` address are absent and trap in every mode.
+其余所有位均为只读的零值。在状态使能寄存器 0 中，C 位（0）没有低于 M 值的自定义状态，分析 CSRs 需要 M 状态，而 `ddata` 需要调试模式。FCSR 位（1）为零，因为 `misa.F=1` 位被设置，F/D 模式使用 FS，而 V 模式使用 VS。 JVT（2）、CTR（54）、SRMCFG（55）、P1P13（56）和 CONTEXT（57）的读值为零，因为 Zcmt、Smctr/Ssctr、Ssqosid、H 和 Sdtrig 不存在。保留位也读值为零，包括寄存器 1 至 3 中其余所有内容的读值。S 视图的上半部分读值为零。 RV32 高半地址以及每个 `hstateen` 地址都缺失，并且在所有模式下都会陷入异常状态。
 
-Each SE bit is writable even though its matching S view contains no
-writable fields. This allows firmware to grant S access without emulation.
-A clear controlling bit raises illegal-instruction on both reads and writes
-from S; U cannot access any of these privileged CSRs. M access bypasses the
-state gates. Every `sireg` access requires CSRIND; selectors `0x30`–`0x3F`
-also require AIA and `0x70`–`0xFF` also require IMSIC. Reserved selector
-checks apply. The enables control CSR access, preserving stored state and
-interrupt delivery when access is denied.
+每个 SE 位都是可写的，即使其对应的 S 视图中没有可写的字段。这允许固件在不进行仿真的情况下授予 S 访问权限。一个明确的控制位会在从 S 进行读写操作时引发非法指令错误，U 无法访问这些受保护的 CSRs 中的任何一项。 M 模式可以绕过状态门限。每次进行 `sireg` 模式的访问都需要使用 CSRIND，选择器 `0x30`–`0x3F` 模式还需要使用 AIA，而 `0x70`–`0xFF` 模式则需要使用 IMSIC。还会执行预留的选择器检查。这种模式能够启用控制 CSR 的访问，在访问被拒绝时仍能保留存储的状态以及中断处理。
 
-Machine firmware must enable the state it grants S before entering S.
-The pinned OpenSBI probes Smstateen/Ssstateen and initializes the applicable
-controls. CSR serialization prevents younger accesses from using the old
-gates; allocation legality records traps before retirement. State-enable
-writes use the CSR sequence without a translation flush.
+计算机固件必须在进入指令退休状态之前，使系统授予的状态生效。固定的 OpenSBI 探测 Smstateen/Ssstateen，并初始化相应的控制部件。CSR 序列化机制可以防止较晚的访问使用旧的门控，分配合法性记录在指令退休之前就进行。状态启用写入使用 CSR 序列，无需进行冲刷操作。
 
-`ssstateen_test` checks reset, every bit and write form, all M/S/U access
-combinations, independent SE gates, AIA selectors, absent H/high halves,
-trap values and denied-write effects. It leaves every machine enable set
-so the second reset run checks that hardware clears them. The saved TestRIG trace
-`verif/testrig/traces/ssstateen.S` compares the state modeled by Sail;
-AIA-specific masks and accesses are covered by the CPU application because
-Sail lacks AIA. S and U probes check FCSR access with the machine enables clear.
+`ssstateen_test` 会检查复位状态，每个位以及写入形式，所有 M/S/U 访问组合，独立的 SE 门电路，AIA 选择器，不存在的 H/高半位，陷入值和拒绝写入的效应。它会保留每个机器使能设置，以便在第二次复位时检查硬件是否清除了这些设置。保存的 TestRIG 跟踪 `verif/testrig/traces/ssstateen.S` 比较了由 Sail 建模的状态，由于 Sail 缺乏 AIA 功能，因此 CPU 应用程序负责处理与 AIA 相关的掩码和访问操作。S 和 U 探测则检查了在机器启用的情况下对 FCSR 的访问。
 
-## CSR reset and write choices
+## CSR 复位与写入选项
 
-FROST starts in M with FS Initial, VS Off, MIE and MPRV clear, and
-`mcause` zero for every reset source. The `misa` CSR accepts writes and
-keeps its build-time value. Both counter-enable registers reset
-to `0x7ff`, `mcountinhibit` to zero and `stimecmp` to all ones.
+FROST 的启动条件为：FS 初始状态，VS 关闭，MIE 和 MPRV 处于清除状态，且每个复位源的 `mcause` 值为零。`misa` 位对应的 CSR 可以接受写入操作，并且会保留其构建时的初始值。两个计数使能寄存器均复位为 `0x7ff`，`mcountinhibit` 位为零，`stimecmp` 位则全为 1。
 
-| Field | FROST readback |
+| 领域 | FROST 回读 |
 |---|---|
-| `mstatus.MPP`, `dcsr.prv` | Encoding 2 writes U |
-| `mtvec`, `stvec` | Keep BASE and bit 0, clear bit 1 |
-| `mepc`, `sepc`, `dpc` | Keep bit 1, clear bit 0 |
-| `medeleg` | Writable mask `0xb3ff`. Bit 0 is writable even though IALIGN=16 precludes instruction-address-misaligned traps |
-| `mideleg` | Writable mask `0x2222` for supervisor interrupts and counter overflow |
-| `sip` | Only delegated bits are visible. SSIP and LCOFIP are writable when delegated. STIP and SEIP are read-only |
-| `mip.SEIP` | Reads include the external signal. Set and clear instructions modify the software bit alone |
-| `mcause`, `scause` | Keep all 64 bits on a software write, even for codes the hart never raises |
-| `mtval`, `stval` | Keep all 64 bits on a software write, including noncanonical addresses |
-| `satp` | Bare and Sv39 keep the low nine ASID bits and all 44 PPN bits. Software must write zero for Bare. Other MODE values leave the entire CSR unchanged |
-| `miselect`, `siselect` | Values above `0x1ff` read back as `0x1ff` |
-| `menvcfg.CBIE`, `senvcfg.CBIE` | Writing `10` stores `00`. Builds with `CBO_INVAL_AS_FLUSH` also map `11` to `01` |
-| `senvcfg.PMM` | `00` disables masking, `10` masks seven bits and `11` masks sixteen. Writing `01` keeps the previous field value |
-| `mhpmevent3` through `mhpmevent10` | An unsupported event code reads back as zero. OF and the M, S and U inhibit bits remain writable |
-| `vtype` | Bit 63 and bits 7:0 hold the base vector fields. With [matrix state](vector/README.md#integrated-matrix-extension-switches-and-vtype-state) enabled, bits 62:60 depend on SEW and bits 59:57 hold the format controls. Setting `vill` clears all other bits |
-
-## CSR writes
-
-CSR instructions execute one at a time at commit, sequenced by the ROB
-serializer (see the [ROB README](tomasulo/reorder_buffer/README.md)). A CSR
-commit never coincides with a trap or xRET, and `cpu_ooo` sets `csr_file`'s
-`COMMIT_EXCLUDES_CONTROL_TAKE` so the CSR file can rely on that and drop take
-priority from its write paths; simulation assertions in both modules check the
-rule. Trap entry updates the CSRs through one-hot enables from `trap_unit` (an
-M-side save, an S-side save, or Debug Mode entry), which it builds beside the
-take decision rather than from it.
-
-A write to `fflags`, `frm`, or `fcsr` sets `mstatus.FS` to Dirty even if
-the stored value stays the same. CSRRS and CSRRC with `rs1=x0`, and CSRRSI
-and CSRRCI with a zero immediate, read these registers and preserve FS.
-When FS is Off, accesses to all three registers trap.
-
-Fetch translation is registered from the next `satp` mode and privilege,
-so it changes on the same edge as a CSR write, trap or return. In the integrated
-profile, the CSR file prepares that complete flag for MRET, SRET and neither
-return, then selects with the return inputs while preserving write, debug
-and trap priority.
-
-A CSR instruction that accesses `satp`, or writes `mstatus` or `sstatus`, can
-change address translation or `mstatus.FS`, which ID's decode reads, so
-everything after it must be refetched under the new state. The ROB serializer
-waits for committed stores to drain and then retires the CSR. The write lands
-in `csr_file` the next cycle, from the registered commit bus, and a full
-pipeline flush follows one cycle after that. It is the same FENCE-class flush
-that FENCE.I uses, so it also drops the fetch provider's buffered lines. Across those two cycles `cpu_ooo` blocks trap,
-Debug Mode, and xRET takes and ignores exceptions, so no younger instruction
-can overwrite the CSR write or act on the old translation. Separately,
-`csr_file` raises a one-cycle translation-changed pulse (it suppresses direct data
-hits, clears the instruction result and discards the walker's walk) for every `satp` access, and
-for an `mstatus` write only when MPRV changes (or MPP while MPRV is set). A
-second pulse asks the TLBs to drop every entry when the `satp` root changes
-under the same ASID, or MPRV changes. SUM and MXR changes keep the TLB entries
-resident. Each data lookup applies the live SUM, MXR and effective privilege
-to the raw leaf permissions. The DTLB qualifies its registered permissions
-with the same context. Linux toggles SUM around every user copy, so this keeps
-both TLBs warm across syscalls.
-
-Ssnpm uses `senvcfg.PMM` for effective scalar U-mode data accesses, including MPRV
-with MPP=U, unless MXR is set. The field supports PMLEN 0, 7 and 16, resets to
-zero, and preserves its value on a reserved encoding. SUM does not select the
-masking mode. A `senvcfg` write captures the legalized PMM in the registered
-mode on the write edge, before a younger store can allocate an early address.
-Writes to mstatus or sstatus, traps, xRETs and debug transitions flush the
-pipeline while the mode updates. An assisted misaligned access receives the
-exact transformed address so that its faults and split parts use the same
-address interpretation. The trap unit latches a data fault's address before
-the transform, together with the mode and translation state, and applies the
-transform to the latched value. The vector head unit applies the exact
-transform (sign extension under Sv39, zero extension under Bare) to each
-vector element address after the element-address addition, and to the first
-and last byte of a span, before translation; a vector memory
-fault's xtval is the transformed address.
-
-## Vector state
-
-With `VECTOR=1`, `csr_file` holds the vector state: `mstatus.VS` (bits 10:9,
-with its `sstatus` view), `vstart`, `vxsat`, `vxrm`, `vcsr`, and the read-only
-`vl`, `vtype` and `vlenb`. VS resets to Off and has the four FS states. While it
-is Off, the ROB marks every vector CSR access illegal at allocation; writing
-`mstatus` or `sstatus` is followed by the full flush described above, so no
-younger instruction keeps a legality decision made under the old VS. A write
-to `vstart`, `vxsat`, `vxrm` or `vcsr` sets VS to Dirty, and SD is set while
-FS or VS is Dirty. A read that does not write, such as `csrr`, leaves VS
-unchanged. `vstart` keeps log2(`VLEN`) bits, `vlenb` reads `VLEN/8`, `vl` resets
-to 0 and `vtype` to vill.
-
-`vsetvli`, `vsetivli` and `vsetvl` configure the vector unit. While VS is
-Off (always, with `VECTOR=0`) ID decodes vector instructions as illegal.
-Configuration instructions dispatch in slot 1 only and go to MUL_RS,
-which issues them through its divide gate to the vector-config unit
-(`vector/vec_cfg_unit.sv`) in the muldiv shim. The unit computes the new
-`vtype` (vill for a reserved or unsupported type), VLMAX and `vl`. The
-result is `min(AVL, VLMAX)` for an immediate AVL or a nonzero `rs1`. With
-`rs1 = x0` and a nonzero `rd`, the register forms request VLMAX. The unit
-returns `vl` to `rd` on CDB slot 5. The wrapper keeps the result per ROB tag.
-When the instruction retires (never beside a second instruction), the CSR
-file installs `vtype` and `vl`, clears `vstart` and sets VS to Dirty.
-With matrix state (the default at VLEN 128 and 256), register-form `vsetvl` also accepts
-bits 62:57 of the requested type. The wrapper carries a write indicator
-and the three stored format bits to retirement. The tracker needs only
-the low eight bits and `vill` for speculative register group checks.
-With both registers `x0`, the instruction preserves `vl` when the old type
-is valid and VLMAX stays the same. The ISA reserves this form if `vill` was
-set or VLMAX changes. For a supported new type in this form, FROST clamps
-the previous `vl` to the new VLMAX.
-For ordinary AVL requests in the ISA's flexible middle interval, FROST
-grants VLMAX.
-
-The vector integer and floating-point instructions listed for `vec_engine`
-below also execute. ID decodes them as `VARITH` (or `VARITH_X` with an
-x-register scalar operand), which dispatch sends to INT_RS only to hand the
-scalar operand to the ROB, or as `VARITH_F` with an f-register scalar operand,
-which uses FP_RS to capture its scalar operand; `vfmv.f.s` is `VTOF`. OP-VE element
-groups are `VARITH_C` and Zvvm matrix multiply-accumulate ops are `VARITH_M`;
-neither takes a scalar reservation station. Legality
-that depends on `vtype` (vill, register-group alignment, mask-destination
-overlap, a masked write of v0) is decided at allocation from the `vtype` in
-effect at that point, which a tracker beside the rename checkpoints keeps
-(vector arithmetic waits at dispatch while a register-form `vsetvl` leaves it
-unknown). Configuration allocation restarts the three-cycle wait for an
-empty configuration pipeline before the registered ROB in-flight indication
-arrives. The tracker reloads architectural `vtype` only after that wait,
-allowing the retiring CSR update to arrive. A simulation check records the
-tracked `vtype` at the allocation of each vector arithmetic instruction, including
-cryptographic groups, and each vector-to-scalar instruction and requires the CSR file's
-`vtype` to equal it when the instruction retires.
-`vector/vec_dispatch_legality.sv` evaluates the EEW, EMUL, alignment and
-overlap rules (`vector/vec_arith_legality.sv`) for the instruction at the
-decoded queue's head under the tracked `vtype`, from the queue's registered
-head shadow and the tracker's registers into one register. An instruction of
-the vector arithmetic opcode other than a configuration instruction (the
-integer, carry-less multiply and floating-point families, `vmv.x.s`, `vcpop.m`, `vfirst.m`,
-`vfmv.f.s`, and encodings that decode rejects) and OP-VE wait one cycle at the head
-for that result, and dispatch
-takes it into the allocation's illegal-instruction check. Scalar instructions
-and vector loads, stores and configuration instructions do not wait, and the
-decode stages and the queue are those of a build without the unit, except that
-only `VECTOR=1` decodes the floating-point, packed dot and crypto forms. Only the
-floating-point forms count as FP instructions. The queue head registers the
-restart classes with arithmetic legality. For a vector build, the queue also
-samples four reservation station selects on the same edge as the head control
-fields. Paired dispatch uses those selects when it checks station capacity
-before saving a rename checkpoint.
-In dispatch, configuration has already bounded `vl`. The remaining checks
-use bit tests. Register groups are 2-bit size codes from tables of LMUL and SEW, alignment is a test
-of a register number's low bits, and two aligned groups overlap exactly when
-their register numbers agree above the larger group's size. Without the unit,
-dispatch uses the four LMUL classes of `vector/vec_lmul_legality.sv` that the
-queue carries, and ID rejects every OP-V instruction anyway.
-Sources that overlap at different element widths are reserved; this includes
-using v0 as both a mask and an integer or floating-point data source.
-Widening multiply-accumulate, integer or floating point, also reads its old
-double-width destination, so a narrow source may not overlap that
-accumulator.
-The tracker also checkpoints whether
-`vstart` is nonzero, clearing it for each dispatched vector instruction. A
-checkpoint also records whether an allocation owns that prediction, so a delayed
-architectural `vtype` reload cannot overwrite a younger load/store's clear. A
-later CSR access or full flush discards the prediction before reloading the
-architectural state. The ownership bit adds no dispatch wait, including after
-immediate configuration instructions. Most arithmetic rejects nonzero `vstart`,
-which the specification permits. Whole-register moves, carry-less
-multiply and packed dots honor the start index.
-`vmv<nr>r.v` traps with `vill`. On an otherwise valid move, FROST writes no elements for the reserved case `vstart >= nr * VLEN / SEW`.
-A packed dot checks the architectural index when the tracker predicts a
-nonzero start. An index at or above VLMAX traps, while an index in the tail
-leaves `vd` unchanged. Cryptographic element groups restart at multiples of four.
-AES, SHA-2 and GHASH use four-element groups. The registered geometry check
-requires room for a complete group even when `vl` is zero. SHA-512 at VLEN 128
-uses LMUL 2 or larger. A scalar AES key occupies the first group of its
-source register, which may be unaligned to LMUL and must be outside the
-destination group. SHA-2 requires its destination to be disjoint from both
-sources. OP-VE rejects masked encodings, unsupported widths and partial
-groups with an illegal-instruction exception. The head checks the low two
-bits of architectural `vl` and `vstart` before retirement. A legal dispatch
-with an issue queue reservation may check them while older arithmetic drains.
-If arithmetic retires on that edge, the check uses the unchanged `vl` and the
-cleared `vstart` from that retirement. Other heads wait for the CSR updates.
-A pending CSR write or live memory head still blocks the check. A dispatch
-fault waits for the backend to drain. The engine reads
-all four elements of each source before writing the group, preserves prestart
-and tail elements, and uses a fixed sequence for a given instruction and
-configuration. Masked carry-less multiply suppresses only the destination write.
-The scalar extracts `vmv.x.s` and `vfmv.f.s` read element zero regardless of
-`vstart` and `vl`. FROST rejects `vmv.s.x` and `vfmv.s.f` at any nonzero
-`vstart`, even with an empty body. At zero start they write element zero
-only for nonzero `vl`. When arithmetic retires,
-`vec_unit` queues it with its scalar and the architectural `vl`, `vtype`,
-`vstart`, `vxrm` and `frm`, and the engine executes it after commit; the CSR
-file clears `vstart` and sets VS Dirty. `vmv.x.s`, `vcpop.m`,
-`vfirst.m` and `vfmv.f.s` execute off the ROB head once older vector writes to
-their source registers (and older `vl` updates for `vcpop.m` and `vfirst.m`)
-have drained, returning their registered result on CDB slot 6 without waiting
-for the rest of the vector backend to empty; they retire alone in slot 1
-because `vec_unit` observes only the slot-1 commit bus for `o_vtox_commit`
-(`vtype` legality is checked at dispatch). Only `vcpop.m` and `vfirst.m` take
-extra cycles to mask, count or scan and combine the 64-bit blocks.
-An early partial flush pauses off-head scalar writeback for its cycle. The
-vector unit removes younger work at the edge and retains an older result for
-the next grant, keeping the circular age comparison outside CDB selection.
-The ROB records an allocation fault and waits for completion before taking
-the exception. The fault clears the VIQ consumer flag. FP scalar-operand
-arithmetic (`VARITH_F`) captures its scalar through FP_RS and completes on
-CDB slot 6 through `fp_shim`'s pipelined fast scalar FP path. Crypto element groups (`VARITH_C`)
-and matrix multiply-accumulates (`VARITH_M`) use the vector unit's head
-service, and `VTOX` and `VTOF` use off-head service. `VARITH` and
-`VARITH_X`, including vector-vector FP, complete through the integer
-reservation station even when allocation has recorded a fault.
-Scalar integer programs, including CoreMark, do not enter these states.
-Retiring these scalar-result instructions clears
-`vstart`, dirtying VS only if that changes it. Saturation from active,
-committed elements sets sticky `vxsat`. CSR accesses wait for the older vector
-effects they can observe or overwrite: `vxsat` and `vcsr` wait for saturation,
-and `fflags` and `fcsr` wait for FP flags. An `mstatus` or `sstatus` read that
-returns a value, or a full write, waits for both classes because those effects
-can dirty VS or FS and change SD. A set/clear with no result waits only for the
-classes selected by its VS and FS write masks. Unrelated CSR accesses,
-including a no-result set/clear of MIE, can proceed during a long vector
-division. The status-write translation drain and refetch described above still
-apply independently.
-
-The pending-effect mask covers retirement, the registered queue handoff, every
-queued instruction and the active arithmetic instruction through its final
-flag pulse. Retired work retains this protection across a flush. The two vector
-memory contexts and posted stores reserve no saturation or FP effects, so their
-occupancy alone does not hold these CSR accesses. Configuration and rounding
-state are captured at vector retirement; later CSR changes do not alter an
-older instruction's operands.
-
-Floating-point arithmetic uses the same queue. A vector FP instruction is an FP
-instruction for `mstatus.FS` (Off makes it illegal, at ID and again at
-allocation). FROST traps on reserved `frm` for dynamic rounding, including
-sum reductions, square root and reciprocal estimate, even with no active
-elements. Moves, slides, merge, min/max, sign, compares, class, reciprocal
-square-root estimate, fixed RTZ/ROD and exact widening conversions other
-than BF16 ignore `frm`. BF16 widening (`vfwcvtbf16.f.f.v`, subcode 13) is
-exact. The specification reserves its use with an invalid `frm`, and FROST
-traps in that case. A `VARITH_F` instruction obtains its f-register operand
-through FP_RS, including ordinary producer dependencies and flush handling. The
-pipelined fast scalar FP path in `fp_shim` returns the raw scalar bits on CDB
-slot 6 with zero flags; retirement carries
-that value into the committed vector queue. The vector lane applies NaN boxing
-and raises flags only for active elements. `vfmv.f.s`
-executes off the ROB head like `vmv.x.s` and returns element zero on CDB slot 6,
-NaN-boxed when SEW is 16 or 32; it writes the f register when it retires and
-clears `vstart`. The engine collects the exception flags of an instruction's
-active elements and, when the instruction finishes, sends them to the CSR file
-in one pulse if any is set; the CSR file ORs them into `fflags`. FS is set
-Dirty by `vfmv.f.s`'s register write and by a flag pulse, also when `fflags`
-already held those flags; a vector FP instruction that raises no flag and
-writes no f register leaves FS as it was, Initial or Clean included. The pending
-FP-effect check makes a read of `fflags` see the flags of every older vector
-instruction and none of a younger one, in program order with scalar FP
-instructions, whose flags accrue as they retire. Simulation checks in
-`cpu_ooo` enforce the dependency rules above at CSR commit. Independent CSR
-writes may coincide with a vector flag pulse; `csr_file` checks flag
-accumulation and dirty-state updates for those collisions. FROST executes `vfmv.f.s` with nonzero `vstart`,
-where Spike traps it. With every element masked off,
-`vfredusum` returns its seed unchanged and raises no flag even for a signaling
-NaN, where Spike returns the canonical NaN and raises invalid.
-
-ID decodes the unit-stride, strided and indexed loads and stores (each with
-one to eight fields), the fault-only-first loads, and the whole-register and
-mask loads and stores as `VLOAD` and `VSTORE` (illegal with VS Off); they
-dispatch in slot 1 only with `RS_NONE` and take an entry in the vector memory
-table (`vector/vec_vmt.sv`), holding the next one while all four entries are
-live. In `id_stage/instr_decoder.sv`, `vector_mem_ok` rejects `mew = 1`,
-reserved `lumop`/`sumop` values, masked (`vm = 0`) whole-register and mask
-forms, whole-register field counts other than 1, 2, 4 or 8 (`nf` outside
-`{0, 1, 3, 7}`), nonzero `nf` on mask forms, and nonzero widths on
-whole-register stores and mask forms before dispatch; only legal bit encodings
-of those forms reach `vec_head_mmu`, which checks register-group alignment and
-`vtype`. Neither `instr_decoder` nor `vec_head_mmu`'s legality predicate
-depends on `VLEN`. Without the unit, ID decodes only the one-field unit-stride, the
-whole-register and the mask forms that way, and the others are illegal there.
-The table lists the vector memory instructions in flight in program order for
-the load and store queues' range holds (including 64-byte block holds on
-Zicbom entries), marks an entry retired on the edge the ROB head passes it, and
-frees unretired entries one cycle after a flush removes them. Head zero/run
-completion and final VMU service each decode their index into a four-bit mask;
-the OR releases both owners if they finish on the same edge, including an
-entry retiring on that edge. Allocation uses only entries free before the
-edge, so a completion cannot free a reused generation. Its registered
-"no live retired entry" output holds the serializer's FENCE, FENCE.I and
-SFENCE.VMA drain, the store-conditional unit's firing and arming, the
-misaligned-access engine before
-its first access, and interrupt and debug-halt takes (`sq_committed_empty_for_trap`).
-At the ROB head, `vector/vec_head_mmu.sv` samples the head metadata and
-head-match predicate in local registers. Ordinary unmasked unit-stride
-loads/stores with nonzero `vl` and zero `vstart` may prepare legality, base,
-span and translation while older vector work drains. Masked, indexed,
-strided, segment, whole-register, mask and fault-only-first forms keep their
-serialized admission. The build option `FROST_VEC_STRIDE_SPAN`, on by
-default, also lets unmasked single-field strided word loads with a nonzero `vl`
-and a zero `vstart` prepare. See [stride-8 word loads as
-spans](vector/README.md#stride-8-word-loads-as-spans).
-Preparation does not read `v0`. Ordinary unmasked
-zero-`vstart` spans derive the first and last element directly from `vl`,
-skipping the two mask-search states while retaining registered address sums
-and page checks. Empty spans still perform no memory access.
-Whole-register loads and stores use `evl = NFIELDS * VLEN / EEW` even with `vill`. FROST makes no memory access for an otherwise valid transfer with the reserved `vstart >= evl`.
-
-A completed preparation waits in `HM_PREPARED` when the backend is busy;
-an already-ready result bypasses that holding state. The head retains the last
-legal ordinary load and store decode descriptors. Their keys include the
-operation, encoding modifiers and `vtype`. A different scalar base or vector
-register group can reuse the decode when the new group is aligned for EMUL. The head registers the scalar base register number and
-element width with the candidate, then selects the stride register at decode
-for a strided instruction. A match
-uses the first wait cycle to settle the scalar base read.
-The following decode cycle rechecks the sampled configuration and registers
-both span addresses from the read response. A newly decoded Bare span can
-also capture both addresses here when the scalar store queue has drained and
-the backend grants credit. Its first wait cycle still checks the head. A
-blocked or translated cold span retains the separate address stage.
-A Bare span with its endpoints already registered checks PMA alongside the
-page split. For a single-page span, when the store queue has drained and
-the backend grants admission, the same edge reserves the range and sets the
-head shield. Range publication and CDB completion still have separate cycles.
-Translated spans, faults and uncached fallbacks retain their page checks. Cold
-descriptors keep the extra head-check cycle. The candidate's tag comparison
-remains registered, and every instruction samples its own base and CSRs and
-repeats translation with a fresh preparation epoch. A prepared span that
-translated to cached DDR without a fault also leaves that state once
-`vec_unit` admits it (`i_span_admit`, registered): one of the two retired
-descriptor entries is free, and every older arithmetic instruction has left
-the queue. The last issue may grant the next cycle's credit if the commit
-registers hold no new arithmetic. Arming reserves that entry before VMT publication; the reservation
-lasts through retirement or cancellation. Only this head can consume it.
-Both retired descriptors survive younger flushes and carry their complete
-routing payload, register group and VMT index. The private head record may
-prepare another command while either entry waits. The span then
-arms, publishes its range, completes and retires while older vector work
-still executes. Its descriptor waits until the memory unit can accept another
-command and the registered reservations of older executing arithmetic, those
-of every live FP context included, no longer meet its
-register group (read or written for a load, written for a store). The cycle
-after an arithmetic issue is also excluded, because its registers reach the
-registered reservations a cycle later. The build option
-[`FROST_VEC_EARLY_LOAD`](vector/README.md#early-retired-loads), on by default,
-also admits a span while older arithmetic is queued. A retired load then enters
-the memory unit at once, and only its register write waits. Prepared success,
-fault and uncached-fallback metadata stays private: no VMT publication,
-CDB completion, shield, fault indication, data request or VRF write. Context
-or vector-configuration changes, pending CSR writes, head replacement,
-interrupt/debug arming, partial/full flush and translation invalidation
-cancel unpublished work throughout preparation. A cancelled walker owner
-remains pending until its response or shared-walker discard, blocking epoch
-reuse even for the same VPN. Faults resume through the guarded fault arm
-and settle states. Uncached/element and partial execution waits for the full
-older backend, including pending VRF writeback, before resuming its original
-service path. It rechecks the match after admission and before raising the
-interrupt shield. Once an element run has started (`run_started_q`), a head
-mismatch without a full flush or fatal stop holds every non-response run state
-(`HM_RUN_SEEK`, `HM_RUN_IDX`, `HM_RUN_IDX_CAP` while preserving the single
-captured VRF index word, `HM_RUN_IDX_ADD`, `HM_RUN_ADDR`, `HM_RUN_SPLIT`,
-`HM_CHECK_P0/P1`, `HM_WALK_REQ_P0/P1`, `HM_WALK_EVAL_P0/P1`, `HM_RUN_ARM`,
-`HM_RUN_SETTLE`, `HM_RUN_LAUNCH`, `HM_RUN_UNC_RD`, `HM_RUN_UNC_PRE`,
-`HM_RUN_TRIM`, `HM_RUN_TRIM_SETTLE`, `HM_FAULT_ARM`, and `HM_FAULT_SETTLE`)
-rather than advancing without a matching head or returning to idle and replaying
-elements from `vstart`, while states waiting on already-accepted work
-(`HM_WALK_WAIT_P0/P1`, `HM_RUN_WAIT`, `HM_RUN_UNC_WAIT`, `HM_RUN_UNC_WB`,
-`HM_CDB_OK/FAULT`, and `HM_WAIT_RETIRE`) continue to consume accepted responses
-without launching new requests or reading the VRF. Preparation cancellation and
-the `HM_PREPARED` park apply only before a run starts, so neither can release a
-held run. A suppressed first launch returns to idle; a suppressed later launch
-waits for the same head and emits its descriptor once. The matching-head path
-gains no service cycle. In `cpu_ooo.sv` (`i_head_safe`, `i_head_tag`,
-`i_rob_empty`, and `mispredict_recovery_pending` in
-`misprediction_flush_controller.sv`), an admitted vector memory op at `tag_q`
-cannot retire ahead of its CDB completion and no branch can commit at the ROB
-head ahead of it, so a mid-run head mismatch before `HM_WAIT_RETIRE` without
-`flush_q` or `fatal_q` stays unreachable (checked by simulation and formal
-assertions; the head-control unit bench defines `FROST_TEST_VEC_HEAD_MISMATCH`
-to drive such mismatches directly). A flush suppresses walks and publications
-immediately and clears the local state on the following edge; the trap's `vstart` sideband
-remains available on the trap-taking edge. A local CDB acknowledgement
-suppresses duplicate completion while the state machine enters its retirement
-or trap wait. The unit reads `rs1` through the integer register file's extra
-read port and checks `vill` (except on whole-register forms), EMUL in
-`[1/8, 8]` and register-group alignment. On masked element loads and stores,
-the data group and any index group must exclude `v0`. Unmasked,
-whole-register, and mask transfers do not read `v0`; their integer base read
-does not wait for the vector read-port grant. Port 4 has a registered owner
-shared by head mask/index/uncached-store reads, VMU store gathering, and
-off-head vector-to-scalar reads. A read retains its owner through synchronous
-capture. Retired VMU gathering has priority at the next free boundary;
-nonowners stall. Off-head readers reserve ownership while waiting for operand
-hazards or VMU drain, so releasing a hazard adds no arbitration cycle; the
-actual read still obeys those hazards and the existing head claim. The arbiter samples request priority and the
-previous owner separately, with one registered bit selecting retention after
-a read. This preserves the grant edge and synchronous capture while keeping
-the late hazard verdict on a data input. Older-ROB hazards reduce through
-kept groups of four. Register-group membership compares independent prefix
-parts, and a balanced reduction joins the ROB groups with backend and VL
-checks. Uncached admission remains serialized behind the whole backend. On indexed stores, data
-and index groups may overlap only at equal element widths. Both checks cover
-every data field of a segment. The unit then computes the active byte span
-from `vl`, `vstart` and `v0`. Mask transfers index bytes up to
-`ceil(vl / 8)`. Whole-register transfers use `NFIELDS * VLEN / EEW`
-elements regardless of `vl`. The ISA reserves a whole-register restart
-at or beyond this length. FROST retires it without accessing memory.
-The unit uses its own input to the shared L2 TLB and
-page-table walker to translate the one or two touched pages, then records the
-physical page segments in `vec_vmt`. It completes on CDB slot 6 to retire
-alone in slot 1, clearing `vstart` and setting VS Dirty on loads and when
-`vstart` was nonzero. Translated walk admission first waits for a registered
-verdict that all older committed scalar stores and vector stores have drained.
-The vector summary covers retirement handoff, both descriptor entries and active
-stores through final acknowledgement; unpublished preparation does not count
-as its own predecessor. The final arm also requires committed scalar stores
-to be empty. These checks preserve invalid-to-valid PTE visibility without an
-intervening translation fence. The head unit receives the registered commit one cycle after the
-table retires the entry. A simulation check forbids a full flush in that
-cycle because it would mask the registered commit. While a synchronous vector
-memory fault is pending for the matching ROB head (`HM_CDB_FAULT` and
-`HM_WAIT_TRAP`), the head unit raises `o_vmem_head_fault`, which excludes the
-faulting vector memory op from `cpu_ooo`'s misaligned-access assist without
-relying on the interrupt shield (which stays high through `HM_WAIT_RETIRE` for
-non-faulting vector ops). For a page or access fault found during translation,
-`xtval` holds the virtual address of the first active byte in the faulting
-page. If an element straddles two pages and the second page faults, this
-address is the base of the second page. If earlier whole
-elements lie on a valid first page before a faulting second page, `vec_vmu`
-executes those first-page elements before a synchronous machine or supervisor
-trap records the first unexecuted element in `vstart`. The CSR file registers
-that entry and writes `vstart`, and sets VS Dirty, on the following edge;
-nothing retires or writes a CSR in between. Machine or supervisor interrupts
-and Debug Mode halts between elements of a strided, indexed, segment,
-fault-only-first, or uncached element run use the same `vstart` path; a
-partial-load fault in Debug Mode re-parks without that `vstart` update. After retirement,
-`vector/vec_vmu.sv` splits the access into 32-byte sectors across six
-line-client identities (IDs 2..7) to the coherence home, freeing the `vec_vmt`
-entry once all sector responses and VRF writes finish. Each command owns one
-of two instruction contexts until it completes, and every identity records
-its context, request kind, sector, byte mask and VRF routing, so a response
-never uses another command's state; contexts complete one per cycle. One
-pipelined datapath forms the sectors of one command at a time, in instruction
-order, across address, mask, allocation and store-gather stages into a
-two-entry request queue: loads issue up to one sector per cycle, and stores
-stream VRF reads across beats of a sector and overlap the next sector's word-0
-read with the previous sector's final capture once that sector has spent a
-cycle in stage L (back-to-back across multi-word sectors at VLEN 128; two
-cycles of three for one-word sectors at VLEN 256 and 512). A store sector's 32 bytes are
-copied into its queue entry when the last VRF beat is captured, and the entry
-is free again when the line client takes the request. Forwarding cover masks
-for up to three VRF registers per sector are computed in the mask stage and
-shifted as reads advance in the gather stage. Idle command registers, free
-context payloads and the empty queue entry may sample their inputs before
-admission;
-ownership and valid flags expose them on the accepting edge. A live context's
-register group stays fixed, with separate flags reporting it through load
-completion or store capture. The build option
-[`FROST_VEC_FAST_TURN`](vector/README.md#faster-memory-context-turnaround),
-on by default, drops a load's flag with its last register write and lets a
-context take its next command in the cycle in which it reports completion.
-A retired span may start in the free
-context while the other command drains, once a registered check made a cycle
-after the descriptor appears finds no conflict: its registers must not meet
-a live load's destination group, and its VMT sectors must not meet a live
-store's, or for a store a live load's. With `FROST_VEC_EARLY_LOAD=1` a
-retired load may share registers with an older one, and writes them once that
-load has freed them. The descriptor captures its register
-group mask alongside its other fields; the integrated VMU uses that mask
-directly, with an independent decoder checking the handoff in simulation.
-Standalone VMU users retain the local decoder by default. Selecting the next
-descriptor after an acceptance invalidates the cached verdict; its next check
-includes the newly allocated context. An enqueue behind the selected
-descriptor leaves that selection and its payload unchanged. A store is
-therefore posted: once
-its payload is captured, the next span starts while the store waits for its
-acknowledgements, and its VMT entry, which holds scalar accesses to its
-sectors and every fence-like drain, stays live until the last of them; the
-Svvptc walk guard waits for it through the unit's store-busy output. A
-retired store may also start while the retired load that writes its source
-registers is live in the other context (load-to-store forwarding): before
-each VRF beat it waits until no load identity, writeback beat or registered
-write still has to write a byte of that register in the store sector's
-32-byte VRF window, requesting the read port on the cycle a next-state
-verdict says the last such write lands, so it reads the register on the
-cycle after. A load sector that writes only other bytes of the register (the
-other half of a VLEN 512 register, or the part of a register past a window
-that starts mid-register) does not hold the read. A store never forwards
-from a serial load. Once
-a retired store has captured every byte while it still waits for an
-acknowledgement, it moves into a one-entry posted-store record, which frees
-its context without completing it and completes the store, with its VMT
-release, after the last acknowledgement; the record counts as a live store
-for the sector check, the store-busy output and the idle outputs, and serial
-stores never move. [Load-to-store forwarding](../../../../docs/vector_load_store_forwarding.md)
-describes the rule and its checks. Element runs and partial launches start only in an empty
-unit (record included), and uncached accesses wait for the whole unit to drain. The unit reports the
-registers its live loads own until their last write and the registers its
-live stores read until every byte is captured, and the vector unit orders
-younger arithmetic against them, so arithmetic may overwrite a store's
-source while the store waits for its acknowledgements. A failed sector
-response after retirement, or during a partial first-page run ahead of a
-second-page fault, suppresses further VRF writes and raises a sticky hart
-fatal error alongside `o_cache_fatal`.
-
-For a cached element run the instruction is still at the ROB head. The VMU
-checks each element, segment field or sector group before reporting completion.
-If a load field spans two sectors, both replies must succeed before either
-part can write the VRF. On an error the VMU drains the command and reports
-the failure to the head unit. The head stops the run with a load or store
-access fault (cause 5 or 7), or trims a fault-only-first load past element
-zero. A split store can already have written the successful part. No later
-field or element issues.
-
-Vector loads and stores reach every region a scalar load or store of the same
-width and kind can (cached DDR, low BRAM, the device windows, and Svpbmt NC/IO
-pages), with scalar PMA, Sv39 permission, and alignment rules. Sv39 page and
-access faults determined by the registered walker response, permissions, PPN
-range, and PBMT leave the walk-wait state immediately, with no extra evaluation
-cycle. Cached translations also leave that state immediately. The remaining
-non-PMA PBMT leaves and non-cached PMA leaves register their classification and
-physical page before evaluating the multi-window PMA checks, keeping those
-comparators off the L2TLB response path. Unit-stride,
-whole-register, and mask accesses whose translated span stays in cached DDR
-(`PBMT = PMA`) use `vec_vmu`; if either span page maps to an uncached region,
-or when an element of a strided, indexed, segment, or fault-only-first run
-targets an uncached region, `vec_head_mmu` executes each uncached beat one at a
-time at the ROB head over the shared uncached data port after draining committed
-stores and settling the head interrupt shield. A beat to an NC or IO page
-carries Device attributes, also over low BRAM. Uncached device reads never
-speculate, and single-element device reads never replay. After a bus error on
-segment field `k > 0`, restarting a segment load may read fields `0..k-1`
-again, and restarting a segment store to a device writes those fields again.
-A fault-only-first segment trim can also cause those reads to repeat if
-software restarts the load. Low-BRAM vector stores invalidate the scalar L0
-read cache and any overlapping LR/SC reservation. In the bare-metal DDR layout,
-a program built with the vector extension places its stack in cached DDR for
-cached throughput and hardware misaligned stack accesses. In the BRAM layout,
-its static data and stack are in low BRAM, where naturally aligned vector
-accesses execute (see the
-[software memory configuration](../../../../sw/README.md#memory-configuration)).
-
-Strided and indexed loads and stores run their active elements in order at
-the ROB head, except the stride-8 word loads that `FROST_VEC_STRIDE_SPAN=1`
-turns into spans. A strided form reads its stride `rs2` through the same extra read
-port after `rs1` and forms element `i`'s address as `rs1 + i * rs2` by a running
-sum; an indexed form reads element `i` of the index group `vs2` through the VRF
-read port and adds it, zero-extended, to `rs1`. For each element the unit
-applies pointer masking, translates the one or two pages of the element's
-bytes, and then either gives `vec_vmu` a descriptor for the element or its eligible
-sector group (for cached DDR) or issues a single-beat request on the head uncached data port (for
-low BRAM, device windows, and Svpbmt NC/IO pages), waiting for its completion
-before the next element, so the ordered and unordered indexed forms both run in
-element order. For unordered and strided stores, this last-active-writer
-behavior is a FROST policy. Indexed-ordered stores require it architecturally.
-For stride zero, FROST emits one access per active element even with `rs2 = x0`.
-The ISA requires that count for a nonzero register containing zero.
-Within a translated run, `vec_page_reuse` holds up to two successful cached
-translations for the current attempt as 4 KiB frames
-(each 4 KiB page of a superpage or NAPOT leaf has its own frame), keyed by the
-pointer-masked page number and the attempt epoch. An element whose first page
-is in the table takes that frame at its page check, after the canonicality
-check and the older-store drain, instead of walking. A split element looks up
-its second page again in the cycle that resolves the first. It can use the
-saved frame even if the first page's fill evicts that entry on the same edge.
-Using the saved frame leaves the replacement in the table, so a later element
-can walk the evicted page again. Only a matching cached walk response fills
-the table; faults, invalid PTEs, NC, IO and device leaves and
-their PMA evaluation never do. The start and end of the instruction, flush, a
-change of translation context and translation invalidation empty the table,
-and an invalidation after an element's first-page check and before the element
-arms sends it back to that check, so both of its pages are checked again while
-the elements already performed stay done. Bare runs and span forms do not use
-the table. A strided form's legality is that of the unit-stride form. An
-indexed form's data has EEW SEW and EMUL LMUL and its index group the width
-field's EEW and the matching EMUL, which must lie in `[1/8, 8]`; both groups
-must be aligned, and a load's destination may overlap the index group only with
-equal EEWs, at the index group's lowest register when the destination EEW is
-smaller, or at the destination group's highest register when it is larger and
-the index EMUL is at least 1. A masked load's destination group may not contain
-`v0`. The mask is a source with EEW 1, so a masked store cannot use `v0` as data
-and a masked indexed load or store cannot use it as an index. An indexed store
-may read overlapping data and index groups only when SEW equals the index EEW.
-The head raises an illegal-instruction exception for these reserved encodings
-before accessing memory. A segment form has 2 to 8 fields and treats each
-segment as one element. For a unit-stride segment the stride is NF * EEW. Its
-fields lie one after another from the segment's address, the segment's one or
-two pages are translated first, and each field then either gets its own
-`vec_vmu` descriptor (when cached) or executes as a single uncached beat on the
-head uncached data port (when uncached), for register
-group `vd + f * EMUL` (EMUL at least one register), so translation, permission,
-PMA, and alignment faults on a segment are reported before any of its fields is
-accessed. RVV leaves partial segment accesses before a trap
-implementation-defined. In FROST, a cached or uncached response error on field `k > 0`
-occurs after fields `0..k-1` have completed. On a trap, the core reports the
-segment index in `vstart` and the failing field's address in `xtval`. A
-fault-only-first load past segment zero suppresses the trap and trims `vl`
-to the segment index.
-Restarting a segment load or store at the reported `vstart` starts at field
-`0`. NF * EMUL may not exceed 8, the
-last field group may not pass `v31`, and an indexed segment load's field groups
-may not overlap the index group. The first access waits for older committed
-scalar stores to drain. Before launching each element, segment, or sector group, the unit
-raises the interrupt shield, keeping it up across all fields or grouped elements and
-dropping it once the group completes (holding it through retirement on the
-final active element). While the shield is down between elements, the head unit
-advertises the next element index on the `vstart` sideband so a pending,
-enabled interrupt or a debug halt stops the instruction precisely at that
-boundary, writes `vstart` and sets VS Dirty, and resumes from `vstart` after
-`mret`, `sret`, or `dret`; one armed before the first access is taken first,
-and the instruction then runs from its initial `vstart`. A fault on
-element `i` is reported on the same sideband with `vstart = i` after elements
-`vstart..i-1` are performed. A translation fault reports the element's
-transformed address in `xtval`, or the second page's base if that page
-faults. On a response error, `xtval` holds the virtual address of the first
-byte of the failing element or segment field. If the field spans two
-32-byte sectors and only the upper part fails, `xtval` holds the upper
-sector's virtual base. This includes splits across a 64-byte line within
-one page and splits across pages. If both parts fail, the field's start
-address wins in either reply order. The instruction never writes a range
-into `vec_vmt`, so every younger scalar load and store waits
-until the entry is freed, which happens when the instruction retires after its
-last element. A load whose head-executed part (an element of a run, or the
-first-page run ahead of a second-page fault) writes the VRF reports it to the
-CSR file, which sets VS Dirty then, so a fault that re-parks the hart in Debug
-Mode leaves VS Dirty.
-
-Aligned, non-segmented fault-only-first loads and stride-8 word loads group
-active elements from one cached 32-byte sector per command. The page permission
-and PMA/PBMT verdict must authorize cached access before publication; the group
-never crosses a page or sector. Its mask and element bounds preserve prestart,
-masked and tail bytes. Four fixed word selectors compact stride-8 responses
-before the existing byte writeback. Other strides, unaligned elements, segment
-fields and uncached accesses retain their element path. The next sector starts
-only after every write from the previous group completes. A failed checked
-sector writes no bytes and reports its first active element as the access fault
-or FF trim index. A pending interrupt waits for the group to complete and
-restarts at the next element. Cancellation drops unpublished run requests,
-drains issued responses and prevents further VRF writes from the command.
-Retired spans survive cancellation. The run's VMT entry is still released only by
-head retirement or the existing flush path. With `FROST_VEC_STRIDE_SPAN=1` an
-unmasked stride-8 word load inside one cached page is a retired span instead
-of a run. Its sectors use the same word selectors.
-
-A fault-only-first load (`vle<eew>ff.v`, `vlseg<nf>e<eew>ff.v`) runs as a
-unit-stride (segment) form. A fault on element 0 traps like any load's; a fault
-on element `i > 0` (an absolute index, so also when `vstart = i`) ends the run
-before element `i` without an exception, and the instruction completes and
-retires with `vl` set to `i`. The CSR file installs it on the edge of the load's
-registered commit, one edge after the reorder buffer passes the load. Later
-instructions read the architectural `vl` after that edge (arithmetic at its own
-registered commit, memory instructions at the head, `vcpop.m` and `vfirst.m`
-off the head once the load retires, and `vsetvli x0, x0` at its commit); a
-vector arithmetic instruction right behind the load reads it on the next edge,
-with no cycle to spare.
-FROST preserves `vl` when a fault-only-first load completes without a fault.
-
-The X3 configuration and the opt-in VCU118 `--vector` build use `VECTOR=1`,
-`VLEN=256` and `VECTOR_ADVERTISE=1`, so `misa.V` reads one. Their device trees
-advertise V, Zvbb, Zvbc, Zve32f, Zve32x, Zve64d, Zve64f, Zve64x, Zvfh, Zvfhmin,
-Zvkb, Zvkg, Zvkn, Zvknc, Zvkned, Zvkng, Zvknha, Zvknhb, Zvkt, and the Zvl32b,
-Zvl64b, Zvl128b and Zvl256b length guarantees. Software enables the state by
-writing `mstatus.VS`.
-`VECTOR_ADVERTISE=0` leaves `misa.V` clear without removing the unit.
-With `VECTOR=0` the vector CSRs do not exist, VS reads zero and `misa.V`
-reads zero. This configuration requires `VECTOR_ADVERTISE=0`; advertising
-V without the vector unit is an elaboration error.
-
-The vector unit's datapath blocks live in `vector/`, each with its own
-unit bench. `vec_int_lane` is one 64-bit integer lane: add, subtract and
-reverse subtract, the logical operations and `vandn`, signed and unsigned
-minimum and maximum, shifts and rotates, merge and move, the Zvbb bit and byte
-reversals and counts, and the eight compares, at SEW 8, 16, 32 or 64. Its
-result appears a fixed three cycles after the cycle that takes its input, for
-every operation and operand, as Zvkt requires. A 72-bit adder with a
-separator bit after each byte serves every element width: a separator inside
-an element propagates the carry, one at an element boundary stops it and
-yields the element's carry out, which the compares and minimum and maximum
-use. Compares write one bit per element to `o_mask`. Two segmented barrels
-share constant taps across widths. The narrow port packs the shift result
-on every operation, including a rotate right for non-shift operations.
-Byte counts combine into wider leading, trailing and population counts.
-`vec_mul_lane` forms each element's full product with the signedness the
-operation selects and returns the low or high half, or an accumulate; its full
-products feed the widening multiplies. The
-[packed byte dot product](vector/README.md#packed-byte-dot-products) also uses
-this lane for two 32-bit accumulations per beat. `vec_mask_unit` runs the mask-register
-logical operations, `vcpop.m`, `vfirst.m`, `vmsbf.m`, `vmsif.m`, `vmsof.m`,
-`viota.m` and `vid.v` as a series of one-cycle steps, 64 mask bits or one
-64-bit word of elements each, keeping the running count, the first-bit flag and
-the element index from one step of an instruction to the next. The integer
-executor (`vec_int_exec`) uses `vec_mask_unit` for 64-bit streaming on scans
-(`vmsbf.m`, `vmsif.m`, `vmsof.m`), `viota.m` and `vid.v`; `vec_mask_bit`
-remains as the standalone scalar (one-bit, SEW64) reference. Packed logic
-still writes from both snapshots, using the `vs2` snapshot for both operands
-when both mask sources name one register. The vector unit handles scalar count
-and first separately.
-`vec_red_unit` runs the integer reductions and the widening sums,
-parameterized over `LANES` 64-bit words per step (`LANES` in `{1, 2, 4}`):
-per-node active flags skip inactive elements without widening them to 64-bit
-identities, lower tree levels carry narrowed element widths while sharing one
-comparator across minimum and maximum forms, and a pipelined tree reduces each
-beat before it meets the running value, exiting early for wider SEWs when
-`LANES` is 2 or 4.
-`vec_xbar` moves bytes within one element group: a crossbar whose output byte
-takes any input byte or zero, for the gathers, slides and compress that the
-sequencer turns into byte indices, and a rotator for slides by whole bytes and
-the alignment of unit-stride data to and from memory.
-`vec_clmul_lane` is one 64-bit carry-less multiply lane for `vclmul` and
-`vclmulh`. Each registered byte product uses 71 bits before alignment.
-`vec_ghash_shared` combines three lanes with Karatsuba multiplication and
-folds the 256-bit product modulo the GCM polynomial for `vghsh.vv` and
-`vgmul.vv`. Raw carry operations reuse the low and middle lanes (`u_ll` and
-`u_mid`) to execute two independent 64-bit products per cycle without byte
-reversal.
-`vec_ghash_group` wraps the same implementation for standalone group users.
-`vec_aes_group` runs the Zvkned operations on one 128-bit element group: the
-encryption and decryption rounds, round zero, and both key-schedule steps,
-in two fixed stages. The first registers the S-box results. The second
-combines byte permutation with round-key addition and the column transforms,
-or produces the next key. All operands follow the same schedule.
-`vec_sha2_group` runs `vsha2ms`, `vsha2cl` and `vsha2ch` on one element group of
-four 32-bit (SHA-256) or 64-bit (SHA-512) words: each round's sums use
-carry-save adders and one carry adder, and the two rounds, like the message
-schedule's two dependent word pairs, take four fixed cycles.
-The executor reads a 128-bit AES, SHA-256 or GHASH group per beat at VLEN 128
-and two such groups per aligned 256-bit beat at VLEN 256 or 512. A 256-bit
-SHA-512 group takes one read at VLEN 256 or 512 and two 128-bit reads at
-VLEN 128. Each carry-less multiply beat reads two 64-bit elements at VLEN 128
-or four at VLEN 256 or 512, with independent lane enables for range and mask.
-The executor captures the scalar AES key group from the instruction's first
-read response, including after a restart.
-Each read carries its destination and slice through extraction, arithmetic
-and byte-enabled writeback. All four cores launch from extraction.
-AES forwards at distances two and three. GHASH, carry-less multiply
-and non-split SHA-2 forward after four clocks.
-A shared register aligns their results for writeback. Pending writes
-extend forwarding through eight clocks. Split SHA-512 at VLEN 128
-forwards after eight to ten clocks and captures both source halves
-before either result half writes. Each lane takes the youngest matching
-value. Adjacent instructions can share the
-[crypto pipeline](vector/README.md#crypto-groups) when the issue queue
-checks their layout and dependencies.
-`vec_vrf` is the vector register file: its depth, width and numbers of read and
-write ports are parameters, so it serves an architectural file or a larger
-physical one. Every write port has its own storage copy for every read port,
-and a live-value table records the last writer of each byte. Reads are
-registered and see the file before that edge's writes. When two ports write
-one byte together the higher-numbered port wins. Ports reading the same
-entry on one edge use the lowest numbered reader's copy, so even unwritten
-bytes agree. If the number of writers is not a power of two, unused table
-codes on unwritten bytes select writer 0.
-
-The engine uses ports 0 and 1 for `vs2` and `vs1`, port 2 for
-the old destination and port 3 for `v0`. These four responses pass through
-one more register before execution. [Port 4](vector/README.md#vector-register-file-read-port-4)
-serves store gather, head memory operations, scalar moves and mask reductions.
-
-`vec_fma` is the standalone reference fused multiply-add for one IEEE 754
-format, chosen by its exponent and fraction widths (FP16, FP32 or FP64). It
-computes multiply-add, multiply and add with a single rounding in any of the
-five rounding modes and returns the fflags bits, with canonical NaNs and
-tininess detected after rounding. Its fixed latency is fourteen cycles. The unit
-bench checks it bit for bit against Berkeley SoftFloat. The vector unit computes
-all three formats in `vec_fd_fma` instead, and the sequencer forms the vector
-forms by choosing operands and signs.
-
-`vec_fp_misc` holds the same format's non-arithmetic operations: the
-comparisons behind `vmfeq`, `vmflt` and `vmfle` (with `vmfne`, `vmfgt` and
-`vmfge` formed by inverting or swapping), `vfmin` and `vfmax`, the three sign
-injections and `vfclass`, with the fflags each raises. Its latency is one
-cycle.
-
-The standalone conversion references are parameterized by their source and
-destination widths so one source serves every same-width, widening and
-narrowing form: `vec_f2i` converts a format to signed or unsigned integers of
-a given width with the RISC-V saturating results, `vec_i2f` converts integers
-to a format, and `vec_f2f` converts between two formats, exactly when
-widening and with rounding (including round to odd for `vfncvt.rod.f.f`) when
-narrowing. Their latencies are five, seven and eight cycles. `vec_f2f_widen` is
-the unit the lanes and the ordered sums use for exact FP16-to-FP32 and
-FP32-to-FP64 widening. It takes one cycle.
-
-`vec_fdivsqrt` is the standalone per-format reference for `vfdiv`, `vfrdiv`
-and `vfsqrt`: after normalizing subnormal operands it runs a restoring digit
-recurrence through one subtractor, one result bit per cycle, and rounds like
-the other blocks. It takes one operation at a time, signals when it is free,
-and returns each result a fixed P + 10 cycles later (P is the format's
-precision: 21, 34 and 63 cycles for FP16, FP32 and FP64).
-
-`vec_engine` combines the register file with registered execution blocks, with
-engine-side throughput and latency shaped by John Goodacre's vector performance
-study. Group ALU operations run through a six-stage, one-group-per-cycle
-pipeline (with registered VRF read data between the read and execute stages)
-with per-register RAW hazard stalls, skipping register groups outside
-`vstart..vl` and chaining element groups across multi-register LMUL operations.
-Whole-register moves feed the encoded source through the same pipeline's
-move operand. They copy one register per cycle using the encoded count
-independently of `vl` and LMUL. A restart skips complete registers and
-preserves the prestart bytes of the first partial register. Both groups
-must be aligned to the count, so legal overlap can only be a self-copy.
-Widening integer add/subtract, `vwsll` and narrowing right shifts issue
-one wide register per cycle. Each narrow operand supplies two successive
-halves for expansion into the existing lanes. Narrowing packs the low
-half of each shifted element and enables bytes in just the corresponding
-half of the destination. Mask, tail and restart checks use the element
-index of the wide group. No extra register file port is needed.
-`vec_int_exec` streams integer multiplies, multiply-accumulates and packed
-dots through two 64-bit lanes at VLEN 128 or four at VLEN 256 and 512.
-Widening multiply uses one source lane at VLEN 128 or two at VLEN 256 and 512.
-Multiply-accumulates can forward active destination bytes over ten clocks. The
-multiply stream bounds register groups and high beats using `vstart` and `vl`.
-
-Averaging, saturation, scaling shifts, narrowing clips and fractional
-multiply process one 128-bit destination beat at VLEN 128 or one 256-bit
-beat at VLEN 256 and 512. Each enabled byte contributes to writeback
-and only enabled elements can set saturation. The fixed-point path
-drains before the next instruction can use the executor. Fractional
-multiply reuses the packed multiply lanes. Carry, borrow and extension
-use the same beat size. A mask result accumulates a bit per element and
-writes once after the last beat. Extensions consume a fraction of a source
-register per beat. Only scalar insert retains its single-element sequence.
-
-Integer and widening-sum reductions use a pipelined tree with two 64-bit lanes
-at VLEN 128 or four at VLEN 256 and 512. Packed mask logical forms from
-`vmand.mm` through `vmxnor.mm` and their aliases (`vmmv`, `vmclr`, `vmset`,
-`vmnot`) process 64 mask bits per beat, as do the three prefix scans.
-`viota.m` and `vid.v` produce one 64-bit destination word per beat. When both
-mask sources name one register, the packed logic uses the `vs2` snapshot for
-both operands. This makes `vmset` and `vmclr` independent of the initial
-contents of the register file's read-port copies.
-The VLEN-128 `vec_int_exec_mask` formal target compares the packed mask path
-with per-bit truth tables, checking restart and tail preservation, empty
-bodies and source/destination overlap; its covers require every logical
-opcode and assembler alias to complete (see the
-[formal guide](../../../../formal/README.md)).
-
-Slides and scalar gathers produce one destination register per clock once
-their pipelines are full. Vector-indexed gathers and `vcompress.vm` process
-one element per clock. Vector-indexed gathers can reuse a source snapshot for
-LMUL up to one. Compress visits every source element in range and packs the
-selected ones. Divide and remainder use four divider lanes.
-`vec_fixed_lane` serves the reference executor in formal comparisons and
-has its own arithmetic tests. `vec_div_lane` uses radix-4 restoring division
-with leading-zero quotient-length skipping. Fast paths take two cycles,
-powers of two take three and the remaining cases take 5 to 36.
-
-`vec_fp_exec` snapshots operand registers and streams independent elements
-through two full `vec_fp_lane` instances. With `VECTOR_FP_LANES=4` at
-VLEN 256 or 512, two
-`vec_fp_fma_lite_lane` instances join them for arithmetic, miscellaneous
-operations, comparisons and min/max reductions. These accept up to four
-elements per beat. Conversions, estimates, divide and square root use the
-two full lanes. A 32-entry destination
-FIFO associates each beat with its instruction context, destination format,
-aligned element index and active slots. Returned elements pack into one write
-through the existing VRF port. Two instruction contexts retain register masks,
-pending writes and accumulated flags through ordered completion. A single
-operand producer releases its snapshots after its final launch, so a register-
-independent FP instruction can enter while older results drain when the context
-permits overlap. Same-width FP16 sums retain exclusive ownership through
-completion. Admission checks
-RAW, WAW and WAR against both contexts through each context's conflict with the
-VIQ head. Each live owner registers its conflict on allocation, on FP issue
-and on insertion into an empty queue. All other issue paths require an idle
-FP executor, so the integer group's final read cannot affect the FP check.
-Stream launches read lane readiness, tag space and the in-order return check
-registered a cycle ahead. The return join uses a registered nonempty flag.
-Both tag flags include simultaneous launches and returns. Each context
-also registers whether it can forward with the new occupancy, including
-the forwarding class of a new owner on allocation. A returning beat
-selects that flag by head context. Direct snapshot and capture compute the
-next byte offsets while checking forwarding. A retry selects the current
-offsets for extraction.
-Qualified unmasked FP32/64 arithmetic can also consume rounded
-beats from a finished producer before its writes drain. Both instructions must
-start at element zero, write one register, and use the same element width; the
-consumer cannot require more active elements than the producer supplies. Other
-dependencies retain the register interlock. `vec_fp_forward` retains each
-owner's rounded beats until reuse, and each consumer registers the selected
-values before arithmetic launch. Completion can coincide with the final VRF
-write, while flags remain registered and ordered. Admission uses registered
-producer finish state, and no further reservation may follow that finish.
-Each owner computes its allocation block independently; retirement removes that
-owner's block on the same edge as before. The caller qualifies the executor's
-issue pulse with readiness, and the FSM selects its entry state from that pulse.
-
-Ordinary streaming work captures its first source group alongside the mask.
-While those snapshots serve the current instruction, the free read addresses
-can prepare a qualified queue candidate. Eligibility and producer length checks
-are registered during preparation. Standalone executors without registered
-context conflicts query hazards from the registered descriptor, which must match
-the current candidate before admission with live owners; empty executors retain
-direct acceptance. The instruction, register masks, width, length and start
-position must stay stable across the VRF read latency with no external hazard;
-conflicting writes restart it unless a rounded result supplies that source. A
-prepared admission captures these operands and its decode together. Other
-admissions retain the initial register-read stages for decode and scalar
-NaN-box preparation. The [forwarding design](../../../../docs/vector_fp_forward.md)
-details ownership and the preparation interlocks. The lane
-registers each accepted operand set before enabling an arithmetic unit; returned
-tags and results pass through another register before write formatting.
-A per-lane metadata calendar selects each fixed-latency result. The executor
-reserves strictly increasing return positions, preserving FIFO order across
-mixed units and formats while equal-latency streams keep one beat per cycle.
-When an equal-width FP stream finishes a register and its ports are free
-of operand preparation, the final beat advances `vs2`, `vs1` and `vd`
-addresses for general element-wise streams, `vs2` and `vs1` only for
-streamed mask comparisons (`vmfeq`..`vmfge`), and `vs2` only for
-streamed `vfredmin.vs`/`vfredmax.vs` reductions. Mixed widths use the
-general address stage.
-
-Unmasked `vfmv.v.f` broadcasts copy a prepared register pattern per transfer;
-`vl` and `vstart` bound the byte enables. A tagged pending broadcast write waits
-behind packed arithmetic writes. The final formatting edge can admit an
-independent instruction while the old payload drains. FP mask comparisons
-stream up to four elements per cycle, gather active bits into a
-snapshot of old `vd`, and emit one final write when at least one element is
-active (and no write when empty or fully masked). With two or four lanes, `vfredmin.vs`
-and `vfredmax.vs` stream one element per lane per cycle
-into a `LANES + 1` entry partial pool seeded from raw `vs1[0]`, collapse remaining
-partials, and emit one final write when `vstart < vl` (preserving raw `vs1[0]`
-with zero flags when all elements are masked, and writing nothing for
-`vl == 0`). Masked `vfmerge.vfm` and slides retain sequential service. The
-[floating-point accumulation guide](vector/README.md) describes sum order,
-masking, and the serial path selected by `FROST_VEC_SUM_UNIT=0`.
-
-Each `vec_fp_lane` shares one seven-stage `fp_fma_pipe` across FP16, FP32
-and FP64 through `vec_fd_fma`, which boxes raw FP32 inputs and strips
-result boxing. FP16 fields enter at the FP32 positions with their own
-bias. Both the vector lane and the pipelined scalar shim enable the
-`ENABLE_FP16` rounder and supply the half-format qualifier. Widening
-arithmetic adds two stages before the shared multiply-add pipeline.
-See [lane return ownership](vector/README.md#lane-return-ownership) for
-the arithmetic and conversion latencies at the lane interface.
-
-Each full lane has one `vec_fp_misc_multi`, `vec_fdivsqrt_multi`,
-`vec_fp_estimate_multi`, `vec_f2i_multi` and `vec_i2f_multi`. Each fixed
-pipeline accepts a new format every cycle and returns its registered format.
-`vec_fp_estimate_multi` runs as a four-stage fixed-latency pipeline (unit depth
-4, lane latency 6) across FP16, FP32 and FP64 with `o_pmu_normalize` tied low.
-`vec_fdivsqrt_multi` uses separate radix-4 divide and square-root subtractors.
-Special cases take three unit clocks. Power-of-two divisors and power-of-four
-radicands take seven. An exact residual can also end iteration early. Maximum
-latencies are 13, 20 and 34 unit clocks for FP16, FP32 and FP64 respectively,
-plus two lane clocks. Probes for other formats retain independent ready bits.
-Two `vec_f2f_widen` units do exact widening of either operand, and
-the `vec_f2f` pairs do rounded narrowing.
-A widening operation carries conversion invalid through the seven F/D stages.
-Only the executor specialization can omit the already-wide B bypass. Widening
-reductions use the ordered adder. The standalone lane keeps both bypasses.
-The standalone broadcast cursor assumes `vstart << log2(EEW/8)` fits in 16 bits.
-The CPU's `vstart` CSR stores only `clog2(VLEN)` bits (at most nine), and dispatch
-rejects nonzero `vstart` for `vfmv.v.f`. Thus the standalone overflow values
-`0x8000`, `0x4000` and `0x2000` for FP16, FP32 and FP64 cannot reach it through
-the CPU. `vec_fp_test` checks CSR truncation and broadcast restart traps at all
-three VLENs, including preserved destinations and flags.
-Widening sum reductions accumulate at twice SEW. Compares merge their
-result bit into the destination mask. `vec_fp_estimate_multi` computes `vfrec7` and
-`vfrsqrt7` from the specification's 128-entry tables in a four-stage pipeline
-that normalizes subnormal inputs via leading-zero count without a multiplier. Inactive elements raise no
-flags. Only `riscv_pkg::VectorZvfh` enables half arithmetic, estimates
-and half/integer conversions. It also makes SEW=16 FP arithmetic
-legal; the FP16/FP32 conversions of Zvfhmin are always present.
-
-Group ALU instructions, including whole moves and mixed-width add, subtract
-and shift operations, stream through `vec_engine` back to back. They stall
-on RAW hazards and while a compare builds its mask. Compares merge active result bits into the destination mask. The next
-instruction can start setup during the compare's final accumulation and mask
-write. A masked instruction reading that mask or a compare merging into the
-same destination waits for the write before reading it. Register-independent
-instructions pop from the VIQ and run concurrently with `vec_vmu`. A load
-reserves its destination against reads and writes, and a store reserves its
-source against writes. Whole moves reserve both encoded groups, and each
-mixed-width operand reserves its own effective register group.
-A group instruction can also issue while a single older
-retired descriptor waits for acceptance. Its register mask must have passed
-the same dependency check on the preceding cycle, and the head must have no
-reserved descriptor entry. A second waiting descriptor holds group issue.
-With `FROST_VEC_EARLY_LOAD=1`, arithmetic that is older than the waiting
-descriptor issues without these conditions.
-The next VIQ head's overlaps with each memory
-context and the context's ownership after retirement are sampled separately
-on the same edge. Their narrow registered verdicts combine for issue, so a
-completed load or captured store releases its registers without another cycle.
-Integer multiply, MAC, packed dot and reduction instructions can share
-[`vec_int_exec`'s pipeline](vector/README.md#integer-multiply-and-reduction)
-in issue order. Each MAC reserves its inputs until replacement or
-completion. Other streams release their inputs on the last VRF read.
-Crypto moves a streamable instruction's destination ownership into a
-`tail_wr` slot on its last VRF read (`tail_wr_q[2..9]` for non-split streams
-and `tail_wr_q[0..9]` for VLEN 128 split SHA-512) and clears its active source
-and write masks on that edge; non-streaming crypto instructions keep their
-full reservation until idle. All destinations stay reserved through
-the last write. Other integer operations reserve all named registers
-for the duration of execution. Independent FP instructions can overlap in
-`vec_fp_contexts`. The default sum unit can finish a sum with an FP32 or FP64
-result beside a younger FP instruction. Other exclusive reductions and
-iterative FP instructions hold their context until completion. The executor
-exports every live FP context's write and read/write masks through `vec_engine`
-alongside the group pipeline's pending
-write and read reservations so overlapping `vec_vmu` loads and stores preserve
-all RAW, WAW and WAR dependencies. With `FROST_VEC_SUM_UNIT=1` a context exports its
-read/write mask until it has read its sources, and its write mask after that.
-Element results write only active body bytes, preserving tails and inactive
-elements, and element-at-a-time mask results merge one bit into the previous
-destination byte. The packed mask logical path writes each 64-bit beat whole and
-puts the previous destination bits back outside `vstart..vl`. Widening and
-narrowing operations permit the overlaps specified by their source and destination EEWs; reductions read
-their seed before writing their scalar result. Each operand value follows the
-same sequence of states for its instruction and configuration. A registered
-read port and a byte-enabled write port serve the memory side.
-
-## Subtle cases
-
-These front-end hazards are easy to reintroduce. The code comments at each
-site have the details.
-
-### F1 fast-BTB validation, spanning branches, and false-BTB resteer
-
-F0 predicts from `fetch_btb_2w` before instruction bytes return, so F1 checks
-every arriving window's registered fast-BTB hit (`f1_req_q`) against the real
-instruction stream before pushing parcels into `fetch_parcel_queue`:
-
-- **Boundary, size, and opcode check**: Walking the four halfwords from the
-  window's entry halfword (`f1_start_off_q` or `f1_carry_hi_q` from a spanning
-  32-bit instruction in the prior window), F1 requires the predicted halfword
-  `f1_btb_pos` to be a real instruction start, match `f1_src_btb_comp`, decode
-  as a control-flow opcode, and be fault-free. If wrong-path code trained an
-  entry on the interior halfword of a 32-bit instruction or a non-control
-  instruction, F1 clears `btb_predicted_taken` on every pushed parcel, pushes
-  all parcels of the window unchanged, restores the window's RAS checkpoint,
-  and triggers an F1 resteer (`arm 5`) to the next sequential window: plus
-  eight bytes from the current word, or plus four after a short window
-  (or cancels a pending spanning target if `btb_is_span` was set). A short
-  window rejects positions 2 and 3 and a 32-bit prediction at position 1
-  unless the response certifies the complete non-spanning predicted window.
-  Expansion clears only the width veto; it never clears a fault or span veto.
-- **Spanning 32-bit branches**: A predicted-taken 32-bit branch starting at
-  halfword 3 (`W+1` upper halfword) flags `btb_is_span`. F0 records its target
-  and call/return metadata in `span_btb_pending_q` and steps sequentially to
-  `W+2` for its upper halfword. `o_pc` steers to the predicted target when
-  the `W+2` request launches, or when F1 accepts the response on the
-  collapsed path. The `span_tail` contributes one parcel to the queue ahead
-  of any target parcels, so PD receives the complete branch first. If `W+2`
-  faults at F0 (`f0_span_fault_veto`), F0 suppresses the spanning redirect and any
-  RAS push/pop and tags `f1_req_q.span_veto`. F1 marks the upper halfword
-  faulting (`fetch_fault_hi`, `xtval = PC + 2`) and clears
-  `btb_predicted_taken` at drain.
-
-### Parcel-queue backpressure, zero-cycle bypass, and stalls
-
-`fetch_parcel_queue` holds up to 16 halfwords across four parity-interleaved FF
-banks and 8 window metadata records across two distributed-RAM banks. When the
-queue is empty or holds fewer than four halfwords, drain bypasses parcels and
-window metadata directly from F1 in the same cycle so CoreMark-critical paths
-incur zero added fetch latency. Registered backpressure `o_stop_fetch` asserts
-once next parcel occupancy reaches `STOP_PARCEL_THRESH` (8) or metadata
-occupancy reaches `STOP_META_THRESH` (7), guaranteeing headroom for both the
-arriving F1 window and one in-flight fetch. While `i_pipeline_ctrl.stall` is
-high, drain leaves the queue head in place (`q_pop_count = 0`), and PD holds
-its registers. F0/F1 can still fill the queue subject to backpressure, and
-arriving parcels can bypass into an incomplete head bundle and make slot 2
-valid before the stall clears. Any flush (`any_redirect` or reset) clears all
-queue pointers, occupancy, and `o_stop_fetch` synchronously at the flop.
-
-### Served-window tag check and retries
-
-A provider can present a stale window after a redirect or cache miss. F1
-compares both providers' registered 62-bit served-word tags
-(`i_served_word_low` / `i_served_word_high`) against `f1_req_q.pc[XLEN-1:2]`
-in parallel chunked trees. A mismatch drops the arriving window without pushing
-to `fetch_parcel_queue`, leaves `o_fetch_live_claim` low, restores RAS, and
-resteers `o_pc` back to `f1_req_q.pc` (`arm 5`), suppressing F0 prediction on
-the retried launch (`f1_resteer_nopred_q`). The `served_window_resteer_fetch_fuzz`
-test exercises this path under randomized fetch-latency fuzzing.
-
-### Return address stack recovery
-
-F0 updates `return_address_stack` speculatively on a launched call, return, or
-coroutine swap predicted by `fetch_btb_2w` (or completed by a spanning branch),
-suppressing any RAS operation when `o_pc`'s first word faults or a redirect or
-F1 restore fires. Each F0 operation is registered by one cycle (`f0_ras_push_q`,
-`f0_ras_pop_q`, `f0_ras_link_q`) to match `return_address_stack`'s pending-op
-contract, so `o_top`/`o_tos`/`o_valid_count` reflect the prior cycle's op with
-zero-cycle bypass while supplying the exact pre-op recovery point for the
-launching window. Each window stores its pre-window RAS checkpoint
-(`ras_ckpt_tos`, `ras_ckpt_cnt`, `ras_ckpt_top`) in `fetch_parcel_queue`
-metadata and forwards it to PD and ROB dispatch.
-
-Three sources restore the stack through one unified registered restore stage
-(`ras_restore_q`, in priority order): EX misprediction or full-flush recovery
-(`i_from_ex_comb.ras_misprediction`), an unstalled PD redirect (`pd_ras_restore`,
-firing once on the cycle that releases the redirecting bundle from PD and
-replaying the redirecting call/return/swap), and an F1 resteer or spanning-tail
-fault (`f1_ras_restore_comb`). While `ras_restore_q` commits into `u_ras`,
-`if_stage` forwards the post-restore top, pointer, count, and cached-region
-shadow bit for non-pure-pop restores (and gates F0 prediction during a pure-pop
-restore while reading the live stack on the next cycle). The `ras_cached_q`
-flip-flops hold one bit per stack entry, its cached-region membership, in
-lockstep with `u_ras` so `fetch_btb_2w`'s bare-mode tier check stays off
-`u_ras` RAM. On a full flush, `u_ras_flush_checkpoint` unconditionally takes
-ownership of RAS recovery (suppressing any stale checkpoint restore or
-call/return replay from a coincident commit-time misprediction) and restores
-either the live ROB head's pre-instruction pointer, valid count, and full
-return address or, when the ROB is empty or a trap squashes a retiring ROB
-head, its commit-tracked 16-entry architectural retired RAS pointer, valid
-count, and top return address without replaying any discarded operation.
-
-### BTB training order
-
-BTB writes come from early recovery, commit-time recovery, and the correct
-commits of conditional branches and, with `ColdReturnRedirect` set, of returns
-and JALs.
-Each is a read-modify-write of a 2-bit counter.
-`ex_comb_synthesizer` picks one per cycle in priority order — early recovery,
-commit-time recovery, slot-1 commit training, the deferred slot-2 BTB hold
-register (`btb_s2_hold_*_q` in `misprediction_flush_controller`), and direct
-slot-2 commit capture — and `if_stage`
-registers the update by one cycle before writing `fetch_btb_2w`, so training
-lands in order and back-to-back updates see each other via parallel early/late
-counter RMW banks. When a slot-2 BTB update is blocked by recovery or slot-1
-BTB training, `misprediction_flush_controller` moves it into the compact
-BTB-only hold register (kept decoupled from one-shot slot-2 checkpoint freeing
-and cleared on reset or a full flush), letting two consecutive dual-branch
-commits train both slot-2 BTB entries without dropping the first. A slot-1
-correct-commit update that loses its cycle is dropped, and a third overlapping
-slot-2 update overwrites the capture slot; both cost accuracy only. The backing
-BTB registers the selected JAL/JALR recovery update
-(or a registered PD refresh), reads its set, finds its way, and writes the set
-two cycles later; a refresh that misses writes nothing.
-
-A JAL or JALR can train both the fast BTB and the backing BTB on early recovery
-before retirement. If an older instruction subsequently traps on
-the same side of bare-versus-Sv39 fetch, the trained target remains in both
-tables after the jump is squashed (see
-[Fast-lookup training, flushes, and safety guards](#fast-lookup-training-flushes-and-safety-guards)).
-Neither table carries a privilege tag; a matching jump can use a surviving
-entry and recover if its target differs, just as for an entry trained at
-retirement.
-
-### Target region limit
-
-The fast and backing BTBs store the low `PhysAddrBits` bits of a target
-(32 bits at the default 1 GiB DDR aperture, 33 with 2 GiB or 4 GiB, and
-wider from 8 GiB up). They supply the upper bits from the PC, so they
-cannot install targets outside the branch's `2^PhysAddrBits`-byte region
-(4 GiB by default). Training with a target in another region clears
-the indexed row's valid bit in the fast BTB without comparing the tag.
-Even a not-taken tag miss can evict an aliasing branch in that row.
-The fast BTB cannot supply a truncated target.
-
-ITTAGE can predict a non-return JALR across that
-boundary, for example a call through the procedure linkage table into a
-shared library. The correction arrives in PD and costs two bubbles.
-A matching low address in a different region still needs that correction.
-
-A taken crossing conditional branch can also be predicted in PD. A
-crossing JAL mispredicts. The return address stack holds full addresses
-and can predict a crossing return.
-Conditional branches (offsets up to ±4 KiB) and JALs (up to ±1 MiB) cross a
-boundary only near one.
-
-## Verification
-
-`cpu_ooo` checks completion ownership on every active edge after observing
-reset. Every valid ROB entry with stored `done=0` must have a physical owner:
-an RS row or issue register, the FP dispatch buffer, a live FU pipeline or
-result adapter, an addressed load queue, address-translation stage, addressed
-pending SC, precise uncached store or memory completion stage, vector
-extraction allocation, pending or active state, or a vector head-service flag.
-Both registered CDB lanes, direct store completion and branch resolution
-count on the edge that writes done. The exact ROB flush-clear predicate
-also counts, so a partial flush does not excuse a surviving older entry.
-A completed single step with the registered retirement hold set also owns
-all remaining entries on behalf of the pending debug-entry squash. RS admission
-and issue stop in this state, but younger ROB allocations can still arrive.
-The completed-step request persists until Debug Mode entry flushes them, or
-reset clears them if a fatal stop prevents entry. Debug Mode, halt requests,
-fatal stops and armed steps by themselves do not excuse missing owners.
-Ordinary stores waiting for retirement, committed stores and commit-only
-vector metadata cannot own a ROB completion. Address-less load and SC slots
-also cannot own it: the RS or translation stage must retain that work until
-the address arrives. A precise uncached SQ entry needs both address and data;
-an SC additionally needs its success permit or an already-sent request.
-Misaligned assists start from an already-completed exceptional head and remove
-it by flush before executing outside the ROB.
-
-The assertion reports the missing tag, current head, head PC and
-exception bit. It is under `ifndef SYNTHESIS`, including its reset arming
-register and combinational masks. Checked simulation builds enable it with
-`--assert`, which is the default for `TOPLEVEL=frost` and the native simulator.
-`-DSYNTHESIS` excludes it, including in `formal/wfi_commit_guard.sby`;
-no current formal target checks this assertion. There are no synthesized
-ports, registers or datapath changes.
-The check establishes retained ownership, not bounded progress: a retained
-owner can still wait indefinitely for an external response or a broken
-scheduler. It also does not check retirement of already-completed entries.
-`vec_alloc_fault_test` exercises the faulted vector classes through the full
-core; removing their completion-class flags makes this check fail as soon
-as the allocated entry has no owner. The negative probes
-`completion_owner_drop_debug` and `completion_owner_drop_step` suppress INT RS
-admission during Debug Mode and before a single step completes. Run
-`pytest tests/test_frost_signal_visibility.py -k completion_owner` through the
-container to require the ownership assertion in both cases.
-
-The [simulation cover points](../../../../tests/README.md#cover-points)
-of the page-table walker count a walk discarded on the edge that accepts
-or answers its PTE read, and a bus error on an interior PTE read. Those of
-the data MMU count a matching walker response that arrives with a TLB hit
-or on a recovery flush, and a walker fault that arrives while the live
-operation holds a different VPN. Those of the trap unit count an interrupt
-that takes priority over a memory-order replay, and WFI woken by a raw
-pending source with no interrupt latched.
-
-`ptw_bus_fault_test` makes PTE reads fail at both interior levels and
-checks the load and store access faults that result, their trap values
-and PCs, and that access succeeds once the mapping is repaired. Two loads
-of adjacent L1D sectors then share one failed L2 fill, and the test checks
-the older load's access fault and its address in `mtval`. `sstvala_fault_test`
-checks the address of every bus-response access fault software can provoke
-in simulation, in each privilege mode, delegated and not, bare and through
-Sv39. Its registry entry injects the bus errors in the simulated DDR
-model. The runner supplies the configured misaligned-access setting.
-A misaligned DDR load must reach ECALL with the engine enabled and trap
-at the load with it disabled. Only the enabled build runs the six extra
-split-load fault checks.
-
-`ptw_recovery_test` sweeps the cycle in which a branch resolves while a
-load on its predicted path walks the page table for an unmapped page. Each
-case first runs the branch not taken with a mapped load, to train the
-predictor, and then taken; the taken target loads from a mapped page, with
-or without an SFENCE.VMA first. The test checks the loaded data and that no
-wrong-path page fault reaches the trap handler.
-
-`timer_replay_test` sweeps a timer deadline across a coherent DMA write
-that invalidates a speculative load, so that some deadlines bring the
-interrupt to the ROB head with the load's memory-order replay. Older
-divides hold retirement, and committed stores delay the replay at the ROB
-head. The test checks one interrupt per transfer, its cause and saved
-privilege mode, the stored data, and the DMA result.
-
-The unit benches check the outcome of each of these cases at the module's
-interface. The programs reach them in the whole SoC and check the architectural results,
-and the [coverage report](../../../../tests/README.md#coverage) shows
-whether they still reach them.
-
-The fast-lookup training contract is pinned per mechanism:
-
-| Mechanism | Proofs and tests |
+| `mstatus.MPP`, `dcsr.prv` | 编码 2 次写入 U |
+| `mtvec`, `stvec` | 保留 BASE 和位 0，清除位 1 |
+| `mepc`, `sepc`, `dpc` | 保留第 1 位，清除第 0 位 |
+| `medeleg` | 可写入掩码 `0xb3ff`。尽管 IALIGN=16 禁止了指令地址与陷入的错位，但第 0 位仍然可以被写入。 |
+| `mideleg` | 可写入掩码 `0x2222`，用于监督中断和计数器溢出 |
+| `sip` | 只有已授权的位可见。当权限被授予时，SSIP 和 LCOFIP 可以写入，而 STIP 和 SEIP 则只能读取。 |
+| `mip.SEIP` | 读取操作包括外部信号。设置和清除指令仅修改软件中的位。 |
+| `mcause`, `scause` | 即使在代码的情况下，hart 也不会触发，软件写入时始终保留所有 64 位数据 |
+| `mtval`, `stval` | 在软件写入时，保留所有 64 位数据，包括非规范地址 |
+| `satp` | Bare 和 Sv39 保留了低九位 ASID 比特以及全部 44 位 PPN 比特。软件必须为 Bare 设置零值。其他 MODE 值则会使整个 CSR 保持不变。 |
+| `miselect`, `siselect` | 高于 `0x1ff` 的值会被读回为 `0x1ff` |
+| `menvcfg.CBIE`, `senvcfg.CBIE` | 写入 `10` 会存储 `00`。使用 `CBO_INVAL_AS_FLUSH` 构建时，也会将 `11` 映射到 `01` |
+| `senvcfg.PMM` | `00` 禁用掩码功能，`10` 掩码七位，`11` 掩码十六位。设置 `01` 则保留前一个字段的值。 |
+| `mhpmevent3` 到 `mhpmevent10` | 一个不受支持的事件代码读取后显示为零。OF 位以及 M、S 和 U 位仍然可以修改。 |
+| `vtype` | 第 63 位和第 7 至 0 位保存基础向量字段。当 [矩阵状态](vector/README.md#integrated-matrix-extension-switches-and-vtype-state) 被启用时，第 62 至 60 位取决于 SEW，而第 59 至 57 位则保存格式控制信息。设置 `vill` 会清除所有其他位。 |
+
+<a id="csr-writes"></a>
+
+## CSR 写入
+
+在提交时，CSR 指令会依次执行，由 ROB 序列化器进行排序（参见 [ROB README](tomasulo/reorder_buffer/README.md)）。断言永远不会与陷入或 xRET 同时发生，而 `cpu_ooo` 会设置 `csr_file` 的 `COMMIT_EXCLUDES_CONTROL_TAKE`，这样 CSR 文件就可以依赖这一设置，并让写入路径的优先级降低，两个模块中的仿真断言都会检查这一规则。陷入通过 `trap_unit`（M 侧保存、S 侧保存或调试模式入口）的 one-hot 启用方式来更新 CSRs，这种更新是在采取决策之后进行的，而不是从决策本身直接进行的。
+
+对 `fflags`、`frm` 或 `fcsr` 进行写入操作，即使存储的值保持不变，也会将 `mstatus.FS` 设置为 Dirty。使用 `rs1=x0` 进行 CSRRS 和 CSRRC 操作，使用零立即数进行 CSRRSI 和 CSRRCI 操作。读取这些寄存器时，需要保留 FS。当 FS 被关闭时，对这三个寄存器的访问会导致陷入。
+
+取指地址转换是从下一个 `satp` 模式和权限开始经寄存的，因此它与 CSR 的写入、陷入或返回操作在同一时刻发生变化。在集成配置中，CSR 文件为 MRET、SRET 以及不返回操作准备完整的标志，然后在保留写入、调试和陷入优先级的情况下选择返回输入。
+
+一条访问 `satp` 或写入 `mstatus` 或 `sstatus` 的 CSR 指令，可能会改变地址转换或 `mstatus.FS` 中的 ID 解码读取方式，因此该指令之后的所有数据都必须在新的状态下重新获取。ROB 序列化器会等待已提交的存储操作完成，然后才退休这条 CSR 指令。在下一个周期中，冲刷从已经寄存的提交总线进入 `csr_file`，随后一个周期内会进行完整的流水线冲刷。这种冲刷与 FENCE.I 使用的冲刷相同，因此也会清除取指提供程序中的缓冲行。在这两个周期中，`cpu_ooo` 块触发陷阱，调试模式和 xRET 会捕获并忽略异常，因此没有较晚的指令能够覆盖 CSR 的写入操作，也无法对旧的转换结果进行操作。另外，`csr_file` 会在每次访问 `satp` 时产生一个周期性的地址转换变化脉冲（该脉冲会抑制直接数据访问，清除指令结果，并丢弃寻址器的寻址行为），而 `mstatus` 的写入则仅在 MPRV 发生变化时（或者在 MPRV 被设置时）才会发生。第二个脉冲要求 TLB 在相同的 ASID 下，`satp` 根发生变化时，或者 MPRV 发生变化时，删除所有条目。而 SUM 和 MXR 的变化则会使 TLB 条目保持驻留状态。每次数据查找都会将当前的 SUM、MXR 以及有效的权限应用到原始的叶级权限上。 DTLB 使用相同的上下文来确认其经寄存的权限。Linux 会在每个用户副本中切换 SUM 的值，这样就能在系统调用过程中保持两个 TLB 的活跃状态。
+
+Ssnpm 在有效标量 U 模式数据访问中使用 `senvcfg.PMM`，包括 MPRV 与 MPP=U 的情况，除非设置了 MXR。该字段支持 PMLEN 为 0、7 和 16，复位后会归零，并且在保留的编码方式下保持其值不变。SUM 不会选择掩码模式。在较晚的存储能够分配一个早期地址之前，一次 `senvcfg` 写操作会捕获在寄存模式下合法的 PMM。对 mstatus 或 sstatus 的写入、陷入、xRETs 以及调试转换会在模式更新时冲刷流水线。辅助的未对齐访问会接收到经过转换后的确切地址，这样其错误和分割部分就会使用相同的地址解释。陷入单元在转换之前捕获数据错误的地址，同时记录模式与转换状态，然后对捕获到的数值进行转换。向量头单元在向量元素的地址相加之后，对每一个向量元素地址应用精确的转换（在 Sv39 下为符号扩展，在 Bare 下为零扩展），并且在转换之前，还会对一段数据的第一个和最后一个字节进行转换，向量内存错误的 xtval 就是经过转换后的地址。
+
+<a id="vector-state"></a>
+
+## 向量状态
+
+通过 `VECTOR=1`，`csr_file` 保存了向量状态：`mstatus.VS`（第 10 位到第 9 位，以 `sstatus` 视图呈现）、`vstart`、`vxsat`、`vxrm`、`vcsr`，以及只读的 `vl`、`vtype` 和 `vlenb`。VS 被复位为关闭状态，并且具有四个 FS 状态。虽然处于关闭状态，但 ROB 会标记每个向量 CSR 访问为非法，写入 `mstatus` 或 `sstatus` 之后会进行上述的完全冲刷操作，因此没有较晚的指令能够保留在旧 VS 下做出的合法性决策。对 `vstart`、`vxsat`、`vxrm` 或 `vcsr` 进行写入操作会将 VS 设置为脏状态，而 SD 在 FS 或 VS 为脏状态时会被设置。对于不写入数据的读取操作，例如对 `csrr` 的操作，则不会改变 VS 的状态。`vstart` 保存 log2(`VLEN`)位的数据，`vlenb` 读取 `VLEN/8` 的值，`vl` 被复位为 0，`vtype` 则被设置为某个特定值。
+
+`vsetvli`、`vsetivli` 和 `vsetvl` 用于配置向量单元。当 VS 处于关闭状态（始终如此，当 `VECTOR=0` 为特定值时）时，ID 会将向量指令解析为非法指令。配置说明仅适用于第 1 个插槽中的分派，并会进入 MUL_RS 状态，通过其分割门将这些发射物传输到 muldiv shim 中的向量配置单元（`vector/vec_cfg_unit.sv`）。该单元计算新的 `vtype`（用于预留或不受支持的类型）、VLMAX 以及 `vl`。结果就是 `min(AVL, VLMAX)`，用于立即进行 AVL 操作，或者是一个非零的 `rs1`。当 `rs1 = x0` 和 `rd` 都为非零值时，该寄存器会构成请求 VLMAX。该单元会在 CDB 插槽 5 上返回 `vl` 到 `rd`。标签会保存每个 ROB 标签对应的结果。当指令退休时（且不会出现在第二个指令旁边），CSR 文件会安装 `vtype` 和 `vl`，清除 `vstart`，并将 VS 设置为脏状态。在矩阵状态模式下（在 VLEN 为 128 和 256 时默认模式），寄存器 `vsetvl` 还接收请求类型中的第 62 至 57 位。封装器携带一个写指示符以及三个存储格式位，用于指令退休处理。跟踪器只需要低八位和 `vill` 位来进行推测性寄存器组检查。当寄存器 `x0` 被设置时，该指令会保留寄存器 `vl` 中的值，同时 VLMAX 保持不变。如果寄存器 `vill` 被设置或 VLMAX 发生变化，ISA 会保留这种形式。对于以这种形式表示的新类型，FROST 会将之前的 `vl` 值固定为新的 VLMAX。对于 ISA 灵活中间区间内的普通 AVL 请求，FROST 会授予 VLMAX。
+
+下面为 `vec_engine` 列出的向量整数和浮点指令同样可以执行。 ID 将它们解码为 `VARITH`（或者带有 x-寄存器操作数的 `VARITH_X`），分派会将操作数发送给 INT_RS 以将操作数传递给 ROB，或者作为带有 f-寄存器操作数的 `VARITH_F`，此时使用 FP_RS 来捕获其操作数，`vfmv.f.s` 就是 `VTOF`。 OP-VE 元素组为 `VARITH_C`，而 Zvvm 矩阵乘累加操作为 `VARITH_M`，这两种操作都不需要标量预留站。依赖于 `vtype` 的合法性（如寄存器组对齐、掩码目标重叠、对 v0 的掩码写入）在分派时根据当时生效的 `vtype` 来决定，该值由位于重命名检查点旁的跟踪器保留（向量运算在分派时等待，而寄存器形式 `vsetvl` 会使该值保持未知状态）。配置分配会在经寄存的 ROB 处于飞行状态指示之前，重新启动三周期等待，直到流水线为空。跟踪器只有在完成该等待之后才会重新加载架构中的 `vtype`，从而允许 retiring CSR 的更新能够完成。该仿真检查记录了每个向量算术指令的分配时跟踪到的 `vtype` 值，包括加密组以及每个向量到标量指令，并要求当指令退休时，CSR 文件中的 `vtype` 值等于该值。 `vector/vec_dispatch_legality.sv` 在解码队列的头部，根据跟踪的 `vtype` 条件，从队列的注册头部影子以及跟踪器的寄存器中，将指令的 EEW、EMUL、对齐和重叠规则（`vector/vec_arith_legality.sv`）计算到一个寄存器中。除了配置指令之外的向量算术操作码的指令（整数类型的），无进位乘法及浮点运算系列，包括 `vmv.x.s`、`vcpop.m`、`vfirst.m`、`vfmv.f.s` 等，以及那些会拒绝解码的编码方式。而 OP-VE 则需要在头部等待一个周期才能得到该结果，并且，分派过程会将其纳入分配过程中的非法指令检查中。标量指令和向量加载、存储以及配置指令不会等待，解码阶段和队列则相当于没有该单元的情况下的处理流程。不过，只有 `VECTOR=1` 负责解码浮点、打包点数据和加密形式的数据。只有浮点形式的数据才被视为浮点指令。队列头会按照算术合法性来分派重新启动类。对于向量构建，队列还会在同一边对四个预留站的选择进行采样，这些选择与头控制字段相同。配对分派在保存重命名检查点之前，会检查这些选择，以判断预留站的容量是否足够。在分派过程中，配置已经确定了 `vl` 的值。其余的检查则使用位测试来进行。寄存器组是由 LMUL 和 SEW 表格中生成的 2 位大小的代码，对齐度是对寄存器号最低位位的测试，当两个对齐的寄存器组在寄存器号上完全吻合时，它们会完全重叠，而这种情况只会在较大寄存器组的大小范围内发生。在没有该单元的情况下，分派会使用队列所携带的四种 LMUL 类 `vector/vec_lmul_legality.sv`，而 ID 会拒绝所有 OP-V 指令。在元素宽度不同的源之间会保留一定的空间，这包括将 v0 同时用作掩码以及整数或浮点数据来源。在分派过程中，向量运算可以同时进行整数或浮点运算，同时还会读取旧的双精度目标值。因此，较窄的源数据可能无法与累加器重叠。跟踪器还会检查 `vstart` 是否非零，并在每次分派向量指令时将其清零。一个检查点还会记录某个分配是否拥有该预测结果，因此，延迟的架构 `vtype` 重新加载操作不能覆盖较晚的存储/加载操作所清除的数据。后续的 CSR 访问或完全冲刷操作会在重新加载架构状态之前取消该预测结果。所有权位不会增加分派等待时间，即使在立即配置指令之后也是如此。大多数算术运算会拒绝非零的 `vstart`，但规范允许这种情况。整寄存器移动、无进位乘法以及打包点操作会遵循起始索引。`vmv<nr>r.v` 会与 `vill` 一起陷入异常状态。在另一个有效的移动中，FROST 不会为预留的 `vstart >= nr * VLEN / SEW` 情况写入任何元素。当跟踪器预测起始值为非零时，打包的点会检查架构索引。位于或高于 VLMAX 的索引会导致陷入，而位于尾部的索引则会使 `vd` 保持不变。加密元素组以 4 的倍数为单位重新启动。AES、SHA-2 和 GHASH 使用由 4 个元素组成的组。寄存后的几何结构检查需要为完整的组留出空间，即使 `vl` 为零也是如此。在 VLEN 为 128 时，SHA-512 使用 LMUL 2 或更大的值。标量 AES 密钥会占用其源寄存器的第一组位置，该位置可能与 LMUL 的对齐方式不一致，且必须位于目标寄存器的外部。SHA-2 算法要求目标寄存器的位置与两个源寄存器的位置都不重合。 OP-VE 会拒绝带有伪装编码、不支持的宽度以及包含非法指令异常的部分组。在指令退休之前，处理器会检查架构变量 `vl` 和 `vstart` 的低两位。在发射队列预留的情况下，合法的分派可以在较早的算术处理过程中进行检查。如果算术运算在该边缘处退休，则检查会使用未改变的 `vl` 以及从该退休操作中清除的 `vstart`。其他头部则等待 CSR 的更新。一个待分派的 CSR 写入或活动内存头部仍然会阻塞检查。一个分派错误则等待后端处理完毕。该引擎在写入组数据之前，会读取每个源数据的所有四个元素，保留启动前和尾随元素，并且对于给定的指令和配置，使用固定的序列。无掩码进位乘法仅抑制目标数据的写入。该标量函数会提取 `vmv.x.s` 和 `vfmv.f.s` 中的零元素，而 `vstart` 和 `vl` 的值则被忽略。当 `vstart` 非零时，FROST 函数会拒绝处理 `vmv.s.x` 和 `vfmv.s.f`，即使函数体为空也是如此。在起始值为零的情况下，只有当 `vl` 非零时，才会写入零元素。当提交时，`vec_unit` 将其与标量以及架构相关的 `vl`、`vtype`、`vstart`、`vxrm` 和 `frm` 一起放入队列中，提交后引擎会执行该操作，CSR 文件会清除 `vstart` 并设置 VS 为脏状态。 `vmv.x.s`、`vcpop.m`、`vfirst.m` 和 `vfmv.f.s` 在较早的向量写入到它们的源寄存器后，立即从 ROB 头部执行操作（以及较早的 `vl` 对 `vcpop.m` 和 `vfirst.m` 的更新），在等待其余向量后端清空之前，将经寄存的结果返回到 CDB 插槽 6 中，他们独自在槽 1 中退休，因为 `vec_unit` 只观察 `o_vtox_commit` 的槽 1 提交总线（`vtype` 的合法性在分派时进行检查）。只有 `vcpop.m` 和 `vfirst.m` 在冲刷、计数或扫描以及合并 64 位数据块时需要额外的周期。早期的部分冲刷会暂停非头部标量写回操作。向量单元会移除较早的工作，保留较晚的结果以供下一次使用，从而保持循环年龄比较在 CDB 选择之外。ROB 会记录分配错误，并等待错误解决后再处理该异常。该错误会清除 VIQ 消费者标志。 FP 标量操作数算术（`VARITH_F`）通过 FP_RS 获取其标量值，并在 CDB 插槽 6 处通过 `fp_shim` 的流水线式快速标量 FP 路径完成计算。加密元素组（`VARITH_C`）和矩阵乘法累加器（`VARITH_M`）使用向量单元的头端服务，而 `VTOX` 和 `VTOF` 则使用非头端服务。 `VARITH` 和 `VARITH_X`，包括向量-向量浮点运算，即使分配出现了故障，也能通过整数预留站完成。标量整数程序，包括 CoreMark，不会进入这些状态。撤销这些标量结果指令会清除 `vstart`，并且只会在该指令发生变化时使 VS 状态变脏。来自活跃、已提交元素集合的饱和作用会固定 `vxsat` 的值。 CSR 访问向量效果时，需要等待那些可以观察到或覆盖的较早向量效果：`vxsat` 和 `vcsr` 等待饱和效果，而 `fflags` 和 `fcsr` 则等待浮点标志的更新。任何返回值的 `mstatus` 或 `sstatus` 读取操作，或者完整的写入操作，都会同时等待这两种向量效果，因为这些效果可能会导致向量状态寄存器（VS）或文件状态寄存器（FS）被污染，并改变系统数据（SD）。一个无结果的设置/清除操作，只能等待由其 VS 和 FS 选定的类来编写相关代码。在向量除法运算过程中，可以执行与向量运算无关的 CSR 操作，包括取消 MIE 的设置/清除操作。上述提到的状态写入操作相关的资源消耗和重新获取过程，仍然会独立发生。
+
+指令退休、已退休的队列转移、每个被队列存储的指令以及活跃的算术指令，都受到冲刷队列的最终标志脉冲的覆盖。已退休的工作在冲刷过程中仍然享有这种保护。这两种向量内存上下文以及存储操作都不会产生饱和或浮点运算的影响，因此它们的占用情况本身并不能保证这些操作数不会被访问。配置和舍入状态在向量指令退休时会被捕获，后续的 CSR 更改不会改变较早的指令操作数。
+
+浮点运算使用同一个队列。检查 `mstatus.FS` 时，向量浮点指令按浮点指令处理。若 FS 为 Off，则在 ID 阶段和分配阶段都会判为非法指令。对于采用动态舍入的操作（包括求和归约、平方根和倒数估算），若 `frm` 取保留值，即使没有活跃元素，FROST 也会触发陷阱。移动、滑动、合并、最小值和最大值、符号操作、比较、分类、倒数平方根估算、固定 RTZ/ROD 舍入和除 BF16 以外的精确扩宽转换均忽略 `frm`。BF16 扩宽（`vfwcvtbf16.f.f.v`，子编码 13）是精确转换。规范将 `frm` 无效时执行该指令的行为留作保留，FROST 在这种情况下触发陷阱。
+
+`VARITH_F` 指令通过 FP_RS 获取浮点寄存器操作数，沿用常规的生产者依赖和冲刷处理逻辑。`fp_shim` 中的快速标量浮点流水线通过 CDB 槽位 6 返回标量原始位，标志均为零。指令退休时将该值送入已提交的向量队列。向量通道执行 NaN 装箱，并且仅为活跃元素置位标志。`vfmv.f.s` 与 `vmv.x.s` 一样，可以在尚未到达 ROB 队首时执行。它通过 CDB 槽位 6 返回第 0 个元素，SEW 为 16 或 32 时对其进行 NaN 装箱。退休时写入浮点寄存器，并清除 `vstart`。
+
+引擎收集一条指令所有活跃元素的异常标志。若有任一标志置位，指令完成时就通过一个脉冲将这些标志送入 CSR 寄存器组，后者将它们按位或入 `fflags`。`vfmv.f.s` 写寄存器和标志脉冲都会将 FS 设为 Dirty，即使 `fflags` 中对应的标志已经置位。若向量浮点指令既不置位标志也不写浮点寄存器，则 FS 保持原值，包括 Initial 和 Clean。
+
+对尚未生效的浮点操作进行检查，可确保读取 `fflags` 时能看到所有更早的向量指令产生的标志，且看不到更晚指令的标志。标量浮点指令在退休时累积标志，二者均遵循程序顺序。`cpu_ooo` 在仿真时检查 CSR 提交是否遵守上述依赖规则。独立的 CSR 写入可能与向量标志脉冲同时发生，`csr_file` 会检查此时的标志累积和脏状态更新。当 `vstart` 非零时，FROST 会执行 `vfmv.f.s`，Spike 则会触发陷阱。若掩码屏蔽了所有元素，`vfredusum` 会原样返回初始值，即使初始值为信号 NaN 也不会置位任何标志。此时 Spike 会返回规范 NaN 并置位无效操作标志。
+
+ID 分派单元步加载、步长加载和索引加载与存储（每个包含 1 到 8 个字段）、仅故障优先的加载，以及整寄存器加载与存储，并将它们分别存储为 `VLOAD` 和 `VSTORE`（在 VS 关闭时为非法），这些加载与存储仅在第 1 个插槽中分派，并且需要 `RS_NONE` 的入口，同时在向量内存表中获取一个条目（`vector/vec_vmt.sv`），在四个入口都开放的情况下，等待下一个入口的开放。在 `id_stage/instr_decoder.sv` 中，`vector_mem_ok` 拒绝 `mew = 1`，保留 `lumop`/`sumop` 的值，对整寄存器和掩码形式进行掩码处理（`vm = 0`），整寄存器字段的数量不是 1、2、4 或 8（`nf` 位于 `{0, 1, 3, 7}` 之外），掩码形式上的 `nf` 为非零值，在分派之前，整寄存器和掩码形式上的宽度也为非零值，只有这些形式的合法位编码才能到达 `vec_head_mmu`，该指令会检查寄存器组的对齐情况以及 `vtype` 的值。 `instr_decoder` 和 `vec_head_mmu` 的合法性谓词都不依赖于 `VLEN`。如果没有该单位，ID 只会以单字段单位步长、整寄存器以及掩码形式进行解码，其他形式则被视为非法。该表按程序顺序列出了加载和存储队列范围内的向量内存指令（包括 Zicbom 条目的 64 字节块存储），标记在 ROB 头经过时已退休的条目，并在冲刷移除这些条目后，将未退休的条目释放出一个周期。 Head zero/运行完成以及最终的 VMU 服务，都会将它们的索引解码为四位掩码，如果两者在同一边缘完成，则两者都会释放所有权。在边缘完成的情况下，还会释放一个正在退出的条目。分配仅使用在边缘之前空闲的条目，因此，完成操作不会释放被重新使用的生成器。其已经寄存的“无活动已退休条目”输出包含了序列化器的 FENCE、FENCE.I 和 SFENCE.VMA 消耗，存储条件单元的触发和武装操作，首次访问前的错位访问引擎，以及中断和调试暂停操作（`sq_committed_empty_for_trap`）。在 ROB 头部，`vector/vec_head_mmu.sv` 在本地寄存器中采样头部元数据以及头部匹配谓词。普通未掩蔽的单元步长加载/存储操作，当 `vl` 非零且 `vstart` 为零时，可以准备合法性、基础、跨度以及转换信息，而较早的向量操作则会被消耗掉。掩码、索引化、分段、段级、全寄存器、仅掩码和仅故障的形式能够保持其序列化加载方式。默认情况下，构建选项 `FROST_VEC_STRIDE_SPAN` 还允许对未掩码的单字段分段字加载进行操作，此时 `vl` 为非零值，而 `vstart` 为零。有关详细信息，请参见 [以 8 步为单位加载字数据](vector/README.md#stride-8-word-loads-as-spans)。准备过程中不会读取 `v0`。普通的未屏蔽零 `vstart` 跨度可以直接从 `vl` 获取第一个和最后一个元素，跳过两个掩码搜索状态，同时保留已经寄存的地址总和和页面检查。空的跨度仍然不进行内存访问。整个寄存器的加载和存储即使在 `vill` 存在的情况下也会使用 `evl = NFIELDS * VLEN / EEW`。 FROST 在原本有效的传输过程中，不会访问预留的 `vstart >= evl` 内存地址。
+
+当后端处于繁忙状态时，已完成的加载操作会停留在 `HM_PREPARED` 中，已经准备好的结果则无需经过该存储状态。头部会保留最后合法的普通加载和存储解码描述符。这些描述符的键包括操作、编码修饰符以及 `vtype`。当新的向量组为 EMUL 所支持时，可以使用不同的标量基址或向量寄存器组。首先，将标量基址寄存器编号和元素宽度与候选向量进行对齐处理，然后选择在解码时用于逐向量指令的步长寄存器。匹配过程在第一个等待周期中完成标量基读的操作。在接下来的解码周期中，会重新检查采样到的配置信息，并从读取响应中获取两个跨越地址。当标量存储队列已满且后端授予信用时，新解码的 Bare span 也可以在此捕获两个地址。其第一个等待周期仍然会检查头部。被阻塞或转换的冷 span 则保留单独的地址阶段。一个存储已寄存端点的裸跨度会同时检查 PMA 和页面分割。对于单页跨度，当存储队列已满且后端允许访问时，相同的边缘会保留该范围，并设置头部屏蔽。范围发布和 CDB 完成仍然有独立的周期。地址转换的跨度、故障以及未缓存的回退操作仍会进行页面检查。冷描述符则保留了额外的头部检查周期。候选标签的对比仍然被记录下来，每条指令都会采样自己的基值和 CSR，并重新进行地址转换处理，每次都从一个新的代次开始。一个已准备好的 span，在成功转换为缓存的 DDR 后不会出现问题，但一旦 `vec_unit` 承认这一点（`i_span_admit`，已寄存），该状态也会消失：两个已退休的描述符条目中的一个变为空闲状态，而所有较早的算术指令都已经离开队列。如果提交寄存器中没有新的算术运算结果，则上一个发射可以授予下一个周期的信用。在 VMT 发布之前，必须预留该条目，该预留将持续到指令退休或取消为止。只有这个头可以消耗它。这两种已退休的描述符能够在较晚的刷新中仍然存活，并携带完整的路由负载、寄存器组以及虚拟机器工具索引。私有头部记录可以在任一条目等待时准备另一个命令。然后，该向量展开双臂，展示其范围，完成动作后退休，而较早的向量则继续执行任务。其描述符会等待，直到内存单元能够接受另一个命令，并且所有较早执行的算术运算的已注册保留资源不再满足其寄存器组的要求（对于加载操作，需要读取或写入数据，对于存储操作，需要写入数据）。在算术发射之后发生的周期也被排除在外，因为其寄存器会在更晚的一个周期后达到已经寄存的预留状态。默认情况下，构建选项 [`FROST_VEC_EARLY_LOAD`](vector/README.md#early-retired-loads) 还允许在较早的算术发射之后继续处理任务。已退休的加载立即进入内存单元，只有其寄存器写入操作在等待。准备好的成功、错误以及未缓存的回退元数据保持私密状态：无需发布虚拟内存表、CDB 完成、屏蔽、错误指示、数据请求或 VRF 写入。上下文或向量配置的变化，等待 CSR 写入、头部替换、中断/调试武装、部分/完全冲刷以及地址转换无效，取消未发布的准备工作。被取消的步行器所有者在收到回应或共享步行器被丢弃之前仍处于待处理状态，这会阻止同一 VPN 下的代次复用。故障通过受保护的故障机制恢复，并解决相关状态问题。在恢复原始服务路径之前，需要等待整个较早的后端完成，包括未处理的 VRF 写回操作。在允许访问之后以及取消中断屏蔽之前，会重新检查匹配情况。一旦冲刷开始（`run_started_q`），在没有完全冲刷或发生致命停止的情况下，所有无响应的运行状态（`HM_RUN_SEEK`、`HM_RUN_IDX`、`HM_RUN_IDX_CAP`）都会持续存在，同时保留单个捕获的 VRF 索引词（`HM_RUN_IDX_ADD`、`HM_RUN_ADDR`、`HM_RUN_SPLIT`、`HM_CHECK_P0/P1`、`HM_WALK_REQ_P0/P1`、`HM_WALK_EVAL_P0/P1`、`HM_RUN_ARM`、`HM_RUN_SETTLE`、`HM_RUN_LAUNCH`、`HM_RUN_UNC_RD`、`HM_RUN_UNC_PRE`、`HM_RUN_TRIM`、`HM_RUN_TRIM_SETTLE`、`HM_FAULT_ARM`） 和 `HM_FAULT_SETTLE`），防止在没有匹配队首时继续推进，或回到空闲状态并从 `vstart` 开始重放元素。等待已接受操作的状态（`HM_WALK_WAIT_P0/P1`、`HM_RUN_WAIT`、`HM_RUN_UNC_WAIT`、`HM_RUN_UNC_WB`、`HM_CDB_OK/FAULT` 和 `HM_WAIT_RETIRE`）继续消耗已接受的响应，不发起新请求，也不读 VRF。准备取消以及 `HM_PREPARED` 停车操作仅在运行开始前进行，因此两者都不会释放已被保留的运行任务。被抑制的首次启动会返回到空闲状态，而被抑制的后续启动则会等待相同的目标，并仅发出一次描述符。匹配目标的路径不会获得任何服务周期。在 `cpu_ooo.sv` 中（`i_head_safe`、`i_head_tag`、`i_rob_empty` 和 `mispredict_recovery_pending` 在 `misprediction_flush_controller.sv` 中），在 `tag_q` 处进行的承认向量内存操作无法在提交完成之前退休，且没有任何分支能够在 ROB 头部之前进行提交。因此，在 `HM_WAIT_RETIRE` 之前出现的中途运行头部不匹配情况，如果没有 `flush_q` 或 `fatal_q`，则无法到达（通过仿真和形式验证进行了检查），测试平台定义 `FROST_TEST_VEC_HEAD_MISMATCH` 以直接处理此类不匹配问题。指令退休会立即抑制行走和发布操作，并清除后续边缘上的局部状态，陷入的 `vstart` 侧带在接收边缘上仍然可用。局部 CDB 确认会在状态机进入指令退休或陷入等待状态时，抑制重复完成操作。该单元通过整数寄存器堆的额外读取端口读取 `rs1`，并检查 `vill`（整寄存器形式除外），在 `[1/8, 8]` 中执行 EMUL 操作，同时检查寄存器组对齐情况。在掩码元素加载和存储操作中，数据组以及任何索引组必须排除 `v0`。无掩码、全寄存器以及掩码传输不会读取 `v0`，它们的整数基础读取不会等待向量读取端口的授权。端口 4 有一个被经寄存的所有者，该所有者被用于头掩码/未缓存存储读取、VMU 存储收集以及非头端向量到标量读取。通过同步捕获，读取操作能够保留其所有者。已退休的 VMU 收集在下一个空闲边界处具有优先权，非所有者则会停顿。非头部读取器在等待操作数危险或 VMU 释放时保留所有权，因此释放一个危险并不会增加仲裁周期，实际的读取仍然遵循那些危险以及现有的头部所有权。仲裁器分别采样请求的优先级和之前的所有者，其中一个已寄存位在读取后决定数据的保留方式。这样可以保持授予边缘和同步捕获，同时保留数据输入上的延迟危险判断。较早的 ROB 危险情况通过保留的四组数据来减少。注册组成员资格会比较独立的前缀部分，而平衡式缩减则通过后端和 VL 检查将 ROB 组连接起来。未缓存的准入仍然在整个后端之后进行序列化处理。在索引存储中，数据和索引组仅在元素宽度相等的情况下才会重叠。这两种检查都涵盖了某个数据段的每一个字段。然后，该单元计算出从 `vl`、`vstart` 到 `v0` 之间的有效字节范围。该掩码可以将索引字节传输到 `ceil(vl / 8)` 位置。全寄存器传输方式始终使用 `NFIELDS * VLEN / EEW` 引脚进行数据传输，而 `vl` 引脚则不会被使用。ISA 系统会在达到或超过这个长度时，选择重新启动整个寄存器组。 FROST 在无需访问内存的情况下完成退休操作。该单元使用自己的输入数据来操作共享的 L2 TLB 和页表遍历器，以转换被修改的一两个页面，然后将物理页面段记录在 `vec_vmt` 中。它会在 CDB 第 6 个插槽上完成操作，然后单独在第 1 个插槽退休，清除 `vstart`，并在加载时设置 VS 为脏状态，当 `vstart` 非零时也是如此。地址转换中的“walk admission”应译为“等待”，因为原文中的“walk admission”并非标准术语，而“等待”更符合上下文含义。该向量摘要涵盖了指令退休过程，包括描述符条目以及通过最终确认完成的存储操作，未发布的准备工作不被视为其自身的 predecessor。最后一步还要求已提交的标量存储为空。这些检查可以在没有中间地址转换屏障的情况下，保持无效 PTE 与有效 PTE 的可见性。头部单元在表撤销该条目后一个周期接收到已经寄存的提交。仿真检查禁止在该周期内进行冲刷操作，因为这会掩盖已经寄存的提交。当与匹配的 ROB 向量发生同步向量内存错误时（`HM_CDB_FAULT` 和 `HM_WAIT_TRAP`），头部单元会触发 `o_vmem_head_fault` 信号，从而将发生错误的向量内存操作排除在 `cpu_ooo` 的未对齐访问辅助功能之外，而无需依赖中断屏蔽机制（该屏蔽机制会在 `HM_WAIT_RETIRE` 期间保持高电平，以排除非错误向量操作）。在地址转换过程中发现页面或访问错误时，`xtval` 会保存出错页面中第一个活动字节的虚拟地址。如果某个元素跨越了两个页面，而第二个页面发生错误，那么这个地址就是第二个页面的基地址。如果之前的所有元素都位于有效的第一页上，直到出现故障的第二页时，`vec_vmu` 才会执行这些第一页的元素，而同步机或监控器则会将第一个未执行的元素记录在 `vstart` 中。 CSR 文件寄存了该条目，并将 `vstart` 写入，同时设置 VS 为脏状态，在这两个操作之间，没有任何内容会退休或写入 CSR。机器或监督器中断以及调试模式会在加载加载的、索引的、仅故障的或未缓存的元素的运行过程中中断，这些操作使用相同的 `vstart` 路径，在调试模式下，部分加载的故障不会因 `vstart` 更新而重新启动。指令退休后，`vector/vec_vmu.sv` 将访问操作分割成 32 字节的缓存行，这些缓存行会分配给六个缓存行客户端身份（ID 2..7），并将它们发送到归属节点，这样一旦所有缓存行的响应和 VRF 写入操作完成，`vec_vmt` 条目就可以被释放了。每个命令在完成之前都占用两种指令上下文中的一种，每个上下文都会记录其上下文、请求类型、扇区、字节掩码以及 VRF 路由信息。因此，响应永远不会使用另一个命令的状态，上下文每周期完成一个。一条流水线数据路径按照指令顺序，依次在地址、掩码、存储和存储收集阶段处理一个命令的多个扇区，形成一个双入口的队列：每个周期最多发射一个扇区的数据加载，并将流 VRF 读取的数据存储在一个存储区域中，同时让下一个存储区域中的 word-0 读取数据与上一个存储区域的最终读取数据相互重叠。这一过程发生在该存储区域完成 L 阶段的一个周期之后（在多字存储区域中，以 VLEN 128 为单位，在单字存储区域中，以 VLEN 256 和 512 为单位，即两个周期，每个周期包含三个传输拍）。当最后一个 VRF 传输拍被捕获时，存储扇区中的 32 字节会被复制到其队列条目中，而当线客户端接收请求时，该队列条目又变得空闲了。每个扇区最多可使用的转发掩码由掩码阶段计算得出，并在收集阶段随着读取操作的进行而移位。空闲命令寄存器、空闲上下文负载以及空队列条目可以在加载之前对输入进行采样，所有权和有效性标志会在接受端被暴露出来。活动上下文的寄存器组是固定的，通过加载完成或存储捕获来分别报告其状态。默认情况下，构建选项 [`FROST_VEC_FAST_TURN`](vector/README.md#faster-memory-context-turnaround) 会在最后一次寄存器写入时添加加载标志，并允许上下文在报告完成的过程中继续执行下一个命令。已退休的 span 可以在自由上下文中开始执行，而另一个命令则继续加载操作。一旦在描述符出现后进行了注册检查，并且没有发现冲突：其寄存器不得与活负载的目标组相匹配，其 VMT 扇区也不得与活存储或活负载的存储相匹配。在 `FROST_VEC_EARLY_LOAD=1` 已退休的情况下，该加载模块可以与较早的加载模块共享寄存器，并在加载模块释放这些寄存器后将其写入这些寄存器。该描述符包含了其寄存器组掩码以及其他字段，集成 VMU 直接使用该掩码，而独立的解码器在仿真过程中会检查这些寄存器的切换。独立 VMU 用户默认保留本地解码器。在确认后选择下一个描述符会使缓存的判决结果失效，其下一次检查将包含新分配的上下文。在所选描述符之后进行入队操作会使该选择及其负载保持不变。因此，存储会进行如下操作：一旦其负载被捕获，下一个周期就会开始，同时存储会等待确认信号。存储中的 VMT 条目会持续存在，该条目包含对存储各扇区的标量访问操作，以及所有类似“围栏”的消耗操作，直到最后一个操作完成为止。Svvptc 的等待机制则通过设备的存储忙碌输出来持续进行。已退休的存储设备也可以在加载其源寄存器且这些寄存器仍处于其他上下文中的情况下开始传输拍：在每次 VRF 传输拍之前，它会等待，直到没有加载标识、写回传输拍或已经寄存的写入操作还需要在存储部分的 32 字节 VRF 窗口中写入该寄存器的一个字节为止，在周期 a 请求读取端口时，下一个状态判决表明最后一次这样的写入操作已经完成，因此会在之后的周期读取该寄存器。一个仅写入寄存器其他字节的加载扇区（即 512 字节寄存器的另一半，或寄存器起始位置之后的部分）不会保存读取的数据。存储操作则从串行加载操作中不会转发数据。一旦已退休的存储设备在等待确认时捕获了所有数据，它进入了一个单条存储记录的存储方式，这样就能释放其上下文，而无需完成整个存储过程，从而完成了存储操作，在最后一次确认之后，随着 VMT 版本的发布……该记录被视为该行业检查中的实时存储，存储繁忙的输出和空闲的输出，而串行存储则永远不会移动。 [加载到存储的转发](../../../../docs/vector_load_store_forwarding.md) 描述了该规则及其检查项。元素运行和部分启动仅在空单元中开始（包含记录），而未缓存的访问则需等待整个单元完成清空操作。该单元报告其加载的寄存器在最后一次写入之前的状态，以及其存储的寄存器在每字节被捕获之前的状态。然后，向量单元会针对这些寄存器执行较晚的算术操作，因此算术操作可以在存储等待确认时覆盖存储的源数据。在指令退休后或在进行部分首页运行以处理第二页错误时发生的失败扇区响应，会抑制进一步的 VRF 写入操作，并引发一个 sticky hart 致命错误，同时还会显示 `o_cache_fatal` 错误。
+
+对于已缓存的元素，执行指令仍然在 ROB 头部。VMU 在报告完成之前会检查每个元素、段字段或扇区组。如果一个加载字段跨越两个扇区，那么两个回复都必须成功，才能将 VRF 写入其中任何一个扇区。在出现错误时，VMU 会释放加载操作，并向主机单元报告故障。主机会因加载或存储访问故障（原因 5 或 7）而停止运行，或者仅处理故障情况，跳过元素零。分割存储可能已经成功写入了部分数据。不会进行后续的字段或元素发射操作。
+
+向量加载和存储可以到达每个区域，加载或存储的标量具有相同的宽度和类型（缓存的 DDR、低 BRAM、设备窗口以及 Svpbmt NC/IO 页面），并且需要标量 PMA、Sv39 权限以及对齐规则。由经寄存的 页表遍历器 响应、权限、PPN 范围以及 PBMT 决定的 Sv39 页面和访问故障会立即使系统进入“walk-wait”状态，无需额外的评估周期。缓存的地址转换也会立即使系统进入该状态。其余的非 PMA PBMT 页以及非缓存的 PMA 页在评估多窗口 PMA 检查之前，会先寄存其分类和物理页号，并将这些比较器排除在 L2TLB 响应路径之外。单位步长访问、整寄存器访问以及掩码访问方式下，其访问范围仍然存储在缓存的 DDR（`PBMT = PMA`）内存中，这些访问实际上使用的是 `vec_vmu` 内存。如果任一跨页映射到了未缓存的区域，或者当某个字符串、索引段或仅由错误导致的运行目标到了未缓存的区域时， `vec_head_mmu` 在清空已提交的存储数据并解决头部中断问题后，会依次在 ROB 端通过共享的存储传输拍来执行每个未缓存的传输拍。 NC 或 IO 页面的传输拍中携带了设备属性，同时也在低 BRAM 环境下传输。未缓存的设备读取操作从不进行推测，单元素设备读取操作也从不重复执行。在 `k > 0` 段发生加载错误后，重新加载该段可能会再次读取 `0..k-1` 字段，而重新存储到设备则会使这些字段再次被写入。如果软件重新加载加载操作，仅进行故障处理的分段修剪也可能导致这些读取操作重复发生。低容量 RAM 向量存储会使标量 L0 读取缓存以及任何重叠的 LR/SC 预留失效。在裸机 DDR 布局中，使用向量扩展构建的程序会将其堆栈存储在缓存的 DDR 中，以实现缓存访问和硬件未对齐的堆栈访问。在 BRAM 布局中，其静态数据和堆栈位于低 BRAM 区域，自然对齐的向量访问在此区域执行（参见 [软件内存配置](../../../../sw/README.md#memory-configuration)）。
+
+按步长和索引方式进行加载和存储时，其活动元素会按顺序在 ROB 头部进行处理，不过 `FROST_VEC_STRIDE_SPAN=1` 转换为跨步操作时，按步长 8 个字进行的加载则除外。一种线性形式通过相同的额外读取端口，在 `rs1` 之后读取其步长 `rs2`，并通过连续求和来将元素 `i` 的地址确定为 `rs1 + i * rs2`，另一种索引形式则通过 VRF 读取端口读取索引组 `vs2` 中的元素 `i`，并将其加零后添加到 `rs1` 中。对于每个元素，该单元执行指针掩码处理，对元素字节的一到两页数据进行传输拍处理，然后要么为 `vec_vmu` 提供该元素的描述符或其符合条件的扇区组（适用于缓存的 DDR），要么在未缓存的数据端口上发送单传输拍请求（适用于低 BRAM、设备窗口以及 Svpbmt NC/IO 页面），在下一个元素完成之前，它会等待，因此有序和无序的索引形式都按照元素的顺序运行。对于无序和分段存储，这种“最后活跃写入器”行为是一种 FROST 策略。而索引有序存储则需要在架构上实现这一特性。当步长为零时，即使使用 `rs2 = x0`，FROST 也会对每个活跃元素进行一次访问。ISA 要求，对于包含零值的非零寄存器，其计数必须为零。在地址转换的运行过程中，`vec_page_reuse` 最多保存两次当前尝试的缓存地址转换结果，每次尝试使用 4 KiB 的帧（每个 4 KiB 的页面都是超级页面或 NAPOT 叶节点的一个帧），这些帧通过指针掩码后的页面编号和尝试代次进行标识。在表格中，如果某个元素的首页处于存储状态，那么在该元素的页面检查、规范性检查以及较早存储的清除之后，该元素将不再继续处理。对于被分割的元素，它会在循环中再次查找其第二页，以完成对首页的处理。即使第一页的填充操作将那个条目从同一边缘移出，它仍然可以使用保存的帧。使用保存的帧可以将替换内容保留在表中，这样后续的元素就可以再次访问被移出的页面。只有匹配的缓存步行响应才能填充表格，故障、无效的 PTE、NC、IO 以及设备接口及其 PMA 评估则永远无法填充表格。指令的起始和结束、冲刷、地址转换上下文的变更以及地址转换无效化操作会清空表格。在某个元素进行首次检查之后，但在该元素将其发送回进行再次检查之前，会进行无效化操作。因此，在已执行的元素的页面会被再次检查，而之前已经完成的操作则保持不变。裸运行和跨形式并不使用表格。线性形式的合法性与单位线性形式相同。索引形式的数据包含 EEW、SEW 和 EMUL、LMUL，其索引组包含宽度字段的 EEW 以及匹配的 EMUL，这些元素必须位于 `[1/8, 8]` 中，这两个组都必须进行对齐处理。加载的目标地址只能与索引组中的 EEW 相等的部分重叠，当目标 EEW 较小时，加载的目标地址可以覆盖索引组中的最低寄存器，或者在目标组的最高寄存器中，当该寄存器更大时，且索引 EMUL 至少为 1 时。被屏蔽的加载的目标组不得包含 `v0`。屏蔽表示源地址为 EEW 1，因此被屏蔽的存储无法使用 `v0` 作为数据，而被屏蔽的索引加载或存储也无法将其用作索引。索引存储只有在 SEW 等于索引 EEW 时才能读取重叠的数据和索引组。在访问内存之前，头部会为这些保留的编码方式引发非法指令异常。段形式包含 2 到 8 个字段，并将每个段视为一个元素。对于单位步长的段，步长为 NF * EEW。其字段依次从段地址开始，首先地址转换段中的一两页，然后每个字段要么获得自己的 `vec_vmu` 描述符（当被缓存时），要么作为单个未缓存的传输拍在头部未缓存的数据端口上执行（当未被缓存时），用于寄存器组 `vd + f * EMUL`（至少一个寄存器），因此需要进行地址转换，在访问该段的任何字段之前，会先报告该段的权限、PMA 以及对齐错误。在陷入之前，RVV 会释放部分段访问权限。在 FROST 中，当字段 `0..k-1` 完成之后，字段 `k > 0` 会出现缓存或未缓存的响应错误。在陷入时，内核会在 `vstart` 中报告段索引，在 `xtval` 中报告出问题的字段的地址。仅加载陷入的故障，跳过零段，可以消除陷入，并将 `vl` 修剪到存储段索引。在报告的 `vstart` 处重新加载或存储一个存储段，从字段 `0` 开始。 NF * EMUL 不得超过 8，最后一个字段组不得传递 `v31`，并且索引化段加载的字段组不得与索引组重叠。第一次访问会等待较早已提交的标量存储被清除。在启动每个元素、段落或扇区组之前，该单元会提升中断屏蔽，使其在所有字段或分组元素中保持开启状态，并在该组完成之后再次降低中断屏蔽（在最后一个处于活动状态的元素上执行指令退休时保持该状态）。当屏蔽在元件之间被关闭时，头单元会在 `vstart` 边带上显示下一个元件的索引。因此，待处理的、已激活的中断或调试暂停会恰好在该边界处停止指令执行，写入 `vstart` 并设置 VS 脏位，然后在 `mret`、`sret` 或 `dret` 之后从 `vstart` 处继续执行。在首次访问之前就准备好一个手臂，然后指令从其初始的 `vstart` 位置开始执行。在执行了元素 `vstart..i-1` 之后，与 `vstart = i` 在同一侧带上报告了元素 `i` 的故障。地址转换错误会报告元素在 `xtval` 中的转换后的地址，或者如果该页面发生故障，则会报告第二页面的基础地址。在响应错误时，`xtval` 会保存发生故障的元素或字段的第一个字节的虚拟地址。如果该字段跨越两个 32 字节的扇区，且只有上部部分发生故障，那么 `xtval` 会保存上部扇区的虚拟基址。这包括在单页内按 64 字节的线进行分割，以及跨多页进行分割。如果两部分都失败了，那么字段的起始地址将在任一回复顺序中获胜。该指令从不将某个范围写入 `vec_vmt`，因此每一个较晚的标量加载和存储操作都会等待，直到该存储位置被释放。这种情况发生在该指令在其最后一个元素之后退休时。一个加载的 hart 在执行头部部分（即运行中的一个元素，或者是在第二页错误之前的第一页运行）时，会向 CSR 文件写入 VRF 报告，此时 VS 会设置为“脏状态”。因此，一个导致 hart 重新进入调试模式的错误也会使 VS 处于“脏状态”。
+
+对齐的、非分段的、仅以错误为先的加载方式，以及步长为 8 的字加载方式，每次命令都会从一个缓存的 32 字节扇区中获取活跃元素。在发布之前，必须获得页面权限以及 PMA/PBMT 的授权才能进行缓存访问，该加载方式从不跨越页面或扇区。其掩码和元素边界保留了预启动、被掩蔽的以及尾部字节。四个固定字选择器在现有的字节写回之前对 8 步响应进行压缩处理。其他步长、未对齐的元素、段字段以及未缓存的访问仍然保持其元素路径。下一个扇区只有在上一个组的所有写入操作完成后才会开始。如果某个已检查扇区出现错误，它不会写入任何字节，而是将第一个活跃元素作为访问故障或 FF 修剪索引进行报告。处于等待状态的中断会等待该组的所有写入操作完成，然后在下一个元素处重新启动。指令退休会取消未发射的运行请求，消耗已发出的响应，并阻止该命令继续进行 VRF 写入操作。已退休的 span 在指令退休后仍会保留。该运行的 VMT 条目仍只能通过头部退休或现有的冲刷路径来释放。在 `FROST_VEC_STRIDE_SPAN=1` 中，一个已退休的加载操作是指在一个缓存页面内加载一个未屏蔽的 8 步字加载操作，而不是一个运行操作。其扇区使用相同的字选择器。
+
+仅加载错误的情况（`vle<eew>ff.v`、`vlseg<nf>e<eew>ff.v`）以单元步长（段）形式运行。元素 0 出现故障时，会像任何加载操作一样触发陷阱，当元素 `i > 0` 出现故障时（这是一个绝对索引，因此 `vstart = i` 也会出现故障），程序会在元素 `i` 之前终止运行，且不会引发异常。指令会完成执行，同时 `vl` 会被设置为 `i`。该 CSR 文件将其安装在加载已经寄存的提交的边缘位置，即重排序缓冲区之后的一侧。后续指令会在该边缘之后读取架构相关的 `vl` 数据（算术运算在自己的寄存提交点进行，内存指令在头部，`vcpop.m` 和 `vfirst.m` 数据在加载完成且退休后位于头部，而 `vsetvli x0, x0` 数据在它的提交点进行），紧随加载之后的向量算术指令则会在下一个边缘处读取数据，没有多余的周期可供使用。 FROST 在仅发生故障的加载完成时能够保留 `vl` 的值。
+
+X3 配置和可选的 VCU118 `--vector` 版本使用 `VECTOR=1`、`VLEN=256` 和 `VECTOR_ADVERTISE=1` 组件，因此 `misa.V` 读取的是其中之一。他们的设备树支持 V、Zvbb、Zvbc、Zve32f、Zve32x、Zve64d、Zve64f、Zve64x、Zvfh、Zvfhmin、Zvkb、Zvkg、Zvkn、Zvknc、Zvkned、Zvkng、Zvknha、Zvknhb、Zvkt，以及 Zvl32b、Zvl64b、Zvl128b 和 Zvl256b 的长度保证。通过写入 `mstatus.VS` 可以启用该状态。 `VECTOR_ADVERTISE=0` 使 `misa.V` 保持空闲状态，但不移除该单元。在 `VECTOR=0` 的情况下，向量 CSRs 不存在，VS 读取的值为零，`misa.V` 也读取的值为零。这种配置需要 `VECTOR_ADVERTISE=0`，在没有向量单元的情况下进行 V 广告操作是一种设计错误。
+
+向量单元的数据路径块位于 `vector/` 中，每个向量单元都对应一个独立的测试平台。 `vec_int_lane` 是一个 64 位整数通道：进行加法、减法以及反向减法运算，还包含逻辑运算、`vandn` 操作（有符号和无符号的最小值和最大值）、移位和旋转操作、合并和移动操作、Zvbb 位和字节的反转操作以及计数操作，此外还有八种比较操作，在 SEW 中支持 8 位、16 位、32 位或 64 位版本。其结果在操作数及其输入完成后的固定三个周期后出现，这是 Zvkt 所要求的。一个 72 位的加法器，每个字节后都有一个分隔位，适用于所有元素宽度：元素内部的分隔位会传播进位，而位于元素边界处的分隔位则会阻止进位传播，并输出该元素的进位输出，该进位输出会被用于比较和取最小值、最大值操作。每个元素对应的比较位被写入 `o_mask`。两个分段的桶在宽度上共享相同的接口。狭窄的接口会在每次操作时记录位移结果，包括用于非位移操作的右旋操作。字节计数会合并成更宽的领先计数、尾随计数以及总计数。 `vec_mul_lane` 将每个元素的完整乘积与操作选择的符号值相乘，并返回低半部分或高半部分，或者进行累加，其完整乘积被输入到扩展乘法器中。[打包字节点乘](vector/README.md#packed-byte-dot-products) 也使用这个通道，每个传输拍进行两次 32 位累加。 `vec_mask_unit` 执行掩码寄存器的逻辑运算，而 `vcpop.m`、`vfirst.m`、`vmsbf.m`、`vmsif.m`、`vmsof.m`、`viota.m` 和 `vid.v` 则作为一系列单周期步骤来执行操作。每个步骤包含 64 个掩码位或 64 位元素，同时会保留当前执行的计数、首位标志以及从一条指令的某一步到下一步的索引信息。整数执行器（`vec_int_exec`）在扫描过程中使用 `vec_mask_unit` 来处理 64 位数据流（`vmsbf.m`、`vmsif.m`、`vmsof.m`）、`viota.m` 和 `vid.v`，而 `vec_mask_bit` 则作为独立的标量单元（一位，SEW64）进行引用。打包逻辑仍然从两个快照中读取数据，当两个掩码源都指向同一个寄存器时，使用 `vs2` 快照作为两个操作数。向量单元分别处理标量计数和第一个操作数。 `vec_red_unit` 负责执行整数缩减和扩展求和操作，这些操作是参数化的，每步处理 `LANES` 个 64 位字（`{1, 2, 4}` 中的 `LANES`）：每个节点的活动标志会跳过不活跃的元素，而不将其扩展为 64 位相同的数值，较低层次的树结构会共享一个比较器，以在最小形式和最大形式之间进行比较，并且，当 `LANES` 为 2 或 4 时，传输拍会提前结束，从而在传输拍与运行值相遇之前就完成传输，从而实现更宽的 SEWs。 `vec_xbar` 负责在一个元素组内移动字节：它是一个交叉结构，其输出字节可以是任意输入字节或零。对于聚集、滑动和压缩操作，序列器会将这些操作转化为字节索引。此外，它还有一个旋转器，用于按整字节进行滑动操作，并调整单位步长数据的对齐方式，以便将数据读入或写入内存。 `vec_clmul_lane` 是 `vclmul` 和 `vclmulh` 的 64 位无进位乘法通道。每个已寄存字节乘积在对齐之前使用 71 位。`vec_ghash_shared` 通过 Karatsuba 乘法将三个通道合并，并将 256 位乘积模除以 GCM 多项式，用于 `vghsh.vv` 和 `vgmul.vv`。原始进位操作通过复用低通道和中通道（`u_ll` 和 `u_mid`）来在每个周期执行两个独立的 64 位运算，且不会出现字节反转的情况。`vec_ghash_group` 则用于独立组用户的相同实现方式。 `vec_aes_group` 对一个 128 位元素组执行 Zvkned 操作：包括加密和解密轮次、第 0 轮次，以及两个固定的密钥-密匙步骤。第一个阶段会记录 S 盒的运算结果。第二种方法结合了字节置换、循环密钥加法以及列变换，从而生成下一个密钥。所有的操作数都遵循相同的顺序。 `vec_sha2_group` 运行 `vsha2ms`、`vsha2cl` 和 `vsha2ch`，它们作用于由四个 32 位（SHA-256）或 64 位（SHA-512）字组成的元素组：每一轮的计算都使用进位保存加法器和一个进位加法器，而这两轮计算，就像消息调度中的两个依赖字对一样，需要四个固定的周期来完成。传输拍中，当 VLEN 为 128 时，执行器会读取一个 128 位的 AES、SHA-256 或 GHASH 组，当 VLEN 为 256 或 512 时，每个对齐的 256 位传输拍会读取两个这样的组。当 VLEN 为 256 或 512 时，一个 256 位的 SHA-512 组需要一次读取，当 VLEN 为 128 时，需要两次 128 位的读取。每个无进位乘法传输拍可以读取两个 64 位元素，当 VLEN 为 128 时，或者读取四个 64 位元素，当 VLEN 为 256 或 512 时。同时，通道的启用是独立的，可以分别控制传输拍的范围和掩码。执行器从指令的第一次读取响应中获取了标量 AES 密钥组，这一过程即使在重启后依然有效。每次读取都会指定目标地址，并经过提取、运算以及支持字节操作的写回过程。所有四个内核都从提取点启动。AES 在二到三的范围内进行转发。GHASH，一种无需进位进行乘法运算的算法，并且可以非分裂地实现 SHA-2 算法，整个过程需要四个时钟周期。共享寄存器会整理他们的结果以便进行写回操作。待处理的写操作会持续转发，时间长达八个时钟周期。在通道长度为 128 时，SHA-512 算法会分为两部分，在八到十个时钟周期后分别进行转发，并在任一结果写入之前先捕获两个来源通道的数据。每个通道会选取最年轻且匹配的值作为结果。当发射队列检查它们的布局和依赖关系时，相邻的指令可以共享 [加密流水线](vector/README.md#crypto-groups)。`vec_vrf` 是向量寄存器堆：它的深度、宽度以及读写端口的数量都是参数，因此它服务于一个架构文件或一个更大的物理文件。每个写端口为每个读端口拥有自己的存储副本，而一个活动值表记录了每个字节的最后写入者。读取操作会在该边界之前的写入操作之后进行。当两个端口同时写入一个字节时，编号较大的端口会优先处理。在同一边缘上读取相同条目的端口会使用编号最小的读取器副本，因此即使未写入的字节也保持一致。如果写入器的数量不是 2 的幂，那么未写入的字节上未使用的表码将选择写入器 0。
+
+该引擎使用端口 0 和 1 分别用于 `vs2` 和 `vs1`，端口 2 用于旧的目标地址，端口 3 用于 `v0`。这四种响应在执行前会经过一个寄存器。[端口 4](vector/README.md#vector-register-file-read-port-4) 用于存储收集、内存操作、标量移动以及掩码缩减等操作。
+
+`vec_fma` 是一种独立的参考 fused multiply-add 运算方式，适用于一种 IEEE 754 格式。其选择取决于指数的宽度和小数部分的宽度（FP16、FP32 或 FP64）。它支持乘加运算和乘加运算，并采用单一的舍入方式在五种舍入模式中完成运算，同时返回 fflags 位。在舍入后能够检测到标准的 NaN 值和 tiny 值。该单元的固定延迟为十四个周期。测试平台会逐位对比该单元与 Berkeley SoftFloat 的结果。向量单元计算 `vec_fd_fma` 中的所有三种格式，而序列器通过选择操作数和符号来形成向量格式。
+
+`vec_fp_misc` 执行相同格式的非算术操作：包括 `vmfeq`、`vmflt` 和 `vmfle` 之间的比较操作（其中 `vmfne`、`vmfgt` 和 `vmfge` 是通过反转或交换得到的），`vfmin` 和 `vfmax` 的操作，以及三个符号注入操作，还有 `vfclass` 的操作。这些操作的延迟时间为一个周期。
+
+这些独立的转换函数是根据其源格式和目标格式来参数化的，因此一个源格式可以适用于所有相同宽度、扩展宽度和缩小宽度的格式：`vec_f2i` 可以将格式转换为给定宽度的有符号或无符号整数，并且 RISC-V 指令会饱和结果，`vec_i2f` 可以将整数转换为特定格式，而 `vec_f2f` 则可以在两种格式之间进行转换，在扩展时具体的时间点，以及在缩小时是否进行舍入（包括对于 `vfncvt.rod.f.f` 进行奇数位舍入）。它们的延迟分别为 5、7 和 8 个周期。`vec_f2f_widen` 是通道和有序求和用于精确 FP16 到 FP32 以及 FP32 到 FP64 的扩展所使用的单位。整个过程只需要 1 个周期。
+
+`vec_fdivsqrt` 是 `vfdiv`、`vfrdiv` 和 `vfsqrt` 的每种格式独立参考值：在对次正常操作数进行归一化后，它通过一个减法器、每个周期一个结果位，并执行恢复数字循环，其余操作块也采用类似的舍入方式。每次只执行一个操作，在空闲时发出信号，并在固定 P + 10 个周期后返回每个结果（P 是格式的精度：对于 FP16、FP32 和 FP64，分别为 21、34 和 63 个周期）。
+
+`vec_engine` 将寄存器堆与已经寄存的执行块结合在一起，其引擎端的吞吐量和延迟由 John Goodacre 的向量性能研究所确定。 ALU 组的运算过程分为六个阶段进行，一种流水线设计，每个周期一个组（在读取和执行阶段之间使用已经寄存的 VRF 读取数据），每个寄存器都有 RAW 危险停顿现象，在 LMUL 操作中，可以跳过那些不属于 `vstart..vl` 组的寄存器组，并将不同组的元素链接在一起进行处理。全寄存器移动将编码后的源数据通过同一流水线的操作数进行传输。每个周期会复制一个寄存器，并且使用编码后的计数方式，与 `vl` 和 LMUL 无关。重新启动会跳过整个寄存器组，但会保留第一个部分寄存器的起始字节。这两组操作必须对齐到相同的计数，因此合法的重叠只能是一种自复制操作。扩展整数进行加/减运算时，`vwsll` 进行右移操作，每个通道会发射一个宽寄存器。每个窄操作数会提供两个连续的数据部分，以便将其扩展到现有的通道中。 “缩小”操作会压缩每个移位元素中的低半部分，并仅对目标地址的相应半部分进行字节操作。掩码、尾部以及重新启动检查都使用宽组的元素索引。无需额外的寄存器堆端口操作。 `vec_int_exec` 通道通过两个 64 位通道在 VLEN 128 时执行整数乘法、乘法累加以及打包点运算。在 VLEN 256 和 512 时，则分别通过两个通道执行这些操作。宽化乘法在 VLEN 128 时使用一个源通道，在 VLEN 256 和 512 时则使用两个源通道。乘法累加可以将活跃的目标字节数据在十个时钟周期内转发。通过 `vstart` 和 `vl` 对传输拍进行分组处理。
+
+传输拍的加权平均、饱和度调整、缩放移位、窄化剪辑以及分数乘法处理，针对 128 位的传输拍在 VLEN 128 时执行，或针对 256 位和 512 位的传输拍在 VLEN 256 时执行。每个启用的字节都会对写回产生影响，只有启用的元素才能设置饱和度。在下一个指令能够使用执行器之前，固定点传输拍会先被释放。分数乘法会重新使用已打包的乘法通道。进位、借位和扩展操作使用相同的传输拍大小。掩码结果会为每个元素累积一位，并在最后一个传输拍之后一次性写入。传输拍每次只消耗源寄存器的极小部分。只有标量插入操作能保持其单元素序列。
+
+整数和扩展求和传输采用流水线式树结构，在 VLEN 128 时有两个 64 位通道，在 VLEN 256 和 512 时则有四个通道。从 `vmand.mm` 到 `vmxnor.mm` 及其别名（`vmmv`、`vmclr`、`vmset`、`vmnot`）的打包掩码逻辑形式，每个传输拍处理 64 位掩码位，这三个前缀扫描也是如此。 `viota.m` 和 `vid.v` 每传输拍产生一个 64 位的目标字。当两个掩码源都指向同一个寄存器时，打包逻辑会使用 `vs2` 的快照作为两个操作数的来源。这样，`vmset` 和 `vmclr` 就与寄存器堆读取端口副本的初始内容无关。 VLEN-128 `vec_int_exec_mask` 形式验证目标通过对比打包掩码路径与每比特的真值表，检查重启和尾部保留、空体以及源/目标重叠情况，其要求涵盖所有逻辑操作码和汇编别名才能完成（参见 [形式验证指南](../../../../formal/README.md)）。
+
+当流水线满时，滑动指令和标量聚集会在每个时钟周期产生一个目标寄存器。向量索引聚集和 `vcompress.vm` 进程在每个时钟周期处理一个元素。向量索引聚集可以在 LMUL 中重复使用一个源快照，最多一次。压缩范围内所有源元素的访问数据，并仅保留那些被选中的元素。采用四通道的分配方式来处理分割和剩余的问题。`vec_fixed_lane` 在形式验证中充当参考执行器，并拥有自己的算术测试。`vec_div_lane` 算法采用基于 4 位小数的除法算法，并能够跳过以零开头的商数长度。快速路径需要两个周期来完成任务，而二进制幂次路径则需要三个周期。其余情况则需要 5 到 36 个周期来完成任务。
+
+`vec_fp_exec` 传送数据拍，并将独立元素通过两个完整的 `vec_fp_lane` 实例进行传输。当 `VECTOR_FP_LANES=4` 处于 VLEN 256 或 512 时，两个 `vec_fp_fma_lite_lane` 实例会与之结合，用于算术运算、各种操作、比较以及求最小值/最大值等操作。这些操作每个传输拍最多可以处理四个操作数。传输拍、通道使用两条完整的通道。一个包含 32 个元素的目的地 FIFO 将每个传输拍与其指令上下文、目标格式、对齐元素索引以及活动插槽关联起来。返回的元素被打包后，通过现有的 VRF 端口进行一次性写入。两个操作上下文保留寄存器掩码，直到写入操作完成和累积标志被清除。单个操作数生产者在其最终执行后释放其快照，因此，当上下文允许时，一个与寄存器无关的浮点操作可以进入，同时较早的结果会被清除。相同宽度的 FP16 数据在发射后仍然保持独占所有权。在分配、发射数据以及将其插入空队列时，都会检查 RAW、WAW 和 WAR 状态，以处理与 VIQ 头的冲突。每个当前拥有数据的人都会在分配、发射数据以及将数据插入空队列时处理这些冲突。所有其他发射路径都需要一个空闲的 FP 执行器，因此整数组的最终读取结果不会影响 FP 检查。流启动会读取通道的就绪状态，标签空间和按序返回检查会提前一个周期进行。返回连接则使用已经寄存的非空标志。两个标签标志都包含同时的传输拍和返回操作。每个上下文还会记录是否可以在新的占用情况下进行转发，包括新所有者在分配时的转发类别。传输拍通过头部上下文来选择该标志。在检查转发的同时，直接获取下一个字节的偏移量。重试操作会选择当前的偏移量来进行提取。经过验证的未掩码 FP32/64 算术运算，还可以从已完成的生产者那里获取经过舍入的传输拍，以便在写入操作完成之前进行处理。这两种指令都必须从元素零开始，写入一个寄存器，并且使用相同的元素宽度，消费者不能要求比生产者提供的更多活跃元素。其他依赖关系仍然遵循寄存器的互锁机制。 `vec_fp_forward` 会保留每个传输拍的舍入值，直到重新使用。每个消费者在算术运算开始前会寄存选定的值。完成操作可以与最终的 VRF 写入操作同时发生，同时标志仍然被寄存并保持有序。指令退休使用已经寄存的生产者完成状态，此后不得再进行任何预留操作。每个所有者独立计算其分配块，指令退休会在与之前相同的边缘处移除该所有者的块。调用者通过准备状态来限定执行器的发射脉冲，而有限状态机则从该脉冲中选择其进入状态。
+
+普通的流处理工作在捕获第一个源组的同时，也会捕获相应的掩码。虽然这些快照用于执行当前的指令，但自由读取的地址可以准备一个合格的队列候选者。在准备过程中，会进行资格验证和生产者长度的检查。独立的执行器不会从已经寄存的描述符中查询潜在的冲突，这些描述符必须与当前候选者匹配，才能被接受，并且需要拥有活体所有者，空的执行器则直接被接受。该指令、寄存器掩码、宽度、长度以及起始位置必须在 VRF 读取延迟期间保持稳定，且不会受到外部干扰的影响，如果存在冲突的写入操作，则重新启动该过程，除非得到了一个舍入后的结果作为来源。准备好的准入过程会同时处理这些操作数及其解码结果。其他系统仍保留初始的寄存器读取阶段，用于解码和标量 NaN 盒的准备工作。[转发设计](../../../../docs/vector_fp_forward.md) 文件详细说明了所有权以及准备工作之间的联锁关系。通道在启用算术单元之前，会记录每个被接受的操作数集，返回的标签和结果在写入格式之前会经过另一个寄存器。每个通道的元数据日历会选择每个固定延迟的结果。传输拍严格按照递增顺序进行排列，同时保持混合单元和格式中的先进先出顺序。而等延迟流则每个周期传输一个传输拍。当等宽浮点流完成对一个寄存器的传输拍，且其端口没有进行操作数准备时，最终的传输拍会使 `vs2`、`vs1` 和 `vd` 地址用于一般的元素级传输，只有 `vs2` 和 `vs1` 地址用于流式掩码比较（`vmfeq`..`vmfge`），而只有 `vs2` 地址用于流式 `vfredmin.vs`/`vfredmax.vs` 操作。混合宽度使用通用的地址阶段。
+
+未屏蔽的 `vfmv.v.f` 广播功能会在每次传输时复制一个预准备的寄存器模式，`vl` 和 `vstart` 则用于标记字节的启用状态。带有标签的待处理广播写入操作会排在打包的算术写入操作之后。在旧的数据载荷被清除之后，最后的格式化操作可以允许独立的指令执行。 FP 掩码比较每周期会处理四个元素，将活跃位收集到旧的 `vd` 快照中，并在至少有一个元素处于活跃状态时进行一次最终的写入操作（当所有元素均处于空闲或完全被掩码时则不进行写入）。有两条或四条通道，`vfredmin.vs` 和 `vfredmax.vs` 每通道每周期向一个通道部分池写入一个元素，该部分池从原始 `vs1[0]` 中生成。`LANES + 1` 通道负责合并剩余的部分，并在 `vstart < vl` 中写入最终结果（当所有元素都被屏蔽时，原始 `vs1[0]` 的标记为零，而 `vl == 0` 则不写入任何内容）。隐藏的 `vfmerge.vfm` 和滑动指令保持顺序服务。[浮点累加指南](vector/README.md) 描述了求和顺序、掩蔽机制，以及由 `FROST_VEC_SUM_UNIT=0` 选定的串行路径。
+
+每个 `vec_fp_lane` 通过 `vec_fd_fma` 在 FP16、FP32 和 FP64 之间共享一个七阶段的 `fp_fma_pipe`，该机制负责打包原始的 FP32 输入数据，并提取结果。FP16 字段以各自的偏置进入 FP32 位置。无论是向量通道还是流水线标量转换方式，都能启用 `ENABLE_FP16` 轮数，并提供半格式限定符。在共享乘加流水线之前，需要进行两次扩展运算。关于通道接口处的运算和转换延迟，请参阅 [通道所有权返还](vector/README.md#lane-return-ownership) 部分。
+
+每个通道都包含 `vec_fp_misc_multi`、`vec_fdivsqrt_multi`、`vec_fp_estimate_multi`、`vec_f2i_multi` 和 `vec_i2f_multi`。每个固定的流水线在每个周期接受新的格式，并返回其已经寄存的格式。`vec_fp_estimate_multi` 作为一个四阶段固定延迟流水线运行（单元深度为 4，通道延迟为 6），适用于 FP16、FP32 和 FP64，其中 `o_pmu_normalize` 保持低位。 `vec_fdivsqrt_multi` 使用独立的四进制除法器和平方根计算单元。特殊情况下，需要三个单位时钟时间。对于二的幂次除数和四的幂次被开方数，则需要七个单位时钟时间。如果得到精确的余数，也可以提前结束迭代过程。最大延迟分别为 13、20 和 34 个时钟单位，适用于 FP16、FP32 和 FP64，另外还有 2 个通道时钟单位。其他格式的探测单元保留独立的就绪位。两个 `vec_f2f_widen` 单元可以精确扩展任一操作数，而 `vec_f2f` 对则可以进行舍入的缩小操作。一种扩展操作会在七个 F/D 阶段中导致转换无效。只有执行器特化可以省略已经很宽的 B 旁路。扩展减少操作使用有序加法器。独立的通道会保留两个旁路。独立的广播光标假设 `vstart << log2(EEW/8)` 可以容纳 16 位。 CPU 的 `vstart` CSR 存储的只有 `clog2(VLEN)` 位（最多九位），并且分派会拒绝非零的 `vstart` 值用于 `vfmv.v.f`。因此，对于 FP16、FP32 和 FP64 来说，独立的溢出值 `0x8000`、`0x4000` 和 `0x2000` 无法通过 CPU 进行分派。 `vec_fp_test` 检查所有三个 VLEN 下的 CSR 截断和广播重启陷入情况，包括被保留的目的地和标志。放大后的减少量在 SEW 的两倍处累积。将合并后的结果位放入目的地掩码中进行比较。 `vec_fp_estimate_multi` 从规范中的 128 个条目表中计算 `vfrec7` 和 `vfrsqrt7`，该过程采用四阶段流水线结构，通过无乘数的前导零计数对次正规输入进行归一化。不活跃的元素不会触发任何标志。只有 `riscv_pkg::VectorZvfh` 能够执行半算术运算、估算以及半整数转换。这也使得 SEW=16 的浮点算术运算合法，Zvfhmin 的 FP16/FP32 转换始终存在。
+
+ALU 指令组包括整移操作以及混合宽度的加法、减法和移位操作，这些操作会连续不断地将结果通过 `vec_engine` 传递。在遇到 RAW 错误时，这些操作会停顿，在比较操作过程中，比较器会将活动结果位合并到目标掩码中。下一个指令可以在比较的最终累积和掩码写入过程中开始设置。一个带有掩码的阅读指令，或者一个合并到同一目的地的比较指令，在读取之前会等待写入操作完成。与寄存器无关的指令从 VIQ 中弹出，并与 `vec_vmu` 同时运行。加载操作会为读取和写入操作保留其目标地址，而存储操作则会为写入操作保留其源地址。整个移动操作会保留两个编码组，而每个混合宽度操作数则会保留自己的有效寄存器组。组指令在较早的已退休描述符等待接受时也可以进行发射。其寄存器掩码必须通过前一个周期相同的依赖检查，且头部不得有保留的描述符条目。第二个等待描述符持有组发射。当使用 `FROST_VEC_EARLY_LOAD=1` 时，那些比等待描述符更早的算术操作可以在没有这些条件的情况下进行发射。下一个 VIQ 头的指令退休与每个内存上下文以及退休后的上下文所有权分别在同一边缘上进行采样。它们各自的狭窄注册结果会合并起来进行发射，因此，一个已完成的加载或捕获的存储会在没有额外周期的情况下释放其寄存器。整数乘法、MAC 指令、打包点运算以及减少指令可以在发射顺序中共享 [`vec_int_exec` 的流水线](vector/README.md#integer-multiply-and-reduction)。每个 MAC 指令会保留其输入数据，直到被替换或完成操作。其他流则在其最后一个 VRF 读取时释放其输入数据。 Crypto 将可流式传输指令的目标所有权移动到其最后一个 VRF 读取操作中的 `tail_wr` 插槽中（对于非分割流，该插槽为 `tail_wr_q[2..9]`，对于 VLEN 为 128 的分割 SHA-512，该插槽为 `tail_wr_q[0..9]`），并清除该边缘上的活动源和写入掩码，非流式加密指令则保持其全部预留状态，直到空闲为止。所有目标地址的保留状态会持续到最后一次写入操作。其他整数运算会在整个执行过程中保留所有被命名的寄存器。独立的浮点指令可以在 `vec_fp_contexts` 中重叠执行。默认情况下，求和操作可以以 FP32 或 FP64 的结果完成，同时还可以包含较晚执行的浮点指令。其他专属的减少操作和迭代的 FP 指令会保持它们的上下文，直到完成。执行器通过 `vec_engine` 输出每个活动 FP 上下文的读写掩码，同时输出流水线中的待处理读写预留信息，这样重叠的 `vec_vmu` 加载和存储操作能够保留所有 RAW、WAW 和 WAR 依赖关系。在 `FROST_VEC_SUM_UNIT=1` 的上下文中，系统会导出其读写掩码，直到读取完所有源数据，之后，系统会导出其写掩码。元素结果仅写入活跃的身体字节，保留尾部和非活跃的元素，同时，每次处理一个元素时，掩码会将一个比特合并到之前的目标字节中。该传输拍逻辑路径会逐个写入每个 64 位的传输拍，并将之前的目标位重新放回 `vstart..vl` 之外。扩展和缩小操作允许根据源和目标 EEWs 指定的重叠范围进行操作，在写入标量结果之前，会先读取其种子值。每个操作数在其指令和配置下遵循相同的状态序列。寄存读取端口和字节支持的写入端口负责处理内存方面的操作。
+
+## 微妙的情况
+
+这些前端危险因素很容易重新引入。每个位置的代码注释中都有详细信息。
+
+### F1 快速分支测试验证、跨分支测试以及针对错误分支的重新调整
+
+F0 在指令字节返回之前从 `fetch_btb_2w` 进行预测，因此 F1 在将数据包推入 `fetch_parcel_queue` 之前，会先对比每个到达的窗口中经寄存的快速分支预测错误（`f1_req_q`）与实际的指令流：
+
+- **边界、大小及操作码检查**: 从窗口中的入口半字（`f1_start_off_q` 或 `f1_carry_hi_q`，来自前一个窗口中的 32 位指令）开始，遍历四个半字。F1 要求预测的半字 `f1_btb_pos` 必须是真正的指令起始位置，与 `f1_src_btb_comp` 匹配，并解码为控制流操作码，同时不能出现错误。如果错误路径的代码在 32 位指令的内部半字或非控制指令上进行了训练，F1 会在每次推送数据包时清除 `btb_predicted_taken`，保持窗口中的所有数据包不变，恢复窗口的 RAS 检查点，并触发 F1 重新定位（`arm 5`）到下一个连续窗口：从当前字中增加八个字节，或在短时间内加上四（如果设置了 `btb_is_span`，则取消待定的扩展目标）。较短的窗口会拒绝位置 2 和位置 3，并且对位置 1 的 32 位预测也会拒绝，除非响应确认该预测窗口完全不属于“非跨越”类型。扩展操作只会清除宽度否决，永远不会清除故障或跨越否决。
+- **跨越 32 位分支**: 一个预测的 32 位分支，起始于半字 3（`W+1` 上半部），其标志存储在 `btb_is_span` 中。F0 在其目标以及调用/返回元数据上进行了记录，这些元数据存储在 `span_btb_pending_q` 中，然后依次继续到 `W+2` 以获取其上半部的数据。当 `W+2` 请求启动时，或者当 F1 在折叠路径上接受响应时，`o_pc` 会指向预测的目标。`span_tail` 会在队列中添加一个包裹，位于所有目标包裹之前，因此 PD 会首先接收到完整的分支信息。如果 `W+2` 在 F0 处发生故障（`f0_span_fault_veto`），F0 会抑制跨越重定向以及任何 RAS 推拉操作，并标记 `f1_req_q.span_veto`。F1 会标记上半字故障（`fetch_fault_hi`、`xtval = PC + 2`），并在放电时清除 `btb_predicted_taken`。
+
+### 队列停顿、零周期旁路和停顿
+
+`fetch_parcel_queue` 可以存储多达 16 个半字数据，这些数据分布在四个奇偶校验交织的 FF 缓存中，同时还有 8 个窗口元数据记录，这些记录则分布在两个分布式 RAM 缓存中。当队列为空或包含少于四个半字时，可以在同一周期内直接从 F1 中取指并处理队列中的数据包和窗口元数据，这样 CoreMark 关键路径的额外取指延迟将为零。注册背压 `o_stop_fetch` 会在下一个包裹占用率达到 `STOP_PARCEL_THRESH` (8) 或元数据占用率达到 `STOP_META_THRESH` (7) 时触发，从而为即将到达的 F1 窗口和正在进行的取指操作提供足够的内存空间。当 `i_pipeline_ctrl.stall` 为高时，停顿会使队列头保持原位(`q_pop_count = 0`)，而 PD 保持其寄存器状态。F0/F1 仍然可以在背压的情况下填充队列，到达的指令包可以旁路到未完成的指令包中，从而在停顿解除之前使插槽 2 变得有效。任何冲刷（`any_redirect` 或复位)都会在冲刷时同步清除所有队列指针、占用情况以及 `o_stop_fetch` 的状态。
+
+### 服务窗口标签检查与重试
+
+在重定向或缓存未命中之后，提供者可以呈现一个过时的窗口。F1 会并行地将两个提供者的经寄存的 62 位服务字标签（`i_served_word_low` / `i_served_word_high`）与 `f1_req_q.pc[XLEN-1:2]` 进行比较。当出现不匹配时，取指操作不会将窗口推送到 `fetch_parcel_queue`，而是让 `o_fetch_live_claim` 保持低状态，恢复 RAS，并将 `o_pc` 重新设置为 `f1_req_q.pc`（`arm 5`）。在重新尝试执行时，会抑制 F0 预测（`f1_resteer_nopred_q`）。在随机取指延迟的模糊测试中，会测试 `served_window_resteer_fetch_fuzz` 路径。
+
+<a id="return-address-stack-recovery"></a>
+
+### 返回地址栈恢复
+
+F0 在启动的调用、返回或协程交换被 `fetch_btb_2w` 预测时，会推测性地更新 `return_address_stack`（或由跨越分支完成），当 `o_pc` 的首个字出现错误或发生重定向或 F1 恢复时，会抑制任何 RAS 操作。每个 F0 操作都通过一个周期（`f0_ras_push_q`、`f0_ras_pop_q`、`f0_ras_link_q`）进行寄存，以匹配 `return_address_stack` 的待处理操作约定，因此 `o_top`/`o_tos`/`o_valid_count` 会反映上一个周期的操作，并且通过零周期的旁路来提供与启动窗口完全一致的操作前恢复点。每个存储单元在其存储元数据中的预存储 RAS 检查点（`ras_ckpt_tos`、`ras_ckpt_cnt`、`ras_ckpt_top`）存储在 `fetch_parcel_queue` 中，并将其分派给 PD 和 ROB。
+
+通过一个统一的寄存恢复阶段（`ras_restore_q`），三种来源对堆栈进行恢复：错误预测或完全冲刷恢复（`i_from_ex_comb.ras_misprediction`）、未停滞的 PD 重定向（`pd_ras_restore`，在循环中触发一次，将重定向指令包从 PD 中释放，并重新执行重定向的调用/返回/交换操作），以及 F1 重定位或跨尾故障（`f1_ras_restore_comb`）。当 `ras_restore_q` 向 `u_ras` 提交时，`if_stage` 会转发恢复后的顶部元素、指针、计数以及缓存区域阴影位的信息，这些操作适用于非纯弹出恢复的情况（在纯弹出恢复过程中，还会在下一个周期读取活动栈时利用 F0 预测）。 `ras_cached_q` 触发器为每个堆栈条目保存一位数据，以及其缓存区域的归属信息，这些操作与 `u_ras` 同步进行，因此 `fetch_btb_2w` 的裸模式层检查不会占用 `u_ras` 内存。在完全冲刷的情况下，`u_ras_flush_checkpoint` 无条件地负责恢复 RAS（抑制任何过时的检查点恢复或来自同时提交时间的误预测导致的调用/返回重放），并恢复当前 ROB 头部的指令前指针、有效计数以及完整的返回地址，或者，当 ROB 为空，或者陷入导致 ROB 头部被清除时，则不进行恢复，已退休的、经过提交记录的、包含 16 个条目的架构设计，包括已退休的 RAS 指针、有效计数以及最高返回地址，且无需重新执行任何被丢弃的操作。
+
+<a id="btb-training-order"></a>
+
+### BTB 训练指令
+
+BTB 的写入操作来自早期恢复、提交时间恢复，以及条件分支的正确提交，当 `ColdReturnRedirect` 被设置时，还包括返回和 JAL 的提交。每一项操作都是对 2 位计数器的读取-修改-写入操作。 `ex_comb_synthesizer` 在每个周期按照优先级顺序选择一个操作——包括早期恢复、提交时间恢复、槽 1 提交训练、延迟的槽 2 BTB 保持寄存器（`misprediction_flush_controller` 中的 `btb_s2_hold_*_q`）、以及直接槽 2 提交捕获——而 `if_stage` 在写入 `fetch_btb_2w` 之前，提前一个周期记录该更新，因此，训练过程是有序进行的，连续的更新通过并行使用的早期/晚期计数器 RMW 缓冲区相互关联。当某个 slot-2 BTB 的更新被恢复或 slot-1 BTB 的训练所阻塞时，`misprediction_flush_controller` 会将其放入一个仅包含 BTB 的紧凑寄存器中（该寄存器与一次性 slot-2 检查点保持分离状态，在复位或完全冲刷时会被清除），从而让两个连续的双分支提交能够同时训练 slot-2 BTB 的条目，而无需丢弃第一个条目。一个在提交过程中失去循环周期的 Slot-1 正确更新会被丢弃，而第三个重叠的 Slot-2 更新会覆盖该捕获周期，这两种情况都只涉及成本准确性。该后备 BTB 寄存器会记录选定的 JAL/JALR 恢复更新（或已经寄存的 PD 刷新），读取其设置，找到路径，并在两周期后写入该设置，如果刷新操作未成功，则不会写入任何内容。
+
+A JAL 或 JALR 可以在指令退休之前，对快速 BTB 和背景 BTB 进行早期恢复的训练。如果较早的指令在取指过程中陷入与 bare-versus-Sv39 相同的状况，那么经过训练的目标在跳转被压缩后仍然存在于两个表中（参见 [快速查找训练、冲洗措施以及安全防护措施](#fast-lookup-training-flushes-and-safety-guards)）。没有任何表格带有标签，匹配的跳转可以使用剩余的条目，如果目标不同，也可以恢复，就像在指令退休时训练的条目一样。
+
+### 目标区域限制
+
+这些快速且性能优越的 BTB 存储了目标中的低 `PhysAddrBits` 位（在默认的 1 GiB DDR 内存配置下为 32 位，在 2 GiB 或 4 GiB 的配置下为 33 位，而在 8 GiB 及以上的配置下则位数更多）。它们从 PC 提供高位数据，因此无法存储位于分支的 `2^PhysAddrBits` 字节区域之外的目标数据（默认情况下为 4 GiB）。使用另一个区域的目标进行训练，可以在不比较标签的情况下清除快速 BTB 中索引行的有效位。即使未命中的标签未命中，也可以使该行中的混淆分支被淘汰。快速 BTB 无法提供截断的目标。
+
+ITTAGE 能够预测跨越该边界的非返回 JALR 情况，例如通过过程链接表调用共享库的情况。修正操作会生成 PD 数据，并需要两次缓冲处理。不同区域中匹配的低地址仍然需要这种修正。
+
+在 PD 中，也可以预测到某种条件分支的成立。JAL 公司的交叉预测出现了错误。返回地址堆栈中存储的是完整的地址信息，因此可以预测到交叉返回的情况。条件性分支（最大偏移量为±4 KiB）和 JALs（最大偏移量为±1 MiB）只会在某个特定的边界处发生交叉。
+
+<a id="verification"></a>
+
+## 验证
+
+`cpu_ooo` 在观察到复位后，会检查每个活动边缘的完成所有权。每个有效的 ROB 条目，如果其存储了 `done=0`，则必须有一个物理所有者：一个 RS 行或发射寄存器、FP 分派缓冲区、一个活动的 FU 流水线或结果适配器、一个地址加载队列、地址转换阶段、待处理的 SC、精确的未缓存存储或内存完成阶段、向量提取分配、待处理或活动状态，或者一个向量头部服务标志。两种已经寄存的 CDB 通道，即直接存储完成和分支解决，都在边缘进行冲刷操作，以完成写入。精确的 ROB 冲刷清除条件也计入统计中，因此部分冲刷并不能免除较早存在的条目的影响。在指令退休设置下完成的单个步骤，还拥有代表待处理的调试条目 squash 的所有剩余条目。处于此状态的 RS 准入和发射停止，但较晚的 ROB 分配仍可能到来。未命中的复位请求会一直存在，直到“调试模式”入口将其清除，或者如果发生了致命停止而阻止了进入，则复位会将其清除。仅“调试模式”、“停止请求”、“致命停止”以及“武装步骤”本身并不能成为未命中所有权的借口。等待指令退休的普通存储、已提交存储以及仅允许提交向量的元数据无法拥有 ROB 完成。无地址的加载和 SC 槽位也无法拥有它：RS 或转换阶段必须保留该工作，直到地址到达为止。精确的、未缓存的 SQ 条目需要地址和数据，SC 还需要其成功许可或已经发送的请求。对齐辅助功能从已经完成的异常头部开始，在执行到 ROB 之外之前通过冲刷将其移除。
+
+断言报告缺失的标签、当前队首、队首 PC 和异常位。断言及其复位后启用寄存器和组合掩码均位于 `ifndef SYNTHESIS` 下。带检查的仿真构建通过 `--assert` 启用它，这也是 `TOPLEVEL=frost` 和原生仿真器的默认设置。 `-DSYNTHESIS` 将其排除在外，包括在 `formal/wfi_commit_guard.sby` 中，当前没有形式验证确认这一断言。没有进行任何合成端口、寄存器或数据路径的更改。该指令退休设定了保留所有权，而非有界进度：保留所有权的主体仍然可以无限期地等待外部响应或修复调度器的问题。该指令也不检查已经完成的条目的指令退休情况。 `vec_alloc_fault_test` 通过整个内核来测试有故障的向量类，移除它们的完成类标志会使该检查在分配到的条目没有所有者时立即失败。负的探测值 `completion_owner_drop_debug` 和 `completion_owner_drop_step` 在调试模式下以及单个步骤完成之前，会抑制 INT RS 的准入。运行 `pytest tests/test_frost_signal_visibility.py -k completion_owner` 进入容器，以在两种情况下都要求断言所有权。
+
+页表遍历器中的 [仿真覆盖点](../../../../tests/README.md#cover-points) 值，指的是在边缘处丢弃的遍历操作，这些操作涉及接受或响应其 PTE 读取操作，同时，也包括了在内部 PTE 读取过程中发生的总线错误。那些数据 MMU 统计到的匹配 页表遍历器 响应，都是通过 TLB 命中或冲刷操作获得的，而 页表遍历器 故障则是在实时操作使用不同的 VPN 时发生的。那些触发陷阱的单位认为，某种中断比内存顺序重放具有更高的优先级，而 WFI 则被一个没有中断锁定的原始待处理源所唤醒。
+
+`ptw_bus_fault_test` 使得 PTE 读取在内部两个级别都失败，并检查由此产生的加载和存储访问错误、它们的陷入值以及 PC 值，只有当映射修复后，访问才成功。两个相邻的 L1D 扇区加载的负载随后共享一个故障的 L2 填充区，测试会检查较早加载的负载的访问故障及其在 `mtval` 中的地址。 `sstvala_fault_test` 会检查在仿真过程中，每种特权模式下，无论是通过 Sv39 还是其他方式，软件可能引发的每个总线响应访问故障的地址。其注册表中的条目会将总线错误注入到仿真的 DDR 模型中。运行程序会提供配置好的未对齐访问设置。如果加载的地址与预期不符，加载程序必须在引擎处于启用状态的情况下进入 ECALL 状态，并在加载程序处于禁用状态时陷入。只有启用的版本才会执行这六个额外的加载故障检查。
+
+`ptw_recovery_test` 在加载其预测路径遍历页表时，会扫描一个分支解决的循环。每个案例首先加载映射后的数据，执行未进入的分支，以训练预测器，然后进入进入的分支，从映射后的页面加载目标数据，可以带有 SFENCE.VMA，也可以不带有。测试会检查加载的数据，确保没有错误路径的缺页异常到达陷入处理程序。
+
+`timer_replay_test` 通过一次连贯的 DMA 写入操作来清除计时器截止时间，从而使推测性加载无效，这样一些截止时间会将中断传递到 ROB 头，从而实现存储顺序的重新执行。较早的加载操作会保留指令退休状态，而已提交的存储操作则会延迟 ROB 头的重新执行。该测试会检查每次传输中的一个中断、其原因以及保存的特权模式、存储的数据，以及 DMA 结果。
+
+这些单元测试平台在模块接口处检查每个案例的结果。程序在整个 SoC 中访问这些结果，并检查架构层面的结果，而 [覆盖率报告](../../../../tests/README.md#coverage) 则用于指示这些结果是否仍然有效。
+
+快速查找的训练约定是根据机制来固定的：
+
+| 机制 | 证明与测试 |
 |-----------|------------------|
-| Decode admission and branch resolution | `early_redirect_completion` and `branch_prediction_resolution` formal proofs, plus `fast_btb_contract_test` (entries surviving same-side M-to-M traps/returns and `mstatus` writes, with the retired-PC check `next_pc_expected_q` armed and per-case reach assertions) |
-| Parcel-queue FIFO, bypass, and false-BTB resteer | `fetch_parcel_queue` formal proof (FIFO order, metadata ownership, zero-cycle empty and partial bypass, `o_stop_fetch` threshold assertion, flush clearing, and free-bank write enables under caller headroom assumptions), `if_prediction_walk_past` formal proof (interior-halfword / size / opcode / fault false-BTB resteer, slot-2 ordering, drain-availability exactness, and emitted PC continuity), `if_stage` simulation headroom assertions and unit bench, `odd_halfword_pred_test`, and `fast_btb_contract_test` |
-| Fault suppression and fault-packet veto | `if_fault_ras_veto` formal proof (`bmc`, `cover`, `prove`, and `prove_slot2_veto_redundant` proving intact `if_stage` never pairs a faulting slot 2, clears `btb_predicted_taken` on fetch faults, vetoes F0 spanning RAS ops on word-0 faults, and restores RAS on spanning second-word faults), `if_stage` unit bench, and `odd_halfword_pred_test` |
-| Invalidation events and four-cycle hold | `btb_invalidate_hold` formal proof, `if_stage` unit bench (`test_btb_invalidate_four_cycle_hold`), `btb_mode_alias_test` (bare/Sv39 switch), `smc_predict_test` (`FENCE.I`), `debug_progbuf_btb_test` (Debug Mode), and `fast_btb_contract_test` (`SFENCE.VMA` and `satp` writes, with the retired-PC check `next_pc_expected_q` and reach assertions) |
-| Backing BTB clear on every invalidation | `btb_invalidate_hold` formal proof (the clear request), `backing_btb` and `backing_btb_twin` formal proofs (a clear that starts at any time), `backing_btb_precompare_twin` formal proof (zero fields from every lookup during the clear), `if_stage` unit bench (every set, an invalidation during the clear and in its last cycle, a flush without one, and the fields PD receives during the clear), `cpu_top_boundary` (the direction-history bit of a jump rewritten under an old entry), and `fast_btb_contract_test` (`FENCE.I` over a rewritten jump, and a clear after each invalidation and at no other time) |
-| Backing BTB and ITTAGE in Debug Mode | `if_stage` unit bench (no training, and no refresh on either edge of Debug Mode) and `debug_progbuf_btb_test` (no hit reaches PD) |
-| Backing BTB hit vetoes | `pd_backing_redirect` formal proof (`prove_indirect`), `pd_stage` bench (non-jump, illegal, fault, bubble, and size-mismatch vetoes in both slots), and live `p_pd_redirect_registered_veto_exact` and `p_pd_redirect_target_boundary_exact` in `pd_stage` |
-| Halfword key of the tagged direction predictor (`TageHalfwordKey`) | `tage_predictor_twin` (`*_halfword_key` tasks: both halfwords' matches), `if_prediction_walk_past` (`tage_start_prove`: each slot's lookup belongs to its start) and `if_slot2_precompute` (`if_slot2_halfword_bmc`: the precomputed slot-2 selection), the `tage_predictor` and `if_stage` benches against a scalar predictor with the switch off and on (`*_halfword_key`), and the opposite branch pairs of `odd_halfword_pred_test` |
-| Cold return redirect and commit-time jump install (`ColdReturnRedirect`) | `pd_backing_redirect` (`prove_cold_return` and `bmc_cold_return`) and `pd_id_slot2_redirect` (`pd_id_cold_return_bmc`) formal proofs with the switch set, `pd_history_twin` (`prove_cold_return`: outputs unchanged on traces that exclude every cold-return pattern, including one in the data of a slot-2 bubble), `pd_stage_cold_return`, `ex_comb_synthesizer_cold_return` and `if_stage_cold_return` benches (each blocking condition in both slots, return and JAL weak-installs from either commit slot, 100 visits to one return, and promoted call/non-call JAL installs), and `cpu_top_boundary` (the return behind an `ECALL`, in either build) |
-| Indirect jumps between Sv39 regions | `odd_halfword_pred_test` counts misses and cycles for fixed and alternating calls with equal low addresses and a jump back to the caller's region. Case 6 selects the target without branching and requires fewer than 64 misses per 128 calls in each loop. Case 7 adds an alternating BEQ, reports whether the same limit holds and allows one extra miss per call. |
-| ITTAGE overrides of taken fast hits | `pd_backing_redirect` proves the push and pop controls in both slots. `pd_history_twin` checks the replayed link. `cpu_top_boundary` checks the restored stack on a call and a plain jump and the matching RET prediction. |
+| 解码准入和分支处理 | `early_redirect_completion` 和 `branch_prediction_resolution` 形式验证，加上 `fast_btb_contract_test`（在相同的 M 到 M 陷入/返回情况下仍然有效的条目）以及 `mstatus` 写入操作，其中已退休的 PC 检查 `next_pc_expected_q` 已启用，并且每个案例的断言都得到满足。 |
+| 旁路队列、队列以及虚假的 BTB 重定位 | `fetch_parcel_queue` 形式验证（FIFO 顺序、元数据所有权、零周期清空和部分旁路、`o_stop_fetch` 阈值断言、冲刷清除，以及在调用者头部空间假设下的自由银行写入启用），`if_prediction_walk_past` 形式验证（内部半字/大小/操作码/错误错误位翻转重新定位、槽 2 排序、排水可用性精确性） 以及发出的 PC 连续性断言、`if_stage` 仿真余量断言和单元测试平台、`odd_halfword_pred_test` 以及 `fast_btb_contract_test` |
+| 故障抑制与故障数据包否决 | `if_fault_ras_veto` 形式验证（`bmc`、`cover`、`prove` 和 `prove_slot2_veto_redundant` 证明了 `if_stage` 从未与有故障的插槽 2 配对过），在取指错误时清除 `btb_predicted_taken`，对 Word-0 错误进行否决操作，涉及 RAS 操作的 F0，并且在发生部分故障的情况下能够恢复 RAS 系统。包括 `if_stage` 测试平台以及 `odd_halfword_pred_test` 单元测试平台。 |
+| 无效事件与四周期保持 | `btb_invalidate_hold` 形式验证，`if_stage` 测试平台，`test_btb_invalidate_four_cycle_hold` 形式验证，`btb_mode_alias_test`（裸/Sv39 开关），`smc_predict_test`（`FENCE.I`），`debug_progbuf_btb_test`（调试模式），`fast_btb_contract_test`（`SFENCE.VMA` 和 `satp` 写入操作），以及已退休的 PC 检查 `next_pc_expected_q` 和断言检查 |
+| 每次无效化时都清除 BTB | `btb_invalidate_hold` 形式验证（明确的请求），`backing_btb` 和 `backing_btb_twin` 形式验证（在任何时候开始的明确过程），`backing_btb_precompare_twin` 形式验证（在明确过程中从每次查找中获得的零字段），`if_stage` 测试平台（每个集合，在明确过程中进行无效化处理，并在最后一个周期中进行冲刷处理，字段 PD 在明确过程中被接收） `cpu_top_boundary`（在旧条目下重新编写的跳转的方向历史位），以及 `fast_btb_contract_test`（在重新编写的跳转中，`FENCE.I`，每次无效后需要清除该位，其他情况下则不需要清除） |
+| 在调试模式下支持 BTB 和 ITTAGE | `if_stage` 测试平台（不进行任何训练，且调试模式的两端都没有刷新功能），`debug_progbuf_btb_test` 测试平台（没有命中率达到 PD 标准） |
+| 支持 BTB 否决权 | `pd_backing_redirect` 形式验证结果 (`prove_indirect`)，`pd_stage` 测试平台（非跳转、非法、故障、气泡以及尺寸不匹配的否决条件出现在两个位置），以及 `pd_stage` 中的实时 `p_pd_redirect_registered_veto_exact` 和 `p_pd_redirect_target_boundary_exact` |
+| 标记方向预测器的半字键（`TageHalfwordKey`） | `tage_predictor_twin`（`*_halfword_key` 任务：两个半字匹配）、`if_prediction_walk_past`（`tage_start_prove`：每个插槽的查找属于其起始位置）和 `if_slot2_precompute`（`if_slot2_halfword_bmc`：预计算的插槽 2 选择）、`tage_predictor` 和 `if_stage` 针对标量预测器的测试，开关处于关闭状态（`*_halfword_key`），以及 `odd_halfword_pred_test` 的相反分支对 |
+| 冷重启重定向与提交时间跳转安装（`ColdReturnRedirect`） | `pd_backing_redirect`（`prove_cold_return` 和 `bmc_cold_return`）以及 `pd_id_slot2_redirect`（`pd_id_cold_return_bmc`）的形式验证，其中开关已设置，`pd_history_twin`（`prove_cold_return`：在排除所有冷返回模式的轨迹上，输出保持不变，包括一个位于槽 2 气泡中的数据中的模式），`pd_stage_cold_return`、`ex_comb_synthesizer_cold_return` 和 `if_stage_cold_return` 的测试平台（两个槽中的每个阻塞条件，从任一提交槽中返回或执行 JAL 弱安装） 100 次访问中，有 1 次返回，并且推广后的 JAL 安装数量有所增加。此外，`cpu_top_boundary` 表示在 `ECALL` 之后的返回次数，无论采用哪种构建方式。 |
+| Sv39 区域之间的间接跳转 | `odd_halfword_pred_test` 统计了固定调用和交替调用中的未命中次数以及循环次数，这些调用具有相同的低地址，并且会跳回调用者的区域。第 6 种情况无需分支选择目标，且每次循环在 128 次调用中未命中次数少于 64 次。案例 7 增加了交替的 BEQ，报告相同的限制是否仍然适用，并且允许每次调用时出现一次额外的未命中。 |
+| ITTAGE 对已接受到的快速攻击的覆盖处理 | `pd_backing_redirect` 验证两个槽位中的 push 和 pop 控制功能是否正常。`pd_history_twin` 检查重新播放的链接是否合法。`cpu_top_boundary` 检查调用时恢复的堆栈以及普通跳转操作，并验证 RET 预测的匹配情况。 |
 
-Most front-end modules and `cpu_ooo` glue submodules have their own cocotb
-bench, such as `if_stage`, `backing_btb`, `return_address_stack`, `tage_predictor`,
-`ittage_predictor`, `fetch_provider`, `immu`, and `decoded_bundle_queue`.
-Whole-program tests run the integrated core; the `*_fetch_fuzz` variants, such as
-`branch_pred_test_fetch_fuzz`, `odd_halfword_pred_test_fetch_fuzz`, and
-`served_window_resteer_fetch_fuzz`, add random fetch gaps with
-`FETCH_VALID_FUZZ=1`.
-The `if_stage` bench covers reset, zero-cycle empty and partial bypass across
-native, compressed, and cross-window spanning instructions, parcel-queue
-buffering and `o_stop_fetch` backpressure under stall, multi-cycle fetch gaps
-and collapsed-lead acceptance, served-word tag-mismatch resteers, F0 fast-BTB
-prediction and spanning-branch completion, interior-halfword false-BTB resteers,
-RAS call/return/restore, fetch faults and slot-2 fault deferral, PD redirect
-stall gating and trap priority, four-cycle BTB invalidation hold, and backing
-BTB window lookups, clears, and Debug Mode masks. Boundary cases cover
-compressed jump-table entries, return targets followed by a jump, unpredicted
-native pairs, native instructions entered at the last halfword, and complete
-later-line predictions with word-1 faults. Provider benches vary the live width
-hint during a delayed held request and check both partial and complete
-publication.
-Formal targets cover the decoupled parcel queue (`fetch_parcel_queue`), packet
-and predecode contracts (`predictor_fetch_contract`, `if_slot2_precompute`,
-`if_prediction_walk_past`, `if_fault_ras_veto`), RV64C predecode
-(`rvc_predecode` checks every 16-bit parcel against the reference decompressor),
-the TLBs and walker, and the CSR file and trap unit.
+大多数前端模块和 `cpu_ooo` 粘合子模块都有各自的 cocotb 测试平台，例如 `if_stage`、`backing_btb`、`return_address_stack`、`tage_predictor`、`ittage_predictor`、`fetch_provider`、`immu` 和 `decoded_bundle_queue`。全程序测试会测试集成后的内核，`*_fetch_fuzz` 变体，如 `branch_pred_test_fetch_fuzz`、`odd_halfword_pred_test_fetch_fuzz` 和 `served_window_resteer_fetch_fuzz`，会添加由 `FETCH_VALID_FUZZ=1` 控制的随机取指间隔。 `if_stage` 测试平台涵盖了复位、零周期空操作、部分旁路操作，涉及原生指令、压缩指令以及跨窗口指令，还涵盖了数据包队列缓冲以及 `o_stop_fetch` 背压情况，包括停顿、多周期取指间隔、 collapsed-lead 接受机制、字标签不匹配的重新调度、F0 快速-BTB 预测以及分支完成操作，内部半字错误修正、RAS 调用/返回/恢复、取指错误及槽 2 错误延迟、PD 重定向停顿控制与陷入优先级、四周期 BTB 无效处理、以及反向 BTB 窗口查找、清除操作以及调试模式掩码。边界情况包括压缩的跳转表条目、以跳转结尾的返回目标、不可预测的本地对、在最后半字处输入的本地指令，以及存在字 1 故障时的完整后续线路预测。提供程序在延迟持有的请求过程中会改变实时宽度提示，并同时检查部分发布和完整发布。形式验证的目标包括解耦的 parcels 队列（`fetch_parcel_queue`）、数据包和预解码约定（`predictor_fetch_contract`、`if_slot2_precompute`、`if_prediction_walk_past`、`if_fault_ras_veto`）、RV64C 预解码（`rvc_predecode` 每 16 位 parcels 与参考解压缩器进行比对）、TLB 和 页表遍历器，以及 CSR 文件和陷入单元。
 
-A simulation check in `cpu_ooo` follows the architectural PC across every
-retirement, so it runs in every whole-program test. Each instruction that
-retires must sit at the next PC of the one before it: the sequential PC, or
-the resolved target of a taken branch or jump. Slot 2 must sit at slot 1's
-next PC. A trap, interrupt or Debug Mode entry must save that next PC, and an
-xRET must sit at it. The trap or xRET target then becomes the next PC, and
-reset restarts the check. Two takes save a different PC: an interrupt or halt
-request taken while a legal WFI waits at the head saves the PC past the WFI
-(a second WFI held behind the woken WFI has yet to execute),
-and a fault of the misaligned-access engine saves the PC of the instruction
-its assist took. The check tracks both cases itself rather than reading the
-core's own state for them. A Debug Mode go discards its saved PC and is not
-checked. The first wrong retirement stops the simulation with the PC that
-retired, the expected PC, and the last retirements.
+在 `cpu_ooo` 中的仿真检查会在每次指令退休时跟随架构的 PC 进行，因此它会在每个整个程序测试中运行。每个退休的指令必须位于其前一个指令的下一个 PC 处：即顺序 PC，或者是被取走的分支或跳转的目标。陷入的 2 号槽必须位于 1 号槽的下一个 PC 位置。任何陷入、中断或调试模式中的操作都必须保存那个下一个 PC，并且需要有一个 xRET 操作来复位该位置。此时，陷入或 xRET 的目标就成为了下一个 PC，复位操作则重新开始检查过程。两种不同的处理方式可以挽救不同的程序计数器：在合法的工作流程指令等待期间，如果接收到中断或暂停请求，程序计数器可以跳转到流程指令之后的位置（第二个工作流程指令尚未执行），而如果未对齐访问引擎出现错误，程序计数器则会跳转到该辅助指令所涉及的指令的位置。该检查会跟踪两种情况本身，而不是读取内核自身的状态。调试模式会丢弃其保存的 PC，并且不会被检查。第一个错误的指令退休会停止仿真，此时 PC 会停留在已退休的指令处、预期的 PC 处以及最后的退休指令处。
 
-The same block checks the contracts that the `rob_retire_successor` proof
-assumes on the ROB's ports: each allocation is at the predicted next PC of
-the one before it until a barrier, each branch entry gets one branch update whose
-misprediction flag matches the prediction the entry was allocated with, and
-the other port rules listed in the [formal guide](../../../../formal/README.md).
-The proof is bounded: it checks six cycles from reset, and it holds early
-misprediction recovery off. The bounded check has a 60-minute timeout and
-cover has a 5-minute timeout. Both share the 240-minute
-`Payload twin and retire` CI job with `rs_payload_twin_bmc_commit_2`.
-Retirement order across early recovery, and across longer sequences, rests
-on the simulation check alone.
+相同的分支会检查 `rob_retire_successor` 证明在 ROB 的端口上所假设的约定：每个分配都发生在前一个分配的预测下一个 PC 处，直到遇到障碍，每个分支条目都会获得一个分支更新，该更新的错误预测标志与条目所分配的预测相匹配，同时还会考虑 [形式验证指南](../../../../formal/README.md) 中列出的其他端口规则。该验证是有时间限制的：它从复位状态开始检查六个周期，并且可以提前恢复错误预测。这种有时间限制的验证有 60 分钟的超时时间，而覆盖验证则有 5 分钟的超时时间。两者都与 `rs_payload_twin_bmc_commit_2` 一起共享一个 240 分钟的 `Payload twin and retire` CI 任务。在指令退休的过程中，以及更长的序列中，仅依赖于仿真检查即可完成指令退休。
 
-The front end keeps allocating behind an instruction that traps or carries a
-fetch fault, and those allocations need not follow the predicted next PC: an
-illegal or `c.ebreak` compressed slot 1 drops its slot-2 partner, and fetch
-steps past a faulting instruction by a size taken from arbitrary bytes, which
-can differ from the size its parcel decodes to. An allocation may leave the
-order when the allocation before it, which for slot 2 is slot 1, has not
-completed without an exception. That entry is the barrier: the check requires
-that it never completes without an exception while it is valid, so it traps,
-and every allocation behind it is free until the flush that removes it. A
-partial flush that keeps the barrier, the early recovery of a younger branch,
-leaves it in force. The proof shows that nothing allocated behind a barrier
-retires; it covers only commit-time recovery, which empties the reorder
-buffer, so the barrier across an early recovery rests on the simulation check
-alone.
+前端在陷入或发生取指错误的指令之后继续进行分配操作，而这些分配并不必遵循预测的下一个程序计数器值：非法或 `c.ebreak` 压缩的槽 1 会放弃其槽 2 伙伴，取指步骤会跳过出现错误的指令，所跳过的大小由任意字节决定，这个大小可能与取指器解码后的实际大小不同。在分配过程中，如果位于其之前的分配尚未完成（对于第 2 个插槽来说，就是第 1 个插槽），那么分配可能会中断。那个条目就是那个“屏障”：该检查要求在该条目有效期间，它始终无法完成，因此会导致陷入，而其后所有的分配都是空闲的，直到有冲刷操作将其清除。如果有一个部分的冲刷操作保留了该屏障，或者某个较晚的分支能够提前恢复，那么该屏障就会继续生效。证明表明，在屏障之后分配的任何内容都不会退休，它仅负责提交时间的恢复，这会导致重排序缓冲区被清空，因此，基于早期恢复的屏障仅依赖于仿真检查。
 
-See the [test runner](../../../../tests/README.md) for commands and the
-[formal guide](../../../../formal/README.md) for proof scope and assumptions.
+有关命令的详细信息，请参阅 [测试运行器](../../../../tests/README.md)，有关证明范围与假设的信息，请参阅 [形式验证指南](../../../../formal/README.md)。

@@ -1,122 +1,45 @@
-# Shared vector arithmetic and overlap summary
+# 共享向量运算与重叠汇总
 
-These are historical notes on the revisions named below. Current executor
-behavior, including ordered sums and retired CSR tracking, is described in the
-[vector unit notes](../hw/rtl/cpu_and_mem/cpu/vector/README.md).
+本文记录下文所列历史版本的结果。当前执行器的行为，包括有序求和与已退休指令的 CSR 跟踪，详见[向量单元说明](../hw/rtl/cpu_and_mem/cpu/vector/README.md)。
 
-The shared F/D arithmetic revision is `c6f94f886a1472eed676e632463e879f35d0b46c`,
-compared with the two-lane checkpoint `192b8945d603925825c34cd6f4c5096ab77c7fdc`.
-Both retain two lanes and execute the same frozen benchmark image. The
-[instruction ownership guide](vector_fp_next.md) describes the current
-executor and links to its lane and forwarding rules.
+共享的 F/D 算法修订版本为 `c6f94f886a1472eed676e632463e879f35d0b46c`，而双通道检查点则为 `192b8945d603925825c34cd6f4c5096ab77c7fdc`。两者都保留两个通道，并执行相同的冻结基准镜像测试。[指令所有权指南](vector_fp_next.md) 则描述了当前的执行器，并链接到其通道和转发规则。
 
-## Shared arithmetic conclusions
+## 共享算术结论
 
-- All FP32, FP64, and widening FP16 workloads improve across VLEN 128, 256, and
-  512 relative to the two-lane checkpoint. Pure-FP16 workloads are unchanged
-  because FP16 retains its separate FMA core.
-- F/D reductions run faster through their unchanged sequential controller, using
-  the replacement arithmetic with the same rounding order. No reduction tree or
-  dedicated ordered adder is introduced in this checkpoint.
-- All non-FP pairs and all scalar counts match both the original base and the
-  preceding two-lane checkpoint.
-- The VLEN 128 and 256 gates pass; at VLEN 512, only the inherited `memset_256`
-  failure remains on this checkpoint (later resolved on `main` by scalar
-  changes).
-- Replacing each lane's separate FP32 and FP64 FMA cores with one shared
-  `fp_fma_pipe` and adapter reduces per-lane and complete two-lane executor
-  LUT, register, and DSP usage at VLEN 256 while retaining two lanes.
+- 所有采用 FP32、FP64 以及扩展 FP16 的通道计算工作负载在 VLEN 为 128、256 和 512 的情况下，相较于双通道检查点而言，性能都有所提升。而纯 FP16 通道计算工作负载则没有变化，因为 FP16 仍然拥有独立的 FMA 内核。
+- F/D 减少操作在不变的顺序控制器下运行得更快，采用相同的舍入顺序进行替换运算。在这个检查点中，没有引入减少树或专用的有序加法器。
+- 所有非 FP 对以及所有标量计数都与原始基础数据以及前面两个通道的检查点相匹配。
+- 在 VLEN 128 和 256 的情况下，这些门都通过了，而在 VLEN 512 时，这个检查点仅存在继承的 `memset_256` 故障（该故障后来在 `main` 上通过标量更改得到了解决）。
+- 将每个通道的独立 FP32 和 FP64 FMA 内核替换为一个共享的 `fp_fma_pipe` 和适配器，可以在 VLEN 为 256 的情况下，减少每个通道以及两个通道的整体执行器 LUT、寄存器和 DSP 的使用量，同时仍然保留两个通道的功能。
 
-## Numerical checks, scalar controls and repository checks
+## 数值检查、标量控制以及存储库检查
 
-- The shared F/D adapter passes 135,127 SoftFloat comparisons (133,967 random
-  cases plus 1,160 deterministic corner cases), covering mixed formats, every
-  rounding mode, exceptional values, flags, bubbles, and reset.
-- The standalone FP16 core passes 60,000 cases on retained arithmetic, and
-  120,000 FP32/64 cases test the uninstantiated reference cores.
-- All six executor configurations pass 79,560 instruction cases and 2,112
-  initiation checks across VLEN 128, 256, and 512 and both VRF register
-  variants. `vec_fp_test` and `vec_dot_fp` pass at every width.
-- All ten CoreMark and `csr_test` configurations match the original base across
-  BRAM, DDR, and vector-enabled DDR runs at all three widths.
-- On `8a54b7049c75949d14b84f06380ff623f0466d6b`, the arithmetic checkpoint
-  passes 18 Yosys 0.70 parse scopes (including the explicit WFI source list),
-  the physical comparison, 131 probe bindings, 65 visibility checks, repository
-  hooks, and the fast suites (4,790 passed, two skipped with submodules; 4,787
-  passed, five skipped without submodules; 2,021 deselected).
+- 该共享的 F/D 适配器共进行了 135,127 次 SoftFloat 比较（包括 133,967 个随机案例和 1,160 个确定性边界案例），涵盖了多种格式、所有舍入模式、异常值、标志、气泡以及复位情况。
+- 该独立 FP16 内核在保留的算术运算中处理了 60,000 个案例，同时有 120,000 个 FP32/64 案例测试了未实例化的参考内核。
+- 所有六种执行器配置在 VLEN 为 128、256 和 512 的情况下，以及两种 VRF 寄存器变体中，都通过了 79,560 条指令情况和 2,112 次启动检查。`vec_fp_test` 和 `vec_dot_fp` 在每种宽度下都能通过。
+- 所有十种 CoreMark 和 `csr_test` 配置在三种宽度下，无论是在 BRAM、DDR 还是支持向量的 DDR 运行环境中，都与原始基础配置相匹配。
+- 在 `8a54b7049c75949d14b84f06380ff623f0466d6b` 上，算术检查点通过了 18 个 Yosys 0.70 解析范围（包括明确的 WFI 源列表）、物理比较、131 个探测绑定、65 次可见性检查、仓库钩子以及快速测试套件（通过了 4,790 次，其中两个因子模块而跳过，4,787 次通过，其中五个因无子模块而跳过，2,021 次未选择）。
 
-## Instruction overlap conclusions
+## 指令重叠结论
 
-The overlap RTL revision is `b929124590b3e522392b5dbeb47d0c63d58cfaf0`. It
-retains both lanes and the shared F/D arithmetic. Two instruction contexts
-track register ownership, tagged writes, and precise flags while one operand
-producer feeds the existing VRF ports. Mixed fixed-latency returns stay ordered
-through reserved return positions. A pending broadcast write yields to returned
-arithmetic, and the producer may accept new work on its final formatting edge.
-FP admission also uses the existing VMU register hazard mask; memory launch and
-service are unchanged. Iterative operations and reductions retain exclusive FP
-sequencing and the original reduction rounding order.
+通道重叠的 RTL 版本为 `b929124590b3e522392b5dbeb47d0c63d58cfaf0`。它保留了两个通道以及共享的 F/D 算术运算。两个指令上下文分别负责跟踪寄存器所有权、标记写入以及精确标志，而一个操作数生产者则负责向现有的 VRF 端口提供数据。混合固定延迟的返回操作在预留的返回位置中保持有序。一个待处理的广播写入操作会转换为算术返回，并且生产者可以在其最终格式化阶段接受新的工作。 FP 录取过程同样使用现有的 VMU 寄存器危险掩码，内存启动和服务部分保持不变。迭代操作与缩减过程仍保留独特的 FP 排序方式以及原始的缩减舍入顺序。
 
-- Most FP workloads improve over shared arithmetic and none regress. The
-  largest gains appear in softmax, layer normalization, and explicit-widening
-  FP16 dot.
-- Using simulator signal tracing across all 15 traced scalar/vector pairs at
-  each width, the analyzer verifies tagged completion, register-mask
-  independence, and VMU admission for every instruction:
-  - Softmax exhibits both two-context FP overlap and FP/VMU overlap.
-  - Layer normalization has no two-context overlap; its improvement comes from
-    FP/VMU overlap and the shorter instruction-completion sequence.
-  - Explicit-widening FP16 dot exhibits two-context overlap at VLEN 256 and
-    VLEN 512, and FP/VMU overlap at all three widths.
-  - Broadcast producer release reduces instruction spacing.
-- `dot_f16_widen_n64` beats scalar at VLEN 256, so its exception is removed.
-  The VLEN 128 and 256 gates pass; VLEN 512 retains only the inherited
-  `memset_256` failure on this historical checkpoint.
-- All non-FP vector counts and all FP scalar counts match shared arithmetic and
-  the original base. One unrelated scalar kernel (`sha256_block_64` at VLEN 512)
-  shifts slightly due to ordinary store-queue address-bank alignment following
-  the earlier vector count change; both runs retire the same PCs, destinations,
-  and flags.
-- At VLEN 256, overlap control and return-selector metadata add small control
-  logic relative to shared arithmetic, while total two-lane executor LUT,
-  register, and DSP usage remains below the original two-lane checkpoint.
+- 大多数 FP 工作负载在共享算术处理方面有所改进，且没有出现性能下降的情况。最大的提升体现在 softmax 函数、层归一化以及显式扩展的 FP16 点积运算上。
+- 通过在每个宽度下对所有 15 对向量/标量向量对上进行模拟器信号追踪，分析器可以验证每条指令的标记完成、寄存器掩码独立性以及 VMU 的准入情况：
+  - Softmax 同时具备双上下文 FP 重叠和 FP/VMU 重叠的特性。
+  - 层归一化没有两种上下文的重叠，其改进来自于 FP/VMU 的重叠以及更短的指令完成序列。
+  - 在 VLEN 256 和 VLEN 512 时，显式扩展的 FP16 点结构表现出两种上下文的重叠，而在所有三种宽度下，都存在 FP/VMU 的重叠。
+  - 广播制作人发布功能减少了指令间隔。
+- `dot_f16_widen_n64` 在 VLEN 256 时传输拍为标量，因此其异常被消除。VLEN 128 和 256 的门通过，VLEN 512 仅保留在此历史检查点中继承的 `memset_256` 故障。
+- 所有非浮点向量计数和所有浮点标量计数都与共享算术和原始基数一致。一个不相关的标量内核（`sha256_block_64`，在 VLEN 512 时），由于之前向量计数变更后的普通存储-队列地址-银行对齐操作，其状态发生了轻微变化，两次运行都使用了相同的处理器计数、目标和标志。
+- 在 VLEN 为 256 的情况下，与共享算术运算相比，重叠控制以及返回选择器元数据所增加的控制逻辑规模较小。同时，双通道执行器的 LUT、寄存器以及 DSP 的使用量仍然低于原始的双通道检查点。
 
-## Completed overlap, assertion and formal checks
+## 已完成的形式验证、断言和形式检查
 
-- The shared F/D adapter passes 135,127 SoftFloat cases (133,967 random plus
-  1,160 deterministic corner cases), the retained FP16 FMA core passes 60,000
-  cases (with 120,000 separate cases on uninstantiated FP32/64 reference cores),
-  and all six executor configurations pass 79,560 instruction cases and 2,112
-  initiation checks with RTL assertions, line/branch coverage, and toggle
-  coverage enabled. Every rounding mode, signed zeros, subnormals, infinities,
-  quiet/signaling NaNs, and exact exception flags remain covered. All six FP
-  program configurations and all ten CoreMark/CSR controls pass.
-- Deterministic corner cases cover negated signed-zero multiplication with all
-  rounding modes, signaling NaNs in ignored FMUL/FADD operands with sign
-  controls, FP32 upper halves `0`, `0x7fffffff`, `0xfffffffe`, and `0xffffffff`
-  on every input, and seven-to-one format transitions in both directions. All
-  nine widening lane operations use actual narrow/wide operand and accumulator
-  widths at both source widths and every rounding mode.
-- The mixed-unit lane run checks 9,814 exact returns (and 10,637 returns in the
-  expanded run covering all nine widening operations at both widths and every
-  rounding mode), every fixed latency, a 1,024-transaction consecutive-launch
-  streak, widening reentry, and reset.
-- The context test checks 3,453 ordered completions and 6,730 blocked
-  admissions. Each of the three composed overlap benches checks 288
-  completions, broadcast/arithmetic write contention, masked and widened
-  register hazards, precise flags, and reset with both contexts live. FP/VMU
-  tests cover disjoint and conflicting loads/stores at all widths, plus a
-  scalar read waiting for its destination write while an unrelated younger FP
-  owner drains. Off-head and split-engine regressions pass at all widths.
-- The `vec_fp_contexts` formal harness checks register hazard exclusion, ordered
-  completion and flags, exact pending-write accounting, and synchronous reset.
-  The [formal guide](../formal/README.md#queue-targets) lists the proof and cover
-  tasks. All four WFI commit-guard proof and cover tasks pass under SBY.
-- The six executor and nine support benches run under the CI coverage, toggle,
-  and assertion configuration, with allowances covering at least 2.2 times each
-  wall measurement and keeping the unit jobs below 80% of their 360-minute
-  timeouts (including 600 seconds of setup each). The [unit plan](../tests/README.md)
-  and both allowance fixtures record the same totals.
-- Eighteen Yosys 0.70 parse scopes, repository hooks, physical comparison, and
-  the fast suites pass (4,790 passed, 2 skipped with submodules; 4,787 passed,
-  5 skipped without submodules; 2,029 deselected).
+- 共享的 F/D 适配器处理了 135,127 个 SoftFloat 案例（包括 133,967 个随机案例和 1,160 个确定性边界案例），保留的 FP16 FMA 内核处理了 60,000 个案例（在未实例化的 FP32/64 参考内核上还有 120,000 个独立案例），所有六种执行器配置都处理了 79,560 条指令案例以及 2,112 条启动检查，这些检查都通过 RTL 断言进行了验证，实现线/分支覆盖率，并启用切换覆盖率功能。所有 rounding 模式、有符号零、次正规数、无穷大、安静/信号化的 NaN，以及精确异常标志都得到了覆盖。所有六种浮点程序配置和所有十种 CoreMark/CSR 控制方式都通过了测试。
+- 确定性边界情况包括所有舍入模式下的符号为零的乘法运算，忽略带有符号控制的 FMUL/FADD 操作数时输出 NaN 值，每个输入上的 FP32 上半部分 `0`、`0x7fffffff`、`0xfffffffe` 和 `0xffffffff`，以及双向的七对一格式转换。所有九种扩展通道操作都使用了在源宽度和所有舍入模式下实际的窄/宽操作数宽度和累加器宽度。
+- 该混合单元通道测试了 9,814 次精确返回（在包含所有九种扩展操作的测试中，共 10,637 次返回），每次固定延迟，连续启动 1,024 笔交易，扩展操作的重新进入，以及复位操作。
+- 该上下文测试检查了 3,453 个有序的完成操作以及 6,730 个被阻塞的访问操作。三个组合重叠的 bench 分别检查了 288 个完成操作、广播/算术写冲突、掩码和扩展的寄存器冲突、精确标志，以及在两个上下文都处于活动状态时的复位操作。 FP/VMU 测试涵盖了所有宽度下不相交且相互冲突的加载/存储操作，还包括一个标量读取操作在等待目标写入操作完成期间，而此时与之无关的较晚的 FP 所有者正在执行其他操作。在独立处理器和分体式处理器的环境下，这些测试在所有宽度下都能通过。
+- `vec_fp_contexts` 形式验证框架检查了寄存器异常排除、有序完成和标志、精确的待写计数，以及同步复位。[形式验证指南](../formal/README.md#queue-targets) 列出了验证和覆盖任务。所有四个 WFI 提交保护验证和覆盖任务都通过了 SBY 的验证。
+- 在 CI 覆盖率、切换和断言配置下，六个执行器和九个支持测试平台正在运行，每个墙面的覆盖率至少达到 2.2 倍，并且将单元作业的超时时间控制在 360 分钟超时时间的 80%以下（包括每次 600 秒的设置时间）。 [单元计划](../tests/README.md) 以及两个预留的固定装置记录的总数是相同的。
+- Eighteen Yosys 0.70 版本包含解析范围、仓库挂钩、物理比较功能，以及快速测试套件功能。在测试过程中，共有 4,790 个测试通过，2 个测试因子模块而未通过，另有 4,787 个测试通过，5 个测试因未包含子模块而未通过，还有 2,029 个测试被取消选择。

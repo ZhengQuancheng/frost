@@ -1,20 +1,20 @@
-# FROST Performance Model — Configuration Study (aligned to FROST cpu_top + soc_top)
+# FROST 性能模型配置研究（与 FROST 的 cpu_top 和 soc_top 对齐）
 
-## Decision
+## 结论
 
-**l2_mshr_12** has the lowest modeled geomean cycle ratio (**0.993**) relative to `rtl_baseline`. It uses **12 L2 fill slots**.
+相对于 `rtl_baseline`，**l2_mshr_12** 的周期数比值几何平均数最低（**0.993**）。该配置使用 **12 个 L2 回填槽**。
 
-## RTL reference and model baseline
+## RTL 参考与模型基准
 
-- `platform_top.sv` joins `cpu_top.sv` and `soc_top.sv` across a 6-bit-ID, 512-bit AXI4 boundary. L1 uses 32-byte lines and L2 uses 64-byte lines.
-- At `410aa8f3e866fffb078fc8f7fd3672866d83d131` (22 October 2026), `cpu_top.sv` defaulted to four L2 fill slots and `soc_top.sv` set behavioral DDR latency to 30 cycles.
-- Current `cpu_top.sv` uses a two-wide core, a 32-entry ROB, an eight-entry LQ and a 16-entry SQ. Its four-way caches default to 16 KiB L1I, 128 KiB L1D and 2 MiB L2. It defaults to eight L1D request endpoints, eight L2 fill slots and four L2 writeback slots, with L2 prefetch enabled.
-- `soc_axi_slave.sv` routes cached DDR addresses to a single 5-bit-ID, 512-bit DDR AXI port and low BRAM/MMIO addresses to a local port. `soc_top.sv` defaults to 80 cycles of behavioral DDR latency and `NUM_SLOTS=max(L2MaxSlots, 8)`.
-- The sweep's `rtl_baseline` uses **8 L2 fill slots** and **80 cycles** of behavioral DDR latency as recorded in its `ModelConfig`.
+- `platform_top.sv` 通过 ID 宽 6 位、数据宽 512 位的 AXI4 接口连接 `cpu_top.sv` 与 `soc_top.sv`。L1 缓存行为 32 字节，L2 缓存行为 64 字节。
+- 在 `410aa8f3e866fffb078fc8f7fd3672866d83d131`（2026 年 10 月 22 日）中，`cpu_top.sv` 默认使用 4 个 L2 回填槽，`soc_top.sv` 将 DDR 行为模型的延迟设为 30 个周期。
+- 当前 `cpu_top.sv` 采用双发射内核，配有 32 项 ROB、8 项 LQ 和 16 项 SQ。各级缓存均为四路组相联，默认容量分别为 L1I 16 KiB、L1D 128 KiB 和 L2 2 MiB。默认配置包含 8 个 L1D 请求端点、8 个 L2 回填槽和 4 个 L2 写回槽，并启用 L2 预取。
+- `soc_axi_slave.sv` 将带缓存的 DDR 地址路由到单个 ID 宽 5 位、数据宽 512 位的 DDR AXI 端口，将低地址的 BRAM/MMIO 访问路由到本地端口。`soc_top.sv` 的 DDR 行为模型默认延迟为 80 个周期，默认设置为 `NUM_SLOTS=max(L2MaxSlots, 8)`。
+- 根据 `ModelConfig`，本次扫描的 `rtl_baseline` 使用 **8 个 L2 回填槽**，DDR 行为模型延迟为 **80 个周期**。
 
-## Sweep result
+## 参数扫描结果
 
-| Candidate | Geomean cycles / baseline | Mean cycles | Mean IPC | L2-MSHR backpressure |
+| 候选配置 | 相对基准的周期数比值（几何平均） | 平均周期数 | 平均 IPC | L2 MSHR 背压 |
 |---|---:|---:|---:|---:|
 | l2_mshr_12 | 0.993 | 38690.7 | 0.256 | 0 |
 | l2_mshr_12_wb_4 | 0.993 | 38690.7 | 0.256 | 0 |
@@ -23,7 +23,7 @@
 | l2_mshr_8_wb_4 | 1.000 | 38825.2 | 0.255 | 1557 |
 | l2_mshr_8_prefetch_off | 1.046 | 39246.2 | 0.204 | 1554 |
 
-| Workload | Baseline cycles | Recommended cycles | Delta |
+| 工作负载 | 基准配置周期数 | 推荐配置周期数 | 变化幅度 |
 |---|---:|---:|---:|
 | redis_kv | 16103 | 16103 | +0.0% |
 | http_api | 37117 | 37117 | +0.0% |
@@ -32,24 +32,24 @@
 | memory_stress | 20454 | 19666 | -3.9% |
 | coremark | 7054 | 7035 | -0.3% |
 
-The baseline has 1557 modeled L2-MSHR backpressure events across the workload set. The sweep holds L1D capacity fixed at 8 request endpoints.
+基准配置在全部工作负载中共发生 1557 次模拟的 L2 MSHR 背压事件。扫描期间 L1D 的容量固定为 8 个请求端点。
 
-In RTL, `coherence_request_endpoint.sv` encodes source, port class, slot and epoch as separate fields. Class-0 L1D uses slots 0–7, with slot 0 serving the head store and atomics. The model's local four-bit `{type, slot}` abstraction checks a capacity of eight slots per type.
+在 RTL 中，`coherence_request_endpoint.sv` 将请求源、端口类别、槽位和代次编码到不同字段中。类别 0 的 L1D 使用槽位 0–7，其中槽位 0 用于队首存储指令和原子操作。模型在本地以 4 位 `{type, slot}` 表示这些信息，检查每种类型最多 8 个槽位的容量限制。
 
-## Follow-up experiments
+## 后续实验
 
-1. **Use the current eight-fill RTL default as the reference for L2 capacity experiments.** The five-bit DDR-facing `{type, slot}` ID can encode up to 16 slots of each type. Check response and waiter ordering and synthesis resource use.
-2. **Start with two L2 writeback slots.** Both pairs of two- and four-writeback candidates produced the same cycle counts in this workload mix. Use a dirty-eviction trace to test writeback capacity.
-3. **Calibrate prefetch behavior with traces.** Compare useful-prefetch rate, L2 waiter pressure, and AXI/DDR queue occupancy.
+1. **L2 容量实验以当前 RTL 默认的 8 个回填槽为基准。** 面向 DDR 的 5 位 `{type, slot}` ID 可以为每种类型编码最多 16 个槽位。需检查响应顺序、等待请求的顺序和综合资源用量。
+2. **先测试 2 个 L2 写回槽。** 在这组工作负载下，两组对比中采用 2 个和 4 个写回槽的配置都得到了相同的周期数。可用包含脏行逐出的跟踪记录测试写回容量。
+3. **使用跟踪记录校准预取行为。** 比较有效预取率、L2 等待请求压力和 AXI/DDR 队列占用情况。
 
-## What the executable model contains
+## 可执行模型的组成
 
-- `FrostPipeline` models the pipeline and uses `CpuTopMemoryHierarchy` for the caches and AXI master. The hierarchy connects through `SocTopPort`, which `SocTopModel` implements by default.
-- Resource-bounded pipeline, ROB/RS/LQ/SQ ownership, CDB pressure, non-speculative stores and branch-recovery penalty.
-- Independent L1I/L1D, L2 sector adaptation, MSHR victim reservation/coalescing, writeback slots, transaction-ID checks and valid/ready-style backpressure.
-- `soc_axi_slave` physical address decode (DDR vs. local BRAM/MMIO) and a swappable single-channel 512-bit AXI DDR controller (`SingleChannelDdrController`) aligned with `axi_behavioral_memory.sv`.
-- Deterministic Redis-like key-value, HTTP/API, FaaS cold-start, Linux-service and memory-stress generators, plus self-tests and a repeatable sweep.
+- `FrostPipeline` 模拟流水线，由 `CpuTopMemoryHierarchy` 模拟缓存和 AXI 主接口。该层次结构通过 `SocTopPort` 连接，默认实现为 `SocTopModel`。
+- 资源受限的流水线、ROB/RS/LQ/SQ 条目归属、CDB 压力、非推测性存储操作和分支恢复开销。
+- 独立的 L1I/L1D、L2 扇区适配、MSHR 待替换行预留与请求合并、写回槽、事务 ID 检查和 valid/ready 握手背压。
+- `soc_axi_slave` 物理地址译码（区分 DDR 与本地 BRAM/MMIO），以及与 `axi_behavioral_memory.sv` 对齐的可替换单通道 512 位 AXI DDR 控制器（`SingleChannelDdrController`）。
+- 支持类 Redis 键值访问、HTTP/API、FaaS 冷启动、Linux 服务和内存压力测试的确定性工作负载生成器，以及自检和可重复的参数扫描。
 
-## Calibration and interpretation limits
+## 校准和结果解读的局限
 
-The cache stage latencies, insertion-LFSR phase, workload instruction mixes, and branch rates are explicit modelling assumptions. Treat sweep results as comparative sensitivity directions until calibrated against Verilator RTL traces.
+各级缓存延迟、插入策略的 LFSR 相位、工作负载的指令组成与分支比例都是明确设定的模型假设。使用 Verilator 的 RTL 跟踪记录完成校准前，扫描结果仅用于比较各项参数对性能的影响趋势。

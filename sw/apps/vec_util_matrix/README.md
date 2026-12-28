@@ -1,43 +1,21 @@
-# Vector useful-work matrix
+# 实用向量矩阵
 
-This benchmark runs at VLEN 256 and 512. It requires the vector [HPM events](../../../docs/vector-pmu.md)
-and packed dot instructions. Each line in `matrix.def` selects a kernel, a
-counter, a reference result and the number of occupied slots in its beats.
-The bare-metal and Linux builds assemble the same `kernels.S` with scalar
-control code compiled with `-fno-tree-vectorize`.
+该基准测试在 VLEN 为 256 和 512 的情况下运行。它需要使用向量 [HPM 事件](../../../docs/vector-pmu.md) 和打包点指令。`matrix.def` 中的每一行都选择一个内核、一个计数器、一个参考结果以及其传输拍中占用的槽位数。裸机和 Linux 版本会组装出相同的 `kernels.S`，其中标量控制代码是用 `-fno-tree-vectorize` 编译而成的。
 
-The expected beat count for arithmetic that uses the whole FP bank depends
-on the hardware. The default is four lanes. For a two-lane unit, set
-`FROST_VECTOR_FP_LANES=2` for the bare-metal or Linux build. Clean before
-switching configurations. When running the simulator, also set
-`FROST_VERILATOR_EXTRA_ARGS=-GVECTOR_FP_LANES=2` to select matching hardware.
-Division, square root, estimates and conversions use two lanes either way.
+使用整个浮点运算单元进行的算术传输拍数取决于硬件。默认情况下是四个通道。对于双通道设备，需要为裸机或 Linux 版本设置 `FROST_VECTOR_FP_LANES=2`。在切换配置之前，请先清理环境。在运行模拟器时，还需要设置 `FROST_VERILATOR_EXTRA_ARGS=-GVECTOR_FP_LANES=2` 以选择匹配的硬件。除法、求平方根、估算和转换无论采用哪种方式都使用两个通道。
 
-## Bare metal
+## 裸机
 
-From the repository root run these commands in the FROST image.
+在 FROST 镜像的根目录下运行这些命令。
 
 ```sh
 ./scripts/frost.py run make -C sw/apps/vec_util_matrix
 ./scripts/frost.py cocotb vec_util_matrix
 ```
 
-The DDR image runs the B0 M-mode matrix at VLEN 256 or 512. It reads
-`vlenb` to select the full group size, expected HPM beats and memory
-strides. The registered simulation uses VLEN 256. For B1, set
-`FROST_VEC_UTIL_PAGE=bare`, `4k` or `2m` before either command. The measured
-leaf runs in S-mode and returns through ECALL. MINH excludes the M-mode
-entry and handler. The Sv39 variants identity-map the first 4 MiB of DDR.
-The same physical code and data are used for both page sizes. Pass C
-counts page-walker busy cycles, which can be zero after warmup.
+DDR 镜像在 VLEN 为 256 或 512 的情况下运行 B0 M 模式矩阵。它读取 `vlenb` 以选择完整的组大小、预期的 HPM 传输拍以及内存步长。已经寄存的仿真使用 VLEN 为 256。对于 B1 模式，在命令执行之前设置 `FROST_VEC_UTIL_PAGE=bare`、`4k` 或 `2m`。被测的页以 S 模式运行，并通过 ECALL 返回。MINH 排除了 M 模式的条目和处理程序。Sv39 变体将 DDR 的前 4 MiB 进行身份映射。两种页大小都使用相同的物理代码和数据。C 计数表示页遍历器处于忙碌状态的时间，预热后这一数值可能为零。
 
-The default simulation uses a fixed cached DDR profile and checks 106
-cases in one boot. A1 gets 33 trips and the other rows get nine. The
-optional B1 simulation runs only `vle32_m8_warm` for a quick comparison.
-Full builds run 257 trips and include a separate 2 MiB streaming load.
-The stream runs 256 trips at VLEN 256 or 128 trips at VLEN 512. Its short
-control warms the first 32 groups. The stream provides a larger working
-set without assuming an empty cache.
+默认仿真使用固定的缓存 DDR 配置文件，并在一次启动中检查 106 种情况。A1 出现了 33 次中断，其他行则出现了 9 次中断。可选的 B1 仿真仅运行 `vle32_m8_warm` 次以进行快速比较。完整的构建运行了 257 次中断，并包含单独的 2 MiB 流加载。该流在缓存长度为 256 时执行 256 次操作，在缓存长度为 512 时执行 128 次操作。其简短的控制器操作会处理前 32 个组的数据。该流能够在不占用缓存空间的情况下提供更大的工作集。
 
 ## Linux
 
@@ -45,11 +23,7 @@ set without assuming an empty cache.
 ./scripts/frost.py run make -C sw/apps/vec_util_matrix linux
 ```
 
-The toolchain prefix defaults to `riscv64-linux-`. Override `RISCV_PREFIX`
-to match the target libc. The dynamic executable and the empty startup
-control need the corresponding loader. Use a vector device tree with
-the raw event mapping and a kernel permitting per-task user perf events.
-For example, on the target run
+向量前缀默认设置为 `riscv64-linux-`。若要匹配目标 libc，请覆盖 `RISCV_PREFIX`。动态可执行文件和空的启动控制需要相应的加载器。使用带有原始事件映射的向量设备树，以及允许每个任务用户性能事件的内核。例如，在目标运行环境中
 
 ```sh
 taskset -c 0 ./vec_util_matrix_linux_static --mode persistent --alloc mlock
@@ -58,81 +32,32 @@ time sh -c './vec_util_matrix_linux_dyn --oneshot --pmu none'
 time sh -c './vec_util_matrix_empty'
 ```
 
-- B2 uses a persistent worker. `--alloc malloc` uses aligned heap storage,
-  `thp` requests huge pages with `madvise` and `mlock` locks current and
-  future mappings. Check the target's mapping sizes when exercising THP.
-- B3 adds a pair of wall-time measurements of 256 short calls, first
-  alone and then with a non-vDSO `getpid` after each call. The normal
-  PMU windows run separately. No live vector result crosses a syscall.
-- B4 selects one kernel, defaulting to `int_alu_e32_m4`. With `--pmu none`
-  this runs one short call without warmup. Compare wall time for the
-  dynamic, static and empty binaries from the same filesystem, then
-  repeat locally. Internal `rdtime` readings exclude process startup.
+- B2 使用持久化工作进程。`--alloc malloc` 使用对齐的堆存储，`thp` 使用巨大页，而 `madvise` 和 `mlock` 则用于锁定当前和未来的映射。在调用 THP 时，请检查目标的映射大小。
+- B3 增加了两组向量时间测量数据，共 256 次短调用，先单独进行，然后在每次调用后附加一个非 vDSO 的 `getpid` 参数。普通的 PMU 窗口是分别运行的。没有任何向量结果跨越了系统调用。
+- B4 选择了一个内核，默认为 `int_alu_e32_m4`。使用 `--pmu none` 时，会执行一次简短的调用，无需预热。比较同一文件系统中动态、静态和空二进制文件的运行时间，然后再次在本地进行测试。内部 `rdtime` 读数不包括进程启动阶段的时间。
 
-`--kernel NAME` selects one matrix entry. `--pmu` takes `all` (default),
-`passA`, `passB`, `passC` or `none`. The last setting checks results without
-opening perf events. The driver pins each eight-event group, allocates
-constrained selectors first, reads by ID and rejects short, inactive or
-multiplexed groups. It counts user cycles only. Convert `rdtime` ticks
-using the platform timebase before comparing wall time to CPU cycles.
+`--kernel NAME` 选择一个矩阵元素。`--pmu` 可以选择 `all`（默认）、`passA`、`passB`、`passC` 或 `none`。最后一种设置可以在不开启性能事件的情况下检查结果。该驱动程序将每个八事件组分配给相应的引脚，首先分配受限选择器，按 ID 进行读取，并拒绝短周期、不活跃或多路复用的组。它仅计算用户周期。在将墙时间与 CPU 周期进行比较之前，需要使用平台时间基准将 `rdtime` 滴答转换为标准时间单位。
 
-## Measurement and grading
+## 测量与分级
 
-Each kernel seeds v0, v8, v16 and v24, executes an unrolled train, writes
-v24–v31, issues a zero-length vector load, fences and waits four more
-instructions. Perf enables the group before the call and disables it
-after return. Bare metal uses `mcountinhibit` around the same call. A
-one-trip control precedes each long sample. Both runs must pass bitwise
-checks on the specified output words or memory positions. Crypto checks
-the first 64 bits against the instruction models, including both streams
-of the AES/GHASH pair. Poisoning the destination catches missing writes.
+每个内核分别发射 v0、v8、v16 和 v24，执行一个未展开的训练操作，写入 v24–v31，发射一个零长度向量加载操作，然后等待另外四条指令的执行。在调用之前启用该组功能，在返回后禁用它。在裸机环境下，类似的调用会使用 `mcountinhibit` 来表示该组功能。每次长样本处理之前，都会进行一次单次控制。两次处理都必须通过针对指定输出字或内存位置的位级检查。Crypto 会检查前 64 位是否与指令模型相匹配，包括 AES/GHASH 对的两种流。对目标地址进行“中毒”处理可以捕捉到缺失的写入操作。
 
-| UART record | Fields after the kernel name |
+| UART 记录 | 内核名称之后的字段 |
 | --- | --- |
-| `VECUTIL_CSV` | tier, environment, trips, elapsed cycles, active cycles, useful beats, percent, threshold, largest B count by name, status |
-| `VECUTIL_DELTA` | long minus short elapsed cycles, active cycles and useful beats for pass A |
-| `VECUTIL_B` | cycles, active, issue, dependency, port, descriptor, memory, executor |
-| `VECUTIL_C` | cycles, retired instructions, walk busy, L2 demand misses, L2 prefetch misses, L1D misses, concurrent writes, configuration and trap events |
-| `VECUTIL_TIME` | Linux environment, selector in slot 4, trips, elapsed timebase ticks, user cycles |
-| `VECUTIL_SYSCALL` | calls, syscall flag, ticks |
-| `VECUTIL_ONESHOT` | short-call ticks |
+| `VECUTIL_CSV` | 层级、环境、传输拍数、经过的循环周期、活跃的循环周期、有用的传输拍数、百分比、阈值、按名称排列的最大 B 计数、状态 |
+| `VECUTIL_DELTA` | 长传输拍减去短经过周期、活跃周期以及通过 A 测试所需的实用传输拍数 |
+| `VECUTIL_B` | 循环、活动、发射、依赖性、端口、描述符、内存、执行器 |
+| `VECUTIL_C` | 循环、已退休的指令、忙碌的行走、L2 需求未命中、L2 预取未命中、L1D 未命中、并发写入、配置及陷入事件 |
+| `VECUTIL_TIME` | Linux 环境，第 4 个插槽中的选择器，触发事件，经过的时间基数滴答数，用户周期 |
+| `VECUTIL_SYSCALL` | 调用、系统调用标志、计时器 |
+| `VECUTIL_ONESHOT` | 短期限位 |
 
-In the full matrix simulation, each graded CSV row immediately follows
-three compact records named `DELTA`, `B` and `C`. They omit the repeated
-kernel name to keep the transcript inside the 16 KiB transmit FIFO.
-The checker requires the complete ordered group and checks the byte budget.
+在完整的仿真过程中，每一行分级的 CSV 数据紧接着包含三个简短的记录，分别命名为 `DELTA`、`B` 和 `C`。这些记录中省略了重复的核心名称，以将传输数据保留在 16 KiB 的传输 FIFO 中。检查器需要完整的有序数据组，并核对字节预算。
 
-A reads cycles, active cycles, group, product, packed dot, FP, crypto and
-load beats. Store rows substitute stores for dots. The load/dot pair
-substitutes concurrent writes for crypto and grades dot throughput.
-The dot pulse must also appear in the product count. Both windows must
-match the instruction geometry, including 32 group beats from seeding
-and one store beat per 32 bytes of saved results when those counters
-are used.
+A 读取传输拍、活跃传输拍、组、产品、打包点、浮点运算、加密处理以及加载传输拍。存储行用存储替代点。加载/点对用并发写入替代加密处理，并评估点的吞吐量。点脉冲也必须出现在产品计数中。两个窗口必须符合指令几何结构的要求，包括从种子开始传输 32 个传输拍，当使用这些计数器时，每 32 个字节的保存结果需要传输一个存储拍。
 
-**Utilization is 100 × payload beats / (elapsed cycles × divisor).**
-The numerator removes the seed or result traffic measured by the control.
-Elapsed time includes the entire long window, including the loop, seeding,
-result store and drain. Subtracting short-window cycles can yield more than
-100% when the control incurs an extra miss. The paired differences remain
-available separately for studying overhead. Active cycles are a diagnostic.
+**利用率等于 100 × 传输拍数 / （经过的循环数 × 除数）。** 分子表示从控制机制中测量到的种子流量或未命中流量。经过的时间包括整个长周期，包括循环、种子生成、结果存储和排水过程。当控制机制出现额外的未命中时，短周期的计算结果可能超过 100%。这些配对差异可以单独使用，用于研究开销。活动周期是一种诊断工具。
 
-The divisor is one for full beats. It is two for alternating e8 lanes,
-32 useful prefix bits in a 64-bit mask beat at VLEN 256, or 16 useful bytes
-of a 32-byte memory beat. One e32 element per memory beat uses a divisor
-of eight. Saturating add, narrowing clip, fractional multiply, add with carry
-and zero extension count one packed destination beat at VLEN 256 and two
-at VLEN 512 for LMUL 1. Narrowing reads two source registers per destination
-register. Integer division counts each collected element. Serial FP
-operations count each enabled element launch. Their low percentages
-reflect the interval between launches. These ratios do not
-measure the fraction of cycles spent inside an iterative unit. Masks,
-strides and unroll counts are fixed so partial occupancy is known.
+传输拍数为 1 时，通道数为 1。当通道为 2 时，通道为交替的 e8 通道，在 VLEN 为 256 的 64 位掩码传输拍中，有 32 个有用的前缀位，或者，在 32 字节的内存传输拍中，有 16 个有用的字节。每个内存传输拍使用 8 作为传输拍的除数。传输拍、缩小片段、分数乘法、带进位传输以及零扩展操作。在 VLEN 为 256 的情况下，一个打包的目标传输拍，在 VLEN 为 512 的情况下，有两个打包的目标传输拍，适用于 LMUL 1。每个目标寄存器需要读取两个源寄存器中的数据。整数除法会逐个计算收集到的每个元素的值。串行 FP 操作的计数考虑了每个启用的元素启动次数。它们较低的百分比反映了启动之间的时间间隔。这些比率并不衡量在迭代单元内所花费的时间比例。掩码、步长和展开次数都是固定的，因此可以知道部分单元是处于空闲状态。
 
-A1 requires `5 × useful ≥ 4 × elapsed × divisor` on B0 and B2 using
-unrounded counts. A2 tracks candidates for improvement, B mixes memory
-and compute, and C diagnoses individual operations. All tiers require
-valid windows, expected counts and correct results. The largest B count
-describes an observed condition. It can overlap useful execution and
-other conditions. Summing B counts does not partition the elapsed time.
-When pass B is omitted the reason is `none`.
+A1 要求 B0 和 B2 使用非舍入计数，并需要 `5 × useful ≥ 4 × elapsed × divisor`。A2 负责跟踪改进候选方案，B 负责内存与计算的整合，C 则负责对各个操作进行诊断。所有层级都需要有效的窗口范围、预期计数以及正确的结果。最大的 B 计数代表了观察到的状况。它可以与有用的执行和其他条件重叠。累加 B 计数并不会划分经过的时间。当省略 B 时，原因是 `none`。

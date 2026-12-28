@@ -1,105 +1,41 @@
-# Register Alias Table
+# 注册别名表
 
-The RAT maps architectural registers (x0-x31, f0-f31) to the ROB tags of
-their in-flight producers. Dispatch reads sources and writes renames; commit
-clears a mapping once the architectural register file holds the value. The
-RAT also keeps twelve checkpoints of the whole mapping, so a mispredicted
-branch can restore it in one cycle. The code is
-[`register_alias_table.sv`](register_alias_table.sv).
+该 RAT 将架构寄存器（x0-x31, f0-f31）映射到其运行中的生成器的 ROB 标签上。分派人员负责收集信息并制定名称的变更方案，当架构寄存器堆持有该值时，提交会清除一次映射。该 RAT 还保留了整个映射的十二个检查点，因此一个误预测的分支可以在一个周期内恢复映射。代码为 [`register_alias_table.sv`](register_alias_table.sv)。
 
-INT and FP have separate tables with the same `{valid, tag}` entry format.
-x0 is hardwired: reads return zero and writes are ignored.
+INT 和 FP 拥有独立的表格，且这两个表格的 `{valid, tag}` 条目格式相同。x0 是硬编码的：读取时返回零，写入操作则被忽略。
 
-Up to ten sources are looked up per cycle, two INT and three FP for each of
-the two dispatch slots. A lookup returns the register-file value when the
-architectural register is current, or the producer's ROB tag when the
-register is renamed and still in flight.
+每个周期最多可以查询十个来源，其中两个 INT 标签和三个 FP 标签分别用于两个分派槽位。查询会返回当架构寄存器处于当前状态时对应的寄存器堆值，或者当寄存器被重命名但仍处于分派过程中时，返回生产者 ROB 标签。
 
-Slot 1 and slot 2 have separate rename ports. When both rename the same
-register, slot 2 wins as the younger producer. Slot 2 can also rename alone,
-when slot 1 has no destination. A slot-2 source that reads slot 1's
-destination is resolved in [dispatch](../dispatch/README.md); the RAT never
-sees that case.
+槽 1 和槽 2 有独立的重命名端口。当两者都重命名同一个寄存器时，槽 2 作为较新的生产者会获胜。当槽 1 没有目标时，槽 2 也可以单独进行重命名。槽 2 的源地址读取槽 1 的目标地址时，会被解析为 [分派](../dispatch/README.md)，RAT 永远不会遇到这种情况。
 
-## Branch checkpoints
+## 分支检查点
 
-Every branch, JAL, or JALR reserves a checkpoint at dispatch. The checkpoint
-snapshots the full INT and FP RATs, the RAS state (top-of-stack pointer,
-valid count, and top entry), the branch's own ROB tag and generation bit,
-and its integer destination register and write-enable bit. On a misprediction,
-the snapshot replaces the active RAT in one cycle.
+每个分支、JAL 或 JALR 在分派时都会保留一个检查点。该检查点会快照整个 INT 和 FP RATs、RAS 状态（堆栈顶部指针、有效计数以及顶部条目）、该分支自身的 ROB 标签和生成位，以及其整数目标寄存器与写使能位。由于预测不准确，快照在一个周期内会替换当前的 RAT。
 
-There are twelve checkpoint slots (`riscv_pkg::NumCheckpoints`), named by a
-4-bit ID; the count need not be a power of two, and the allocator hands out
-the lowest free ID below it. While all are occupied, a bundle that
-contains a branch or jump waits at dispatch; other bundles still dispatch.
-Each distributed RAM slot holds 64 seven-bit entries and 85 metadata bits,
-for a total of 6,396 bits across the twelve slots. An entry is a
-valid bit, a generation bit, and the 5-bit tag. The active RATs stay in
-flip-flops because they need parallel lookup, per-entry commit clear, and a
-bulk overwrite on restore.
+有十二个检查点槽位（`riscv_pkg::NumCheckpoints`），每个槽位由 4 位标识符命名，这个计数不必是 2 的幂，分配器会分配下一个空闲的、小于它的标识符。虽然所有槽位都被占用，但包含分支或跳转指令的指令包会在分派点等待，其他指令包仍然会继续分派。每个分布式 RAM 插槽包含 64 个 7 位条目和 85 个元数据位，因此 12 个插槽总共包含 6,396 个位。其中，一个条目包括一个有效位、一个生成位，以及 5 位的标签。这些活跃的 RATs 会保持处于“翻转状态”，因为它们需要并行查找、每条记录的提交清除，以及在恢复时进行的批量覆盖操作。
 
-A conditional branch in slot 1 saves the live map before its fall-through
-partner renames a destination. A misprediction restores the older mapping
-if its producer is still live, or the architectural register otherwise.
+在 1 号分支中的条件分支可以在较早的映射被重新命名之前，保存当前的映射状态。如果预测错误，那么只要其生产者仍然有效，或者按照架构规则处理，就可以恢复较早的映射。
 
-If slot 2 is the branch or jump that takes the checkpoint, the snapshot
-includes slot 1's same-cycle rename. Early recovery of a JAL or JALR that writes
-an integer destination restores the jump as that register's producer,
-including when both slots write the same register. Rename writes decode
-dispatch's pre-fire destination signals and apply the bundle fire (`i_alloc_fire`) last (see the
-[dispatch guide](../dispatch/README.md)).
+如果第 2 个插槽是执行检查点的分支或跳转，那么快照会包含第 1 个插槽的相同周期重命名。对于写入整数目标的 JAL 或 JALR，提前恢复可以将跳转还原为该寄存器的生产者，即使两个插槽都写入了同一个寄存器也是如此。重命名会分派解码分派在触发前的目标信号，并最后应用指令包触发（`i_alloc_fire`）（参见 [分派指南](../dispatch/README.md)）。
 
-## Stale rename detection
+## 陈旧重命名检测
 
-A lookup reports a register as renamed only if its tag points at a valid ROB
-entry (the RAT reads the ROB's per-entry valid vector); otherwise the
-consumer takes the register-file value. This covers a mapping whose producer
-has already left the ROB, as in the cycle between retirement and the RAT's
-commit clear, which arrives on the registered commit bus. The tag field is
-meaningful only when `renamed` is set. Dispatch compares the raw tag in
-parallel with the renamed check, and source-ready and registered
-repair-valid flags qualify every consumer. INT x0 always returns all zeros.
+仅当标签指向有效的 ROB 条目时，查找才会报告寄存器已重命名（RAT 读取 ROB 的每条目有效向量），否则，消费者将获取寄存器堆中的值。这涉及一种映射，其执行者已经离开了 ROB，就像在指令退休与 RAT 的提交清除之间的循环过程中一样，提交清除会在已经寄存的提交总线上到达。标签字段只有在 `renamed` 被设置的情况下才有意义。分派将原始标签与重命名的检查进行并行比较，而源就绪和已经寄存的修复有效标志会为每个消费者提供资格。INT x0 始终返回所有零值。
 
-Restoring a checkpoint needs a stronger test, since tags a snapshot names may
-have been reallocated by then. cpu_ooo flips a per-entry generation bit
-(`rob_entry_epoch`) on every ROB allocation, and a snapshot records it for
-each entry and for the branch. An older snapshot mapping stays renamed only
-if the branch is still in the ROB with its saved generation, the mapped
-entry is still valid with its saved generation, and that entry is strictly
-older than the branch.
+恢复一个检查点需要更严格的测试，因为此时标签的快照名称可能已经重新分配。cpu_ooo 在每次 ROB 分配时都会翻转每个条目的生成位（`rob_entry_epoch`），而快照会记录每个条目以及每个分支的这种情况。只有当分支仍存在于 ROB 中，其保存的版本有效，被映射的条目仍有效且其保存的版本比分支更旧时，较早的快照映射才会被重新命名。
 
-## Widen-commit slot 2
+## Widen-提交槽 2
 
-A second commit port (`i_commit_valid_2`, `i_commit_dest_valid_2`,
-`_dest_rf_2`, `_dest_reg_2`, `_tag_2`) lets the ROB's two-wide commit clear
-both renames in one cycle. Each port clears an entry only if its tag still
-matches, so a younger rename of the same register survives. When both slots
-target one register, the RAT cannot hold slot 1's tag (slot 2 renamed the
-register after it), so only slot 2's clear can take effect. Rename has
-priority over commit: a dispatch writing the same register in the same cycle
-wins over both clears.
+第二个提交端口（`i_commit_valid_2`、`i_commit_dest_valid_2`、`_dest_rf_2`、`_dest_reg_2`、`_tag_2`）允许 ROB 的两条通道在一次循环中同时清除两个重命名操作。每个端口只有在其标签仍然匹配的情况下才会清除一个条目，因此同一寄存器的较晚重命名操作仍然会保留下来。当两个槽位都指向同一个寄存器时，RAT 无法保留槽位 1 的标签（槽位 2 在提交该寄存器后将其重命名），因此只有槽位 2 的清除操作才能生效。重命名优先于提交：在一个周期内，分派操作将同一个寄存器写入相同的值，从而优先于其他清除操作。
 
-## Bulk free
+## 无垃圾信息
 
-Besides the two per-checkpoint free ports that two-wide commit needs, a bulk
-free mask (`i_checkpoint_flush_free_mask`) clears several checkpoint slots at
-once. The misprediction flush controller drives it one cycle after a partial
-flush, with every checkpoint younger than the flush point, or every
-checkpoint in use after a commit-time recovery that empties the ROB.
+除了两个无需检查点的端口以及双发射提交所需的端口之外，批量释放掩码（`i_checkpoint_flush_free_mask`）还能同时清除多个检查点槽位。这种错误的预测导致冲刷控制器在部分冲刷之后立即提交，每个检查点都比冲刷点更晚，或者在提交时间恢复后使用的每个检查点都会清空 ROB。
 
-## Verification
+<a id="verification"></a>
 
-The `register_alias_table` cocotb target covers two-slot renaming and commit,
-checkpoint management, flushes, and x0. A nested recovery test rebuilds
-the maps from surviving writers across two fills of the ROB. A retired tag
-is reused twice, so its epoch matches the original producer again and only
-its age rejects it. One jump writes the same register as its partner.
-The `register_alias_table` formal target checks rename and commit-clear
-transitions, reset and flush behavior, and the x0 invariant, and `rat_checkpoint_restore` proves active and
-checkpointed INT and FP lookups, saves for both branch positions, epoch-filtered
-restores, and checkpoint-pool allocation unbounded against a 32-entry ROB
-instruction-sequence oracle.
+## 验证
 
-See the [test runner](../../../../../../tests/README.md) for commands and the
-[formal guide](../../../../../../formal/README.md) for proof scope and assumptions.
+`register_alias_table` 目标涵盖了双槽位重命名和提交、检查点管理、刷新以及 x0 操作。嵌套恢复测试通过两个填充阶段的 ROB 中的存活写入器来重建映射。一个已退休的标签被重新使用了两次，因此其代次再次与原始生产者匹配，只有其年龄使其被排除。一次跳转将相同的寄存器写入与其伙伴相同的寄存器。 `register_alias_table` 形式验证目标检查重命名和提交-清除转换、复位和冲刷行为，以及 x0 不变量。`rat_checkpoint_restore` 则证明了对 INT 和 FP 查找的主动处理与检查点操作，对两种分支位置的保存，基于时代过滤的恢复，以及针对 32 个元素的 ROB 指令序列的复位池分配。
+
+有关命令的详细信息，请参阅 [测试运行器](../../../../../../tests/README.md)，有关证明范围与假设的信息，请参阅 [形式验证指南](../../../../../../formal/README.md)。

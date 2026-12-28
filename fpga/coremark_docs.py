@@ -19,7 +19,6 @@ import importlib
 from pathlib import Path
 import re
 import shlex
-import textwrap
 
 from fpga.coremark_results import (
     BASELINE,
@@ -33,7 +32,9 @@ from fpga.coremark_results import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-HEADLINE_START = "written in\nSystemVerilog. It reaches "
+HEADLINE_START = (
+    "FROST 是面向 FPGA 的双发射乱序 RISC-V 处理器，采用 SystemVerilog 编写。\n"
+)
 
 
 def _section(text: str, start: str, end: str, body: str) -> str:
@@ -77,10 +78,7 @@ def _report_line(row: Measurement, ratio: str) -> str:
 def _reports(rows: list[Measurement], ratio: str) -> str:
     """Give each table row its reporting line in the same order."""
     lines = "\n".join(_report_line(row, ratio) for row in rows)
-    return f"""Each line gives the performance score, compiler options, memory placement
-and clock ratios. It omits include paths (`-I`), linker scripts (`-T`), UART
-and profiling counter settings, the CPU clock, capacity defines, the DDR
-capacity symbol and the strings that the port prints about itself.
+    return f"""每行依次列出性能得分、编译选项、存储位置和时钟频率比。为简洁起见，省略了头文件搜索路径（`-I`）、链接脚本（`-T`）、UART 和性能分析计数器设置、CPU 时钟、容量宏定义、DDR 容量符号以及移植层打印的自身描述。
 
 ```text
 {lines}
@@ -96,35 +94,30 @@ def _reference_settings(record: Record, iterations: str) -> str:
         if not record.same_clocks((rated // divider) / 1e6, ddr):
             continue
         if divider == 1:
-            return f"""use the default X3 clocks and turn profiling
-counters off. Leave `FROST_CPU_CLK_HZ` unset. {iterations}"""
-        settings = f"""set the
-[CPU clock divider](../../../fpga/README.md#divided-clock-builds) to {divider}
-and turn profiling counters off. Export `FROST_CPU_CLK_HZ` with the
-value printed for that build."""
+            return f"使用 X3 默认时钟并关闭性能分析计数器。不要设置 `FROST_CPU_CLK_HZ`。{iterations}"
+        settings = f"""将 [CPU 时钟分频系数](../../../fpga/README.md#divided-clock-builds) 设为 {divider}，
+关闭性能分析计数器。将构建时打印的频率设为环境变量 `FROST_CPU_CLK_HZ` 的值并导出。"""
         break
     else:
-        settings = """use the CPU and DDR clocks in the
-[record](scores.json) and turn profiling counters off.
-Export `FROST_CPU_CLK_HZ` with that CPU clock in Hz."""
-    return f"""{settings} {iterations}
-At the default X3 clock only the on-chip thresholds apply."""
+        settings = """使用[记录](scores.json)中的 CPU 和 DDR 时钟并关闭性能分析计数器。
+将以 Hz 为单位的 CPU 时钟频率设为环境变量 `FROST_CPU_CLK_HZ` 的值并导出。"""
+    return f"{settings}{iterations}\n在 X3 默认时钟下，只有片上存储器的阈值适用。"
 
 
 def _details(record: Record) -> str:
     """Give the full performance and validation figures for the on-chip build."""
     rows = {m.dataset: m for m in record.measurements if m.variant == "bram-pgo"}
     lines = [
-        "Only the run with the performance data gives a CoreMark score.",
+        "只有性能集的运行结果用于计算 CoreMark 得分。",
         "",
-        "| Data set | `seedcrc` | Iterations | Iterations/s/MHz | Iterations/s | Cycles/iteration | Total ticks | Elapsed (s) |",
+        "| 数据集 | `seedcrc` | 迭代次数 | 迭代次数/s/MHz | 迭代次数/s | 周期数/次 | 总计时单位数 | 耗时（秒） |",
         "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for dataset in ("performance", "validation"):
         row = rows[dataset]
         assert row.ticks is not None
         lines.append(
-            f"| {dataset.capitalize()} | `0x{row.crcs[0]}` | {row.iterations:,} | "
+            f"| {'性能集' if dataset == 'performance' else '验证集'} | `0x{row.crcs[0]}` | {row.iterations:,} | "
             f"{row.coremark_per_mhz:.2f} ({row.coremark_per_mhz:.6f}) | "
             f"{row.iterations / row.seconds:.6f} | {row.ticks / row.iterations:,.2f} | "
             f"{row.ticks:,} | {row.seconds:.3f} |"
@@ -137,16 +130,13 @@ def _headline(ranked: list[Measurement]) -> str:
     best = ranked[0]
     place, mode = best.variant.split("-", 1)
     text = (
-        f"**{best.coremark_per_mhz:.2f} [CoreMark®/MHz](#coremark)** "
-        f"{ENVIRONMENTS[place].intro}, using {MODES[mode].intro}."
+        f"{ENVIRONMENTS[place].intro}，{MODES[mode].intro}，\n"
+        f"得分达到 **{best.coremark_per_mhz:.2f} [CoreMark®/MHz](#coremark)**。"
     )
     if place != "linux":
         linux = next(row for row in ranked if row.variant.startswith("linux-"))
-        text += f" Its best score on Debian Linux is {linux.coremark_per_mhz:.2f}."
-    indent = " " * len(HEADLINE_START.rpartition("\n")[2])
-    return textwrap.fill(
-        text, 79, initial_indent=indent, break_long_words=False, break_on_hyphens=False
-    )[len(indent) :]
+        text += f"在 Debian Linux 上的最高分为 {linux.coremark_per_mhz:.2f}。"
+    return text
 
 
 def _check_guide_options(row: Measurement) -> None:
@@ -215,29 +205,20 @@ def documents(record: Record, root: Path) -> dict[Path, str]:
     summary = _section(
         summary,
         "## CoreMark®\n\n",
-        "\n\nCoreMark is a registered trademark",
+        "\n\nCoreMark 是 Standard Performance Evaluation Corporation（SPEC）的注册商标",
         f"""{record.table(summary=True)}
 
-These single-threaded CoreMark® 1.0 results use GCC {gcc} on one X3 build.
-Code, data and stack are together in on-chip memory (1:1 memory/core) or
-cached DDR4 ({ratio}:1). Bare-metal DDR and Debian scores depend on that ratio.
-The caches run at 1:1. With the MMU on, the bare-metal program sets up Sv39
-in machine mode, then runs CoreMark in user mode. Debian runs the static
-POSIX program.
+以上成绩均来自同一版 X3 硬件，在 GCC {gcc} 下运行单线程 CoreMark® 1.0 测得。
+代码、数据和栈一起放在片上存储器（存储器与内核的时钟频率比为 1:1）或带缓存的 DDR4（{ratio}:1）中。
+裸机 DDR 和 Debian 的得分都受该频率比影响。缓存与内核同频。开启 MMU 时，裸机程序先在机器模式下配置 Sv39，再在用户模式下运行 CoreMark。Debian 运行静态链接的 POSIX 程序。
 
-Tuned builds enable loop unrolling and change inlining, register allocation
-and scheduling. Profile-guided builds also use branch counts from CoreMark's
-separate training data. The [full guide](sw/apps/coremark/README.md#benchmark-results)
-adds the validation throughput for all {len(ranked)} configurations. The
-[record](sw/apps/coremark/scores.json) identifies the measured FROST revision
-(`{record.commit[:12]}`) and gives its flags, image hashes and timings.
+调优版本启用循环展开，并调整内联、寄存器分配和指令调度策略。使用剖析数据的版本还采用 CoreMark 独立训练集的分支计数。
+[完整指南](sw/apps/coremark/README.md#benchmark-results)列出了全部 {len(ranked)} 种配置在验证集上的吞吐量。
+[测试记录](sw/apps/coremark/scores.json)注明了被测 FROST 版本（`{record.commit[:12]}`）、编译参数、镜像哈希值和计时结果。
 
-With plain `-O3` on Debian, CoreMark scored {compressed:.2f} with the C extension enabled
-for its sources and {plain:.2f} with it disabled. All other rows use the latter
-setting for the benchmark sources. CoreMark uses a 2,000-byte work buffer.
-These results cannot predict your program's throughput.
+在 Debian 上仅使用 `-O3` 编译 CoreMark 源码时，启用 C 扩展得 {compressed:.2f} 分，禁用时得 {plain:.2f} 分。表中其他配置均对基准测试源码禁用 C 扩展。CoreMark 的工作缓冲区为 2,000 字节。这些结果无法预测其他程序的吞吐量。
 
-<details><summary>Full reporting lines</summary>
+<details><summary>完整报告行</summary>
 
 {_reports(ranked, ratio)}
 
@@ -246,38 +227,34 @@ These results cannot predict your program's throughput.
     counts = {row.iterations for row in record.measurements}
     if len(counts) == 1:
         count = counts.pop()
-        example = f"The X3 record uses {count:,}."
-        instruction = f"Use {count:,} iterations per data set."
+        example = f"X3 记录使用 {count:,} 次迭代。"
+        instruction = f"每个数据集迭代 {count:,} 次。"
     else:
-        example = "The X3 iteration counts vary."
-        instruction = "Check the count for each data set in the record."
+        example = "X3 的迭代次数因数据集而异。"
+        instruction = "请在记录中查看每个数据集的迭代次数。"
     full = _section(
         guide.read_text(),
-        "These examples use 30,000 iterations. ",
-        "\nIncrease the count",
+        "下例使用 30,000 次迭代。",
+        "\n如果任一次运行不足 10 秒",
         example,
     )
     full = _section(
         full,
-        "To match the X3 record, ",
-        "\n\nFrom the repository root, run the first command",
+        "要复现 X3 的结果，请",
+        "\n\n在仓库根目录运行第一条命令",
         _reference_settings(record, instruction),
     )
     full = _section(
         full,
-        "## Benchmark results\n\n",
-        "\n\nHow it is compiled",
-        f"""The [CoreMark® 1.0 record](scores.json) covers one complete run of the
-CoreMark group at FROST revision `{record.commit[:12]}` on the X3 (Alveo X3522PV).
-All {len(ranked)} builds use the same hardware without the optional profiling
-counters, one benchmark thread and GCC {gcc}.
-The table sorts the scores by throughput on the performance data, divided by
-the CPU clock in MHz. The last column gives the validation throughput on the
-same scale. Each run lasts at least ten seconds and passes validation.
+        "## 基准测试结果\n\n",
+        "\n\n编译方式说明",
+        f"""这份 [CoreMark® 1.0 记录](scores.json)涵盖了在 X3（Alveo X3522PV）上针对 FROST 版本 `{record.commit[:12]}` 完整运行一次 CoreMark 测试组的结果。
+全部 {len(ranked)} 个构建版本均使用同一套硬件，关闭可选的性能分析计数器，采用单个基准测试线程和 GCC {gcc}。
+下表按性能集吞吐量除以 CPU 时钟频率（MHz）所得的分数排序。最后一列以相同方式列出验证集吞吐量。每次运行均持续至少 10 秒并通过验证。
 
 {record.table()}""",
     )
-    full = _section(full, "The DDR4 memory clock is ", " times the core clock.", ratio)
+    full = _section(full, "DDR4 存储器时钟频率为内核时钟频率的 ", " 倍。", ratio)
     full = _section(
         full,
         "<!-- coremark-reports -->\n\n",
@@ -286,7 +263,7 @@ same scale. Each run lasts at least ten seconds and passes validation.
     )
     full = _section(
         full,
-        "The default build in on-chip memory in detail\n\n",
+        "片上存储器默认构建的详细结果\n\n",
         "\n\n<!-- /coremark-details -->",
         _details(record),
     )

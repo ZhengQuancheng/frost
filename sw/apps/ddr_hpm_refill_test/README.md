@@ -1,47 +1,20 @@
-# Cache refill HPM program
+# 缓存回填 HPM 程序
 
-From the repository root, run the driver in BRAM so its fetches stay outside
-the cached DDR measurement windows.
+从仓库根目录开始，运行 BRAM 中的驱动程序，使其获取的数据不会出现在缓存的 DDR 测量窗口之外。
 
 ```bash
 FROST_COCOTB_MEM_CONFIG=bram ./scripts/frost.py cocotb ddr_hpm_refill_test
 ```
 
-The measured bodies and their data use cached DDR. Pytest skips this program
-in the DDR tier. The direct command honors the selected memory tier.
+被测量的实体及其数据使用的是缓存的 DDR。Pytest 在 DDR 层会跳过这个程序。直接命令会遵循所选的内存层。
 
-The program checks selectors 19, 20 and 21 on counters 3, 6 and 5:
+该程序在计数器 3、6 和 5 上检查选择器 19、20 和 21：
 
-- Cold 8-line and 24-line instruction bodies contribute exactly 8 and 24
-  allocations. The L1I counter is sampled first. A BRAM delay follows the
-  opening CSR reads: 64 straight-line instructions exceed the decoded queue
-  and IF/PD/ID capacity while CSR dispatch is blocked, followed by a 32-iteration
-  loop. Fetch cannot reach the body's call before the opening sample, even if
-  the loop predicts exit, independently of L2 response latency. Return stubs
-  are primed, and the closing sample follows execution and event draining.
-- Four alternating pairs check a long-minus-short difference of 16. Each
-  body has a separately measured warm second pass, whose count must be zero.
-- Both code pages are resident in L2 before measurement. L1D permission misses,
-  L2 demand refills and L2 prefetch refills must remain zero in the instruction
-  windows. A data-side event cannot substitute for the instruction event.
-- Scattered loads into 32 untouched pages require exactly 32 demand reads and
-  no prefetch reads; a warm pass requires no demand or prefetch reads. Both
-  the page and line offset use an assembly-masked five-bit index, so even a
-  speculative iteration past the loop exit revisits one of the same 32 lines.
-  A C loop bound alone does not constrain speculative addresses, and a C mask
-  can be optimized away using that bound. Event 20 counts memory reads from
-  squashed loads too; unbounded speculation can otherwise add cold reads to
-  the warm window. A stream over two untouched pages requires exactly 128
-  demand-plus-prefetch reads and uses prefetching. MINH, counter wrap, OF,
-  LCOFIP and scountovf are also checked.
+- Cold 8 缓存行和 24 缓存行指令体分别贡献了 8 个和 24 个分配。首先会采样 L1I 计数器。在分派指令的开头，会出现一个 BRAM 延迟：64 条直线指令超过了已解码的队列以及 IF/PD/ID 的容量，同时分派指令也受到了阻塞，之后是一个 32 次迭代的循环。即使在循环预测退出的情况下，取指也无法在开断样本之前到达主体，这与 L2 响应延迟无关。返回 stub 已被初始化，而闭合样本则在执行和事件处理之后进行。
+- 四对交替的组件共同检查了 16 的长时间减去短时间差值。每个部件都有一个单独测量的“温暖二次通过”值，该值必须为零。
+- 在测量之前，两种代码页都驻留在 L2 中。L1D 权限缺失、L2 的回填需求以及 L2 的预取回填在指令窗口中必须保持为零。数据端的事件不能替代指令事件。
+- 将加载到的 32 个未访问过的页面中，每个页面都需要进行 32 次读取操作，且不需要进行预取操作，而一次热缓存操作则不需要进行任何读取操作。无论是页面偏移还是行偏移，都使用了一种由 5 位组成的索引结构，因此即使是在循环结束后进行的推测性迭代，仍然会再次访问这 32 行代码中的某一部分。仅 C 循环的限制并不能约束推测性地址，而 C 掩码可以通过该限制进行优化。事件 20 还计算来自压缩加载的内存读取量，无限制的推测性操作可能会为“温暖窗口”增加冷读取操作。在两张未受干扰的页面上执行流操作，需要恰好 128 次读取操作，并且使用了预取机制。同时，还会检查 MINH、计数器溢出、OF、LCOFIP 以及 scountovf 等参数。
 
-These are workload checks. Exact request-to-pulse accounting is checked on
-every clock by the cache/home benches and by the home refill formal properties.
-Instruction-body size alone does not define an exact CSR measurement window:
-the event includes speculative and next-line allocation requests.
+这些是关于工作负载检查的内容。精确的请求到脉冲计数机制会在每个时钟时刻由缓存/归属节点以及归属节点的回填形式验证属性进行验证。仅指令体的大小并不能确定精确的 CSR 测量窗口：该事件包含了推测性请求和后续分配请求。
 
-For a random-start run, set `FROST_RANDOM_START_SEED=1` before the command.
-`FROST_DDR_MODEL_SEED` independently selects memory-response timing. With the
-default `COCOTB_NUM_RUNS` in the BRAM tier, the program runs twice across reset.
-Reset invalidates the cache tags, so both executions start with cold data
-windows even if the cached run counter has not reached backing memory.
+对于随机启动的运行，在命令之前设置 `FROST_RANDOM_START_SEED=1`。`FROST_DDR_MODEL_SEED` 独立选择内存响应时序。在 BRAM 层使用默认的 `COCOTB_NUM_RUNS` 时，程序在复位后运行两次。复位会使缓存标签失效，因此即使缓存中的运行计数器尚未到达后台内存，两次执行都将从冷数据窗口开始。

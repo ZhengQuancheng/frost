@@ -31,8 +31,8 @@ def test_nic_pause_gmii_shard_matches_registry_and_readme() -> None:
     """tests/README.md agrees with test_run_cocotb.py on nic_pause_gmii ownership."""
     assert "nic_pause_gmii" in cocotb_runner.UNIT_TESTS_IN_JOB_E
     readme = (REPO_ROOT / "tests/README.md").read_text(encoding="utf-8")
-    assert "Job E runs `nic_pause_gmii`" in readme
-    assert "Job C runs `nic_pause_gmii`" not in readme
+    assert "作业 E 运行 `nic_pause_gmii`" in readme
+    assert "作业 C 运行 `nic_pause_gmii`" not in readme
 
 
 def test_unit_toggle_receipts_match_unit_shards() -> None:
@@ -119,8 +119,8 @@ def test_store_boundary_readme_matches_sby_timeouts() -> None:
 
     readme = (REPO_ROOT / "formal/README.md").read_text(encoding="utf-8")
     for task in ("bmc_intervening_other_flow_w0b", "bmc_intervening_other_value_w0a2"):
-        assert re.search(rf"`{timeouts[task]:,}` seconds for\s+`{task}`", readme), task
-    assert "separate limits of 13,800 and" not in readme
+        assert re.search(rf"`{task}` 为 `{timeouts[task]:,}` 秒", readme), task
+    assert "分别限制为 13,800 和" not in readme
 
 
 def test_formal_wbuf_depth_and_fetch_pc_controls_scope() -> None:
@@ -131,8 +131,8 @@ def test_formal_wbuf_depth_and_fetch_pc_controls_scope() -> None:
     )
     readme = (REPO_ROOT / "formal/README.md").read_text(encoding="utf-8")
     assert "| `wbuf_bmc` | 12 | 13 | 0 |" in readme
-    assert "`wbuf_bmc` checks 13 assertions from reset through frame 11." in readme
-    assert "obsolete-interface" in readme
+    assert "`wbuf_bmc` 从复位到第 11 帧共检查 13 条断言。" in readme
+    assert "已废弃接口" in readme
     assert "check_fetch_provider_equivalence.py" in readme
     assert "frost_fetch_owner.sv" in readme
 
@@ -175,4 +175,4 @@ def test_vector_retirement_writer_table_uses_verified_rtl_symbols_not_line_links
 def test_roadmap_x3_link_stage_reference_qualification() -> None:
     """ROADMAP.md notes that build.py --memory-link-stages is currently VCU118-only."""
     roadmap = (REPO_ROOT / "ROADMAP.md").read_text(encoding="utf-8")
-    assert "currently VCU118-only `--memory-link-stages`" in roadmap
+    assert "目前仅适用于 VCU118 的 `--memory-link-stages`" in roadmap

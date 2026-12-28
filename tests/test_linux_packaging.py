@@ -2642,8 +2642,8 @@ def test_advertised_isa_lists_agree() -> None:
     )
 
     readme = (REPO_ROOT / "README.md").read_text()
-    ext_section = readme.split("### Supported RISC-V Extensions\n", 1)[1].split(
-        "\n### Microarchitecture", 1
+    ext_section = readme.split("### 支持的 RISC-V 扩展\n", 1)[1].split(
+        "\n### 微架构", 1
     )[0]
     readme_exts: set[str] = set()
     for match in re.finditer(
@@ -2653,7 +2653,7 @@ def test_advertised_isa_lists_agree() -> None:
         # The extension table names a compatible former spelling in the description.
         readme_exts.update(
             alias.lower()
-            for alias in re.findall(r"\(formerly `([A-Za-z][A-Za-z0-9]*)`\)", desc)
+            for alias in re.findall(r"（原名 `([A-Za-z][A-Za-z0-9]*)`）", desc)
         )
         for raw_token in names.split(","):
             token = raw_token.strip().lower()
@@ -2662,9 +2662,9 @@ def test_advertised_isa_lists_agree() -> None:
             elif token == "b":
                 readme_exts.update({"zba", "zbb", "zbs"})
             elif token == "v":
-                x3_width = re.search(r"\bX3\b[^.]*\bVLEN (\d+) bits\b", desc)
+                x3_width = re.search(r"\bX3\b[^。]*\bVLEN 为 (\d+) 位", desc)
                 vcu118_widths = re.search(
-                    r"\bVCU118 vector builds\b[^.]*\bVLEN ([^.]+?) bits \(default (\d+)\)",
+                    r"\bVCU118 向量构建[^。]*\bVLEN 为 ([^。]+?) 位（默认 (\d+)）",
                     desc,
                 )
                 assert x3_width is not None and vcu118_widths is not None
@@ -2680,10 +2680,10 @@ def test_advertised_isa_lists_agree() -> None:
                 assert readme_default == fpga_build.VCU118_VECTOR_VLEN
                 readme_exts.add("v")
                 readme_exts.update(x3_v_implied)
-            elif token == "supervisor mode":
+            elif token == "监管者模式":
                 assert "Sv39" in desc and "Sstc" in desc
                 readme_exts.add("sstc")
-            elif token in {"machine mode", "user mode"}:
+            elif token in {"机器模式", "用户模式"}:
                 continue
             else:
                 readme_exts.add(token)
@@ -2699,7 +2699,7 @@ def test_advertised_isa_lists_agree() -> None:
     assert "CONFIG_RISCV_ISA_SUPM" in debian_kernel.REQUIRED_KERNEL_CONFIG
 
     linux_readme = (REPO_ROOT / "linux" / "README.md").read_text()
-    linux_isa_section = linux_readme.split("## Advertised ISA\n", 1)[1].split(
+    linux_isa_section = linux_readme.split("## 设备树声明的 ISA\n", 1)[1].split(
         "\n## ", 1
     )[0]
     for priv_ext in (

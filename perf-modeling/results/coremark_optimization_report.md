@@ -1,13 +1,13 @@
-# FROST Architectural Sensitivity Report
+# FROST 架构敏感性报告
 
-The model ran `coremark` (9328 micro-ops) with a baseline of 7054 cycles at 1.3224 IPC. It uses the `platform_top.sv` architecture with `cpu_top` and `soc_top` connected by a single 512-bit AXI interface. Built-in workloads use synthetic micro-ops.
+模型运行了 `coremark`（9328 条微操作），基准配置耗时 7054 个周期，IPC 为 1.3224。模型采用 `platform_top.sv` 的架构，`cpu_top` 与 `soc_top` 通过单个 512 位 AXI 接口相连。内置工作负载使用合成的微操作。
 
-## Design variants
+## 设计变体
 
-**Modeled cycles saved (%)** is `100 × (baseline cycles − variant cycles) / baseline cycles`.
-The `ddr_*` variants vary the assumed behavioral DDR delay. The `core_rob_*` variants change only the model's ROB occupancy limit. Use RTL measurements to check whether the modeled savings carry over.
+**模型估算的周期节省比例（%）** 按 `100 × (基准周期数 − 变体周期数) / 基准周期数` 计算。
+`ddr_*` 变体调整 DDR 行为模型的假定延迟。`core_rob_*` 变体只改变模型的 ROB 占用上限。请通过 RTL 实测确认能否获得相同的收益。
 
-| Variant | Cycles | Delta | Modeled cycles saved (%) | IPC | ROB Stalls | Mem RS Stalls | L2 MSHR Backpressure |
+| 变体 | 周期数 | 差值 | 模型估算的周期节省比例（%） | IPC | ROB 停顿 | 访存预留站停顿 | L2 MSHR 背压 |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `ddr_fast_20cyc` | 6860 | -194 | **+2.75%** | 1.3598 | 784 | 0 | 0 |
 | `ddr_slow_45cyc` | 6952 | -102 | **+1.45%** | 1.3418 | 702 | 0 | 0 |
@@ -32,15 +32,15 @@ The `ddr_*` variants vary the assumed behavioral DDR delay. The `core_rob_*` var
 | `l2_prefetch_off` | 9139 | +2085 | **-29.56%** | 1.0207 | 1533 | 0 | 0 |
 | `l0_fastpath_off` | 13963 | +6909 | **-97.94%** | 0.6681 | 8251 | 0 | 3 |
 
-## Modeled bottlenecks
+## 模型中的瓶颈
 
-### `rob` (762 modeled events)
+### `rob` （模型中出现 762 次）
 
-The 32-entry modeled ROB reaches its dispatch occupancy limit. Use the occupancy sweep to guide RTL experiments. `reorder_buffer.sv` takes indices from the low pointer bits and detects full when the indices match and the wrap bits differ. A non-power-of-two RTL ROB with 48 entries needs depth-specific wrap and full detection.
+模型中的 32 项 ROB 在分派时达到容量上限。可根据容量扫描结果设计 RTL 实验。`reorder_buffer.sv` 用指针低位作索引，索引相同且回绕位不同时判满。如果将 RTL 中的 ROB 改为 48 项，由于深度并非 2 的幂，需按实际深度实现回绕和判满逻辑。
 
-## Largest modeled cycle savings
+## 模型中节省周期最多的变体
 
-1. `ddr_fast_20cyc` saved **2.75%** (194 modeled cycles).
-2. `ddr_slow_45cyc` saved **1.45%** (102 modeled cycles).
-3. `core_rob_64` saved **0.81%** (57 modeled cycles).
-4. `core_rob_48` saved **0.62%** (44 modeled cycles).
+1. `ddr_fast_20cyc` 节省 **2.75%**（模型估算为 194 个周期）。
+2. `ddr_slow_45cyc` 节省 **1.45%**（模型估算为 102 个周期）。
+3. `core_rob_64` 节省 **0.81%**（模型估算为 57 个周期）。
+4. `core_rob_48` 节省 **0.62%**（模型估算为 44 个周期）。

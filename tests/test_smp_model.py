@@ -62,8 +62,8 @@ def table(title: str) -> list[list[str]]:
     return [[cell.strip() for cell in row.strip("|").split("|")] for row in rows]
 
 
-CONFIGURATIONS = table("Configuration")
-RULES = table("Rule")
+CONFIGURATIONS = table("配置")
+RULES = table("规则")
 
 
 def load_replay() -> Any:
@@ -201,7 +201,7 @@ def test_readme_lists_every_rule(
 
 def test_counterexample_in_the_readme(model: Path) -> None:
     """A failing invariant comes with every step that leads to it."""
-    before, _, after = README.partition("` prints:\n\n```text\n")
+    before, _, after = README.partition("` 会打印：\n\n```text\n")
     arguments = before.rpartition("`")[2].split()
     result = run(model, *arguments)
     assert result.stdout == after.partition("```")[0]
@@ -689,4 +689,4 @@ def test_replay_refuses_a_malformed_log(line: str, reason: str) -> None:
 def test_readme_describes_the_packets() -> None:
     """The README lists the fields of every packet that a log can hold."""
     fields = {name: ", ".join(known) or "none" for name, known in replay.FIELDS.items()}
-    assert {row[0]: row[1] for row in table("Packet")} == fields
+    assert {row[0]: row[1] for row in table("数据包")} == fields

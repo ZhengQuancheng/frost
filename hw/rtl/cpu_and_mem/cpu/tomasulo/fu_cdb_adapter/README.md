@@ -1,174 +1,78 @@
-# FU CDB Adapter
+# FU CDB 适配器
 
-`fu_cdb_adapter` is a one-entry (`DEPTH=1`) or two-entry FIFO (`DEPTH=2`)
-holding buffer between a functional unit (FU) and the
-[CDB arbiter](../cdb_arbiter/README.md). The wrapper instantiates one adapter
-per populated FU slot, seven in the default core and eight with the vector
-unit, using `DEPTH=2` for the ALU2 slot and `DEPTH=1` for all other slots. A
-pass-through adapter forwards a result granted in the cycle it arrives. An
-ungranted result waits in the adapter until a lane is available.
-`o_result_pending` tells the wrapper at least one result is waiting, and
-`o_result_full` marks full occupancy (`result_pending` when `DEPTH=1`,
-occupancy two when `DEPTH=2`). The MUL and MEM instances use `ALWAYS_GRANTED`
-to keep the pending flag constant and remove unreachable holding logic.
+`fu_cdb_adapter` 是一个单入口（`DEPTH=1`）或双入口 FIFO（`DEPTH=2`）缓冲器，位于功能单元（FU）和 [CDB 仲裁器](../cdb_arbiter/README.md) 之间。包装器为每个已填充的 FU 插槽实例化一个适配器，默认内核中有七个这样的适配器，而使用向量单元时则有八个。其中，`DEPTH=2` 用于 ALU2 插槽，其余插槽则使用 `DEPTH=1`。通道适配器会在其到达时转发在该循环中获得的结果。未获得的结果会等待在适配器上，直到有通道可用。`o_result_pending` 表示有至少一个结果在等待，`o_result_full` 表示已满（`result_pending` 表示已满，当 `DEPTH=1` 时表示已满，当 `DEPTH=2` 时表示已满）。 MUL 和 MEM 实例使用 `ALWAYS_GRANTED` 来保持待处理标志不变，并消除无法到达的存储逻辑。
 
-## Behavior
+## 行为
 
-`result_pending` is the control-state bit in the default configuration:
+`result_pending` 是默认配置中的控制状态位：
 
-| State | Input and grant | Action |
+| 状态 | 输入并授予 | 动作 |
 |-------|-----------------|--------|
-| Idle | No input | Output invalid |
-| Idle | Input, granted | Pass it through and stay idle |
-| Idle | Input, not granted | Latch it and go pending |
-| Pending | Not granted | Keep presenting the held result; ignore any input |
-| Pending | Granted, no input | Clear and go idle |
-| Pending | Granted, new input | Latch the new input and stay pending (refill) |
-| Pending | Flush covers the held result | Clear and go idle |
+| 闲置 | 无输入 | 输出无效 |
+| 闲置 | 同意，可以 | 将其通过，并保持闲置状态 |
+| 闲置 | 不允许输入 | 锁定后等待批准 |
+| 待定 | 未授予 | 继续呈现已获得的结果，忽略任何输入信息 |
+| 待定 | 诚然，没有输入 | 清理后闲置 |
+| 待定 | 当然，新的输入 | 回填新的输入内容，并保持待处理状态 |
+| 待定 | 冲刷了所保持的结果 | 清理后闲置 |
 
-With `REGISTER_OUTPUT` set there is no pass-through: an idle adapter latches
-its input instead and presents it from the pending state the next cycle, so
-each result takes one extra cycle. With `ALLOW_GRANT_REFILL` clear, a pending
-adapter that is granted always goes idle, and an input that arrives in that
-cycle is not taken.
+在设置了 `REGISTER_OUTPUT` 的情况下，不存在传递机制：空闲的适配器会捕获其输入数据，并在下一个周期将其呈现出来，因此每个结果的处理会多花费一个周期。在 `ALLOW_GRANT_REFILL` 为空的情況下，被授予权限的待处理适配器将始终处于空闲状态，该周期内的输入也不会被处理。
 
-## Parameters
+## 参数
 
-| Parameter | Default | Effect when changed |
+| 参数 | 默认值 | 更改后的效果 |
 |-----------|---------|---------------------|
-| `DEPTH` | 1 | 2: two-entry FIFO (`held_result` front, `slot1_result` back) with `o_result_full` marking occupancy two. Requires `REGISTER_OUTPUT=0`, `ALWAYS_GRANTED=0`, `ALLOW_GRANT_REFILL=1`, and `ALLOW_GRANT_REFILL_PAYLOAD_WRITE=1`. |
-| `REGISTER_OUTPUT` | 0 | 1: no pass-through; every result spends a cycle in the register. |
-| `ALLOW_GRANT_REFILL` | 1 | 0: a granted pending adapter goes idle and does not take a new input in the same cycle. |
-| `ALLOW_GRANT_REFILL_PAYLOAD_WRITE` | 1 | 0: `held_result` is written on every valid input, a simpler write enable. Legal only if a valid input never arrives while the adapter is pending. |
-| `ALWAYS_GRANTED` | 0 | 1: pending is constant zero. Requires `REGISTER_OUTPUT=0`, `ALLOW_GRANT_REFILL=0`, and a grant for every valid output except when full flush discards it. Simulation asserts that grant contract. |
-| `INPUT_YOUNGER_PRECOMPUTED` | 0 | 1: the input's partial-flush age check reads `i_fu_result_younger` instead of comparing `i_fu_result.tag`. The producer must drive the compare's value whenever the input and partial flush are both valid; simulation asserts it. Other settings ignore the port. |
+| `DEPTH` | 1 | 2：双入口 FIFO 模式，前端为 `held_result`，后端为 `slot1_result`，当 `o_result_full` 标记达到两个时，表示资源已被占用。需要 `REGISTER_OUTPUT=0`、`ALWAYS_GRANTED=0`、`ALLOW_GRANT_REFILL=1` 和 `ALLOW_GRANT_REFILL_PAYLOAD_WRITE=1` 权限。 |
+| `REGISTER_OUTPUT` | 0 | 1: 不通过传递，每个结果都会在寄存器中占用一个周期。 |
+| `ALLOW_GRANT_REFILL` | 1 | 0：已授予的待处理适配器处于空闲状态，同一周期内不会接受新的输入。 |
+| `ALLOW_GRANT_REFILL_PAYLOAD_WRITE` | 1 | 0: 每个有效的输入都会写入 `held_result`，这是一种更简单的写入方式。只有当适配器处于等待状态且没有任何有效的输入到来时，此操作才是合法的。 |
+| `ALWAYS_GRANTED` | 0 | 1：待处理的数值始终为零。需要 `REGISTER_OUTPUT=0` 和 `ALLOW_GRANT_REFILL=0` 权限，并且每个有效的输出结果都需要获得相应的授权，除非整个磁盘被彻底冲刷了。仿真表明，授予约定是可行的。 |
+| `INPUT_YOUNGER_PRECOMPUTED` | 0 | 1: 输入的部分冲刷年龄检查读取的是 `i_fu_result_younger`，而不是比较 `i_fu_result.tag`。当输入和部分冲刷都有效时，生产者必须驱动比较操作，仿真则会强制执行这一操作。其他设置则忽略该端口。 |
 
-The wrapper's settings:
+包装器的设置：
 
-| Adapters | `DEPTH` | `REGISTER_OUTPUT` | `ALLOW_GRANT_REFILL` | `ALLOW_GRANT_REFILL_PAYLOAD_WRITE` | `ALWAYS_GRANTED` |
+| 适配器 | `DEPTH` | `REGISTER_OUTPUT` | `ALLOW_GRANT_REFILL` | `ALLOW_GRANT_REFILL_PAYLOAD_WRITE` | `ALWAYS_GRANTED` |
 |----------|---------|-------------------|----------------------|------------------------------------|------------------|
 | ALU | 1 | 0 | 1 | 0 | 0 |
 | ALU2 | 2 | 0 | 1 | 1 | 0 |
 | MUL, MEM | 1 | 0 | 0 | 1 | 1 |
-| DIV, FP engine and divider, vector configuration | 1 | 1 | 0 | 1 | 0 |
-| FP pipeline | 1 | 0 | 0 | 1 | 0 |
+| DIV、FP 引擎和除法器、向量配置 | 1 | 1 | 0 | 1 | 0 |
+| FP 流水线 | 1 | 0 | 0 | 1 | 0 |
 
-The ALU2 slot uses `DEPTH=2` with `INPUT_YOUNGER_PRECOMPUTED=1`. Its front
-entry (`held_result`) presents the oldest-arriving held result and feeds
-`o_held_value` and `o_result_pending`. When occupancy is zero, a valid input
-passes through to the arbiter and writes `held_result` so `o_held_value`
-supplies the live restore after the CDB register. When occupancy is one, the
-adapter presents `held_result` and accepts one arrival into `held_result` on a
-front departure (grant or front-slot partial flush) or into `slot1_result`
-otherwise. When occupancy is two, `o_result_full` stalls the producer and
-`slot1_result` promotes to `held_result` on a front departure. Partial flush
-checks `held_result`, `slot1_result`, and the incoming result independently so
-out-of-order arrivals compact without dropping an older surviving result.
+ALU2 插槽使用 `DEPTH=2` 与 `INPUT_YOUNGER_PRECOMPUTED=1` 进行连接。其前端输入（`held_result`）会呈现最晚到达的存储结果，并传递给 `o_held_value` 和 `o_result_pending`。当占用位为零时，有效的输入会传递给仲裁器，并使 `held_result` 的值发生变化，从而由 `o_held_value` 在 CDB 寄存器之后提供新的存储结果。当占用数为 1 时，适配器会呈现 `held_result`，并在一个前端出发时允许有一个任务进入 `held_result`（授予或前端槽位冲刷），否则允许任务进入 `slot1_result`。当占用数为 2 时，`o_result_full` 会停顿生产者，而 `slot1_result` 会在一个前端出发时升级为 `held_result`。对 `held_result`、`slot1_result` 以及传入结果进行冲刷处理，使得无序到达的结果也能被压缩，而不会丢失较早存在的有效结果。
 
-The ALU2 (`DEPTH=2`) and MEM adapters set `INPUT_YOUNGER_PRECOMPUTED`.
-ALU2's input tag follows the late choice between INT RS ports 0 and 1, so the
-wrapper compares both ports' stage-2 tags and selects the result. MEM qualifies
-each source against the partial flush before its final valid reduction,
-preserving the original priority: store fault, SC, uncached store, then LQ. A
-squashed higher priority source prevents a lower source from taking its place.
-MEM drives the age port to zero because every remaining valid input is not
-younger during a partial flush. The packet's payload and the raw diagnostic
-packet keep their original values.
+ALU2（`DEPTH=2`）和 MEM 适配器将 `INPUT_YOUNGER_PRECOMPUTED` 设置为标签。ALU2 的输入标签根据 INT RS 端口 0 和 1 之间的选择结果来确定，因此包装器会比较两个端口的第二阶段标签，并选择结果。 MEM 在最终有效减少之前，会对每个存储源进行冲刷处理，从而保留原有的优先级：存储故障、SC、未缓存的存储，然后是 LQ。优先级更高的存储源可以阻止优先级较低的存储源占据其位置。 MEM 将年龄端口复位为零，因为在部分冲刷过程中，所有剩余的有效输入都不晚于较晚的时间点。数据包的有效载荷和原始诊断数据包保持其原始值不变。
 
-`REGISTER_OUTPUT` suits the long-latency units, where one more cycle costs
-little and the pass-through valid path hurts timing.
+`REGISTER_OUTPUT` 适用于长延迟单元，在这种情况下，多一个周期的成本很小，而有效的路径会严重影响时序。
 
-With refill disabled, a result counts as taken only when the adapter is idle.
-The MUL and DIV paths, vector-config unit, and LQ hand over a result only
-while their adapter is idle, or drop a squashed result without waiting.
-FP_RS holds back engine and divider operations while their shared adapter is
-pending. The FP pipeline's result FIFO hands over a live result only while
-the pipeline adapter is idle. A granted adapter therefore drains first and
-can take the next result the following cycle. An adapter that refilled while
-its producer waited for idle would take the same result twice.
-The store-fault register presents its result for one cycle. A colliding SC
-result stays registered until the fault takes the MEM slot. The selected
-live MEM result always wins a lane at the
-[CDB arbiter](../cdb_arbiter/README.md#priority).
+在回填功能被禁用的情况下，只有当适配器处于空闲状态时，结果才被视为已获取。MUL 和 DIV 路径、向量配置单元以及 LQ 只有在适配器处于空闲状态时才会传递结果，否则会直接丢弃已获取的结果，而无需等待。 FP_RS 在流水线中的适配器处于等待状态时，会暂停引擎和除法器的操作。FP 流水线的结果 FIFO 仅在流水线适配器空闲时才会传递实时结果。因此，先被占用的适配器会先完成当前任务，下一个结果可以在下一个周期被处理。一个在生产者等待空闲时间时进行回填的适配器，也会产生同样的结果。存储器的故障寄存器会在一个周期内输出其结果。如果某个 SC 模块发生冲突，那么该模块的记录将一直保留，直到导致该模块无法使用其内存插槽为止。所选的实时 MEM 结果总是能在 [CDB 仲裁器](../cdb_arbiter/README.md#priority) 通道中获胜。
 
-MUL and MEM are the two highest priorities on the two-lane CDB. Every valid
-result from either gets a grant, except on a full flush that discards it, so
-their adapters would never leave idle. `ALWAYS_GRANTED` makes the pending bit
-a constant zero. Both adapters still apply the partial-flush age check to
-incoming results, and both still take the real grant for the simulation
-assertion. The `mul_adapter_grant` formal target checks both against the
-real arbiter.
+MUL 和 MEM 是双通道 CDB 中两个最高优先级的操作。无论是哪个操作产生的有效结果，都会获得一个许可，除非是彻底的冲刷操作，这种情况下则会被丢弃，因此它们的通道永远不会处于空闲状态。`ALWAYS_GRANTED` 使得待处理位始终为 0。两种适配器仍然对传入的结果进行部分冲刷年龄检查，并且两者都采用真实的仿真断言中的真实授权。`mul_adapter_grant` 形式目标会针对真实的仲裁器进行双重检查。
 
-The ALU adapter receives no input while pending, allowing
-`ALLOW_GRANT_REFILL_PAYLOAD_WRITE=0`. Port 0 can then redirect a staged
-non-`JALR` writer to ALU2 if port 1 is empty and ALU2 has space. A full
-ALU2 adapter blocks both redirection and staged port-1 issue. The wrapper
-checks that neither full adapter receives input. Empty stages can refill
-and non-writing conditional branches can issue without an adapter write.
+ALU 适配器在等待期间不接收任何输入，从而允许 `ALLOW_GRANT_REFILL_PAYLOAD_WRITE=0`。如果端口 1 为空且 ALU2 有空间，则端口 0 可以将一个处于分阶段但尚未发射的 `JALR` 写入操作重定向到 ALU2。而完整的 ALU2 适配器则会阻止任何重定向以及将写入操作重定向到端口 1 的行为。包装器会检查是否没有任何适配器接收到输入。空的阶段可以回填，非写入的条件分支可以在没有适配器写入的情况下进行发射。
 
-## Flushes
+<a id="flushes"></a>
 
-A partial flush (`i_flush_en`) drops entries younger than `i_flush_tag`, with
-ages measured from `i_rob_head_tag`. It hides a squashed front entry immediately
-and clears it on the next edge. At `DEPTH=2`, the adapter checks the back
-entry independently. A surviving back entry moves forward only when a grant
-or flush removes the front entry.
+## 冲洗
 
-The same age check hides a squashed arrival on pass-through and prevents it
-from becoming valid in either slot, so it cannot reappear. At `DEPTH=2` with
-one entry held, a surviving arrival can replace a squashed front entry on the
-same edge. The kill clears only `valid`. The value, tag, and other fields pass
-through unchanged, so every consumer must qualify them with `valid`. The
-arbiter never grants or selects an invalid input.
+一次冲刷（`i_flush_en`）会冲刷掉年龄小于 `i_flush_tag` 的条目，这些条目的年龄以 `i_rob_head_tag` 为基准。冲刷会立即清除最前面被冲刷的条目，并在下一个边界处将其清除。在 `DEPTH=2` 时，适配器会独立地检查后面的条目。只有当冲刷或冲刷操作移除了前面的条目时，后续的进入条目才会向前移动。
 
-The age comparison uses three parallel unsigned tag comparisons. Tags below
-the ROB head follow tags at or above it; crossing that boundary reverses the
-numeric tag order. This is equivalent to comparing the two unsigned extended
-differences from the head, including equal tags and wraparound.
+相同的年龄检查会隐藏在通过路径上被挤出的到达点，从而防止其在任何时间 slot 中生效，因此不会重新出现。在 `DEPTH=2` 处，当一个到达点被占用时，一个存活的到达点可以替代同一边缘上被挤出的前导到达点。`valid` 处的清除操作仅能清除该问题。标签和其他字段保持不变，因此每个消费者都必须用 `valid` 对其进行限定。仲裁器永远不会授予或选择无效的输入。
 
-A full flush (`i_flush`) clears `result_pending` (and `slot1_valid` when
-`DEPTH=2`) on the next edge but leaves the output alone in the flush cycle. The
-arbiter's `i_kill` suppresses both CDB lanes in that cycle.
+该年龄比较使用了三个并行的无符号标签比较。ROB 头下的标签遵循其上方或上方的标签，跨越这一边界会反转无符号标签的顺序。这相当于比较来自头部的两个无符号扩展差异，包括相等的标签以及循环处理的情况。
 
-## Held payload
+一次彻底的冲刷（`i_flush`）会在下一个周期清除 `result_pending`（以及 `slot1_valid`，当 `DEPTH=2` 时），但在冲刷周期中仅对输出结果产生影响。仲裁器的 `i_kill` 会抑制该周期中的两个 CDB 通道。
 
-`held_result` has no reset. While the adapter is idle, it captures every valid
-input, even one that is granted or flushed in the same cycle; `result_pending`
-alone decides whether the stored front payload is visible. For `DEPTH=1` with
-`ALLOW_GRANT_REFILL_PAYLOAD_WRITE=0` (the primary ALU adapter), this keeps the
-grant and the full flush out of the wide register's write enable. For `DEPTH=2`
-(the ALU2 adapter), `held_result` still captures every idle arrival, while
-front replacement at occupancy one or two qualifies the write enable with
-`slot0_leave` (`i_grant || partial_flush_held`) to pull in a same-cycle arrival
-or promote `slot1_result`.
+## 持有载荷
 
-The ALU adapters depend on that capture. `o_held_value` exposes the stored
-value, unqualified, and the wrapper uses it twice: as the merge-tree fallback
-value for a pending ALU result, and to restore a live ALU value after the CDB
-register (see the [CDB arbiter](../cdb_arbiter/README.md#live-alu-values)).
-The other adapters leave `o_held_value` unconnected.
+`held_result` 没有复位功能。当适配器处于空闲状态时，它会捕获每一个有效的输入，即使是同一周期内被允许或冲刷掉的输入，只有 `result_pending` 来决定存储的前端负载是否可见。对于 `DEPTH=1` 和 `ALLOW_GRANT_REFILL_PAYLOAD_WRITE=0`（主要的 ALU 适配器），这可以防止授权信息和冲刷操作影响到宽寄存器的写使能功能。对于 `DEPTH=2`（ALU2 适配器），`held_result` 仍然负责处理所有空闲的到达请求。而当资源占用率达到一或二时，通过 `slot0_leave`（或 `i_grant || partial_flush_held`）来启用写入操作，从而可以引入同周期到达请求，或者提升 `slot1_result` 的状态。
 
-## Verification
+ALU 适配器依赖于该捕获结果。`o_held_value` 会暴露存储的值，而包装器会两次使用该值：一是作为待处理的 ALU 结果的合并树备用值，二是用于在 CDB 寄存器之后恢复活跃的 ALU 值（参见 [CDB 仲裁器](../cdb_arbiter/README.md#live-alu-values)）。其他适配器则保持 `o_held_value` 未连接状态。
 
-The `fu_cdb_adapter` cocotb and formal targets cover the default parameters:
-pass-through, held results, back-pressure, both flushes, and tag reuse (a
-flushed tag never reappears until a new input brings it back).
-`fu_cdb_adapter_payload_no_refill` covers `ALLOW_GRANT_REFILL_PAYLOAD_WRITE=0`;
-its formal target assumes no input arrives while the adapter is pending, which
-the wrapper asserts. `fu_cdb_adapter_2e` has standalone cocotb unit tests
-(registered with `DEPTH=2` and the internal tag compare,
-`INPUT_YOUNGER_PRECOMPUTED=0`) and unbounded plus bounded formal proofs
-(`formal/fu_cdb_adapter_2e.sby`) comparing the two-entry buffer against an
-independent FIFO reference across fill, streaming, drain, live value capture,
-reset, full flush, and all partial-flush subsets for both
-`INPUT_YOUNGER_PRECOMPUTED=0` and `1`. The wrapper tests exercise every
-instance in place, including the ALU2 instance with
-`INPUT_YOUNGER_PRECOMPUTED=1`.
-`tests/test_fu_cdb_adapter_age.py` proves the production age functions in the
-adapter, vector unit and wrapper equal to the extended-subtraction definition for all tag,
-flush-tag and head values, without assumptions about which tags are live.
-It also checks the vector unit's older-entry predicate against its original
-wrapped-distance comparison for every entry, selected tag and head.
+<a id="verification"></a>
 
-See the [test runner](../../../../../../tests/README.md) for commands and the
-[formal guide](../../../../../../formal/README.md) for proof scope and assumptions.
+## 验证
+
+`fu_cdb_adapter` 形式的验证和目标涵盖了默认参数：直通、保留结果、反向冲刷、两种冲刷方式，以及标签重用（冲刷后的标签在新的输入重新引入之前不会再次出现）。 `fu_cdb_adapter_payload_no_refill` 涵盖 `ALLOW_GRANT_REFILL_PAYLOAD_WRITE=0`，其形式验证的目标假设在适配器处于等待状态期间没有任何输入到达，而包装器会断言这一点。 `fu_cdb_adapter_2e` 拥有独立的 cocotb 单元测试（已向 `DEPTH=2` 以及内部标签 `INPUT_YOUNGER_PRECOMPUTED=0` 寄存），并且拥有无界与有界形式验证（`formal/fu_cdb_adapter_2e.sby`），这些验证用于比较双入口缓冲区与独立 FIFO 参考在填充、流式传输、排水、实时值捕获、复位、完全冲刷以及所有部分冲刷子集方面的性能，适用于 `INPUT_YOUNGER_PRECOMPUTED=0` 和 `1`。该包装器测试会逐一检查每个实例，包括带有 `INPUT_YOUNGER_PRECOMPUTED=1` 的 ALU2 实例。 `tests/test_fu_cdb_adapter_age.py` 证明适配器、向量单元和包装器中的生产年龄函数对于所有标签、冲刷标签和头部值都符合扩展减法定义，且无需假设哪些标签是活跃的。它还针对每个条目、选定的标签和头部，使用原始的“wrapped-distance”比较，同时检查向量单元的早期条目标签。
+
+有关命令的详细信息，请参阅 [测试运行器](../../../../../../tests/README.md)，有关证明范围与假设的信息，请参阅 [形式验证指南](../../../../../../formal/README.md)。

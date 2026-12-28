@@ -1,76 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="2060" viewBox="0 0 1200 2060" role="img" aria-labelledby="title desc">
-  <title id="title">FROST CPU and X3 memory architecture</title>
+  <title id="title">FROST CPU 与 X3 存储架构</title>
   <desc id="desc">
-    RV64GCBV out-of-order CPU with a VLEN 256 vector unit. IF, PD and ID feed
-    a four-bundle decoded queue, two-wide dispatch and INT/FP register renaming
-    with twelve branch checkpoints and a speculative vtype tracker. Branch
-    prediction combines a 256-entry BTB, a 1024-entry two-way backing BTB, a
-    1024-entry bimodal predictor, a four-table 4 x 1024 tagged direction
-    predictor, a 64-entry two-way loop predictor, a three-table 3 x 256
-    indirect target predictor and a 16-entry return address stack. A strong
-    history match can steer a conditional hit in first-cycle fetch. Dispatch allocates the 32-entry reorder buffer, four
-    reservation stations, memory queues and the four-entry vector memory table.
-    The INT, MUL, FP and MEM stations have 16, 4, 6 and 8 entries. INT issues
-    to two ALUs with branch and JALR resolution on pipe 0. MUL serves integer
-    multiply, divide, carry-less multiply and vector configuration (vset*). FP
-    uses a seven-stage FMA pipeline for add, subtract, multiply and FMA, a
-    radix-16 divider with radix-8 square root, a conversion and rounding engine, and a
-    two-stage fast miscellaneous pipeline. Two CDB lanes broadcast results across eight FU slots to the
-    reservation stations and ROB; staged loads and the FP pipeline also wake
-    dependents early. The ROB commits up to two instructions in order to INT/FP
-    register files, releases stores, and enqueues committed vector arithmetic
-    into the vector unit's eight-entry issue window (VIQ). CSR instructions
-    execute at commit and can access vector CSRs. The hart runs in M, S and U
-    modes. M can delegate eligible traps to S. Early recovery for conditional
-    branches and JALRs redirects fetch and restores the RAT before flushing
-    younger backend work. A mispredicted JAL stages at allocation and can
-    launch early recovery behind the ROB head when the recovery path is free. Traps and mispredictions
-    still pending at retirement recover at commit. A hardware misaligned-access
-    engine assists plain misaligned cached DDR loads and stores at commit.
-    The VLEN 256 vector unit contains vector control (vtype tracking, dispatch
-    legality, per-ROB-tag state and off-head VTOX/VTOF completion on CDB slot
-    6), an eight-entry post-commit issue window (VIQ), the vector engine
-    (32 x 256-bit 5R/2W vector register file, four 64-bit integer lanes, an
-    integer execution unit, two full FP lanes and two FMA/miscellaneous lanes
-    for FP16/32/64, a crypto unit, and an integer and BF16 matrix unit), the four-entry
-    vector memory table (VMT) with head translation and ordering range holds
-    checked by the load and store queues, and the vector memory unit (VMU) with
-    six 32-byte sector slots supporting unit-stride, whole-register, mask,
-    strided, indexed, segment and matrix tile operations over an eight-ID coherent hart line
-    client shared with the misaligned-access engine. The vector engine pipelines
-    integer element groups across eligible instructions and has two FP contexts
-    for compatible operations. Sv39 uses a 16-entry ITLB in IF, a 16-entry DTLB
-    ahead of the eight-entry load queue and sixteen-entry store queue, a shared
-    2,048-entry four-way L2 TLB with a 32-entry superpage side array, and one
-    shared page-table walker with a pointer walk cache. The load queue contains
-    a direct-mapped 512-entry L0 cache with eight-byte granules and receives
-    store forwarding. Matching I, D and V badges connect the CPU to the system
-    view below. Cached instruction fetch uses a 64-line direct-mapped fetch
-    store and a 64 KiB BRAM L1I with two miss slots. Cached data uses a 128 KiB
-    MSI L1D with eight read slots, eight request endpoints
-    (seven available for ordinary load misses, four supporting stream prefetch),
-    eight ordered store records and a Zicbom CMO requester. A read-hit pipeline
-    serves eligible loads beside miss, store, grant and probe service. The
-    shared walker's ReadOncePTW requests and instruction ReadOnceIF refills
-    reach the L2 home, which probes L1D and merges dirty data. Coherent ingress
-    joins the 256-bit AXI4 DMA mux (NIC, DMA test engine and Svpbmt uncached
-    DDR alias, eight slots) and the eight-ID hart line client (VMU and
-    misaligned-access engine); the home orders them through L1D probes,
-    dirty-data merges and load-queue cuts. Tagged channels join L1D, IF, PTW,
-    VMU/MA, CMO, DMA and prefetch requests at the 2 MiB UltraRAM L2 home
-    (four-way, 64-byte lines, eight fills). A coherent prefetch agent tracks
-    four data and two instruction streams with three data request IDs and
-    one instruction request ID. L2 fills can outlive those requests. Private sectors are 32 bytes and home
-    lines are 64 bytes; all three DDR caches are four-way. A 512-bit AXI4
-    master reaches the board DDR4 controller for a 1 GiB cached region at
-    0x80000000, and also serves 256 KiB low BRAM (with an 8 KiB instruction
-    cache, L0 data reads and write-through stores) and SoC MMIO. SoC devices
-    include UART, FIFO0/1, CLINT, a five-source APLIC with direct and MSI
-    delivery to the CPU's M/S IMSIC files, the memory error unit, SYSRESET, and
-    the NIC and DMA engine's 64-bit AXI4-Lite registers. JTAG connects through
-    the DTM to the debug module for halt, resume and single-step. Capacities
-    show the X3 configuration. Only selected connections are drawn; memory
-    arrows follow requests, with responses omitted.
+    RV64GCBV 乱序 CPU 配有 VLEN 为 256 位的向量单元。IF、PD 和 ID 向可容纳 4 个指令包的译码队列送入指令，接着进行双路分派和 INT/FP 寄存器重命名，配有 12 个分支检查点和推测性 vtype 跟踪器。
+    分支预测结合 256 项 BTB、1024 项两路后备 BTB、1024 项双模预测器、4 张各 1024 项的带标签方向预测表、64 项两路循环预测器、3 张各 256 项的间接目标预测表及 16 项返回地址栈。历史记录高度匹配时，可在取指首周期影响条件分支命中的预测方向。
+    分派时为 32 项重排序缓冲区、4 个预留站、访存队列和 4 项向量访存表分配条目。INT、MUL、FP、MEM 预留站分别有 16、4、6、8 项。INT 向两个 ALU 发射指令，分支和 JALR 由流水线 0 解析。MUL 处理整数乘除、无进位乘法和向量配置（vset*）。
+    FP 采用七级 FMA 流水线处理加、减、乘和融合乘加，另有基数为 16 的除法器与基数为 8 的开方单元、转换和舍入引擎、两级快速杂项流水线。两条 CDB 通道将 8 个 FU 槽的结果广播给预留站和 ROB。分阶段加载和浮点流水线还会提前唤醒依赖指令。
+    ROB 每周期按序向 INT/FP 寄存器堆提交最多两条指令，释放存储操作，并将已提交的向量算术指令加入 8 项发射窗口 VIQ。CSR 指令在提交时执行，可访问向量 CSR。hart 支持 M、S、U 模式，M 模式可将符合条件的陷入委托给 S 模式。
+    条件分支和 JALR 提前恢复时先重定向取指并恢复 RAT，再冲刷后端中较晚的操作。误预测的 JAL 在分配时暂存，恢复路径空闲时可在尚未到达 ROB 队首时提前恢复。陷入和退休时仍待处理的预测错误在提交时恢复。非对齐访问硬件引擎在提交时辅助普通的带缓存 DDR 非对齐加载和存储。
+    VLEN 256 向量单元包括向量控制逻辑（vtype 跟踪、分派合法性、各 ROB 标签状态和 CDB 槽 6 的非队首 VTOX/VTOF 完成）、8 项提交后发射窗口 VIQ 和向量引擎。引擎含 32 × 256 位的 5 读 2 写向量寄存器堆、4 条 64 位整数通道、整数执行单元、支持 FP16/32/64 的 2 条完整浮点通道和 2 条 FMA/杂项通道、密码运算单元及整数和 BF16 矩阵单元。
+    4 项向量访存表 VMT 支持队首地址转换，由加载和存储队列检查排序所需的地址范围保留。向量访存单元 VMU 有 6 个 32 字节扇区槽，通过与非对齐访问引擎共享的 8 ID 一致性 hart 行客户端支持单位步长、整寄存器、掩码、跨步、索引、分段和矩阵分块操作。向量引擎可跨符合条件的指令流水处理整数元素组，并为兼容的浮点操作提供两个上下文。
+    Sv39 在 IF 中使用 16 项 ITLB，在 8 项加载队列和 16 项存储队列前使用 16 项 DTLB，二者共享 2,048 项四路 L2 TLB、32 项超级页辅助数组和带指针遍历缓存的页表遍历器。加载队列含 512 项直接映射 L0 缓存，粒度为 8 字节，支持从存储队列转发。
+    对应的 I、D、V 标记将 CPU 与下方的系统视图相连。带缓存取指使用 64 行直接映射取指存储器及带 2 个未命中槽的 64 KiB BRAM L1I。
+    数据缓存采用 128 KiB MSI L1D，提供 8 个读槽、8 个请求端点（7 个可用于普通加载未命中，4 个支持流式预取）、8 条有序存储记录和 Zicbom CMO 请求单元。处理未命中、存储、授权和探测的同时，读命中流水线可服务符合条件的加载。
+    共享遍历器的 ReadOncePTW 请求和指令 ReadOnceIF 回填均到达 L2 归属节点，由其探测 L1D 并合并脏数据。一致性入口汇合 256 位 AXI4 DMA 复用器（网卡、DMA 测试引擎和 Svpbmt 非缓存 DDR 别名，共 8 槽）和 8 ID 的 hart 行客户端（VMU 和非对齐访问引擎）。归属节点通过 L1D 探测、脏数据合并和加载队列截断实现排序。
+    带标签的通道将 L1D、IF、PTW、VMU/MA、CMO、DMA 和预取请求汇入 2 MiB UltraRAM L2 归属节点（四路，64 字节行，8 个回填槽）。一致性预取代理用 3 个数据请求 ID 和 1 个指令请求 ID 跟踪 4 条数据流和 2 条指令流。请求结束后 L2 回填仍可继续。私有扇区为 32 字节，归属节点缓存行为 64 字节，三个 DDR 缓存均为四路。
+    512 位 AXI4 主接口连接板载 DDR4 控制器，带缓存区域从 0x80000000 开始，容量 1 GiB。该接口还服务 256 KiB 低地址 BRAM（8 KiB 指令缓存、L0 数据读取和写直达）以及 SoC MMIO。SoC 设备包括 UART、FIFO0/1、CLINT、可直接递送中断或将 MSI 发送到 CPU 的 M/S IMSIC 文件的五源 APLIC、内存错误单元、SYSRESET 以及网卡和 DMA 引擎的 64 位 AXI4-Lite 寄存器。
+    JTAG 通过 DTM 连接调试模块，支持暂停、恢复和单步。容量取自 X3 配置。图中仅展示部分连接，存储器箭头沿请求方向，省略响应。
   </desc>
   <!--
     Self-contained SVG; edit the text, boxes and paths directly.
@@ -128,7 +73,7 @@
       <path d="M 1 1 L 9 5 L 1 9 Z" fill="#7ed8bc"/>
     </marker>
     <style>
-      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #edf3fc; }
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif; fill: #edf3fc; }
       .heading { font-size: 23px; font-weight: 650; }
       .label { font-size: 20px; font-weight: 600; }
       .sublabel { font-size: 17px; font-weight: 600; }
@@ -159,54 +104,54 @@
   <rect width="1200" height="2060" rx="24" fill="url(#background)"/>
   <rect x="44" y="37" width="5" height="57" rx="2.5" fill="url(#header-accent)"/>
   <text x="66" y="68" font-size="38" font-weight="750" letter-spacing="1">FROST</text>
-  <text x="226" y="67" font-size="29" fill="#cbd8eb">Architecture</text>
-  <text x="67" y="94" class="body">Out-of-order RISC-V · RV64GCBV · FPGA-native SystemVerilog</text>
+  <text x="226" y="67" font-size="29" fill="#cbd8eb">架构</text>
+  <text x="67" y="94" class="body">乱序 RISC-V · RV64GCBV · 面向 FPGA 的原生 SystemVerilog</text>
   <g class="small">
     <circle cx="790" cy="56" r="4" fill="#6dcee9"/>
-    <text x="803" y="62">Instruction flow</text>
+    <text x="803" y="62">指令流</text>
     <circle cx="989" cy="56" r="4" fill="#b5a1f8"/>
-    <text x="1002" y="62">Results</text>
+    <text x="1002" y="62">结果</text>
     <circle cx="790" cy="86" r="4" fill="#edc37d"/>
-    <text x="803" y="92">Commit / control</text>
+    <text x="803" y="92">提交 / 控制</text>
     <circle cx="989" cy="86" r="4" fill="#7ed8bc"/>
-    <text x="1002" y="92">Memory</text>
+    <text x="1002" y="92">存储系统</text>
   </g>
 
   <!-- CPU: dispatch allocates ROB, RS, queues and VMT in parallel; vector engine executes post-commit. -->
   <rect x="28" y="122" width="1144" height="1252" rx="20" class="panel"/>
-  <text x="52" y="158" class="section">01 / CPU CORE</text>
-  <text x="1136" y="158" class="body" text-anchor="end">2-wide decode, dispatch and commit · VLEN 256</text>
+  <text x="52" y="158" class="section">01 / CPU 内核</text>
+  <text x="1136" y="158" class="body" text-anchor="end">双路译码、分派和提交 · VLEN 256</text>
 
   <rect x="80" y="184" width="672" height="30" rx="8" fill="#1b2a40"/>
-  <text x="416" y="204" class="xs center">BTB 256 · 2-way backing 1024 · bimodal 1024×2b · TAGE 4×1024 · ITTAGE 3×256 · RAS 16</text>
+  <text x="416" y="204" class="xs center">BTB 256 · 两路后备表 1024 · 双模 1024×2b · TAGE 4×1024 · ITTAGE 3×256 · RAS 16</text>
 
   <g id="front-end">
     <rect x="80" y="230" width="208" height="100" rx="12" class="front"/>
-    <text x="104" y="261" class="heading">IF / Fetch</text>
-    <text x="104" y="288" class="body">64-bit window</text>
-    <text x="104" y="313" class="body">Sv39 ITLB · 16 entries</text>
+    <text x="104" y="261" class="heading">IF / 取指</text>
+    <text x="104" y="288" class="body">64 位窗口</text>
+    <text x="104" y="313" class="body">Sv39 ITLB · 16 项</text>
     <path d="M 288 280 H 312" class="flow" marker-end="url(#flow-arrow)"/>
     <rect x="312" y="230" width="208" height="100" rx="12" class="front"/>
-    <text x="336" y="261" class="heading">PD / Predecode</text>
-    <text x="336" y="288" class="body">RVC expansion select</text>
-    <text x="336" y="313" class="body">Early branch redirect</text>
+    <text x="336" y="261" class="heading">PD / 预译码</text>
+    <text x="336" y="288" class="body">选择 RVC 展开结果</text>
+    <text x="336" y="313" class="body">分支提前重定向</text>
     <path d="M 520 280 H 544" class="flow" marker-end="url(#flow-arrow)"/>
     <rect x="544" y="230" width="208" height="100" rx="12" class="front"/>
-    <text x="568" y="261" class="heading">ID / Decode</text>
-    <text x="568" y="288" class="body">2-wide · 4-bundle Q</text>
-    <text x="568" y="313" class="body">CSR + vector decode</text>
+    <text x="568" y="261" class="heading">ID / 译码</text>
+    <text x="568" y="288" class="body">双路 · 4 项指令包队列</text>
+    <text x="568" y="313" class="body">CSR + 向量译码</text>
     <path d="M 752 280 H 786" class="flow" marker-end="url(#flow-arrow)"/>
     <rect x="786" y="230" width="350" height="100" rx="12" class="front"/>
-    <text x="810" y="261" class="heading">Dispatch &amp; rename</text>
-    <text x="810" y="288" class="body">2-wide · INT + FP alias tables</text>
-    <text x="810" y="313" class="body">12 checkpoints · vtype tracker</text>
+    <text x="810" y="261" class="heading">分派与重命名</text>
+    <text x="810" y="288" class="body">双路 · INT + FP 别名表</text>
+    <text x="810" y="313" class="body">12 个检查点 · vtype 跟踪</text>
     <path d="M 80 288 H 65" class="memlink"/>
     <circle cx="64" cy="288" r="13" class="port"/>
     <text x="64" y="294" class="port-text">I</text>
   </g>
 
-  <text x="80" y="373" class="section">4 RESERVATION STATIONS</text>
-  <text x="856" y="373" class="small" text-anchor="end">Independent issue</text>
+  <text x="80" y="373" class="section">4 个预留站</text>
+  <text x="856" y="373" class="small" text-anchor="end">独立发射</text>
   <path d="M 884 330 V 391 H 138" class="flow"/>
   <path d="M 1031 330 V 398" class="flow" marker-end="url(#flow-arrow)"/>
   <g class="flow" marker-end="url(#flow-arrow)">
@@ -220,16 +165,16 @@
   <g id="reservation-stations" class="center">
     <rect x="80" y="416" width="116" height="68" rx="10" class="station"/>
     <text x="138" y="445" class="heading">INT</text>
-    <text x="138" y="471" class="small">16 entries</text>
+    <text x="138" y="471" class="small">16 项</text>
     <rect x="212" y="416" width="116" height="68" rx="10" class="station"/>
     <text x="270" y="445" class="heading">MUL</text>
-    <text x="270" y="471" class="small">4 entries</text>
+    <text x="270" y="471" class="small">4 项</text>
     <rect x="344" y="416" width="380" height="68" rx="10" class="station"/>
     <text x="534" y="445" class="heading">FP</text>
-    <text x="534" y="471" class="small">6 entries</text>
+    <text x="534" y="471" class="small">6 项</text>
     <rect x="740" y="416" width="116" height="68" rx="10" class="station"/>
     <text x="798" y="445" class="heading">MEM</text>
-    <text x="798" y="471" class="small">8 entries</text>
+    <text x="798" y="471" class="small">8 项</text>
   </g>
   <g class="flow" marker-end="url(#flow-arrow)">
     <path d="M 138 484 V 510"/>
@@ -241,22 +186,22 @@
   <g id="execution" class="center">
     <rect x="80" y="510" width="116" height="126" rx="10" class="execution"/>
     <text x="138" y="545" class="label">ALU ×2</text>
-    <text x="138" y="575" class="small">Branch/JALR</text>
-    <text x="138" y="600" class="small">on pipe 0</text>
+    <text x="138" y="575" class="small">分支/JALR</text>
+    <text x="138" y="600" class="small">流水线 0</text>
     <rect x="212" y="510" width="116" height="126" rx="10" class="execution"/>
     <text x="270" y="545" class="label">MUL / DIV</text>
     <text x="270" y="575" class="small">MUL / CLMUL</text>
-    <text x="270" y="600" class="small">Div · vset*</text>
+    <text x="270" y="600" class="small">除法 · vset*</text>
     <rect x="344" y="510" width="380" height="126" rx="10" class="execution"/>
-    <text x="534" y="545" class="label">Scalar FP paths</text>
-    <text x="534" y="575" class="small">7-stage FMA pipe · add / sub / mul / FMA</text>
-    <text x="534" y="600" class="small">Div / sqrt · convert / round · fast misc</text>
+    <text x="534" y="545" class="label">标量浮点路径</text>
+    <text x="534" y="575" class="small">7 级 FMA 流水线 · 加 / 减 / 乘 / FMA</text>
+    <text x="534" y="600" class="small">除法 / 开方 · 转换 / 舍入 · 其他快速操作</text>
     <rect x="740" y="510" width="116" height="220" rx="10" class="memory"/>
     <text x="798" y="543" class="label">DMMU</text>
     <text x="798" y="571" class="small">DTLB · 16</text>
     <path d="M 754 591 H 842" stroke="#4b8674"/>
     <text x="790" y="619" class="label">LQ · 8</text>
-    <text x="790" y="646" class="small">+ L0 cache</text>
+    <text x="790" y="646" class="small">+ L0 缓存</text>
     <text x="790" y="671" class="small">512 × 8 B</text>
     <text x="790" y="712" class="label">SQ 16</text>
     <path d="M 828 704 H 846 V 617 H 830" class="memlink" marker-end="url(#memory-arrow)"/>
@@ -268,41 +213,41 @@
     <path d="M 534 636 V 664"/>
   </g>
   <rect x="80" y="664" width="644" height="66" rx="10" class="result"/>
-  <text x="402" y="692" class="label center">FU completion buffers / adapters</text>
-  <text x="402" y="718" class="small center">Buffered arithmetic completions · early load &amp; FP wakeup</text>
+  <text x="402" y="692" class="label center">FU 完成缓冲 / 适配器</text>
+  <text x="402" y="718" class="small center">缓冲运算结果 · 加载与浮点提前唤醒</text>
   <path d="M 402 730 V 756" class="broadcast" marker-end="url(#result-arrow)"/>
   <path d="M 798 730 V 756" class="broadcast" marker-end="url(#result-arrow)"/>
   <rect x="80" y="756" width="776" height="62" rx="12" class="result"/>
-  <text x="468" y="783" class="heading center">Common data bus · 2 result lanes</text>
-  <text x="468" y="806" class="small center">Fixed priority (8 FU slots) · wakes reservation stations + completes ROB entries</text>
+  <text x="468" y="783" class="heading center">公共数据总线 · 2 条结果通道</text>
+  <text x="468" y="806" class="small center">固定优先级（8 个 FU 槽）· 唤醒预留站并标记 ROB 项完成</text>
   <path d="M 80 787 H 58 V 450 H 72" class="broadcast" marker-end="url(#result-arrow)"/>
   <path d="M 856 787 H 904 V 451 H 926" class="broadcast" marker-end="url(#result-arrow)"/>
 
   <!-- Architectural state changes only through ordered retirement. -->
   <g id="retirement" class="center">
     <rect x="926" y="398" width="210" height="98" rx="12" class="retire"/>
-    <text x="1031" y="429" class="label">ROB · 32 entries</text>
-    <text x="1031" y="455" class="small">Results + exceptions</text>
-    <text x="1031" y="480" class="small">Program order</text>
+    <text x="1031" y="429" class="label">ROB · 32 项</text>
+    <text x="1031" y="455" class="small">结果与异常</text>
+    <text x="1031" y="480" class="small">程序顺序</text>
     <path d="M 1031 496 V 538" class="commit" marker-end="url(#commit-arrow)"/>
     <rect x="926" y="538" width="210" height="98" rx="12" class="retire"/>
-    <text x="1031" y="569" class="heading">2-wide commit</text>
-    <text x="1031" y="596" class="small">In-order retirement</text>
-    <text x="1031" y="621" class="small">Stores · vec · MA assist</text>
+    <text x="1031" y="569" class="heading">双路提交</text>
+    <text x="1031" y="596" class="small">顺序退休</text>
+    <text x="1031" y="621" class="small">存储 · 向量 · MA 辅助</text>
     <path d="M 1031 636 V 668" class="commit" marker-end="url(#commit-arrow)"/>
     <rect x="926" y="668" width="210" height="70" rx="12" class="retire"/>
-    <text x="1031" y="697" class="label">INT / FP regfiles</text>
-    <text x="1031" y="724" class="small">2 write ports each</text>
+    <text x="1031" y="697" class="label">INT / FP 寄存器堆</text>
+    <text x="1031" y="724" class="small">各有 2 个写端口</text>
     <path d="M 1136 587 H 1148 V 812 H 1136" class="commit" marker-end="url(#commit-arrow)"/>
     <rect x="926" y="776" width="210" height="92" rx="12" class="retire"/>
-    <text x="1031" y="805" class="label">CSRs / IMSIC / traps</text>
-    <text x="1031" y="832" class="small">CSR/vec at commit</text>
-    <text x="1031" y="855" class="small">M/S/U · traps to M/S</text>
+    <text x="1031" y="805" class="label">CSR / IMSIC / 陷入</text>
+    <text x="1031" y="832" class="small">提交时处理 CSR / 向量</text>
+    <text x="1031" y="855" class="small">M/S/U · 陷入 M/S</text>
   </g>
 
   <!-- Vector unit attachments: dispatch (blue), commit (gold), CDB slot 6 (purple), LQ/SQ & D (green). -->
-  <text x="80" y="854" class="section">VECTOR UNIT · VLEN 256</text>
-  <text x="850" y="854" class="small" text-anchor="end">Slot-1 dispatch · post-commit engine · coherent memory</text>
+  <text x="80" y="854" class="section">向量单元 · VLEN 256</text>
+  <text x="850" y="854" class="small" text-anchor="end">槽 1 分派 · 提交后执行引擎 · 一致性访存</text>
 
   <!-- Blue dispatch bus (outer rail) from Dispatch & rename into Vector control and VMT (4). -->
   <path d="M 1136 280 H 1160 V 902 H 190 V 948" class="flow" marker-end="url(#flow-arrow)"/>
@@ -333,21 +278,21 @@
     <!-- Top row: vector control, issue window (VIQ), and vector memory table (VMT). -->
     <g class="center">
       <rect x="88" y="948" width="316" height="78" rx="10" class="front"/>
-      <text x="246" y="974" class="label">Vector control</text>
-      <text x="246" y="997" class="xs">vtype tracker · dispatch legality</text>
-      <text x="246" y="1016" class="xs">Off-head VTOX/F · CDB slot 6</text>
+      <text x="246" y="974" class="label">向量控制</text>
+      <text x="246" y="997" class="xs">vtype 跟踪 · 分派合法性</text>
+      <text x="246" y="1016" class="xs">非队首 VTOX/F · CDB 槽 6</text>
 
       <path d="M 404 987 H 428" class="flow" marker-end="url(#flow-arrow)"/>
 
       <rect x="428" y="948" width="312" height="78" rx="10" class="station"/>
-      <text x="584" y="974" class="label">Issue window · VIQ (8)</text>
-      <text x="584" y="997" class="xs">8-entry post-commit queue</text>
-      <text x="584" y="1016" class="xs">In-order issue to vec_engine</text>
+      <text x="584" y="974" class="label">发射窗口 · VIQ（8）</text>
+      <text x="584" y="997" class="xs">8 项提交后队列</text>
+      <text x="584" y="1016" class="xs">按序发射到 vec_engine</text>
 
       <rect x="764" y="948" width="356" height="78" rx="10" class="memory"/>
-      <text x="942" y="974" class="label">Vector memory table · VMT (4)</text>
-      <text x="942" y="997" class="xs">4 entries · LQ/SQ range holds</text>
-      <text x="942" y="1016" class="xs">vec_head_mmu · SQ drain wait</text>
+      <text x="942" y="974" class="label">向量访存表 · VMT（4）</text>
+      <text x="942" y="997" class="xs">4 项 · 保留 LQ/SQ 范围</text>
+      <text x="942" y="1016" class="xs">vec_head_mmu · 等待 SQ 排空</text>
     </g>
 
     <path d="M 584 1026 V 1052" class="flow" marker-end="url(#flow-arrow)"/>
@@ -355,30 +300,30 @@
 
     <!-- Bottom left: Vector engine (VRF, integer, FP, crypto and matrix). -->
     <rect x="88" y="1052" width="652" height="242" rx="12" class="subpanel"/>
-    <text x="104" y="1075" class="sublabel">Vector engine</text>
-    <text x="724" y="1075" class="xs" text-anchor="end">vec_engine · VLEN 256 · pipelined groups · 2 FP contexts</text>
+    <text x="104" y="1075" class="sublabel">向量引擎</text>
+    <text x="724" y="1075" class="xs" text-anchor="end">vec_engine · VLEN 256 · 分组流水线 · 2 个浮点上下文</text>
 
     <rect x="104" y="1086" width="620" height="42" rx="8" class="retire"/>
-    <text x="414" y="1113" class="sublabel center">Vector register file · 32 × 256 b (v0–v31 · 5R / 2W)</text>
+    <text x="414" y="1113" class="sublabel center">向量寄存器堆 · 32 × 256 位（v0–v31 · 5 读 / 2 写）</text>
 
     <g class="center">
       <rect x="104" y="1138" width="304" height="66" rx="8" class="execution"/>
-      <text x="256" y="1160" class="sublabel">Integer unit</text>
-      <text x="256" y="1179" class="xs">4 × 64-bit lanes · mul / div</text>
-      <text x="256" y="1196" class="xs">ALU · fixed-point · masks · Zvbb</text>
+      <text x="256" y="1160" class="sublabel">整数单元</text>
+      <text x="256" y="1179" class="xs">4 × 64 位通道 · 乘 / 除</text>
+      <text x="256" y="1196" class="xs">ALU · 定点 · 掩码 · Zvbb</text>
 
       <rect x="420" y="1138" width="304" height="66" rx="8" class="execution"/>
-      <text x="572" y="1160" class="sublabel">Floating-point unit</text>
-      <text x="572" y="1179" class="xs">4 lanes · FP16 / 32 / 64</text>
-      <text x="572" y="1196" class="xs">FMA · div/sqrt · cvt · Zvfh</text>
+      <text x="572" y="1160" class="sublabel">浮点单元</text>
+      <text x="572" y="1179" class="xs">4 通道 · FP16 / 32 / 64</text>
+      <text x="572" y="1196" class="xs">FMA · 除 / 开方 · 转换 · Zvfh</text>
 
       <rect x="104" y="1216" width="304" height="66" rx="8" class="execution"/>
-      <text x="256" y="1238" class="sublabel">Matrix unit · Zvvm</text>
-      <text x="256" y="1257" class="xs">Integer and BF16 products</text>
-      <text x="256" y="1274" class="xs">Tile transfers through the VMU</text>
+      <text x="256" y="1238" class="sublabel">矩阵单元 · Zvvm</text>
+      <text x="256" y="1257" class="xs">整数与 BF16 乘积</text>
+      <text x="256" y="1274" class="xs">分块经 VMU 传输</text>
 
       <rect x="420" y="1216" width="304" height="66" rx="8" class="execution"/>
-      <text x="572" y="1238" class="sublabel">Crypto unit</text>
+      <text x="572" y="1238" class="sublabel">密码运算单元</text>
       <text x="572" y="1257" class="xs">vec_crypto_exec · Zvbc · Zvkng</text>
       <text x="572" y="1274" class="xs">AES · SHA-2 · GHASH · CLMUL</text>
     </g>
@@ -389,17 +334,17 @@
     <!-- Bottom right: VMU and coherent hart line client. -->
     <g class="center">
       <rect x="764" y="1052" width="356" height="116" rx="10" class="memory"/>
-      <text x="942" y="1080" class="label">Vector memory unit · VMU</text>
-      <text x="942" y="1105" class="small">6 × 32 B sector slots (IDs 2..7)</text>
-      <text x="942" y="1129" class="xs">Unit · whole-reg · mask spans</text>
-      <text x="942" y="1150" class="xs">Strided · indexed · segment · tile</text>
+      <text x="942" y="1080" class="label">向量访存单元 · VMU</text>
+      <text x="942" y="1105" class="small">6 个 32 B 扇区槽（ID 2..7）</text>
+      <text x="942" y="1129" class="xs">单位步长 · 整寄存器 · 掩码</text>
+      <text x="942" y="1150" class="xs">跨步 · 索引 · 分段 · 分块</text>
 
       <path d="M 942 1168 V 1192" class="memlink" marker-end="url(#memory-arrow)"/>
 
       <rect x="764" y="1192" width="356" height="102" rx="10" class="memory"/>
-      <text x="942" y="1223" class="label">Hart line client · 8 IDs</text>
-      <text x="942" y="1250" class="small">VMU (6) + misaligned engine (2)</text>
-      <text x="942" y="1274" class="xs">Coherent sector reads &amp; masked writes</text>
+      <text x="942" y="1223" class="label">hart 行客户端 · 8 个 ID</text>
+      <text x="942" y="1250" class="small">VMU（6）+ 非对齐引擎（2）</text>
+      <text x="942" y="1274" class="xs">一致性扇区读与掩码写</text>
     </g>
 
     <path d="M 1120 1243 H 1136" class="memlink"/>
@@ -407,42 +352,42 @@
     <text x="1136" y="1249" class="port-text">V</text>
   </g>
 
-  <text x="80" y="1334" font-size="18.5" fill="#edc37d">Branch, JAL &amp; JALR can recover early · redirect + RAT restore, then backend flush</text>
-  <text x="80" y="1359" class="small">Traps and pending mispredictions recover at commit. Dispatch allocates queue &amp; VMT entries · misaligned DDR assist</text>
+  <text x="80" y="1334" font-size="18.5" fill="#edc37d">分支、JAL 和 JALR 可提前恢复 · 重定向并恢复 RAT，随后冲刷后端</text>
+  <text x="80" y="1359" class="small">陷入和待处理的预测错误在提交时恢复。分派分配队列和 VMT 条目 · 非对齐 DDR 访问辅助</text>
 
   <!-- I/D/V badges connect the core ports above to the selected system paths. -->
   <rect x="28" y="1398" width="1144" height="626" rx="20" class="panel"/>
-  <text x="52" y="1436" class="section">02 / CPU MEMORY &amp; SOC</text>
-  <text x="1136" y="1436" class="body" text-anchor="end">Cache capacities shown for X3</text>
+  <text x="52" y="1436" class="section">02 / CPU 存储系统与 SoC</text>
+  <text x="1136" y="1436" class="body" text-anchor="end">图中容量对应 X3</text>
 
   <circle cx="80" cy="1472" r="13" class="port"/>
   <text x="80" y="1478" class="port-text">I</text>
-  <text x="104" y="1478" class="body">Cached fetch</text>
+  <text x="104" y="1478" class="body">经缓存取指</text>
   <text x="462" y="1478" class="body center">ITLB / DTLB + VEC / MA</text>
   <circle cx="632" cy="1472" r="13" class="port"/>
   <text x="632" y="1478" class="port-text">D</text>
-  <text x="656" y="1478" class="body">Cached loads / stores</text>
+  <text x="656" y="1478" class="body">经缓存加载 / 存储</text>
   <circle cx="908" cy="1472" r="13" class="port"/>
   <text x="908" y="1478" class="port-text">V</text>
   <text x="930" y="1478" class="body">VMU/MA + NIC/DMA</text>
 
   <g id="l1-and-walker" class="center">
     <rect x="64" y="1498" width="244" height="100" rx="12" class="memory"/>
-    <text x="186" y="1530" class="heading">Fetch buf. → L1I</text>
-    <text x="186" y="1557" class="small">64 direct-mapped lines</text>
-    <text x="186" y="1582" class="xs">64 KiB · 4-way · 2 miss slots</text>
+    <text x="186" y="1530" class="heading">取指缓冲 → L1I</text>
+    <text x="186" y="1557" class="small">64 行直接映射</text>
+    <text x="186" y="1582" class="xs">64 KiB · 四路 · 2 个未命中槽</text>
     <rect x="340" y="1498" width="244" height="100" rx="12" class="memory"/>
     <text x="462" y="1530" class="heading">L2 TLB → Sv39 PTW</text>
-    <text x="462" y="1557" class="xs">2,048 entries (4-way) + 32 SP</text>
-    <text x="462" y="1582" class="xs">Walk cache · ReadOncePTW</text>
+    <text x="462" y="1557" class="xs">2,048 项（四路）+ 32 SP</text>
+    <text x="462" y="1582" class="xs">遍历缓存 · ReadOncePTW</text>
     <rect x="616" y="1498" width="244" height="100" rx="12" class="memory"/>
     <text x="738" y="1530" class="heading">L1D · 128 KiB</text>
-    <text x="738" y="1557" class="small">Hits · 8 stores · prefetch</text>
-    <text x="738" y="1582" class="small">4-way BRAM · 8 endpoints</text>
+    <text x="738" y="1557" class="small">命中 · 8 条存储 · 预取</text>
+    <text x="738" y="1582" class="small">四路 BRAM · 8 个端点</text>
     <rect x="892" y="1498" width="244" height="100" rx="12" class="memory"/>
-    <text x="1014" y="1530" class="heading">Coherent ingress</text>
+    <text x="1014" y="1530" class="heading">一致性入口</text>
     <text x="1014" y="1557" class="small">DMA (8) + VMU/MA (8)</text>
-    <text x="1014" y="1582" class="small">L1D probes · LQ cuts</text>
+    <text x="1014" y="1582" class="small">L1D 探测 · LQ 截断</text>
   </g>
   <g class="memlink" marker-end="url(#memory-arrow)">
     <path d="M 186 1598 V 1626"/>
@@ -451,38 +396,38 @@
     <path d="M 1014 1598 V 1626"/>
   </g>
   <rect x="64" y="1626" width="1072" height="50" rx="10" class="memory"/>
-  <text x="600" y="1658" class="label center">Coherent requests · L1D, IF, PTW, VMU/MA, CMO, DMA &amp; prefetch · home probes L1D</text>
+  <text x="600" y="1658" class="label center">一致性请求 · L1D、取指、PTW、VMU/MA、CMO、DMA 和预取 · 归属节点探测 L1D</text>
   <path d="M 226 1676 V 1704" class="memlink" marker-end="url(#memory-arrow)"/>
   <g id="l2-and-ddr" class="center">
     <rect x="64" y="1704" width="324" height="88" rx="12" class="memory"/>
-    <text x="226" y="1740" class="heading">L2 home · 2 MiB</text>
-    <text x="226" y="1770" class="body">4-way · 64 B · URAM · 8 fills</text>
+    <text x="226" y="1740" class="heading">L2 归属节点 · 2 MiB</text>
+    <text x="226" y="1770" class="body">四路 · 64 B · URAM · 8 个回填槽</text>
     <path d="M 388 1748 H 438" class="memlink" marker-end="url(#memory-arrow)"/>
     <rect x="438" y="1704" width="324" height="88" rx="12" class="memory"/>
-    <text x="600" y="1740" class="heading">512-bit AXI4 master</text>
-    <text x="600" y="1770" class="body">Cached + narrow uncached traffic</text>
+    <text x="600" y="1740" class="heading">512 位 AXI4 主接口</text>
+    <text x="600" y="1770" class="body">缓存流量和窄非缓存流量</text>
     <path d="M 762 1748 H 812" class="memlink" marker-end="url(#memory-arrow)"/>
     <rect x="812" y="1704" width="324" height="88" rx="12" class="memory"/>
-    <text x="974" y="1740" class="heading">SoC decode → board DDR4</text>
-    <text x="974" y="1770" class="body">1 GiB region @ 0x8000_0000</text>
+    <text x="974" y="1740" class="heading">SoC 译码 → 板载 DDR4</text>
+    <text x="974" y="1770" class="body">1 GiB 区域 @ 0x8000_0000</text>
   </g>
-  <text x="600" y="1820" class="small center">32 B private sectors, 64 B home lines. IF, PTW, VMU/MA &amp; DMA probe L1D; L2 prefetch: 4 data / 2 IF streams.</text>
+  <text x="600" y="1820" class="small center">私有扇区 32 B，归属节点缓存行 64 B。取指、PTW、VMU/MA 和 DMA 探测 L1D。L2 预取支持 4 条数据流和 2 条取指流。</text>
 
   <path d="M 64 1841 H 1136" stroke="#2b3c55"/>
-  <text x="64" y="1870" class="section">SOC SERVICES · OUTSIDE CPU_TOP</text>
+  <text x="64" y="1870" class="section">SoC 服务 · CPU_TOP 外部</text>
   <g id="system-services">
     <rect x="64" y="1886" width="324" height="112" rx="12" class="system"/>
-    <text x="84" y="1919" class="heading">Low BRAM · 256 KiB</text>
-    <text x="84" y="1949" class="body">CPU reads: 8 KiB I-cache + L0</text>
-    <text x="84" y="1977" class="small">0x0000_0000 · write-through stores</text>
+    <text x="84" y="1919" class="heading">低地址 BRAM · 256 KiB</text>
+    <text x="84" y="1949" class="body">CPU 读 · 8 KiB 指令缓存 + L0</text>
+    <text x="84" y="1977" class="small">0x0000_0000 · 存储写直达</text>
     <rect x="438" y="1886" width="324" height="112" rx="12" class="system"/>
     <text x="458" y="1919" class="heading">AXI → SoC MMIO</text>
     <text x="458" y="1949" class="body">UART · FIFOs · NIC / DMA AXI-Lite</text>
     <text x="458" y="1977" class="xs">APLIC (5) → M/S IMSIC · CLINT · MemErr</text>
     <rect x="812" y="1886" width="324" height="112" rx="12" class="system"/>
-    <text x="832" y="1919" class="heading">JTAG debug</text>
-    <text x="832" y="1949" class="body">DTM → debug module → core</text>
-    <text x="832" y="1977" class="small">Halt · resume · single-step</text>
+    <text x="832" y="1919" class="heading">JTAG 调试</text>
+    <text x="832" y="1949" class="body">DTM → 调试模块 → 内核</text>
+    <text x="832" y="1977" class="small">暂停 · 恢复 · 单步</text>
   </g>
-  <text x="52" y="2046" font-size="16" fill="#a9bad0">Functional overview · selected connections · I / D / V badges link the two views</text>
+  <text x="52" y="2046" font-size="16" fill="#a9bad0">功能概览 · 只展示部分连接 · I / D / V 标记关联上下两幅图</text>
 </svg>

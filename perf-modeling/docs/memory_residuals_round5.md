@@ -1,234 +1,61 @@
-# Memory residual audit
+# 内存剩余审计
 
-**Round 5 remains blocked. The optional profile fixes cold full-line write
-traffic, but the accuracy gates do not permit adopting it as the default.**
-U08 stays **-18.92%**, 139.7 versus 172.3 MB/s; sequential read stays **-4.60%**,
-126.1 versus 132.2 MB/s. Three historical RTL comparisons and four published
-regression budgets still fail. The candidate fails at least one cycle or traffic
-gate in **27 of 38 native groups**, and **7 of 21 pair ratios** fail. None is an
-approved exception.
+**第五轮测试仍然受阻。可选的配置文件可以解决冷全线路写流量问题，但精度限制使得无法将其作为默认方案。** U08 的读写速度保持在 **-18.92%** 水平，分别为 139.7 和 172.3 MB/s，顺序读取速度则保持在 **-4.60%** 水平，分别为 126.1 和 132.2 MB/s。三次历史 RTL 对比以及四次已发布的回归测试均未能通过。该候选方案在 **38 个本土群体中的 27 个** 中的至少一个周期或流量门存在失败情况，且 **21 对中的 7 对比例** 也未能通过。 “无”是一个被认可的例外情况。
 
-The [numerical audit](../results/memory_service_r5/acceptance.md) compares
-each kernel group's five-run median with a model prediction. It lists
-failed metrics and relevant model limitations, paired DMA effects,
-historical RTL comparisons, and published residuals. Individual windows
-are in [`measurements.jsonl`](../results/x3_copy_pair/measurements.jsonl).
-The [capture study](memory_residuals_round4.md) preserves the
-accepted acquisition and endpoint derivation. The [R3 audit](memory_residuals_round3.md)
-preserves the historical scheduler probes and their remaining gaps.
+[数值审计](../results/memory_service_r5/acceptance.md) 将每个内核组的五次运行中位数与模型预测结果进行比较。它列出了失败的指标、相关的模型限制、相关的 DMA 效应、历史上的 RTL 比较结果，以及已发布的残差数据。各个窗口的数据则存储在 [`measurements.jsonl`](../results/x3_copy_pair/measurements.jsonl) 中。 [采集研究](memory_residuals_round4.md) 保留了已接受的采集和端点导出。[R3 审计](memory_residuals_round3.md) 保留了历史调度器探测及其剩余的间隔。
 
-## Accepted evidence and fit boundaries
+## 已接受的证据和适配边界
 
-The accepted set remains 160 nonperiodic and 30 periodic windows, with five
-executions per group, clean ECC and all acquisition gates passing. The
-[manifest](../results/x3_copy_pair/manifest.json),
-[raw records](../results/x3_copy_pair/measurements.jsonl), and
-[refresh samples](../results/x3_copy_pair/refresh_samples.json) retain their
-identities. No failed or superseded acquisition is added to the fit.
+被接受的集合仍然包含 160 个非周期性窗口和 30 个周期性窗口，每组有五次执行，所有数据的 ECC 校验均通过，且所有采集门都通过了验证。[清单](../results/x3_copy_pair/manifest.json)、[原始记录](../results/x3_copy_pair/measurements.jsonl) 和 [刷新样本](../results/x3_copy_pair/refresh_samples.json) 的身份保持不变。没有失败的或被替换的采集数据被添加到拟合数据中。
 
-The current capture uses RTL `816a109e9`; the older look-ahead controls use
-`699b7068`. Full-line store acquisition exists only in the newer reference.
-The candidate uses the capture's cache geometry, equal CPU/home periods and
-physical addresses. It executes and drains priming and any preceding half
-before each measured window. It does not substitute a synthetic dirty cache
-image. Scalar instruction bodies remain representative, not executable-bound
-instruction replay.
+当前的捕获使用 RTL 中的 `816a109e9`，较早的预取控制则使用 `699b7068`。全线存储获取仅存在于较新的参考设计中。该候选方案采用捕获的缓存几何结构、相同的 CPU/归属节点周期以及物理地址。它在每个测量窗口之前执行并清空缓存以及之前的所有数据。它不会替代合成脏缓存镜像。标量指令体仍然具有代表性，而不是可执行的指令重放。
 
-Counter 120 divided by clean random-chase fills measures 53.00984 occupied
-fill-slot cycles. Matched constant-service RTL controls establish an `L + 12`
-boundary, giving a **41.00984-cycle read endpoint**. Counter 134 divided by
-the read-dirty window's 8,192 writebacks measures 33.97302 cycles. Its control
-is `L + 5`, giving a **28.97302-cycle write endpoint**. These observations
-alone choose the candidate's fixed read/write components. Application cycle
-counts, copy throughput and DMA slowdown are held out. The fit records every
-trial and uses a half-cycle absolute endpoint tolerance; it never adjusts a
-kernel multiplier or the target means.
+计数器 120 除以干净的随机填充操作，得到的占用填充槽的循环次数为 53.00984。匹配的恒定服务 RTL 控制机制定义了一个 `L + 12` 边界，从而得到一个 **41.00984 次循环读取终点**。计数器 134 除以读脏数据窗口的 8,192 次写回操作，得到的循环次数为 33.97302。其控制为 `L + 5`，输出为 **28.97302 周期写入终点**。仅凭这些观测结果就能确定候选设备的固定读写组件。应用程序的循环计数、复制吞吐量以及直接内存访问的减速情况则不予考虑。该模型记录每次试验的结果，并采用半周期绝对终点容差，它不会调整核乘数或目标均值。
 
-The selected candidate gives **41.71709 read cycles** and **29.63452 write
-cycles**, errors of +0.70725 and +0.66150 against those endpoint targets.
-Both miss the fixed half-cycle fit gate. Eight retained trials bracket a
-discontinuous response caused by integer completion edges and deterministic
-refresh phase. The bounded search is not proof that no other constants could
-match the means; the independent scheduling failures below already prevent
-adoption.
+选定的候选方案给出了 **41.71709 次读取周期** 和 **29.63452 次写入周期**，分别比那些目标值高出+0.70725 和+0.66150。两者都未通过固定的半周期拟合门限。在八次保留的试验中，出现了由整数完成边缘和确定性刷新阶段引起的不连续响应。有限搜索并不能证明没有其他常数能够匹配这些平均值，下面提到的独立调度失败已经阻碍了该技术的应用。
 
-The generated memory settings supply `tRP=tRCD=19`, `tRFC=467`, `tREFI=10400`,
-`tRTW=13`, and `tWTR_L/S=10/4` memory clocks, with a 750 ps memory period.
-Using the recorded 6206.0606253182 ps CPU period gives 4.59229 cycles for
-precharge plus activation, a 1256.83593-cycle refresh period and a
-56.43677-cycle blackout. These values are not tuned to the holdouts.
-The home data component is constrained separately by the matched L80 L2
-chase: 63,570 model cycles versus 64,627 RTL cycles (-1.64%) at a ten-cycle
-component. The four-point sensitivity record is retained in
-[fit_seed.json](../results/memory_service_r5/fit_seed.json).
+生成的内存设置提供了 `tRP=tRCD=19`、`tRFC=467`、`tREFI=10400`、`tRTW=13` 和 `tWTR_L/S=10/4` 个内存时钟，其内存周期为 750 皮秒。使用记录的 6206.0606253182 皮秒的 CPU 周期，可以得出预充电和激活需要 4.59229 个周期，刷新周期为 1256.83593 个周期，黑屏时间为 56.43677 个周期。这些数值并未针对那些未能成功迁移的节点进行调整。归属节点的数据组件通过匹配的 L80 L2 追踪机制进行了单独约束：63,570 个模型周期，而 RTL 周期为 64,627 个周期，相差-1.64%，该差异以 10 个周期的幅度体现。四点灵敏度记录被保留在 [fit_seed.json](../results/memory_service_r5/fit_seed.json) 中。
 
-## U08: full-line reads are explained; memcpy is still open
+## U08：已解释全线读取方式，memcpy 的问题仍待解决
 
-The model now has byte masks, the three-cycle youngest-record gather,
-twelve-cycle lower/upper pair wait, sibling ownership checks and paired
-installation. A complete 64-byte overwrite sends GetMZero, installs both
-32-byte sectors and holds its endpoint through the upper installation.
-Incomplete or conflicting acquisitions retain GetM when the RTL requires it.
-Store look-ahead excludes older records and live store owners in a conflicting
-home set through U. Dirty victims still require recalls and writeback.
+该模型现在包含字节掩码、三周期最年轻记录收集、十二周期上下界等待、兄弟所有权检查以及配对安装功能。完整的 64 字节覆盖操作会发送 GetMZero 指令，安装两个 32 字节的扇区，并通过上层安装操作保持其端点状态。在不完整或存在冲突的存储中，当 RTL 需要时，仍保留 GetM。存储预取会排除较早的记录，以及位于冲突归属节点中的存储所有者。处于“脏状态”的待替换行仍然需要回读和写回操作。
 
-An L1D/home probe in `816a109e9` passed all eleven full-line pressure tests.
-Across their independent resets it observed 256 pair decisions and 256 upper
-installations, 765 gather cycles, 3,762 pair-wait cycles and 5,477 sibling
-conflict cycles. The [patch and counts](../results/memory_service_r5/rtl_probe.json)
-bind these observations to the sources. They are aggregate rule evidence,
-not a single throughput window.
+在 `816a109e9` 中的 L1D/归属探测成功通过了全部 11 个全线压力测试。在它们各自的复位过程中，观察到了 256 次配对决策、256 次上层安装、765 次收集周期、3,762 次配对等待周期以及 5,477 次兄弟冲突周期。[补丁与计数](../results/memory_service_r5/rtl_probe.json) 将这些观察结果与源进行关联。它们是综合规则证据，而不是单一的吞吐量窗口。
 
-The native cold-write model test now gives exactly **one memory read for
-8,192 written lines**, or **0.0001220703125 reads/line**, matching all five
-accepted write-clean observations. The old path charged approximately
-**one read/line**. Tests require reads for incomplete or conflicting
-acquisitions and retain writeback credit through dirty upper installation.
-This closes the specific transaction-count discrepancy identified in R4.
+当前的原生冷写模型测试现在能够精确得到 **对 8,192 条写入数据行进行一次内存读取** 或 **0.0001220703125 每行一行内容** 的结果，这满足了所有五个被认可的写清观测值的要求。旧的路径所记录的数值约为 **一行内容**。测试需要读取不完整或冲突的数据，并且能够在脏数据状态下保留写回的信用。这解决了在 R4 中发现的特定事务计数差异问题。
 
-It does not close memcpy. Candidate comparisons retain source-load replay,
-SQ launch, late victim selection and shared home completion inaccuracies.
-The full-line option is therefore not promoted. Historical U08 is unchanged
-from R4: **-18.92% to -18.92%** (139.7 versus 172.3 MB/s), compared with the
-original 94.1 MB/s (-45.36%). The current bare-metal endpoint cannot identify
-the historical Linux fit's translation contribution, whose provenance has
-0.54 DTLB misses per hop. Replacing the older 148-cycle parameter with 41
-would conflate those targets. The conditional 883.8 ns/load floor and
-861.1 ns ceiling remain documented in the R4 audit; this is a bound on that
-parameter interpretation, not a claim of hardware impossibility.
+它不会关闭 memcpy。候选比较会保留源加载重放、SQ 启动、延迟待替换行选择以及归属节点完成的不准确性。因此，全线选项不会被推广。 Historical U08 与 R4 相比没有变化：**-18.92% 至 -18.92%** 的速度分别为 139.7 MB/s 和 172.3 MB/s，而原始速度为 94.1 MB/s，降低了 45.36%。当前的裸机端无法识别历史 Linux 版本对性能提升的贡献，其传输过程中每跳的延迟为 0.54 DTLB 次。将较早的 148-cycle 参数替换为 41 会导致这些目标发生冲突。条件性的 883.8 纳秒/加载下限和 861.1 纳秒上限在 R4 审计报告中仍有记载，这只是对该参数解释的限制，并非硬件上不可能实现的断言。
 
-## U04: DMA pause is implemented; predictive agreement remains open
+## U04：已实现 DMA 暂停功能，预测性一致性问题仍待解决
 
-The optional capture adapter offers one coherent 32-byte transfer at a time.
-Read completion consumes G; write completion waits through C/U. It reproduces
-the accepted 2,048-byte periodic copy every 131,072 CPU cycles, including
-source/destination restart and final abort/drain. New prefetch loading pauses
-through seven quiet home edges. Training observations and an already loaded
-offer continue; no average-duty throughput multiplier is used.
+可选的捕获适配器每次提供一次连贯的 32 字节传输。读取完成操作会消耗 G 时间，写入完成操作则会在 C/U 时间内等待。该适配器每 131,072 个 CPU 周期会复制一次被接受的 2,048 字节数据副本，包括源端/目的端的重新启动以及最终的终止/清空操作。新的预加载操作在七个安静的归属节点处暂停。训练观察结果以及已经加载的 offer 仍然继续，没有使用平均负载的吞吐量乘数。
 
-A second probe passed the same eleven tests and observed a probe handshake
-for all 328 resident DMA-read and 15 resident DMA-write decisions, including
-absent L1D sectors. Decision-to-probe was two home edges; clean read R-to-G
-was two. Write service traversed R-to-W, W-to-I and I-to-G in 2, 3 and 2 edges.
-The [stage distributions](../results/memory_service_r5/dma_probe.json) also
-retain the slower dirty cases. The adapter pins the home image through C/U
-and models the absent-sector path. Use disjoint CPU and DMA buffers. At
-service time it rejects a DMA sector held by an L1D line, store record,
-writeback, or request endpoint.
-The component harness leaves the clean-admission input at zero; it does not
-contain the CPU admission interface. The adapter's assumed clean cut for
-disjoint buffers and its minimum transport spans therefore remain unvalidated
-in the integrated CPU, even though mandatory probe and post-reply stages were
-observed. The complete DMA acceptance rate is checked separately.
+第二个探测程序通过了相同的 11 项测试，并观察到所有 328 个归属节点上的 DMA 读取操作和 15 个归属节点上的 DMA 写入操作都进行了探测握手，包括没有 L1D 扇区的操作。探测程序执行的时间是两个归属节点的边缘时间，干净的 R-to-G 读取操作则需要两个边缘时间。写入服务通过 2 条、3 条和 2 条边分别处理 R 到 W、W 到 I 以及 I 到 G 的传输。[阶段分配](../results/memory_service_r5/dma_probe.json) 还保留那些传输速度较慢的脏数据情况。适配器通过 C/U 将归属节点镜像进行存储，并模拟缺失扇区的路径。使用不相交的 CPU 和 DMA 缓冲区。在服务时间，它会拒绝由 L1D 缓存行持有的 DMA 扇区、存储记录、写回或请求端点。验证框架会将清洁准入输入值置为零，该组件并不包含 CPU 准入接口。该探测器的假设性处理机制，用于处理不连续的缓冲区和最小传输跨度，因此在集成 CPU 中并未得到验证，尽管观察到了强制性的探测和回复阶段。完整的 DMA 接受率则通过单独的方式进行检查。
 
-Before R5 the model had no executable coherent-DMA prediction. It now produces
-continuous and periodic holdouts, recorded with measured/model ratios and
-pause fractions in the [candidate audit](../results/memory_service_r5/acceptance.md#pair-and-dma-ratios).
-The measured periodic read penalty is **8.20% / 8.28%** across the two halves;
-copy is **0.90% / 1.06%**. The candidate predicts **+0.43% / -0.10%** for
-periodic read, giving ratio residuals of **-7.18% / -7.74%** against the 5%
-gate. Its copy penalties are +0.22% / +0.13%, within the ratio gate even though
-absolute copy cycles fail. The median ratios of pause counts to timed cycles
-are **8.68–9.46%**. The pause counter includes work outside the timed interval.
-The first periodic-copy half predicts only **2.57% pause** against **9.37%**
-measured. Its pause-cycle/accepted-request diagnostic is **26.52** versus
-**97.78**, despite the same programmed burst length and period. These are
-quotients of window counters, not individual transaction latencies. The
-minimum transport model does not reproduce the observed occupancy.
-Transport, array/result arbitration and instruction dependencies remain
-approximate, and the bounded interrupt instructions are omitted. Their
-measured median upper bound is at most 0.219% of a window, too small to absorb
-large ratio errors. Neither these schedules nor their pause percentages
-establish Ethernet duty. U04 remains open rather than being assigned an
-invented pre-change zero slowdown.
+在 R5 版本之前，该模型没有可执行的连贯 DMA 预测功能。现在，它会产生连续且周期性的暂停现象，这些暂停现象通过 [候选审计对象](../results/memory_service_r5/acceptance.md#pair-and-dma-ratios) 中的测量值/模型比率以及暂停比例来记录。在两个半部分之间，测量的周期性读取惩罚为 **8.20% / 8.28%**，复制操作的相关惩罚为 **0.90% / 1.06%**。该候选者预测周期性读取的结果为 **+0.43% / -0.10%**，并给出了 **-7.18% / -7.74%** 与 5%门限之间的比率残差。尽管绝对复制周期失败，但在比率门限内，其复制惩罚分别为+0.22%和+0.13%。暂停次数与计时周期的比率中位数为 **8.68–9.46%**。暂停计数器包含超出定时间隔的工作内容。第一个周期性复制的半周期仅预测了 **2.57% 的暂停时间** 与 **9.37%** 之间的对比。其暂停周期/接受的请求诊断结果为 **26.52** 对比 **97.78**，尽管编程的突发长度和周期是相同的。这些是窗口计数器的商，而非单个事务的延迟时间。最小传输模型无法再现观察到的占用情况。传输、数组/结果仲裁以及指令依赖关系仍然保持近似状态，并且有限中断指令被省略了。它们测量得到的中值上限最多为窗口大小的 0.219%，这个数值太小，无法吸收较大的比例误差。这些调度方案以及它们的暂停百分比都无法确定以太网的工作负载。U04 仍然处于开放状态，而不是被分配一个人为设定的变化前的零减速。
 
-## U07: endpoint constraints are separate from command and sample behavior
+## U07：端点约束与命令和示例行为是分开的。
 
-The optional controller has eight open rows, bank selection from offset bits
-8:6, bank-group selection from bit 6 and rows beginning at bit 16. It adds
-precharge/activation, direction-change and periodic refresh waits to separately
-fitted fixed service. Queue slots, identity ownership and response arbitration
-retain the existing endpoint rules. Complete ACT/column command limits and
-the controller's queue/batch and refresh-postponement policies are not
-implemented. This is a constrained hypothesis, not a validated DDR4 controller.
+可选的控制器具有八行开放空间，行选择通过偏移位 8:6 进行，组选择通过位 6 进行，而起始于位 16 的行则用于特定用途。该控制器还增加了预充电/激活、方向切换以及周期性刷新等待时间，这些功能需要单独配置。队列槽位、身份所有权和响应仲裁仍遵循现有的端点规则。完整的 ACT/列命令限制以及控制器的队列/批处理及刷新/延期策略并未得到实施。这是一个受限的假设，而非经过验证的 DDR4 控制器。
 
-Measured row conflicts add **4.4594 cycles/hop**; one-bank groups add
-**1.0217 cycles/load** over seven-bank groups. The latter includes about
-0.68 cycles/load already present in constant-service RTL controls. It cannot
-all be attributed to physical bank serialization. The candidate gives
-**6.2991 cycles/hop** for the row contrast and **zero** for the bank contrast.
-Seven-bank service is 337,362 versus 435,803 cycles (-22.59%); one-bank service
-is the same 337,362 versus 452,539 (-25.45%). Its row-delay/shared-bus
-abstraction therefore fails the bank experiment despite using the generated
-address mapping. Neither contrast is fitted.
+测量到的行冲突会增加 **4.4594 循环/跳变**，单银行组相比七银行组会增加 **1.0217 周期/加载**。后者包括大约 0.68 个加载周期/加载操作，这些现象已经存在于恒定服务的 RTL 控制中。这些现象并非完全由物理银行序列化机制引起。该候选人给出的行对比值为 **6.2991 循环/跳变**，银行对比值为 **零**。七银行服务的次数分别为 337,362 次和 435,803 次，相差(-22.59%)，单银行服务的次数同样为 337,362 次和 452,539 次，相差(-25.45%)。因此，尽管使用了生成的地址映射，Its row-delay/shared-bus 抽象在银行实验中仍然未能通过测试。两种对比结果均未能被拟合。
 
-The sampled-load histogram has mode 88 cycles, p99 136–139 and maximum
-153–154. Its median rate above mode + 20 is **2.20947%**. The prior fixed-service
-control predicts zero tail, a **-100% relative residual**. The candidate
-records a nonconstant **endpoint** histogram with a **2.98223%** tail, but the capture's interval also
-contains CSR brackets and the sampled loop writes histogram and ordered-delta
-data. `capture_workloads.py` does not represent those instructions or writes.
-The two histograms are not the same observable, so the audit leaves the
-candidate's sampled-tail prediction unsupported and the 20% tail gate failed.
-Changing refresh duration or injecting random jitter to match that fraction
-would conceal the missing interval model. U07 moves from a constant endpoint
-to an explicit constrained hypothesis; tail, bank scheduling and bus direction
-remain unvalidated.
+加载的采样直方图的模式为 88 个周期，p99 为 136–139，最大值为 153–154。模式上方的中值速率加上 20 为 **2.20947%**。之前的固定服务控制预测零尾部，即 **-100% 相对残差**。该候选者记录了一个非恒定的 **端点** 直方图，该直方图具有 **2.98223%** 尾部特征。但是，捕获的间隔还包含了 CSR 区间，而采样循环则负责写入直方图和有序差分数据。`capture_workloads.py` 并不代表这些指令或写入操作。这两个直方图代表的不同观测值，因此审计结果认为候选人的采样尾部预测不可信，导致 20%的尾部阈值未能通过。改变刷新时间或引入随机抖动以匹配该比例，可以掩盖缺失的间隔模型。 U07 从恒定的终点转变为一个明确的约束假设，尾部、银行调度以及总线方向仍未被验证。
 
-## Historical RTL and published budgets
+## 历史 RTL 及已发布的预算
 
-The [numerical audit](../results/memory_service_r5/acceptance.md#historical-rtl-controls)
-retains all ten controlled-latency comparisons. Copy at L80 remains
-**+18.39%**, copy at L160 **+11.87%**, and read at L80 **+15.60%**, all outside
-5%. The other seven pass. Full-line stores remain disabled for this older
-reference. Refitting its deliberately fixed DDR latency from a newer native
-capture would invalidate the experiment. Its unresolved independent array
-arbiters, registered work/result/G/C/U selectors, completion pins, no-fill
-precedence, primary forwarding and W/WA ownership are listed in the R3 audit.
+[数值审计](../results/memory_service_r5/acceptance.md#historical-rtl-controls) 保留了所有十次控制延迟比较。在 L80 处进行复制的缓存行为 **+18.39%**，在 L160 处进行复制的缓存行为 **+11.87%**，在 L80 处进行读取的缓存行为 **+15.60%**，这些缓存行的数据量均未超过 5%。其他七次比较则通过。对于这一较早的参考存储，全线存储功能仍处于禁用状态。将其特意固定的 DDR 延迟从较新的原生捕获中重新设置，将会使实验无效。其未解决的独立阵列仲裁器、已经寄存的工作/结果/G/C/U 选择器、完成引脚、无填充优先级、主要转发以及 W/WA 所有权都在 R3 审计报告中有所记载。
 
-Calibration and the complete published residual study are rerun without
-changing their measurements or ceilings. Every numerical residual is unchanged
-from R4. Sequential read meets its documented 10% tolerance. Stride-64
-(-17.08%), write (-33.20%), memset (-33.14%) and DRAM chase (+7.53%) still fail
-their R1 absolute error plus five-percentage-point ceilings. The audit gives
-all ten measured values, predictions, before/after errors and ceilings. These
-four failures are not waived by passing protocol tests or BRAM replay.
+校准和完整的已发布的残差研究再次进行，但测量值和上限值保持不变。每个数值残差都与 R4 相比没有变化。顺序读取符合其记录的 10%容差要求。 Stride-64（-17.08%）、write（-33.20%）、memset（-33.14%）以及 DRAM chase（+7.53%）的 R1 绝对误差加上五个百分点的上限仍然未能达标。审计报告提供了所有十个测量值、预测值、误差变化以及上限值。这四种故障不会因为通过协议测试或 BRAM 重放而得到豁免。
 
-## Reproduction and disposition
+## 复制与处置
 
-The [candidate README](../results/memory_service_r5/README.md) supplies image
-commands, source identities and the check record. Archived R4 measurements
-and historical reference inputs are unchanged. The candidate is explicit
-and opt-in; configuration constructors and existing profiles keep their
-previous defaults. Remaining work is executable-bound sampled and stream
-replay, the unfinished home/controller schedule and a validated memory
-command scheduler, then the same gates. No further acquisition is asserted
-as a prerequisite, and no per-kernel fit is adopted.
+[候选者使用说明](../results/memory_service_r5/README.md) 提供镜像指令、源标识以及检查记录。存档的 R4 测量数据和历史参考输入保持不变。候选配置是明确的且可以自行选择，配置构建器和现有的配置文件仍保持之前的默认设置。剩余的工作包括可执行边界采样和流重放、未完成的归属节点/控制器调度，以及经过验证的内存命令调度器，然后还是同样的门控机制。没有进一步的采集作为前提条件，也没有采用每个内核单独适配的方式。
 
-### Concrete differences in the native stream comparison
+### 原生流比较中的具体差异
 
-The final candidate's cold read is 707,786 versus 369,356 cycles (+91.63%),
-with the same 8,192 memory reads. Read-dirty is 705,465 versus 430,695
-(+63.80%), with 8,192 reads and 8,192 writes. Its prefetch share is 18.20%
-versus 18.42%, so matching those traffic counters does not validate service
-inside L1D and the home. Copy-clean is 1,076,029 versus 684,982 cycles
-(+57.09%), and 16,130 versus 14,294 memory reads; its traffic also fails.
+最终候选者的冷读次数为 707,786 次，对比起 369,356 次，高出 91.63%，同时进行的 8,192 次内存读取次数也相同。读脏操作次数为 705,465 次，对比起 430,695 次，高出 63.80%，同时进行的 8,192 次读取和 8,192 次写入操作次数也相同。其预取份额为 18.20%，而对手为 18.42%，因此这些流量统计结果并不能验证 L1D 及归属节点内部的服务状况。复制-清除操作次数为 1,076,029 次，对手为 684,982 次，增幅为 57.09%，内存读取次数方面，其读取次数为 16,130 次，对手为 14,294 次，其流量统计结果同样存在缺陷。
 
-The candidate retains the historical controller-based hint residency lookup;
-`816a109e9` enables `PREFETCH_PORT`, which checks hints on the hit port. The
-current multiway L1D uses NRU with 1-in-128 bimodal insertion. The model's
-L1D uses tree PLRU with 1-in-32 insertion. The L2 home uses tree PLRU.
-Registered record-conflict snapshots,
-source-load replay and the full home engine/array/result schedule remain
-incomplete. These are architectural differences, not DDR fit parameters.
+该候选方案保留了基于历史控制器的提示驻留查找机制，`816a109e9` 使得 `PREFETCH_PORT` 生效，从而可以检查命中端口上的提示。当前的多路 L1D 采用 NRU，并采用 1-in-128 的双模式插入方式。该模型的 L1D 则采用树形 PLRU，并采用 1-in-32 的插入方式。L2 归属节点则采用树形 PLRU。已经寄存的记录冲突快照、源加载重放以及完整的归属节点引擎/数组/结果调度仍然不完整。这些是架构上的差异，而非 DDR 适配参数。
 
-The [captured instruction order](../results/memory_service_r5/instruction_order.json)
-provides another independent check. The read loop computes seven addresses
-before four consecutive loads; the scalar generator interleaves address work,
-loads and accumulations. It emits 294,917 operations against 278,569 measured
-instructions in the read window. Copy has 294,917 operations against 344,098
-instructions; write has 229,381 against 229,411. These are representative
-operations, not a decoded trace. The count differences alone do not explain
-the cycle excess, but they disqualify attributing the entire error to memory
-service. A new endpoint constant cannot repair the port, replay and instruction
-schedule while respecting the independent read/write constraints.
+[捕获的指令顺序](../results/memory_service_r5/instruction_order.json) 提供了另一个独立的检查。读取循环在连续四次加载之前计算七个地址，标量生成器交错处理地址、加载和累加操作。在读取窗口中，它执行了 294,917 次操作，而实际执行的指令数量为 278,569 条。复制操作共有 294,917 次，而指令数量为 344,098 次，写入操作则有 229,381 次，而指令数量为 229,411 次。这些只是代表性的操作，并非解码后的详细记录。仅这些计数差异并不能解释周期过剩的现象，但它们足以表明将整个错误归咎于内存服务是不合理的。一个新的端点常量无法在尊重独立读/写约束的同时修复端口、重放以及指令调度问题。

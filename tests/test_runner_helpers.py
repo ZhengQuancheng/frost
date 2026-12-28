@@ -1845,7 +1845,7 @@ def test_rerun_setting_reaches_the_bench(monkeypatch: pytest.MonkeyPatch) -> Non
 def test_single_run_entries_are_the_ones_tests_readme_lists() -> None:
     """The table of applications that run once matches the registry."""
     readme = (Path(test_run_cocotb.__file__).parent / "README.md").read_text()
-    table = readme.split("| Entries that run once | Reason |", 1)[1].split("\n\n", 1)[0]
+    table = readme.split("| 仅运行一次的条目 | 原因 |", 1)[1].split("\n\n", 1)[0]
     single = {
         name
         for name, config in test_run_cocotb.TEST_REGISTRY.items()

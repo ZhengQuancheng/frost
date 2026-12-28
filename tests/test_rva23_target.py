@@ -1126,7 +1126,7 @@ def test_readmes_quote_the_ordered_signatures() -> None:
     sw_readme = (target.ROOT / "sw/README.md").read_text()
     for text in (tests_readme, verif_readme, sw_readme):
         assert "@@" not in text
-    table = tests_readme.split("| Ordered signature |")[1].split("\n\n")[0]
+    table = tests_readme.split("| 有序签名 |")[1].split("\n\n")[0]
     rows = {
         match[1]: tuple(int(value.replace(",", "")) for value in match.groups()[1:])
         for match in re.finditer(
@@ -1140,7 +1140,8 @@ def test_readmes_quote_the_ordered_signatures() -> None:
         assert rows[name] == (records, size, watchdog, spike), name
     counts = dict(
         re.findall(
-            r"\[(\w+)\]\(cocotb_tests/\w+\.py\) checks (\d+) records", verif_readme
+            r"\[(\w+)\]\(cocotb_tests/\w+\.py\) 每次复位后检查 (\d+) 条记录",
+            verif_readme,
         )
     )
     assert {name: int(count) for name, count in counts.items()} == {

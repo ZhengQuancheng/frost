@@ -1,61 +1,36 @@
-# FROST Performance Model — RTL Correlation & Trace Extraction Guide
+# FROST 性能模型——RTL 相关性分析与跟踪提取指南
 
-This document describes the methodology for capturing cycle-accurate microarchitectural and memory traces from FROST Verilator RTL simulations, validating trace contracts, and correlating hardware RTL measurements against the fast architectural performance model.
-
----
-
-## 1. Overview & Objectives
-
-The performance model approximates cycle counts for `platform_top` using
-Verilator RTL traces for comparison. Probes read simulation state without
-driving RTL signals. Set separate output paths for the aggregate trace,
-counters, and manifest. The manifest records wall time and available binary
-and tool identities, plus the DDR seed when supplied.
+本文档描述了从 FROST Verilator RTL 仿真中捕获周期精确的微架构和内存跟踪数据的方法，验证跟踪数据的准确性，并将硬件 RTL 测量结果与快速的架构性能模型进行关联。
 
 ---
 
-## 2. Trace Contract & Event Schema
+## 1. 概述与目标
 
-The first record in the JSONL trace is `meta`. The real-program bench
-records dispatch from the ROB allocation valid and slot-2 packet,
-retirement from the two commit valids, and AXI requests and responses on
-valid-and-ready handshakes. It sums stall cycles in the counters. Idle
-cycles can be absent. Each AXI request's `bytes` field records the 64-byte
-bus width. Local data and fetch clients can transfer narrower values.
-
-`calibration/trace_contract.py` checks JSON objects for known event names,
-required common and event-specific fields, nondecreasing integer CPU cycle
-stamps, and a `bytes` value of 64 for requests. It requires a `meta` header
-and permits additional fields. The
-[event table](../README.md#supported-trace-events) also lists the accepted
-cache, MSHR, and backpressure records. `calibration/trace_schema.json`
-documents the fields.
-
-CoreMark calibration also uses `frost-instructions-v1`, a separate compressed
-instruction stream. Its [contract](instruction_capture.md) contains dynamic
-PCs, binary bytes, architectural operands, resolved addresses and recorded
-prediction tiers. The replay consumes these instruction records.
+该性能模型使用 Verilator RTL 追踪来近似 `platform_top` 的循环计数，以便进行比较。探测工具读取仿真状态，而不驱动 RTL 信号。为聚合追踪、计数器和 manifest 分别设置独立的输出路径。该清单记录了执行时间、可用的二进制文件及工具标识，以及提供的 DDR 种子值。
 
 ---
 
-## 3. How to Extract Traces from Verilator RTL
+## 2. 追踪约定与事件架构
 
-Trace extraction is integrated into the cocotb test harness (`verif/cocotb_tests/calibration_trace.py`, called from `verif/cocotb_tests/test_real_program.py`). When the target environment variables are set, the testbench emits aggregate records only inside the timed region. The separate instruction observer also follows earlier register writes to resolve addresses in that region. A simulation that lacks a signal the capture reads fails with an error that names the signal.
+JSONL 跟踪中的第一条记录是 `meta`。实际程序测试平台的分派来自 ROB 分配的有效数据包和 slot-2 数据包，指令退休来自两个有效的提交，还有关于有效且准备好的握手过程中的 AXI 请求和响应。该记录还统计了测试平台中的停顿周期。空闲周期可能不存在。每个 AXI 请求的 `bytes` 字段记录了 64 字节的总线宽度。本地数据和取指客户端可以传输更窄的值。
 
-### Example: CoreMark Trace Extraction
+`calibration/trace_contract.py` 会检查 JSON 对象中是否存在已知的事件名称、必需的通用字段和特定于事件的字段、非递减的整数 CPU 周期标记，以及请求中所需的 `bytes` 值为 64。它需要一个 `meta` 头部，并允许添加额外的字段。 [事件表](../README.md#supported-trace-events) 还列出了被接受的缓存、MSHR 以及背压记录。`calibration/trace_schema.json` 则记录了相关字段。
 
-Follow the [BRAM CoreMark recipe](../README.md#step-1-execute-simulation-with-trace-capture)
-to capture both streams. The window starts the cycle after the return from
-`start_time` retires and includes both slots in the cycle in which the first
-instruction of `stop_time` retires. The bench finds those PCs in `sw.S`.
-`FROST_CALIBRATION_START_PC` and `FROST_CALIBRATION_STOP_PC` override either
-end. Other programs default to the whole run.
+CoreMark 校准还使用了 `frost-instructions-v1`，这是一种独立的压缩指令流。[约定](instruction_capture.md) 则包含动态 PC 值、二进制字节、架构操作数、解析后的地址以及记录的预测层。重放过程会消耗这些指令记录。
 
-Set `FROST_GIT_COMMIT` from the host checkout. Without it, the recorder
-tries Git and records `unknown` if it cannot resolve HEAD. Relative paths
-start at the repository root. Use a fresh output directory for each capture.
+---
 
-### Example: Tomasulo Microarchitectural Benchmark Suite
+## 3. 如何从 Verilator RTL 仿真中提取轨迹
+
+验证框架将 Trace extraction 集成到了 cocotb 测试验证框架中（`verif/cocotb_tests/calibration_trace.py`，由 `verif/cocotb_tests/test_real_program.py` 调用）。当目标环境变量被设置后，测试验证框架仅在定时区域内输出聚合记录。单独的指令观察器还会跟踪早期的寄存器写入操作，以解析该区域中的地址。如果仿真过程中缺少用于捕获读取数据的信号，那么仿真将会出现错误，错误提示中也会指出该信号的重要性。
+
+### 示例：CoreMark 轨迹提取
+
+跟随 [BRAM CoreMark 算法](../README.md#step-1-execute-simulation-with-trace-capture) 来捕获两个流。该窗口从 `start_time` 退休后开始新一轮周期，并包含 `stop_time` 的第一个指令退休的那一轮中的两个槽位。测试平台会在 `sw.S` 中找到这些 PC 值。`FROST_CALIBRATION_START_PC` 和 `FROST_CALIBRATION_STOP_PC` 可以覆盖这两个端点的信息。其他程序默认采用全运行模式。
+
+从主机 checkout 中设置 `FROST_GIT_COMMIT`。如果没有设置该值，记录器会尝试使用 Git 来获取 HEAD，如果无法获取 HEAD，则记录 `unknown`。相对路径以仓库根目录为起点。每次捕获时，应使用新的输出目录。
+
+### 示例：Tomasulo 微架构基准测试套件
 ```bash
 FROST_CALIBRATION_TRACE_PATH=tests/calibration/tomasulo_perf/events.jsonl \
 FROST_CALIBRATION_COUNTERS_PATH=tests/calibration/tomasulo_perf/counters.json \
@@ -65,7 +40,7 @@ FROST_GIT_COMMIT=$(git rev-parse HEAD) \
 ./scripts/frost.py cocotb tomasulo_perf
 ```
 
-### Example: DDR Memory-Level Parallelism (MLP) Stress Test
+### DDR 内存级并行性（MLP）压力测试
 ```bash
 FROST_CALIBRATION_TRACE_PATH=tests/calibration/ddr_mlp_test/events.jsonl \
 FROST_CALIBRATION_COUNTERS_PATH=tests/calibration/ddr_mlp_test/counters.json \
@@ -77,23 +52,11 @@ FROST_GIT_COMMIT=$(git rev-parse HEAD) \
 
 ---
 
-## 4. Validating Trace Integrity & Calibration
+## 4. 验证跟踪的完整性及校准
 
-For CI's current binary-bound BRAM comparison, use `--baseline`, `--manifest`,
-`--counters` and `--instructions`. The comparator validates the UART report
-and trace digest, checks binary hashes, run, memory tier, and window PCs
-between the instruction stream and manifest, and compares the RTL commit
-and retirement count across the streams. The counter totals check the
-aggregate stream, and the IPC gate uses a 10% tolerance. See the
-[CI comparison command](../README.md#calibration-check-in-ci).
+对于 CI 当前基于二进制边界的 BRAM 比较，使用 `--baseline`、`--manifest`、`--counters` 和 `--instructions`。该比较器会验证 UART 报告和跟踪摘要，检查二进制哈希值、运行状态、内存层以及指令流与清单之间的窗口 PC，并比较不同流中的 RTL 提交和指令退休次数。计数器总计用于检查整体数据流，而 IPC 门采用 10%的容差范围。详见 [比较命令](../README.md#calibration-check-in-ci) 部分。
 
-An aggregate-only comparison with `--model-run` checks the event contract
-and records deltas in cycles and retired operations. Pass the event
-header's commit as `--rtl-commit`. For generic comparisons, the header or
-capture manifest supplies the `benchmark` label. CoreMark requires a manifest
-with `coremark_uart` and a matching `trace_sha256`. Use the synthetic model
-fixture with the shell variables and files from the
-[BRAM CoreMark capture](../README.md#step-1-execute-simulation-with-trace-capture).
+仅基于聚合结果的与 `--model-run` 的比较会检查事件约定，并记录周期和已退休操作的差异。将事件头部的提交标记为 `--rtl-commit`。对于通用比较，头部或捕获清单会提供 `benchmark` 标签。 CoreMark 要求一个包含 `coremark_uart` 值的清单文件，以及与之匹配的 `trace_sha256` 值。请使用来自 [BRAM CoreMark 捕获](../README.md#step-1-execute-simulation-with-trace-capture) 的壳变量和文件，结合合成模型工具进行构建。
 
 ```bash
 ./scripts/frost.py run python3 perf-modeling/tools/run_calibration.py \
@@ -104,84 +67,42 @@ fixture with the shell variables and files from the
     --model-run perf-modeling/results/coremark/model_coremark_output.json
 ```
 
-The baseline check prints the deltas and exits with 1 if a check fails.
-With `--refresh`, a passing check updates the baseline figures and
-instruction and source identities.
+基线检查会打印出差异信息，如果检查失败，则会输出 1。使用 `--refresh` 时，通过检查后会更新基线数据以及指令和源代码的标识。
 
 ---
 
-## 5. Directory Structure & Deliverables
+## 5. 目录结构与交付成果
 
-The original CoreMark manifest records binary hashes, tool versions and
-window boundaries. The Tomasulo and DDR MLP manifests record a memory-image
-hash and duration, with both boundary cycles set to zero. Their
-`calibration.json` files summarize the aggregate traces with `model: null`.
+原始的 CoreMark 清单记录了二进制哈希值、工具版本以及窗口边界。Tomasulo 和 DDR MLP 清单则记录了内存映像的哈希值及持续时间，其中两个边界周期都被设定为零。它们的 `calibration.json` 文件则总结了所有相关的跟踪信息，其中 `model: null` 部分则包含了详细信息。
 
-New captures write to the requested paths. The aggregate trace records
-cycle-accurate events in the timed region and identifies the workload in the
-first `meta` record's `benchmark` field. `FROST_CALIBRATION_COUNTERS_PATH`
-selects the file for cycle and uop counts, IPC, dispatch and retirement slot
-distributions, and AXI totals.
+新的捕获数据被写入指定的路径。聚合跟踪记录定时区域内的周期性事件，并在第一个 `meta` 记录中的 `benchmark` 字段中标识了工作负载。 `FROST_CALIBRATION_COUNTERS_PATH` 用于选择用于周期和 UOP 计数、IPC、分派以及指令退休槽位分布和 AXI 总数的文件。
 
-`FROST_CALIBRATION_MANIFEST_PATH` selects the file for run identity,
-available binary hashes, memory tier and DDR settings, simulated clock,
-timed window, and wall time. The commit comes from `FROST_GIT_COMMIT` or
-Git when it is unset. The recorder gets the compiler version from the
-program's ELF, tool versions from cocotb and the simulator, and the clock
-from the bench. The recorder writes CoreMark's validated UART report in
-`coremark_uart` and the event trace's SHA-256 digest in `trace_sha256`.
-`run_calibration.py` writes the comparison to the path given by `--out`.
+`FROST_CALIBRATION_MANIFEST_PATH` 选择用于运行身份的文件、可用的二进制哈希值、内存层以及 DDR 设置、模拟时钟、计时窗口以及墙时间。当这些设置未设置时，提交来自 `FROST_GIT_COMMIT` 或 Git。测试平台从程序的 ELF 文件中获取编译器版本，从 cocotb 和模拟器中获取工具版本，同时从测试平台中获取时钟信息。测试平台将经过验证的 CoreMark UART 报告写入 `coremark_uart`，将事件跟踪的 SHA-256 摘要写入 `trace_sha256`。 `run_calibration.py` 将比较结果写入由 `--out` 指定的路径中。
 
-## 6. Memory-system resource comparisons
+## 6. 内存系统资源对比
 
-`tools/sweep_memory.py` writes workload results and a direct controller probe with source hashes and full configurations. The controller probe uses sequential 64-byte reads balanced across physical channels. It measures the ID budget needed for the configured service rate behind one shared AXI read port. It does not predict how many independent misses a CPU program can generate. Compare its saturation point with the workload's load queue, cache miss slots, and observed AXI occupancy.
+`tools/sweep_memory.py` 将工作负载结果以及包含源哈希值和完整配置信息的直接控制器探测数据写入存储设备。该控制器探测采用顺序读取方式，每次读取 64 字节的数据，并在物理通道之间均衡分布。它测量在单个共享 AXI 读取端口下，为配置的服务速率所需的 ID 预算。它无法预测一个 CPU 程序能够产生多少未命中的情况。需要将其饱和点与工作负载的队列、缓存未命中槽位以及观察到的 AXI 占用情况进行比较。
 
-Use the same binary, region, cache state, and memory timing for each RTL comparison point. Compare simulated cycles and retired work. An IPC ratio alone can hide a change in the amount of work. Synthetic kernel micro-operation counts need not equal compiler instruction counts; report that difference with absolute and relative cycle errors.
+在每一个 RTL 比较点，使用相同的二进制码、区域、缓存状态以及内存时序。比较模拟出的周期数和已退休的工作量。仅 IPC 比率本身就可以掩盖工作量的变化。合成内核微操作计数不必等于编译器指令计数，需以绝对和相对循环误差的形式报告这一差异。
 
-The DDR kernel generators preserve addresses and dependency structure from the C loop bodies. They omit profiling and surrounding program activity and assume warm fetches and cold data. DDR bench chase addresses follow the benchmark's address-based data pattern. MLP addresses assume the seeded ring. Match `scale_shift` and `mlp_lines` to the program and record any eviction preparation. `passes` controls reuse within the model, independently of cocotb's reset-and-rerun setting.
+DDR 内核生成器保留了 C 循环体内的地址和依赖结构。它们省略了性能分析和周围程序的活动，并假设数据是从热缓存中获取的，而数据是从冷缓存中获取的。DDR 测试平台中的地址遵循基准测试中的基于地址的数据模式。MLP 地址则假设了种子环的存在。将 `scale_shift` 和 `mlp_lines` 与程序进行匹配，并记录任何逐出准备操作。`passes` 控制模型内的重用情况，这与 cocotb 的复位和重新运行设置无关。
 
-The default behavioral DDR endpoint represents the RTL simulation endpoint. The interleaved endpoint describes physical channels with explicit stripe size, queue depth, latency, and service interval. Its reads and writes share each physical channel's bandwidth and one AXI return port. It has no bank or refresh timing. Channel experiments record these settings separately from cache resource counts.
+默认的仿真行为 DDR 端点代表了 RTL 仿真的终点。交错端点描述了具有明确条带大小、队列深度、延迟和服务间隔的物理通道。其读写操作共享每个物理通道的带宽和一个 AXI 返回端口。它没有缓存或刷新时间设置。通道实验会分别记录这些设置以及缓存资源的数量。
 
-The AXI bridge preserves internal cache IDs until completion. Its pool size bounds live transactions independently of cache miss slots and wire width. It does not renumber or truncate IDs. A width comparison must specify which additional internal IDs can be issued. Production widths are four bits for L1D and five bits for L2 and the DDR port.
+AXI 桥会保留内部缓存 ID，直到操作完成。其缓存池大小不受缓存未命中情况或线路宽度的影响，不会重新编号或截断 ID。进行宽度比较时，需要明确可以分配哪些额外的内部 ID。 L1D 的生产宽度是四位，L2 和 DDR 端口的生产宽度是五位。
 
-In synthetic execution, an eligible load can use an idle registered CDB
-lane for early memory wakeup. Scalar replay uses that lane-limited path
-for integer and multiply issue. Memory pre-issue has a third load token
-even with both registered lanes occupied. A granted product can also wake
-integer consumers before broadcast. See [scalar replay timing](frontend_calibration.md)
-for lane priority and the hardware parameters used by CI.
+在合成执行中，一个符合条件的加载可以使用空闲的寄存 CDB 通道来实现内存提前唤醒。标量重放则使用这种通道限制的路径来进行整数运算和乘法发射。即使两个寄存通道都被占用，内存发射前仍然可以有一个第三加载令牌。已授予的产品也可以在广播之前唤醒整数消费者。有关通道优先级以及 CI 使用的硬件参数，请参阅 [标量重放时序](frontend_calibration.md)。
 
-Cache replacement in the model uses the `frost_cache.sv` tree-PLRU victim
-walk and skips reserved ways. Hits update replacement state. In caches
-with bimodal insertion enabled, an allocation updates it when the low
-five bits of the insertion LFSR are zero. Only the modeled L1D enables
-bimodal insertion by default. The multiway coherent L1D RTL uses 1-bit
-per-way NRU with 1-in-128 bimodal insertion. Abstract cache-stage timing
-can shift the sampling phase relative to RTL, so compare miss counts as
-well as cycles when evaluating capacity or insertion policy.
+该模型中的缓存替换采用 `frost_cache.sv` 树-PLRU 待替换行替换策略，并跳过已预留的路径。命中次数会更新替换状态。在启用了双模式插入的缓存中，当插入 LFSR 的低五位为零时，分配操作会更新替换状态。默认情况下，只有经过建模的 L1D 能够实现双模式插入。多路一致性 L1D 的 RTL 采用每路 1 位的 NRU 结构，并采用 1/128 的双模式插入方式。摘要中的缓存阶段时序可能会使采样阶段相对于 RTL 时间发生偏移，因此在评估容量或插入策略时，不仅要比较未命中的次数，还要比较周期数。
 
-Board measurements form a data set in `results/` with a manifest, measured
-figures and raw lines, and the model configuration. Mark points as a `fit`
-when they set a latency and as a `prediction` when used to evaluate it.
-Record unmodeled page walks, TLB misses, or OS events that contribute to a
-fitted latency. The calibration preloads L1D and L2 with unrelated lines
-for all kernels except `l2_chase`. The kernel sets the dirty fraction and
-warm-up share. Measurements start after that share retires.
+板卡测量数据构成了一个名为 `results/` 的数据集，其中包含 manif、测量数值、原始线路以及模型配置信息。当标记点设定了延迟时，将其标记为 `fit`，当用于评估时，则标记为 `prediction`。记录那些导致拟合延迟的未建模页表遍历、TLB 缺失或操作系统事件。校准过程中，为所有内核（除了 `l2_chase`）的 L1D 和 L2 预加载无关的缓存行。内核负责设置脏缓存的比例和预热份额。测量在达到该份额的退休后开始。
 
-## 7. Instruction replay inputs
+## 7. 指令重放输入
 
-The aggregate capture is an event log, not an executable instruction trace. Dispatch includes speculative work. AXI traffic includes instruction fetches and writebacks as well as data requests. Cache hits need not produce AXI traffic. Aggregate events therefore cannot reconstruct instruction kinds, addresses before the caches, or register dependencies. Program replay requires those fields from the separate instruction capture or a workload generator.
+缓存的捕获是一个事件日志，而不是一个可执行的指令跟踪。分派包括推测性工作。AXI 流量包括指令获取和写回以及数据请求。缓存命中不一定会产生 AXI 流量。因此，聚合事件无法重建指令类型、缓存之前的地址或寄存器依赖关系。程序重放需要从单独的指令捕获或工作负载生成器中获取这些字段。
 
-The replay loader rejects aggregate events. Instruction records require a fetch address and kind; loads and stores also require a data address. IDs are consecutive from zero, and dependencies name earlier instructions. Replay does not infer register dependencies or memory addresses from dispatch counts. A stored calibration with `model: null` validates observed events only and supplies no model IPC.
+重放加载器拒绝聚合事件。指令记录需要取指地址和类型，加载和存储也需要数据地址。ID 是从零开始的连续数字，依赖关系则指向更早的指令。 Replay 并不根据分派次数来推断寄存依赖关系或内存地址。使用 `model: null` 进行的存储校准仅能验证观察到的事件，并不会为模型提供任何关于 IPC 的信息。
 
-### L1D hit-path stage calibration
+### L1D 命中路径阶段校准
 
-README section 12 and `results/l1d_hit_path/calibration.json` record the
-current hit-path comparison. Count MEM_RS launches, L1D arrivals, stage-4
-slot completions, read responses and CDB results separately: the four-cycle
-slot completion is only part of a dependent load's nine-cycle interval.
-Compare first-to-last launch spans on identical addresses and dependencies,
-with warm L1D sectors and deliberate L0 aliases for a cache-only chain.
-Random loads also exercise L0 and pipeline scheduling, so report their
-residual independently of the cache stage fit. The older VCU118 data set
-predates the hit path and explicitly selects the earlier model configuration.
+README 第 12 节和 `results/l1d_hit_path/calibration.json` 记录了当前的命中路径比较情况。分别统计 MEM_RS 次启动、L1D 到达、第 4 阶段插槽完成、读取响应以及 CDB 结果：四周期插槽完成只是依赖加载器九周期间隔的一部分。比较相同地址和依赖关系下从加载到缓存再到流水线处理过程中的时间跨度，对于仅使用缓存的链，需要考虑热 L1D 扇区和有意的 L0 别名。随机加载还会对 L0 和流水线调度进行测试，因此应独立报告它们的剩余时间，而不考虑缓存阶段的适配情况。较早的 VCU118 数据集早于命中路径，并且明确选择了较早的模型配置。

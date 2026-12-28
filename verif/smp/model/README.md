@@ -1,126 +1,67 @@
-# Two-hart coherence protocol model
+# 双 hart 一致性协议模型
 
-`home_model.cpp` is an explicit-state model of the coherence protocol for two
-harts that share one L2 home. It visits every reachable state of small
-configurations breadth first, checks eleven invariants and prints a
-counterexample when one fails. A counterexample to a safety invariant, or a
-deadlock, is a shortest run. A starvation counterexample reaches its repeating
-cycle by a shortest path, but the cycle comes from a greedy search, so the whole
-run need not be shortest. The results hold for the configurations and the
-assumptions that this file lists. The model needs only g++. `replay.py` checks a
-log of packets from a simulation against the same model.
+`home_model.cpp` 是一个针对两个归属节点且共享一个 L2 归属节点的一致性协议的显式状态模型。它按广度优先顺序访问所有可达状态，检查十一个不变量，并在发现一个不变量不满足时输出反例。对安全不变性或死锁的反例，是一种最短的运行路径。而饥饿反例则通过最短路径达到其循环状态，但由于这种循环是由贪婪搜索产生的，因此整个运行路径并不一定是最短的。仿真结果适用于该文件列出的配置和假设。该模型只需要使用 g++。`replay.py` 会对比仿真过程中记录的数据包与同一模型的结果。
 
-The RTL in [`hw/rtl/lib/cache`](../../../hw/rtl/lib/cache/README.md) serves one
-hart. The model states the rules that a home for two harts has to keep, so that
-they can be checked before the RTL is written. The cache README explains the
-channels D, P, R, W, WA, G, C and U, and the terms Put, probe, recall and engine.
+[`hw/rtl/lib/cache`](../../../hw/rtl/lib/cache/README.md) 中的 RTL 服务于一个 hart。模型规定了两个 hart 的归属节点必须遵循的规则，以便在编写 RTL 之前进行验证。缓存 README 解释了通道 D、P、R、W、WA、G、C 和 U，以及术语 Put、探测、召回和引擎。
 
-## Running the model
+## 运行模型
 
-From the repository root:
+从仓库根目录开始：
 
 ```bash
-./scripts/frost.py run make -C verif/smp/model small     # the configurations of the fast tests
-./scripts/frost.py run make -C verif/smp/model mutants   # reverse one rule at a time
-./scripts/frost.py run make -C verif/smp/model full      # every row of the table below
+./scripts/frost.py run make -C verif/smp/model small     # 快速测试的配置
+./scripts/frost.py run make -C verif/smp/model mutants   # 一次反转一条规则
+./scripts/frost.py run make -C verif/smp/model full      # 下表中的每一行
 ./scripts/frost.py run python3 verif/smp/model/replay.py --self-test
 ```
 
-`make` builds `sim_build/home_model`, and `make clean` removes it. `THREADS` sets
-the number of threads (default 4). The results do not depend on it.
+`make` 构建 `sim_build/home_model`，而 `make clean` 将其移除。`THREADS` 设置线程数（默认值为 4）。这些结果并不依赖于此设置。
 
-The program can also run one case:
+该程序也可以运行一个案例：
 
 ```bash
 sim_build/home_model --config c3 --stages 1 --threads 4
 sim_build/home_model --config c5 --reverse no-borrow --dump
 ```
 
-`--stages` can be repeated. `--dump` prints the state after each step,
-`--coverage` counts the transitions of each kind. The counts sum to the
-transition total for each configuration. `--only N` checks one invariant
-alone, `--no-progress` leaves out the search for starvation, and `--limit N` stops
-after N states. The program exits with 0 if the invariants hold, 1 if one fails,
-2 for a wrong command and 3 at the limit. Without arguments it lists the
-configurations and rules.
+`--stages` 可以重复出现。`--dump` 在每一步后打印状态信息，`--coverage` 统计每种转换的次数。这些计数之和代表了每种配置下的总转换次数。`--only N` 仅检查一个不变量，`--no-progress` 忽略了饥饿问题的搜索，`--limit N` 在搜索到 N 个状态后停止。如果不变量成立，程序将以 0 退出，如果有一个不变量不成立，程序将以 1 退出，如果命令错误，程序将以 2 退出，如果达到极限，程序将以 3 退出。如果没有传入参数，程序将列出所有配置和规则。
 
-[`tests/test_smp_model.py`](../../../tests/test_smp_model.py) runs `small`,
-`mutants` and the self-test of `replay.py` in the fast suite. It compares their
-results with the tables in this file.
+[`tests/test_smp_model.py`](../../../tests/test_smp_model.py) 在快速测试套件中运行 `small`、`mutants` 以及 `replay.py` 的自我测试。它会将它们的结果与该文件中的表格进行比较。
 
-## State
+## 状态
 
-- Each hart has the state (I, S or M) of every 32-byte sector, two Put slots, one
-  probe in service, up to two committed stores, a prepared local read, the sectors
-  that its load queue has sampled, and an LR/SC loop.
-- The home has the L2 tags and data, one request per endpoint with its recall
-  (probes sent, replies seen, Puts named, absorbed, applied and unacknowledged,
-  per hart), fills, engines, four write-back slots and four Put inboxes, one for
-  each Put slot of each hart.
-- Each link has S register stages. The links of W, WA, G and U hold up to S packets
-  per hart, and a hart has one probe or reply on its links at a time. S = 0 hands a
-  packet over directly.
-- One DMA client reads and writes. One management client sends cbo.clean and
-  cbo.flush. Memory answers a write after any delay.
+- 每个 hart 拥有每个 32 字节扇区的状态（I、S 或 M）、两个 Put 槽位、一个正在使用的探测、最多两个已存储的数据、一个准备好的本地读取、其加载队列已采样的扇区，以及一个 LR/SC 循环。
+- 归属节点拥有 L2 标签和数据，每个端点有一个请求及其回执（发送的探测、收到的回复、命名的 Put 操作、已处理的、已应用的以及未确认的，按 hart 统计），还有填充功能、引擎、四个写回槽位以及四个 Put 收件箱，每个 hart 的每个 Put 槽位对应一个收件箱。
+- 每个探测链路都有 S 个寄存器阶段。W、WA、G 和 U 这些链路每个 hart 最多可以持有 S 个数据包，而每个 hart 一次只能进行一个探测或响应操作。当 S 等于 0 时，数据包会直接传递过去。
+- 一个 DMA 客户端进行读写操作。一个管理客户端发送 cbo.clean 和 cbo.flush 命令。内存在任何延迟之后都会响应写入操作。
 
-Every copy of a sector carries one bit: whether it equals the newest version. A
-write makes every other copy old. No rule orders two old versions, so the bit
-loses nothing that the invariants can observe.
+每个扇区的副本都携带一个比特：该副本是否与最新版本相同。写入操作会使其他所有副本变为旧版本。没有规则规定两个旧版本之间必须存在差异，因此该比特所携带的信息不会因不变量而丢失。
 
-Agents take one atomic step at a time, in any order. A packet stays on its link for
-any time. R and W keep their order, and P does not pass a WA that left before it.
-D, G, C and U can pass every other packet, which allows more orders than the links do.
+代理以原子级的方式行动，顺序可以随机排列。一个数据包可以在其连接上保留任意长的时间。R 和 W 保持他们的顺序，而 P 则没有传递那个先传递的 WA 信息。D、G、C 和 U 可以传递每一对相邻的数据包，这样就能传递比连接数量更多的订单信息。
 
-## Invariants
+## 不变量
 
-1. A sector has one writer or any number of readers.
-2. The newest version is always held somewhere, and no grant, load or store uses an
-   older one. A DMA read returns a version that was the newest at some time between
-   its request and its grant. A cbo completes when memory holds the newest version.
-3. Each Put is either absorbed by a probe or applied by the home, never both, and
-   gets one WA.
-4. An arriving Put finds its inbox free.
-5. In each probe round, the harts that are done are among those seen, these among
-   those probed, and these among those that need a probe.
-6. No grant, eviction or completion happens while a reply, a named Put or a WA is
-   owed.
-7. Each reserved write-back slot belongs to one recall. A slot that holds data is
-   freed only by the response to its own write.
-8. An SC succeeds only if no other agent wrote its sector after the LR sampled it.
-9. A line that is absent from L2 is not Modified in an L1D.
-10. Before an agent writes a sector, an invalidation has reached the load queue of
-    every other hart that sampled it.
-11. No reachable state is a deadlock. In a run that serves every agent fairly, every
-    admitted request, every Put and every committed store finishes, and no LR/SC
-    loop fails for ever through false denials.
+1. 一个扇区可以有一个写入者，也可以有多个读取者。
+2. 最新版本始终被保存在某个地方，没有任何加载、存储或 grant 使用较早的版本。DMA 读取会返回在请求和授予之间某个时刻为最新版本的版本。当内存存储着最新版本时，cbo 就完成了。
+3. 每个 Put 探测要么被探测所吸收，要么由归属节点应用，两者不会同时发生，并且会触发一个 WA。
+4. 到达的 Put 发现其收件箱是空的。
+5. 在每一轮探测中，被探测到的 hart 属于被查看的那一类，属于被探测的那一类，也属于需要进一步探测的那一类。
+6. 在需要回复、指定删除操作或撤销操作的情况下，不会进行授予、逐出或完成操作。
+7. 每个预留的写回槽位只属于一个回取操作。持有数据的槽位只有在对其自身的写入操作得到响应后才会被释放。
+8. 一个 SC 只有在 LR 对其进行了采样之后，没有其他代理对其所在扇区进行写入的情况下，才能成功。
+9. 在 L2 中不存在的缓存行不会在 L1D 中被修改。
+10. 在代理写入一个扇区之前，有一个无效请求已经到达了所有对其进行采样的其他 hart 的加载队列中。
+11. 没有任何可达状态会导致死锁。在运行过程中，每个代理都能得到公平的服务，每个被接受的请求、每个存储操作以及每个已提交的存储操作都能完成，并且没有任何 LR/SC 循环因为错误的拒绝而永远无法完成。
 
-The request check covers the LR and SC requests that the home has admitted. The
-check on LR/SC loops is narrower. It looks for a fairly served cycle in which a
-hart's SC never succeeds and at least one SC fails for a false denial: an
-invalidation before the LR sampled, or a read probe, ended the reservation, so the
-SC fails although no agent wrote after the sample. Only the reversed rules
-`lr-sample` and `lr-read-probe` deny a reservation that way, so the check shows what
-those two rules prevent. It does not show that an SC succeeds in the end: a peer may
-write again and again, and the program chooses when to issue an LR or an SC, with no
-fairness.
+请求检查涵盖了归属节点已接受的 LR 和 SC 请求。对 LR/SC 循环的检查则更为严格。它寻找一个探测到的循环，在这个循环中，hart 的 SC 始终无法成功，至少有一个 SC 因错误拒绝而失败：即在 LR 采样之前发生的无效化，或者读取探测导致预留被终止，因此尽管在采样之后没有代理进行写入，SC 仍然失败。只有反向的规则 `lr-sample` 和 `lr-read-probe` 会以这种方式拒绝一个预约请求，因此检查会显示这两条规则阻止了什么。但这并不表明 SC 最终能够成功：一个对等方可以反复进行写入操作，而程序则自行决定何时发射 LR 或 SC，这并不公平。
 
-Invariant 11 assumes an abstract scheduler. A step that shares a link, an arbiter, a
-tag decision or an L1D with others is strongly fair: it happens if it is possible
-again and again. Strongly fair are the steps of a request from admission to release,
-tag decisions (a hit, a miss or a refusal for lack of a write-back slot) and grant
-installs, the probes and acknowledgements of the home, the steps of a Put including
-its lookup, and store drains. Probe service, prepared reads, memory writes and the
-responses of other sets are weakly fair: they happen if they stay possible. A
-decision that another owner blocks is not a step.
+Invariant 11 假设存在一个抽象调度器。那些与其他组件共享链接、仲裁器、标签决策或 L1D 的步骤是高度公平的：只要这种情况可以反复出现，那么这些步骤就是公平的。从存储到释放、标签决策（未命中、未命中或因缺乏写回槽而拒绝）以及授权安装、探测和归属节点的确认、包括查找在内的 Put 操作步骤，以及存储释放的整个过程，都是严格公平的。探测服务、准备好的读取、内存写入以及其他组的响应都是弱公平的：只要这些操作仍然可能进行，它们就会发生。让另一个所有者进行阻塞并不是一个合适的步骤。
 
-Strong fairness is an assumption, not a proof about any arbiter. A rotating arbiter
-grants a step only when its turn comes, so a step that is possible only between its
-turns can starve in hardware although the model excludes that run. The RTL has to
-provide the assumed service, and its proofs have to show it.
+强公平性是一种假设，而非任何仲裁器的证明。旋转式仲裁器仅在轮到它时才会执行一个步骤，因此，只有在它轮到执行时才可能进行的步骤，在硬件上可能会因缺乏执行机会而失效，尽管该模型排除了这种可能性。 RTL 必须提供预期的服务，其证明也必须能够证明这一点。
 
-## Configurations
+## 配置
 
-| Configuration | S | States | Transitions | Depth | Target |
+| 配置 | S | 状态数 | 状态转换数 | 深度 | 目标 |
 |---|---:|---:|---:|---:|---|
 | c1 | 0 | 4,360 | 13,400 | 31 | small |
 | c1 | 1 | 18,113 | 65,780 | 54 | small |
@@ -141,75 +82,55 @@ provide the assumed service, and its proofs have to show it.
 | c5 | 2 | 4,294,743 | 22,941,332 | 92 | full |
 | c5x | 0 | 13,010,837 | 62,712,688 | 60 | full |
 
-All eleven invariants hold in every row. Depth is the largest number of steps that a
-state needs from the initial one. With four threads, `small` takes about 12 seconds and
-0.5 GB, and `mutants` about 7 seconds. `full` takes about 20 minutes. More than half of
-that is c4 with S = 1, which needs 22 GB. No other row needs more than 7 GB.
+所有 11 个不变量在每一行中都是成立的。深度是指一个状态从初始状态发展到当前状态所需的最大步数。使用四个线程时，`small` 大约需要 12 秒和 0.5 GB 的内存，`mutants` 大约需要 7 秒。`full` 则需要大约 20 分钟。其中超过一半的时间被 c4 和 S = 1 的情况所占用，后者需要 22 GB 的内存。没有其他行的数据量超过 7GB。
 
-- c1 is one sector with a buffered store and a prepared local read per hart. Its one
-  request per hart never puts two packets of a kind on a link, so S = 2 gives the
-  states of S = 1.
-- c2 is the two halves of one 64-byte line, with GetMZero, cbo.clean and cbo.flush.
-  c2x adds evictions of the line by misses of other lines.
-- c3 is two lines that share one way in L2 and in each L1D. Misses of other sets take
-  write-back slots too.
-- c4 is c3 with DMA, one fill and one engine, so every queue can be full.
-- c5 is two buffered stores, to two lines in either order, and two request endpoints
-  per hart. c5x adds loads.
-- c6 is LR/SC loops on one sector against loads and stores of the peer.
+- c1 是一个存储单元，具有缓冲存储功能，并且每个 hart 都有一个准备好的本地读取操作。每个 hart 的单个请求不会在链路上产生两个相同类型的数据包，因此 S = 2 时，其状态与 S = 1 时相同。
+- c2 是一个 64 字节行的两半部分，包含 GetMZero、cbo.clean 和 cbo.flush 操作。c2x 则通过其他行的冲刷来逐出该行。
+- c3 是两条在 L2 和每个 L1D 中共享同一条路径的缓存行。其他集合的缓存行也会使用写回槽位。
+- C4 是带有 DMA 功能的 C3，包含一个填充单元和一个引擎，因此每个队列都可能处于满状态。
+- c5 是由两个存储单元组成的，可以存储到两条线上，每个 hart 有两个请求端点。c5x 增加了加载功能。
+- c6 是对一个扇区的加载和存储进行 LR/SC 循环处理。
 
-A further configuration, `line`, allows every kind of request to one line. `replay.py`
-uses it.
+另一种配置方式，`line`，允许每种请求都对应一行。而 `replay.py` 则采用这种配置方式。
 
-## Reversed rules
+## 反向规则
 
-Each row reverses one rule and names the invariant that fails first. "20 + 13" is a
-run of 20 steps to a cycle of 13 that repeats for ever. A row whose rule ends in
-"(only N)" checks invariant N alone.
+每一行都会反转一条规则，并指出首先失效的不变量。“20 + 13”表示需要执行 20 步才能完成一个周期为 13 的循环，这个过程会无限重复。而以“(仅 N)”结尾的行则仅检查不变量 N。
 
-| Rule | The rule | Configuration | S | Fails | Steps |
+| 规则 | 规则 | 配置 | S | 失败 | 步骤 |
 |---|---|---|---:|---:|---:|
-| overlap-read | A store push cancels a prepared local read of its sector. | c1 | 0 | 2 | 10 |
-| put-line-scope | GetMZero and cbo wait for a Put of either half of their line. | c2 | 0 | 11 | 26 |
-| put-pair-scope | A Put does not wait for a Put of the other half of its line. | c2 | 0 | 11 | 22 |
-| admit-source | The completion table admits the requests of both harts. | c1 | 0 | 11 | 1 |
-| credited-put | The home takes a Put at any time into the inbox of its slot. | c1 | 0 | 11 | 16 |
-| probe-decides-once | A probe that meets a Put absorbs or names it at once and never waits. | c1 | 0 | 11 | 17 |
-| put-receipt | A recall remembers each Put that it applied until it ends. | c1 | 0 | 11 | 18 |
-| no-borrow | A younger store requests its line only after the older ones are written. | c5 | 0 | 11 | 18 |
-| wb-turn | The oldest request refused for lack of a write-back slot gets the next one. | c3 | 0 | 11 | 22 + 3 |
-| turn-kept | That request keeps its turn while something else blocks its retry. | c3 | 0 | 11 | 20 + 13 |
-| wb-response | A write response frees a slot only if the slot's write was sent. | c3 | 0 | 7 | 13 |
-| probe-every-hart | The home probes the peer for a hit and for a miss. | c1 | 0 | 2 | 12 |
-| probe-peer | The home probes the peer for a hit. | c1 | 0 | 2 | 12 |
-| replay-miss | The home decides a filled request again, which probes the peer. | c3 | 0 | 1 | 28 |
-| fill-hold | A filled line keeps its way until its request is decided again. | c3 | 0 | 11 | 12 + 27 |
-| lr-sample | An invalidation before an LR samples its data does not fail the SC. | c6 | 0 | 11 | 14 + 18 |
-| lr-cut | An invalidation after the sample ends the reservation. | c6 | 0 | 8 | 29 |
-| lr-read-probe | A read probe leaves the reservation valid. | c6 | 0 | 11 | 15 + 11 |
-| cut-on-miss | An invalidation reaches the load queue even if the L1D misses. | c1 | 0 | 10 | 17 |
-| every-reply | A recall with data waits for its last reply. | c1 | 0 | 6 | 17 |
-| every-reply (only 5) | As above. | c1 | 0 | 5 | 18 |
-| victim-every-hart | An L2 eviction recalls its line from both harts. | c3 | 0 | 9 | 16 |
-| slot-until-ack | An L1D reuses a Put slot only after its WA. | c1 | 0 | 2 | 17 |
-| slot-until-ack (only 4) | As above. | c3 | 0 | 4 | 30 |
-| link-wins | A probe does not absorb a Put that is on the link. | c1 | 1 | 3 | 23 |
-| ack-before-probe | P does not pass a WA that the home sent before it. | c1 | 1 | 11 | 29 |
-| probe-owns-l1d | The L1D does no local work between a probe's capture and its reply. | c4 | 0 | 3 | 19 |
-| slot-fence | A Put slot is not reused while a reply that names it is on its way. | c1 | 1 | none | none |
+| overlap-read | 存储的推送会取消对该存储扇区的预准备本地读取操作。 | c1 | 0 | 2 | 10 |
+| put-line-scope | GetMZero 和 cbo 等待其线路中任一端的 Put 操作完成。 | c2 | 0 | 11 | 26 |
+| put-pair-scope | 一个 PUT 不会等待其线路另一半的 PUT。 | c2 | 0 | 11 | 22 |
+| admit-source | 完成表可以同时处理两个 hart 的请求。 | c1 | 0 | 11 | 1 |
+| credited-put | 归属节点可以在任何时候将“放入”操作发送到其槽位的收件箱。 | c1 | 0 | 11 | 16 |
+| probe-decides-once | 一个遇到“Put”指令的探测程序会立即吸收或命名它，而不会等待。 | c1 | 0 | 11 | 17 |
+| put-receipt | 每次调用都会记住它应用的每个 Put，直到结束。 | c1 | 0 | 11 | 18 |
+| no-borrow | 较晚的存储请求在其较早的存储内容被写入之后才会进行。 | c5 | 0 | 11 | 18 |
+| wb-turn | 因缺乏写回槽而被拒绝的最古老的请求，将获得下一个请求的机会。 | c3 | 0 | 11 | 22 + 3 |
+| turn-kept | 该请求会保持其轮次，直到有其他事情阻塞了其重试操作。 | c3 | 0 | 11 | 20 + 13 |
+| wb-response | 只有当该插槽的写入操作已发送时，写入响应才会释放一个插槽。 | c3 | 0 | 7 | 13 |
+| probe-every-hart | 归属节点会探测探测端是否有命中情况，以及是否有未命中情况。 | c1 | 0 | 2 | 12 |
+| probe-peer | 归属节点对探测节点进行探测，以查看是否有匹配结果。 | c1 | 0 | 2 | 12 |
+| replay-miss | 归属节点再次决定如何处理这个已填充的请求，从而对对等节点进行探测。 | c3 | 0 | 1 | 28 |
+| fill-hold | 一条填充线会一直持续下去，直到其请求再次被决定。 | c3 | 0 | 11 | 12 + 27 |
+| lr-sample | 在 LR 系统采样数据之前进行无效化处理，并不会导致 SC 失败。 | c6 | 0 | 11 | 14 + 18 |
+| lr-cut | 在样本完成预订后进行的无效处理。 | c6 | 0 | 8 | 29 |
+| lr-read-probe | 探测操作使预留状态保持有效。 | c6 | 0 | 11 | 15 + 11 |
+| cut-on-miss | 即使发生 L1D 缺失，加载也会使无效操作进入队列。 | c1 | 0 | 10 | 17 |
+| every-reply | 一次召回操作在等待最后的回复数据。 | c1 | 0 | 6 | 17 |
+| every-reply (only 5) | 如上所述。 | c1 | 0 | 5 | 18 |
+| victim-every-hart | L2 逐出操作会从两个 hart 的缓存行中调用其缓存行。 | c3 | 0 | 9 | 16 |
+| slot-until-ack | L1D 在等待 WA 完成之后才会重新使用 Put 槽位。 | c1 | 0 | 2 | 17 |
+| slot-until-ack (only 4) | 如上所述。 | c3 | 0 | 4 | 30 |
+| link-wins | 探测不会吸收链接上存在的 Put。 | c1 | 1 | 3 | 23 |
+| ack-before-probe | P 不会传递归属节点在它之前发送的 WA。 | c1 | 1 | 11 | 29 |
+| probe-owns-l1d | L1D 在探测器的捕获与回复之间不执行任何本地操作。 | c4 | 0 | 3 | 19 |
+| slot-fence | 当包含该槽位的回复正在传输过程中时，该槽位不会被重新使用。 | c1 | 1 | none | none |
 
-No invariant fails without `slot-fence` in c1, c3, c5 and c6 with S = 1 and 2, or in
-c2 with S = 1. With S = 0 these five have the same states without it. These are
-bounded runs whose links keep R before W and do not let P pass an earlier WA; c4,
-c2x and c5x did not run with links and without the fence. The result does not allow
-an implementation to drop the fence. That is conditional on proofs that the L1D
-sends no new W for a slot before its link has accepted the reply that names the slot
-(source acceptance), that the home takes the R and the W of a hart in the order of
-their sending (receiver processing), that a WA, and a reply that names a slot, are
-matched to the Put that they mean (acknowledgement identity), and that R with W, and
-P with WA, keep their order across the channels.
+在 c1、c3、c5 和 c6 中，当 S 等于 1 或 2 时，如果没有 `slot-fence`，那么没有任何不变量能够成立。而在 c2 中，当 S 等于 1 时，同样也不会有不变量成立。当 S=0 时，这五个人所处的状态是相同的，与 S 不为 0 的情况没有区别。这些是有限制的运行过程，其中的链接始终将 R 保持在 W 之前，并且不允许 P 超过 WA 的更早位置。c4、c2x 和 c5x 在没有围栏的情况下无法正常运行。结果表明，无法实现省略边界的条件。这一条件取决于以下证明：L1D 在链接接受指定该时隙的回复之前，不会发送新的 W，归属节点按照 hart 发送的顺序接收 R 和 W，以及存在一个 WA，以及一个指定时隙的回复，它们与所代表的 Put 相匹配（确认身份），并且 R 与 W、P 与 WA 在通道之间保持顺序不变。
 
-For example, `--config c1 --reverse overlap-read` prints:
+例如，`--config c1 --reverse overlap-read` 会打印：
 
 ```text
 c1 S=0: 244 states, 603 transitions, depth 9
@@ -227,98 +148,54 @@ c1 S=0: invariant 2 fails (the newest version is held and is the one granted), 1
   => a read returns data older than its own hart's store
 ```
 
-## Packet logs
+## 数据包日志
 
-`replay.py LOG` reads one JSON object per line. Each is a packet that the home sent
-or took in a cycle, or a transfer with memory:
+`replay.py LOG` 以每行一个 JSON 对象的方式读取数据。每个对象代表归属节点在一个周期中发送或接收的数据包，或者是一种内存传输：
 
 ```json
 {"cycle": 10, "packet": "W", "hart": 0, "addr": "0x80000040", "slot": 0}
 {"cycle": 11, "packet": "R", "hart": 0, "addr": "0x80000040", "answer": "wait_put", "slot": 0}
 ```
 
-| Packet | Fields | Meaning |
+| 数据包 | 字段 | 含义 |
 |---|---|---|
-| D | agent, op, addr | the home admits a request |
-| P | hart, addr, op, for | the home sends a probe for hart 0 or 1, "dma" or "fill" |
-| R | hart, addr, answer | the home takes a reply |
-| W | hart, addr, slot | the home takes a Put |
-| WA | hart, addr, slot, kind | the home acknowledges a Put as "applied" or "absorbed" |
-| G | agent, addr, op | the home grants a request |
-| C | agent, addr | the home takes the completion |
-| U | agent, addr | the home releases the request |
-| FILL | addr | the line is installed in L2, from memory or as zeros |
-| WRITE | addr | the home sends the write of an evicted or cleaned line |
-| B | addr | memory answers that write |
-| END | none | nothing is outstanding |
+| D | agent, op, addr | 归属节点接受该请求 |
+| P | hart, addr, op, for | 归属节点发送探测，以查询 hart 0 或 1、"dma" 或 "fill" |
+| R | hart, addr, answer | 归属节点接受了回复 |
+| W | hart, addr, slot | 归属节点执行了 PUT 操作 |
+| WA | hart, addr, slot, kind | 归属节点将“提交”视为“已应用”或“已吸收” |
+| G | agent, addr, op | 归属节点批准了该请求 |
+| C | agent, addr | 归属节点完成了操作 |
+| U | agent, addr | 归属节点释放请求 |
+| FILL | addr | 该缓存行安装在 L2 层，可以是来自内存的数据，也可以是零值。 |
+| WRITE | addr | 归属节点发送被驱逐或清理的行的写入数据 |
+| B | addr | 写入内存的答案 |
+| END | none | 没有什么值得称道 |
 
-An agent is hart 0 or 1, "dma" or "cbo". The opcodes are the names in
-`coherence_pkg.sv`. A probe that an L2 eviction or a cbo sends is "for" a "fill". An
-answer is "none", "data", "absorbed", "wait_put", "sc_valid" or "sc_invalid"; the third
-and fourth also have the field slot. Addresses are numbers or strings such as
-`"0x80000040"`. They are aligned to 32 bytes, or to 64 for FILL, WRITE and B and for
-the requests and grants of GetMZero and cbo.
+一个探测器的 hart 值为 0 或 1，名称为“dma”或“cbo”。操作码是 `coherence_pkg.sv` 中的名称。一个用于逐出 L2 或 cbo 的探测器的响应为“for”一个“fill”。响应结果可以是“none”、“data”、“absorbed”、“wait_put”、“sc_valid”或“sc_invalid”，第三和第四个字段也有相应的字段槽位。地址是数字或字符串，例如 `"0x80000040"`。它们以 32 字节为单位进行对齐，对于 FILL、WRITE 以及 B 操作，对齐数为 64 字节，对于 GetMZero 和 cbo 的请求与授权操作，对齐数同样为 64 字节。
 
-Cycles never decrease, and the packets of one cycle can be listed in any order: a log
-is accepted only if each cycle has an order that works. Each 64-byte line is replayed
-on its own, with at most twelve of its packets in a cycle, counting END but not the C
-and U of DMA and cbo, or a G of a cbo that is taken last (below). The replay keeps
-every model state that the log allows, because the home does not see what happens
-inside an L1D. When no state allows a cycle, the refusal points to the line's first
-packet in the original cycle and lists the group that the model rejected:
+循环次数永远不会减少，一个循环内的数据包可以以任意顺序列出：只有当每个循环的排列顺序合理时，才接受日志记录。每 64 字节的缓存行都会单独被重新播放，每个周期最多有十二个缓存行的数据包被处理，其中会计算 END 值，但不计算 DMA 和 cbo 的 C 和 U 值，或者最后被获取的 cbo 的 G 值。这种重新播放方式保留了日志所允许的每一个模型状态，因为归属节点无法看到 L1D 内部发生的情况。当没有状态允许循环时，该拒绝会指向原始循环中的第一个数据包，并列出模型所拒绝的组：
 
 ```text
 refused: line 11: 64-byte line 0x80000040, cycle 11: the model does not allow R 0 0 none
 ```
 
-`replay.py` makes further checks itself, and such a refusal names the packet at
-fault. A Put slot serves one sector from its W, or from the reply that absorbed it,
-to its WA, whatever the line. A DMA or cbo request has one address in D, G, C and U,
-and the model has one of each per line at a time, so a log with more is refused.
-Where lines share Put slots in one cycle, the replay takes whole lines one after
-another: the line that holds a slot before the cycle first, and the line that holds
-it afterwards last. A cycle for which that is impossible, as when two lines exchange
-their slots, is refused.
+`replay.py` 会自行进行进一步的检查，这种拒绝行为则表明是数据包本身存在缺陷。Put 插槽负责将数据包从一个 W 扇区传输到另一个 WA 扇区，具体取决于所使用的缓存行。 DMA 或 cbo 请求在 D、G、C 和 U 中有各自的地址，而模型在每一行中每种地址各有一个，因此，如果日志中包含多个地址，则会被拒绝。当多条线路在一个周期内共享某个位置时，重放会依次处理整条线路：首先处理在周期开始前持有该位置的线路，最后处理在周期结束后持有该位置的线路。如果某个周期无法实现这种顺序，比如两条线路需要交换它们的位置，那么这种周期就会被拒绝。
 
-The model releases a cbo at its G, but in the home the later requests of the line
-wait for its U. Between the two, `replay.py` refuses a log in which the home serves a
-hart or DMA request of the line with a probe, a grant or a fill. A request can be
-admitted then. In a cycle that serves the line and has the G but not the U, the model
-takes the G after the other packets, and a refusal of that cycle says so. The replay
-does not check that the line stays in L2 until that U. A DMA request releases its
-sector at its G, so a hart can be served between its G and U, and the replay checks
-its C and U for order and address only.
+该模型在其归属节点发出 cbo，但在归属节点上，线路后续的请求会等待其 U 的响应。在这两者之间，`replay.py` 会拒绝那些归属节点处理 hart 或 DMA 请求的登录请求，除非使用探测、授权或填充操作。在这种情况下，请求才能被接受。在一个服务于缓存行且包含 G 但不包含 U 的循环中，模型会在其他数据包之后获取 G，而对该循环的拒绝则表明如此。重放不会检查缓存行是否一直保持在 L2 状态，直到那个 U 出现。 DMA 请求在其 G 时刻释放其扇区，因此 hart 可以在其 G 和 U 之间被服务，而重放仅检查其 C 和 U 的顺序和地址。
 
-The order that a link keeps between packets of two lines is not checked. A log in
-which a hart sends a Put of a second line in a slot before the home has taken the
-`wait_put` reply that names the slot is accepted.
+两个线路中的数据包之间链接保持的顺序不会被检查。如果一个 hart 在归属节点收到表示该插槽的 `wait_put` 回复之前，就向第二个线路发送了 Put 请求，那么这个请求会被接受。
 
-`--make-log CONFIG` prints the log of a pseudo-random run. The self-test replays an
-example, checks that each forged version of it is refused at the forged packet, and
-removes or repeats every packet of a longer run.
+`--make-log CONFIG` 打印一个伪随机运行的日志。自测试会重新执行一个示例，检查每个伪造版本在伪造数据包时是否被拒绝，并删除或重新执行较长运行中的每一数据包。
 
-## Bounds
+## 界限
 
-- The configurations have at most two sectors. The two lines of c3 and c4 share one
-  way, and the recall of a line's other half is left out there.
-- The two Put slots of a hart are alike, and so are the four write-back slots. States
-  that differ only in their order count once.
-- Prefetches, AMOs, cbo.inval, instruction fetches, page walks, epochs, resets and
-  error responses are left out. An AMO takes the path of a store. Fetches and walks
-  read as DMA does.
-- Array reads are part of the tag decision, and array updates are part of the grant.
-  The home takes C and sends U in one step, except in a replay. A victim leaves L2 in
-  the step that ends its recall.
-- A hart that holds a sector is assumed to have a load that sampled it, and an
-  LR/SC loop that has started has no other access between its LR and its SC.
-- A grant that replaces a dirty line waits for a free Put slot.
-- `fill-hold` is an assumption about replacement: the model shows that progress
-  depends on it with one way, and does not show how an L2 provides it.
-- A request of another set waits while a request of the model has the turn. An older
-  one that waits too would delay the turn a finite number of times.
-- Strong fairness can hide a starvation that arbiters allow. It excludes, for example,
-  a request whose retries always come when no fill or way is free, although one
-  becomes free in between, and a Put lookup or a store drain that finds its resource
-  busy at each of its turns, although it is free in between. The model does not show
-  that the arbiters avoid this. A refusal for lack of a write-back slot is not
-  excluded.
+- 这些配置最多只有两个缓存行。c3 和 c4 的两行缓存行共享一条路径，而另一行缓存行的数据则被忽略了。
+- hart 的两个 Put 槽位是相同的，四个写回槽位也是相同的。仅顺序不同的状态会被计为一次。
+- 省略了预取、AMO、cbo.inval、指令获取、页表遍历、代次、复位以及错误响应。一个 AMO 会沿着存储的路径进行操作。获取和遍历操作则像 DMA 操作一样进行。
+- 数组读取是标签决策的一部分，而数组更新则是授予操作的一部分。归属节点在一步操作中同时获取 C 值并发送 U 值，但重放情况除外。待替换行会在结束其回收的步骤中离开 L2 层。
+- 一个 hart 如果持有某个扇区，那么假设有一个加载器对其进行采样，而且一个已经启动的 LR/SC 循环在其 LR 和 SC 之间没有其他访问途径。
+- 替换脏缓存行的授权会等待一个空闲的 Put 槽位。
+- `fill-hold` 是一种关于替代方式的假设：该模型表明，进步的实现方式取决于这种替代方式，而模型并未说明 L2 是如何实现这种替代方式的。
+- 在模型请求的轮次到来之前，其他较早的请求需要等待。如果也有较早的请求等待，那么这些请求将会延迟一定的次数才能轮到。
+- 强公平性可以掩盖仲裁器所允许的饥饿现象。例如，它排除了这样一种情况：请求在没有任何存储或路径可用时才会重试，尽管中间会有空闲的时间，同时，也排除了这样一种情况：Put 查找或存储释放操作在每次尝试时都会发现资源已满，尽管中间会有空闲的时间。该模型并未显示仲裁器会避免这种情况。由于缺乏写回槽位，拒绝使用该资源并非不可能。

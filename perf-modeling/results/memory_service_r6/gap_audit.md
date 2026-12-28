@@ -1,85 +1,87 @@
-# U08 attribution and release audit
+# U08 归属与释放审计
 
-**BLOCKED. U08 is not closed as an explained discrepancy; no new default is adopted.**
+**已阻塞。U08 并未因某种解释不清的原因而关闭，没有采用新的默认设置。**
 
-The historical model is 139.695 versus 172.300 MB/s (-18.92%). This is 183.25638 versus 148.57806 cycles per copied line: **34.67831 excess cycles**, or 23.34% extra cycles. Throughput percentage points are not additive cycle shares.
+历史模型与实测吞吐量分别为 139.695 和 172.300 MB/s（-18.92%）。换算为复制每行所需的周期数，分别为 183.25638 和 148.57806，相差 **34.67831 多余周期**，即多出 23.34% 的周期。吞吐量的百分点差不能作为周期占比相加。
 
-## What the historical evidence identifies
+## 历史证据所认定的事实
 
-| Mechanism | Identified excess cycles/line | Evidence or limitation |
+| 机制 | 已识别的过剩周期/线路 | 证据或限制因素 |
 |---|---:|---|
-| GetMZero | 0 | Absent from the historical RTL target. |
-| PREFETCH_PORT | 0 | The newer hint port is absent from the historical RTL target. |
-| sampled_CSR_and_histogram_instructions | 0 | These belong to the separate refresh sampler, not memcpy. |
-| home_schedule | unidentified | RTL spans overlap CPU work and recalls; their sums are not critical-path excess. |
-| hint_and_controller_schedule | unidentified | Equal-service controls measure a joint discrepancy, not independent component interventions. |
-| historical_compiled_copy | unidentified | The retained binary-bound trace is from a different executable and RTL revision. |
-| historical_memory_service_and_translation | unidentified | The new physical-service capture does not decompose the older translated 148-cycle fit. |
+| GetMZero | 0 | 在历史上的 RTL 目标中并未出现。 |
+| PREFETCH_PORT | 0 | 历史 RTL 目标中缺少新的 hint 端口。 |
+| sampled_CSR_and_histogram_instructions | 0 | 这些属于独立的刷新采样器，而非 memcpy。 |
+| home_schedule | 未识别的 | RTL 跨越了 CPU 工作的范围，并且会调用其他模块，它们的总和并不构成关键路径的额外部分。 |
+| hint_and_controller_schedule | 未识别的 | 等服务质量控制衡量的是联合差异，而非独立组件干预的效果。 |
+| historical_compiled_copy | 未识别的 | 该保留的二进制绑定跟踪数据来自不同的可执行文件和 RTL 版本。 |
+| historical_memory_service_and_translation | 未识别的 | 新的物理服务捕获功能并不分解较早地址转换的 148 周期拟合结果。 |
 
-The measured integer-copy target is 171.5 MB/s. Using that target removes 0.69308 cycles/line (2.00% of the gap), leaving **33.98524 cycles/line**. This is a benchmark-target difference, not a causal decomposition. Only a best result is retained; rounded throughput is not a repeated-run noise estimate.
+测量得到的整数复制目标速度为 171.5 MB/s。使用这个目标值可以减少 0.69308 个周期/行（占差距的 2.00%），从而得到 **33.98524 周期/行**。这是一个基准目标值之间的差异，并非因果分解的结果。只保留最佳结果，舍入后的吞吐量并非重复运行产生的噪声估计值。
 
-The historical Linux and newer copy experiments use different CPU/home periods and programs. The historical model uses synthetic buffers at `0x90000000` and `0x92000000` and explicit cache priming. The isolated simulation uses `0x82200000` and `0x82600000`. The Linux archive records throughput without physical buffer locations or initial cache contents.
+历史版本的 Linux 以及较新的仿真实验使用了不同的 CPU/归属节点周期和程序。历史模型在 `0x90000000` 和 `0x92000000` 位置使用合成缓冲区，并采用显式的缓存预填充机制。而孤立仿真则使用 `0x82200000` 和 `0x82600000` 位置。 Linux 归档文件记录了无物理缓冲区位置及初始缓存内容的吞吐量。
 
-## Newer binary-bound copy experiment
+## 较新的二进制绑定复制实验
 
-On the same newer simulation window, RTL takes 88,207 cycles. The representative body takes 137,774; instruction replay takes 135,432. The representation change removes **2,342 cycles (4.72% of this window's excess)** and leaves **47,225 (95.28%)**. These amounts are not transferred to the historical -18.92%.
+在同一个新的仿真窗口中，RTL 仿真需要 88,207 个周期。代表体仿真需要 137,774 个周期，指令重放则需要 135,432 个周期。由于表示方式的改变，删除了 **2,342 个周期（占此窗口内多余部分的 4.72%）**，只保留了 **47,225 (95.28%)**。这些数值并未被转移到历史数据中，占比为-18.92%。
 
-| Representation | Model cycles |
+| 表示 | 模型周期 |
 |---|---:|
-| representative | 137,774 |
+| 代表 | 137,774 |
 | trace_graph | 135,652 |
 | trace_execution | 136,220 |
 | trace_frontend | 135,432 |
 
-Recorded order/dependencies, scalar execution and fetch are successive conditional changes. With full-line acquisition disabled the same instruction replacement removes -2,008 cycles; enabled it removes 2,342. Their **4,350-cycle interaction** disproves adding separately measured effects as independent contributions. Replay still issues 1,938 DDR reads versus 1,554 captured in the reference window. Thus fixing instruction representation alone does not validate home/L1D service or traffic.
+记录的订单/依赖关系、标量执行和取指是连续的条件性变化。在完全禁用流水线获取的情况下，相同的指令替换可以消除-2,008 个周期，在启用流水线获取的情况下，则可以消除 2,342 个周期。它们的 **4350 次循环交互** 表明可以将单独测量的效果作为独立的贡献来考虑。 Replay 仍然发射了 1,938 次 DDR 读取操作，而参考窗口中捕获的读取操作为 1,554 次。因此，仅修复指令表示方式并不能确保归属节点/L1D 服务的正常运行或通信的可靠性。
 
-By operand region, measured reads are {'destination': 530, 'source': 1024}; replay reads are {'destination': 914, 'source': 1024}. These are accepted transactions at the same window boundary, not a decomposition of elapsed cycles. Destination acquisition/retention must be investigated separately from source traffic; neither read-count excess nor isolated full-line eligibility tests measure its critical-path cycle cost.
+按操作数区域划分，读取操作的结果分别为{'destination': 530, 'source': 1024}，重放读取的结果分别为{'destination': 914, 'source': 1024}。这些是在同一时间窗口内被接受的交易记录，并非经过的时间段的分解结果。目的地获取/保留应与源流量分开进行研究，无论是读取次数过多还是单独的完整线路资格测试，都无法衡量其关键路径周期成本。
 
-## Historical model sensitivities
+## 历史模型敏感性
 
-These use the repository's existing switches. They are conditional predictions, not measured causal allocations of the remaining gap.
+这些使用的是存储库现有的交换机。它们是条件性预测，并非对剩余差距的因果性分配进行测量的结果。
 
-| Control | Copy MB/s | Cycles/line removed | Share of remaining gap | Sequential-read error |
+| 控制 | 复制速度（MB/s） | 循环/行已移除 | 剩余差距的份额 | 顺序读取错误 |
 |---|---:|---:|---:|---:|
 | hit_path_control | 141.290 | +2.06928 | +5.97% | +14.84% |
 | hints_disabled_control | 87.618 | -108.92196 | -314.09% | -37.67% |
 | prefetch_disabled_control | 129.973 | -13.70725 | -39.53% | -44.98% |
 | cpu_clock_control | 121.251 | -27.87627 | -80.39% | +8.70% |
 
-The sourced hit-port switch improves copy slightly, but violates the sequential-read 10% limit. Disabling existing hints is an ablation of a present mechanism. Changing the CPU/home ratio changes the target. None is an accepted correction or a way to choose a new default.
+源 hit-port 交换机在复制方面有所改进，但违反了 10%的顺序读取限制。禁用现有的提示是一种现有机制的取消。改变 CPU/归属节点的比例会改变目标。没有一种被认可的修正方法或选择新默认值的途径。
 
-## Every historical comparison
+## 每一次历史对比
 
-| Kernel | DDR input | RTL cycles | Model cycles | Excess cycles/unit | Error | Gate |
+| 内核 | DDR 输入 | RTL 周期 | 模型周期 | 单位过剩周期数 | 错误 | 门 |
 |---|---:|---:|---:|---:|---:|---|
-| copy_steady_h2 | 80 | 1,147,695 | 1,358,767 | +25.76562 | +18.39% | FAIL |
-| read_steady_h2 | 80 | 725,120 | 838,273 | +13.81262 | +15.60% | FAIL |
-| write_steady_h2 | 80 | 957,603 | 995,176 | +4.58655 | +3.92% | pass |
-| chase_l2 | 80 | 108,969 | 109,893 | +0.45117 | +0.85% | pass |
-| chase_dram | 80 | 272,464 | 285,650 | +6.43848 | +4.84% | pass |
-| copy_steady_h2 | 160 | 1,677,780 | 1,876,851 | +24.30066 | +11.87% | FAIL |
-| read_steady_h2 | 160 | 699,536 | 694,955 | -0.55920 | -0.65% | pass |
-| write_steady_h2 | 160 | 1,531,991 | 1,575,484 | +5.30920 | +2.84% | pass |
-| chase_l2 | 160 | 109,479 | 110,375 | +0.43750 | +0.82% | pass |
-| chase_dram | 160 | 435,826 | 448,530 | +6.20312 | +2.91% | pass |
+| copy_steady_h2 | 80 | 1,147,695 | 1,358,767 | +25.76562 | +18.39% | 失败 |
+| read_steady_h2 | 80 | 725,120 | 838,273 | +13.81262 | +15.60% | 失败 |
+| write_steady_h2 | 80 | 957,603 | 995,176 | +4.58655 | +3.92% | 通过 |
+| chase_l2 | 80 | 108,969 | 109,893 | +0.45117 | +0.85% | 通过 |
+| chase_dram | 80 | 272,464 | 285,650 | +6.43848 | +4.84% | 通过 |
+| copy_steady_h2 | 160 | 1,677,780 | 1,876,851 | +24.30066 | +11.87% | 失败 |
+| read_steady_h2 | 160 | 699,536 | 694,955 | -0.55920 | -0.65% | 通过 |
+| write_steady_h2 | 160 | 1,531,991 | 1,575,484 | +5.30920 | +2.84% | 通过 |
+| chase_l2 | 160 | 109,479 | 110,375 | +0.43750 | +0.82% | 通过 |
+| chase_dram | 160 | 435,826 | 448,530 | +6.20312 | +2.91% | 通过 |
 
-The copy deficits at the two controlled memory settings are joint CPU/L1D/home errors. The probe spans establish scheduling requirements, but do not isolate how much of those deficits each requirement causes. Their different CPU/home ratio prevents subtracting them from the historical calibration's gap.
+在两种受控内存设置下出现的复制缺陷，实际上是 CPU/L1D/归属节点的共同错误。探测过程建立了调度需求，但未能明确这些缺陷是由每个需求导致的程度。它们不同的 CPU/归属节点比例使得无法从历史校准的差距中剔除它们的影响。
 
-## Every published budget
+<a id="every-published-budget"></a>
 
-These comparisons use the ceilings retained in the [earlier acceptance report](../memory_service_r5/acceptance.json), derived from the [earlier board study](../l1d_lookahead_r2/before.json) plus five percentage points.
+## 已发布的预算
 
-| Kernel | Unit | Measured | Model | Before | After | Ceiling | Gate |
+这些比较使用的是在 [早期验收报告](../memory_service_r5/acceptance.json) 中保留的上限值，该上限值由 [之前的开发板研究](../l1d_lookahead_r2/before.json) 加上五个百分点得出。
+
+| 内核 | 单位 | 实测值 | 模型 | 修改前 | 修改后 | 天花板 | 门 |
 |---|---|---:|---:|---:|---:|---:|---|
-| sequential_read | MB/s | 132.200 | 126.114 | -4.60% | -4.60% | 26.03% | pass |
-| stride_16 | MB/s | 209.400 | 192.175 | -8.23% | -8.23% | 29.77% | pass |
-| stride_32 | MB/s | 327.500 | 266.447 | -18.64% | -18.64% | 41.10% | pass |
-| stride_64 | MB/s | 518.100 | 429.584 | -17.08% | -17.08% | 6.18% | FAIL |
-| stride_128 | MB/s | 1108.000 | 918.723 | -17.08% | -17.08% | 26.64% | pass |
-| sequential_write | MB/s | 97.700 | 65.265 | -33.20% | -33.20% | 7.90% | FAIL |
-| memcpy | MB/s | 172.300 | 139.695 | -18.92% | -18.92% | 25.04% | pass |
-| memset | MB/s | 97.600 | 65.256 | -33.14% | -33.14% | 8.00% | FAIL |
-| dram_chase | ns per load | 818.600 | 880.218 | +7.53% | +7.53% | 5.20% | FAIL |
-| l2_chain | ns per load | 181.900 | 184.523 | +1.44% | +1.44% | 6.21% | pass |
+| sequential_read | MB/s | 132.200 | 126.114 | -4.60% | -4.60% | 26.03% | 通过 |
+| stride_16 | MB/s | 209.400 | 192.175 | -8.23% | -8.23% | 29.77% | 通过 |
+| stride_32 | MB/s | 327.500 | 266.447 | -18.64% | -18.64% | 41.10% | 通过 |
+| stride_64 | MB/s | 518.100 | 429.584 | -17.08% | -17.08% | 6.18% | 失败 |
+| stride_128 | MB/s | 1108.000 | 918.723 | -17.08% | -17.08% | 26.64% | 通过 |
+| sequential_write | MB/s | 97.700 | 65.265 | -33.20% | -33.20% | 7.90% | 失败 |
+| memcpy | MB/s | 172.300 | 139.695 | -18.92% | -18.92% | 25.04% | 通过 |
+| 内存设置 | MB/s | 97.600 | 65.256 | -33.14% | -33.14% | 8.00% | 失败 |
+| dram_chase | 每加载次的网络数 | 818.600 | 880.218 | +7.53% | +7.53% | 5.20% | 失败 |
+| l2_chain | 每加载次的网络数 | 181.900 | 184.523 | +1.44% | +1.44% | 6.21% | 通过 |
 
-The historical before and after columns give the same residuals for this comparison. Stride-64, sequential write, memset, and the DRAM chase exceed their ceilings.
+历史对比中的前后数据列显示，此次比较的残差相同。Stride-64、顺序写入、memset 操作以及 DRAM 相关操作都超过了其上限。

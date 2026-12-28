@@ -1,160 +1,45 @@
-# Memory capture pair
+# 内存捕获对
 
-`copy_pair` runs from BRAM with data in cached DDR. Build with its Makefile
-or select the application explicitly in the software loader. The long
-measurement stages `copy_pair` and `dram_timing` are excluded from the
-default stage list in `fpga/hw_regression.py`.
+`copy_pair` 从 BRAM 获取数据，数据存储在缓存的 DDR 中。可以通过其 Makefile 进行构建，或者在软件加载器中明确选择该应用程序。`copy_pair` 和 `dram_timing` 这两个较长的测量阶段被排除在 `fpga/hw_regression.py` 的默认阶段列表之外。
 
-`COPY_PAIR_SHIFT=0` uses the full sizes; simulation uses 3 with 16 KiB L1
-and 256 KiB L2. Kernel and continuous-DMA lengths and every address offset
-from 0x80000000 scale. The 32-byte sectors, 64-byte lines, periodic DMA burst
-length and period stay fixed. The offset copy adds its final 64 bytes after
-scaling (destination 0x83012040 at shift 3).
+`COPY_PAIR_SHIFT=0` 使用全缓存行大小，仿真则使用 3 个缓存行，L1 缓存行大小为 16 KiB，L2 缓存行大小为 256 KiB。内核和连续 DMA 的数据长度，以及从 0x80000000 开始的每个地址偏移量都保持不变。32 字节的缓存行、64 字节的缓存行、周期性 DMA 的数据传输长度以及周期都保持固定不变。偏移副本在缩放后添加其最后的 64 字节（目标地址 0x83012040 在移位 3 之后）。
 
-`COPY_PAIR_KERNELS` selects groups (default 0x1ff):
+`COPY_PAIR_KERNELS` 选择组（默认值为 0x1ff）：
 
-| Bit | Group |
+| 比特 | 组 |
 | --- | --- |
-| 0 | Clean and dirty copy pairs, 512 KiB each |
-| 1 | Clean and dirty write pairs, 512 KiB each |
-| 2 | Clean and dirty read pairs, 512 KiB each |
-| 3 | Steady and offset copies, two 4 MiB halves each |
-| 4 | Steady write and read, two 4 MiB halves each |
-| 5 | L2, DRAM and dirty-victim DRAM chases, 16,384 hops |
-| 6 | Continuous DMA beside copy, read and 16/32-byte strides |
-| 7 | Periodic DMA beside the same kernels |
-| 8 | 16/32-byte strides over 4 MiB without DMA |
+| 0 | 干净与脏污的副本对，每对为 512 KiB |
+| 1 | 干净写入与脏写入对，每对为 512 KiB |
+| 2 | 干净读取与脏读对，每对为 512 KiB |
+| 3 | 稳定的偏移副本，两个各为 4 MiB 的副本 |
+| 4 | 持续进行读写操作，两个各为 4 MiB 的半部分 |
+| 5 | L2、DRAM 以及脏待替换行 DRAM 追踪，16,384 次跳转 |
+| 6 | 连续直接内存访问除了复制、读取以及 16/32 字节的步长操作之外 |
+| 7 | 同一内核下的周期性直接内存访问 |
+| 8 | 在 4 MiB 的内存空间中，采用 16/32 字节的步长进行访问，且无需使用直接内存访问 |
 
-Each enabled copy source and each copy or write destination is initialized
-with its physical word address XOR 0x5a5a5a5a5a5a5a5a. Each copied word must
-match the source pattern, which differs from the destination pattern on every
-run. Each write group stores its first word's address four times, so both
-steady halves have distinct expected values. Clean priming reads 4 MiB at
-0x90000000. Dirty priming writes 4 MiB at 0x90400000. A separate clean read at
-0x90800000 evicts initialized regions. Every chase uses seed 0x13579bd and an
-opaque AND-to-zero after each load, retaining load dependence without
-depending on initial DDR contents. The L2 chase always starts with clean
-priming and repeats its 1 MiB sequence before capture, including when groups
-are combined.
+每个启用的复制源以及每个复制或写入的目标位置，都会通过其物理字地址 XOR 0x5a5a5a5a5a5a5a5a 进行初始化。每个被复制的字必须与源模式相匹配，而每次运行时，目标模式会与源模式有所不同。每个写入组会将其第一个字的地址存储四次，因此两个稳定状态都有不同的预期值。清洁初始化在 0x90000000 处读取 4 MiB 的数据。脏初始化在 0x90400000 处写入 4 MiB 的数据。在 0x90800000 处进行单独的清洁读取会驱逐已初始化的区域。每次加载操作后，都会使用种子 0x13579bd 以及一个不透明的“与-到零”操作，从而保持加载的依赖性，而无需依赖于初始的 DDR 内容。L2 加载操作总是从干净的初始化开始，并在捕获之前重复其 1 MiB 的序列操作，即使是在组被合并的情况下也是如此。
 
-DMA fills begin at 0x88000000 and move 16 MiB, doubled by each increment of
-`COPY_PAIR_DMA_LEN_SHIFT` (0..3). A periodic transfer copies 2,048 bytes from
-0xB6000000 to 0xB7000000 every 131,072 cycles. All transfers use single 32-byte
-beats. A DMA window masks interrupts before its final cycle read and counter
-snapshot, then records completed lines and the final busy flag, aborts
-outstanding DMA, waits for idle and acknowledges it before
-another kernel's priming. A zero busy flag invalidates continuous-overlap
-interpretation; retain the result and repeat with a longer transfer.
-`isr_cycles` measures the C interrupt body. Include the executable's register
-save/restore and return overhead before applying the 0.5% handler duty limit;
-the body measurement alone cannot establish that limit. Any refused start
-invalidates the periodic schedule. Transfer errors stop the program.
-Each periodic window additionally prints
-`CAPTURE_DUTY kernel=<name> method=deadline_resume_v1 interrupts=<n> cycles=<c> clock_ok=1`.
-This firmware observation covers the timer deadline through a checkpoint in
-the interrupted kernel after return. It includes pending entry (and store-queue
-drain), save/restore, MRET, return recovery and ordinary work up to the checkpoint.
-It is an upper bound, with no simulated allowance added to a native C-body count.
+传输拍从 0x88000000 开始，传输 16 MiB 的数据，每传输一次 `COPY_PAIR_DMA_LEN_SHIFT`（0..3）的值会翻倍。每 131,072 个周期，会有一个周期性的传输，将 2,048 字节的数据从 0xB6000000 复制到 0xB7000000。所有的传输都使用单个 32 字节的传输拍。 DMA 窗口在最终周期读取和计数器快照之前屏蔽中断，然后记录已完成的行以及最终的忙标志，中止未完成的 DMA 操作，等待空闲状态，并在另一个内核的启动之前进行确认。零繁忙标志会使连续重叠的解释失效，保留结果，并采用更长的传输方式继续处理。`isr_cycles` 表示 C 中断体的大小。在应用 0.5%的处理器职责限制之前，需要包括可执行文件的寄存器保存/恢复以及返回开销，仅通过主体测量无法确定该限制。任何被拒绝的启动都会使周期性调度失效。传输错误会中断程序运行。每个周期性窗口还会打印 `CAPTURE_DUTY kernel=<name> method=deadline_resume_v1 interrupts=<n> cycles=<c> clock_ok=1`。此固件功能通过在中断后的内核中设置一个检查点来覆盖计时器截止时间。它包括待处理条目（以及存储队列的清空）、保存/恢复、MRET、返回恢复以及直到检查点的常规操作。这是一个上限值，不会为原生 C 体计数增加任何模拟的预留空间。
 
-The program samples `cycle`, `time`, then `cycle` before enabling the timer.
-Both counters advance once per core cycle on the common-clock X3 configuration
-(`ASYNC_CPU_CLOCK=0`, `SIM_TIMER_SPEEDUP=1`). Adding the period to the first cycle
-sample gives a deadline no later than timer expiry. Fixed-period interrupt
-counts identify subsequent deadlines; a checkpoint consumes only the count it
-observed, leaving an interrupt during collection for the next checkpoint.
-On this RTL, CSR reads sample at commit and the common-clock `time` input is
-the same counter used by the timer comparator. Thus the checkpoint's cycle
-sample follows normal retirement after MRET, while its deadline precedes
-timer assertion. Subtracting those endpoints bounds the entire request-to-resume
-interval, even if collection is delayed across another interrupt.
-The final checkpoint follows interrupt masking and precedes the final cycle
-read. A second cycle/time bracket must overlap the initial offset interval;
-other clock ratios, counter rewrites or an impossible early observation fail.
+该程序在启用定时器之前，先对 `cycle`、`time` 进行采样，然后对 `cycle` 进行采样。在公共时钟 X3 配置下（`ASYNC_CPU_CLOCK=0`、`SIM_TIMER_SPEEDUP=1`），两个计数器每个内核周期都会前进一次。将采样周期与第一个周期的样本相加，可以得到一个最晚截止时间，该时间不得晚于时钟的到期时间。固定周期的中断计数用于标识后续的截止时间，检查点仅消耗其观察到的计数，从而在下一次检查点期间留下一个中断。在这种 RTL 中，CSR 在提交时读取样本，而公共时钟的 `time` 输入则是定时器比较器所使用的同一计数器。因此，检查点的周期样本在 MRET 之后遵循正常的指令退休流程，而其截止日期则早于断言时间。将这两个端点相减，可以限定整个恢复请求的间隔，即使收集过程因其他中断而延迟。最后一个检查点位于中断屏蔽之后，且在最后一个周期读取之前。第二个周期/时间区间必须与初始的偏移间隔重叠，其他时钟比率、计数器重写或无法实现的提前观察均会失败。
 
-Checkpoints follow each four-load/store group in the periodic copy/read/stride
-kernels. Their work remains in the measured cycles and instructions. These are
-new instrumented workloads; do not mix their repeats or predictions with older
-periodic executables. Nonperiodic kernels and the DMA burst schedule are unchanged.
-In simulation `CAPTURE_IRQ` independently measures timer expiry through the first
-normal retirement after MRET. The parser requires the firmware bound to cover it
-and both interrupt counts to agree. The older `CAPTURE_ISR` retirement bracket is
-retained as a separate diagnostic.
+检查点在周期性复制/读取/步进内核中每隔四个加载/存储组进行一次。它们的操作仍然保留在测量的周期和指令中。这些是新的经过仪器测试的工作负载，不要将它们的重复操作或预测结果与较早的周期性可执行文件混合在一起。非周期性内核和 DMA 突发调度方式保持不变。在仿真中，`CAPTURE_IRQ` 通过 MRET 之后的首次正常退休来独立测量计时器的到期时间。解析器需要固件来对其进行支持，并且两种中断计数也需要保持一致。较早的 `CAPTURE_ISR` 指令退休类别被保留为单独的故障诊断项。
 
-The periodic header is `DMA_PERIODIC period=131072 bytes=2048`; the result
-parser requires it whenever group 7 is enabled. It replaces 1,024 bytes per
-65,536 cycles (and the earlier 512 bytes per 32,768 cycles). Each schedule
-offers 1/64 byte per cycle; this version halves the interrupt rate again and
-doubles each burst. This represents aggregated background traffic, not one
-Ethernet frame. Model comparisons must reproduce its burst shape as well as
-its average rate.
+周期性头部为 `DMA_PERIODIC period=131072 bytes=2048`，当启用第 7 组时，结果解析器需要它。每 65,536 个周期会替换 1,024 字节（而之前的每 32,768 个周期会替换 512 字节）。每个调度周期提供 1/64 字节的数据，这个版本再次将中断率减半，并且每个突发的数据量翻倍。这代表了聚合的背景流量，而不是单个以太网帧。模型比较必须能够再现其突发形态以及平均速率。
 
-At 65,536 cycles, L80 copy_dmap_h2 used 323.4 observed cycles per interrupt
-against a 327.68-cycle budget. Its 0.4556% window duty hid a 0.4935% steady
-bound because only 12 interrupts occurred in almost 13 periods. Register
-save/restore, MRET commit blocking, flush recovery and front-end bubbles are
-included in the observer; store-queue drain on entry also grows with memory
-service latency. A small C-body count cannot justify that narrow margin.
+在 65,536 个周期中，L80 的 copy_dmap_h2 模块每中断处理需要 323.4 个周期，而预算为 327.68 个周期。其 0.4556%的窗口占空比掩盖了 0.4935%的稳定占用率，因为几乎在 13 个周期内只发生了 12 次中断。存储的保存/恢复、MRET 的提交阻塞、冲刷恢复以及前端气泡都包含在观察者中，存储-队列在入口处的消耗也会随着内存服务的延迟而增加。少量的 C 体数量无法解释这种微小的差距。
 
-The new period allows 655.36 cycles per interrupt under the strict 0.5%
-limit. Qualification additionally requires the observed cycles divided by
-`interrupts * 131072` to be at most 0.4%, reserving at least 20% of that
-budget (131.072 cycles per interrupt). The result reports both window and
-steady bounds, plus the remaining fraction of the 0.5% budget. At least one
-interrupt, strict window duty below 0.5%, and zero refused starts remain
-mandatory. L38, L80 and L160 must all qualify, including the shortest L38
-stride window, before native acquisition. Native captures must establish these
-same limits with `CAPTURE_DUTY`; no simulated bound substitutes for a missing
-native observation. The processor and its profiling counter bank are unchanged.
+在新的时期下，每次中断可以允许使用 655.36 个周期，但必须严格遵守 0.5%的限制。此外，所观察到的周期数除以 `interrupts * 131072` 的结果不得超过 0.4%，同时至少保留 20%的预算用于其他用途（即每次中断可以使用 131.072 个周期）。报告的结果同时包含了窗口时间限制和稳定时间限制，此外还有剩余预算的 0.5%。至少必须有一个中断事件，且中断时间低于 0.5%，同时不得出现拒绝启动的情况。L38、L80 和 L160 这三个时间窗口都必须满足要求，包括最短的 L38 步长窗口，这些时间窗口必须在原生获取之前得到满足。未命中的情况必须用 `CAPTURE_DUTY` 来设定相同的限制，缺失的本地观测结果无法用模拟的边界来替代。处理器及其性能分析计数器银行保持不变。
 
-Each `PAIR` line reports payload bytes, counted movement, kernel cycles,
-instructions, HPM3..8, DMA observations and every reported profiling counter.
-Copies count both source and destination bytes; strides count the 8-byte loads.
-Chases report hops in `bytes` and eight bytes per hop in `moved`. HPM selectors
-are 3, 4, 21, 20, 7 and 8.
-`CAPTURE ... framing=2` identifies the measurement boundaries. Instret and
-HPM3..8 are sampled beside the cycle reads. Cache counters pc[106..140] use
-the current and preceding snapshot banks; their readout happens after the
-end snapshot. Legacy counters pc[0..105] lack a preceding bank and remain
-diagnostics that include setup; do not compare them to kernel-only predictions.
-The cycle interval includes both marker calls. DMA windows also include
-interrupt masking, and periodic DMA windows include the final checkpoint.
+每一行 `PAIR` 数据都包含了有效载荷字节数、加载次数、内核周期数、指令数、HPM3..8 值、DMA 操作次数以及所有报告的性能分析计数器。计数中包含源地址字节和目的地址字节，而“strides”则指的是每次加载 8 字节的数据量。`bytes` 数据则记录了跳转次数，而 `moved` 数据则记录了每次跳转时加载的 8 个字节数据量。 HPM 选择器的值为 3、4、21、20、7 和 8。`CAPTURE ... framing=2` 表示测量边界。Instret 和 HPM3..8 在周期读取的同时进行采样。缓存计数器 pc[106..140]使用当前和之前的快照数据，它们的读取操作在结束快照之后进行。 Legacy 计数器 pc[0..105]没有前面的存储单元，它们包含的是与设置相关的诊断信息，不要将它们与仅针对内核的预测结果进行比较。周期间隔包括标记调用。DMA 窗口还包含中断屏蔽功能，而定期的 DMA 窗口则包含最终检查点。
 
-Before priming returns and before every window, FENCE drains hart stores and
-software polls L1D-miss, L2-fill and L2-writeback-valid occupancy integrals
-(pc[119], pc[120], pc[135]). All three must remain unchanged across snapshots
-separated by at least 256 cycles. A 2^24-cycle timeout fails the program. The
-141-counter build is required. Named RTL runs independently check that no
-writeback remains at `capture_quiescent`, and print `CAPTURE_QUIESCENT` and
-`CAPTURE_WINDOW` retirement observations to check the instruction framing.
+在初始化返回之前，以及每个窗口之前，FENCE 会消耗 hart 存储资源，并查询 L1D-未命中、L2-填充以及 L2-写回有效性占用积分（pc[119]、pc[120]、pc[135]）。这三项指标在至少相隔 256 个周期的两个快照之间必须保持不变。 2^24 个周期的时间超时会导致程序失败。需要使用 141 计数器版本。命名的 RTL 模块会独立进行检查，以确保 `capture_quiescent` 中没有写回操作，并输出 `CAPTURE_QUIESCENT` 和 `CAPTURE_WINDOW` 的指令退休观察结果，以检查指令框架。
 
-Each half has a drained phase boundary. The readout and next preparation
-separate the halves; half 2 retains cache contents but has no outstanding
-work from half 1. Model preparation must drain after each phase on the same
-hierarchy. Half results are retained until both finish, so UART output and
-data checks occur after both halves.
+每个缓存区都有一个缓存释放阶段。读取操作和后续准备操作会将两个缓存区分开，第 2 个缓存区保留着缓存内容，但没有任何来自第 1 个缓存区的未完成任务。模型准备操作必须在同一层次结构中的每个阶段之后进行缓存释放。在双方完成之前，会保留一半的结果，因此 UART 输出和数据检查会在双方完成后进行。
 
-`pair_window_begin` and `pair_window_end` provide instruction-capture symbols.
-Save the executable and disassembly with each capture: compiler changes can
-change the loop. `<<PASS>>` requires data checks and nonzero cycle windows;
-DMA duty and repeatability limits are analysis gates, separate from data validity.
+`pair_window_begin` 和 `pair_window_end` 用于提供指令捕获符号。每次捕获时，都应保存可执行文件和反汇编文件：编译器的变化可能会改变循环结构。`<<PASS>>` 需要数据检查以及非零周期窗口，DMA 职责和重复性限制是分析的关键点，与数据有效性无关。
 
-The [opt-in CI service job](../../../tests/README.md#explicit-memory-capture-groups)
-runs `copy_pair_main_{pairs,steady,chases,dma_cont,dma_periodic,strides}` with
-respective masks `007`, `018`, `020`, `040`, `080` and `100` in hexadecimal.
-The monitor pairs the retired markers and requires a fresh writeback drain
-for each window. CI checks for completed DMA lines and prefetch pause cycles
-in every window of both DMA masks. Only mask `080` links the timer handler.
+[自愿参与的安全集成服务任务](../../../tests/README.md#explicit-memory-capture-groups) 以十六进制方式与 `copy_pair_main_{pairs,steady,chases,dma_cont,dma_periodic,strides}` 协同工作，各自的掩码分别为 `007`、`018`、`020`、`040`、`080` 和 `100`。该监控器会匹配已退休的标记，并且每个窗口都需要进行新的写回操作。 CI 会检查两个 DMA 掩码的每个窗口中，DMA 线路是否已完成以及预取暂停周期是否启动。只有掩码 `080` 会链接到定时器处理程序。
 
-`perf-modeling/tools/capture_results.py` requires the complete ordered set of
-windows selected by the printed mask and all 141 counters. It preserves raw
-records and sampled deltas and rejects incomplete output. Without a complete
-handler observation, periodic duty remains unmeasured unless its C-body lower
-bound already fails the limit. Repetition statistics separate applications,
-scale, kernel mask, DMA length, periodic schedule, observation method and service setting. Use
-`--check-gates --min-runs 5` at session end: exit 1 means a failed gate,
-3 requests more repetitions, 4 means missing whole-handler duty evidence,
-and only 0 accepts every analysis gate. The revised native executable must
-produce exit 0. An older exit-4 session can retain its validated nonperiodic
-windows, but its periodic observations lack whole-interrupt evidence. See the
-[periodic rerun procedure](rerun_periodic.md). Without `--check-gates`, the command only
-validates and records output; it does not accept the analysis gates.
+`perf-modeling/tools/capture_results.py` 需要由打印的掩码选定的完整有序窗口集以及所有 141 个计数器。它保留原始记录及采样后的差异数据，并拒绝不完整的输出结果。如果没有完整的处理程序观察记录，定期任务将不会被测量，除非其 C 体下限已经超过了限制。重复统计会区分应用程序、规模、内核掩码、DMA 长度、定期调度、观察方法以及服务设置。在会话结束时使用 `--check-gates --min-runs 5`：退出码为 1 表示门控失败，重复请求 3 次，退出码为 4 表示缺少整个处理器的职责证据，而退出码为 0 则表示所有分析门控都被接受。修改后的原生可执行文件必须产生退出码为 0 的结果。较早的 Exit-4 会话可以保留其经过验证的非周期性窗口，但其周期性观测缺乏完整中断的证据。请参阅 [周期性重新执行程序](rerun_periodic.md)。如果没有 `--check-gates`，该命令仅会验证并记录输出结果，它不会接受分析门控。

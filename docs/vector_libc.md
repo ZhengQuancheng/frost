@@ -1,38 +1,18 @@
-# Scalar and vector glibc routines at VLEN 256
+# 在 VLEN 256 下的标量与向量 glibc 函数
 
-For short copies the best routine depends on both length and alignment.
-For example, a warm aligned 16-byte copy took 84 simulated cycles with
-RVV and 197 with the generic scalar routine. At 512 bytes the scalar
-routine won, 259 cycles to 352. For the aligned warm case RVV won at
-every sampled length from 16 through 127 and lost from 128 onwards.
+对于较短的副本，最佳处理流程取决于副本的长度和对齐方式。例如，一个采用热对齐方式的 16 字节副本，在 RVV 模式下需要 84 个模拟周期，而在通用标量模式下则需要 197 个模拟周期。在 512 字节的情况下，标量模式更为高效，仅需 259 个周期即可完成操作，而热对齐模式则需要 352 个周期。在从 16 到 127 的所有采样长度上，对齐的温暖情况中，RVV 始终获胜，而从 128 开始，则处于劣势。
 
-Across all sampled lengths, offsets and cache conditions, RVV beat
-the generic routine in 69 of 168 copies and 18 of 126 fills. Its only
-win in 126 length scans was a cold aligned 63-byte string, 213 cycles
-to 215. Scalar code won or tied all 168 equal-string comparisons and
-126 unsuccessful byte searches. No fixed length made RVV consistently
-faster than the generic routine on this grid.
+在所有采样长度、偏移量和缓存条件下，RVV 在 168 个副本中的 69 个以及 126 个填充中的 18 个传输拍中优于通用程序。在 126 长度的扫描中，它唯一的胜利是一个冷对齐的 63 字节字符串，传输拍数为 213 次，目标为 215 次。标量代码在全部 168 次等字符串比较和 126 次失败的字节搜索中均取得了胜利或平局。没有固定长度的情况下，RVV 在这张网格上的性能始终优于通用算法。
 
-The second scalar copy routine targets machines with fast unaligned
-access. Against that routine, RVV won from 16 bytes onwards at every
-sampled length for a destination offset of 0 and a source offset of 1.
-This was the only layout with a sustained win. The tables use 0 for
-a zero-byte copy, fill or search, or a string with an immediate NUL.
+第二个标量复制程序针对的是具有快速非对齐访问能力的机器。与那种常规方式相比，RVV 在从 16 个字节开始的所有采样长度上都能取得优势，特别是当目标偏移量为 0、源偏移量为 1 时。这是唯一一种能够持续获胜的布局方式。这些表格中使用 0 来表示零字节副本、填充或搜索，或者表示包含立即 NUL 的字符串。
 
-These measurements use the RTL from `b812c08431` with glibc 2.44 in a
-user-mode simulation. See [build options](#choosing-a-linux-build) for
-ways to change the code emitted by GCC and the limits of those options
-for a library call.
+这些测量使用了 `b812c08431` 的 RTL 代码，并采用 glibc 2.44 版本进行用户模式仿真。有关如何修改 GCC 生成的代码以及库调用选项的限制，请参阅 [构建选项](#choosing-a-linux-build)。
 
-## Simulated cycles for aligned arguments
+## 对齐参数的模拟循环
 
-Each cell gives **scalar / vector** cycles for warm data. All pointers
-are on 64-byte boundaries. For copy, scalar means the generic implementation.
-The [full table](vector_libc_cycles.csv) also gives every offset, cold data,
-the other scalar copy routine, instruction counts and vector activity.
-A negative cycle difference there favors the vector implementation.
+每个向量为热数据提供 **标量 / 向量** 个周期。所有指针都位于 64 字节的边界上。对于复制操作，标量指的是通用实现。[完整表格](vector_libc_cycles.csv) 还提供了每个偏移量、冷数据、其他标量复制操作、指令计数以及向量活动信息。这里的负循环差异有利于向量实现。
 
-| Bytes | `memcpy` | `memset` | `strlen` | `strcmp` | `memchr` |
+| 字节 | `memcpy` | `memset` | `strlen` | `strcmp` | `memchr` |
 | ---: | ---: | ---: | ---: | ---: | ---: |
 | 0 | 31 / 28 | 12 / 24 | 56 / 121 | 26 / 130 | 12 / 46 |
 | 1 | 58 / 87 | 32 / 66 | 30 / 117 | 22 / 130 | 33 / 81 |
@@ -56,26 +36,20 @@ A negative cycle difference there favors the vector implementation.
 | 1024 | 420 / 665 | 352 / 505 | 562 / 1850 | 753 / 4403 | 708 / 1253 |
 | 2048 | 714 / 1290 | 633 / 989 | 1111 / 3674 | 1456 / 8669 | 1380 / 2480 |
 
-## Where vector code wins
+## 向量代码的优势所在
 
-Offsets count bytes from a 64-byte boundary in argument order. For
-`memcpy` they are destination then source. A cell gives the first
-tested length at which the vector code wins and the first from which
-it wins at every larger **sampled** length, including that length.
-A dash means there was no such sample. A tie ends a winning streak.
-Zero denotes a zero-length call. A gap between the points means a
-single length cutoff would miss a later tie or loss.
+向量按照 64 字节的边界进行偏移计算。对于 `memcpy` 来说，这些向量是从目标地址开始计算的。一个单元格表示向量代码首次获胜时的长度，以及每个更大的 **采样** 长度时首次获胜时的长度，包括该长度。如果前面有破折号，则表示没有这样的样本。连胜结束后出现了未命中情况。零表示零长度的调用。分数之间的差距意味着单一长度的限制会错过后续的未命中或失败。
 
-| Routine | Offsets | Warm first / sustained | Cold first / sustained | Warm wins of 21 | Cold wins of 21 |
+| 常规操作 | 偏移量 | 温暖启动/持续运行 | 冷启动/持续运行 | 21 分的暖手优势 | 21 分的冷门胜利 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `memcpy` | 0, 0 | 0 / – | 0 / – | 9 | 7 |
 | `memcpy` | 1, 1 | 16 / – | 16 / – | 9 | 13 |
 | `memcpy` | 0, 1 | 31 / – | 31 / – | 7 | 10 |
 | `memcpy` | 31, 31 | 16 / – | 16 / – | 3 | 11 |
-| `memcpy` vs unaligned | 0, 0 | 0 / – | 0 / – | 8 | 11 |
-| `memcpy` vs unaligned | 1, 1 | 8 / – | 8 / – | 15 | 17 |
-| `memcpy` vs unaligned | 0, 1 | 16 / 16 | 16 / 16 | 18 | 18 |
-| `memcpy` vs unaligned | 31, 31 | 8 / – | 8 / – | 15 | 17 |
+| `memcpy` 与未对齐 | 0, 0 | 0 / – | 0 / – | 8 | 11 |
+| `memcpy` 与未对齐 | 1, 1 | 8 / – | 8 / – | 15 | 17 |
+| `memcpy` 与未对齐 | 0, 1 | 16 / 16 | 16 / 16 | 18 | 18 |
+| `memcpy` 与未对齐 | 31, 31 | 8 / – | 8 / – | 15 | 17 |
 | `memset` | 0 | 31 / – | 127 / – | 5 | 1 |
 | `memset` | 1 | 32 / – | – / – | 9 | 0 |
 | `memset` | 31 | 8 / – | 256 / – | 2 | 1 |
@@ -90,15 +64,11 @@ single length cutoff would miss a later tie or loss.
 | `memchr` | 1 | – / – | – / – | 0 | 0 |
 | `memchr` | 31 | – / – | – / – | 0 | 0 |
 
-## What the hardware does
+## 硬件的功能
 
-These are event counts for the warm vector calls with aligned addresses.
-Walk requests count accepted vector translation requests, including TLB hits.
-A checked run can wait for a response and writeback for each group.
-Run wait counts cycles in that state. It excludes ordinary transfers
-that continue after retirement. These events may overlap.
+这些是具有对齐地址的向量调用的事件计数。等待请求数包括被接受的向量转换请求，包括 TLB 命中次数。已检查的运行可以等待每个组的响应和写回操作。运行等待次数表示处于该状态所需的循环次数。这不包括在指令退休之后仍然继续的普通转移。这些事件可能会重叠。
 
-| Routine | Bytes | Cycles | Vector instructions | Set length | Fault-only-first loads | Walk requests | Sector requests | Run wait cycles |
+| 常规操作 | 字节 | 周期数 | 向量指令 | 设置长度 | 仅故障加载 | 页表遍历请求 | 扇区请求 | 运行等待周期 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `memcpy` | 32 | 84 | 3 | 1 | 0 | 2 | 2 | 0 |
 | `memcpy` | 512 | 352 | 6 | 2 | 0 | 4 | 32 | 0 |
@@ -111,33 +81,17 @@ that continue after retirement. These events may overlap.
 | `memchr` | 32 | 82 | 4 | 1 | 1 | 1 | 1 | 27 |
 | `memchr` | 512 | 625 | 8 | 2 | 2 | 2 | 16 | 421 |
 
-At VLEN 256, a register holds 32 bytes. The copy and fill routines
-use groups of eight registers. One iteration can handle 256 bytes,
-but the vector memory unit still transfers 32-byte sectors through the
-coherent line port. A 512-byte copy needs 16 reads and 16 writes even
-with warm data. Scalar accesses can use the private data caches.
-A zero in the run wait column only means that the checked transfer
-state was idle.
+在 VLEN 为 256 时，一个寄存器可以存储 32 个字节的数据。复制和填充操作使用的是由八个寄存器组成的组。一次迭代可以处理 256 字节的数据，但向量内存单元仍然通过连贯的缓存行端口传输 32 字节的数据段。即使数据是“温数据”，一份 512 字节的副本也需要 16 次读取和 16 次写入操作来传输。标量访问可以使用私有数据缓存。运行等待列中的零仅表示被检查的传输状态为空闲状态。
 
-The search routines use fault-only-first loads. A later element can
-shorten the vector on a fault, so the processor has to check progress
-before using the result. For equal strings, `strcmp` checks two groups
-of 32 bytes per iteration. A 512-byte prefix needs a seventeenth
-iteration to find the terminator. The 34 loads spend 890 cycles in the
-wait state. With 64-byte groups, `strlen` needs nine loads and waits
-474 cycles. Even `memchr`, with two 256-byte groups, waits 421 cycles
-out of 625. Reusing a page translation can save address checks.
-The coherent transfers and fault-only-first checks still take time.
+搜索程序使用仅在处理错误时才会进行的加载操作。后面的元素可以在处理错误时缩短向量，因此处理器在使用结果之前必须检查进度。对于相同的字符串，`strcmp` 在每次迭代中会检查 32 字节的两组数据。一个 512 字节的前缀需要第十七次迭代才能找到终止符。这 34 次加载在等待状态中花费了 890 个周期。使用 64 字节的组时，`strlen` 需要九次加载，并且等待 474 个周期。即使是 `memchr`，使用两个 256 字节的组时，在 625 个周期中也需要等待 421 个周期。重复使用页面地址转换可以节省地址检查的开销。虽然连贯的传输和仅在发生故障时的检查仍然需要时间，但这样做仍然是有意义的。
 
-## Choosing a Linux build
+<a id="choosing-a-linux-build"></a>
 
-First check which code runs. An inlined copy, a loop written in C and
-a call to a shared library can take different paths. Inspect the
-application's disassembly and the implementation chosen by the loader.
+## 选择 Linux 版本
 
-With the tested GCC 16.2 build, try the following for a translation unit
-whose short loops lose cycles. Keep the rest of the program on its usual
-flags and measure the result on the lengths the program uses.
+首先检查哪些代码正在运行。内联复制、用 C 语言编写的循环以及对共享库的调用可能会采取不同的路径。检查应用程序的汇编代码以及加载器所选择的实现方式。
+
+在测试过的 GCC 16.2 版本中，对于那些循环时间较长的地址转换单元，可以尝试以下方法。保持程序其余部分的设置不变，并测量程序使用这些循环时的性能表现。
 
 ```sh
 riscv64-linux-gcc -O3 -march=rv64gcv -mabi=lp64d \
@@ -145,53 +99,16 @@ riscv64-linux-gcc -O3 -march=rv64gcv -mabi=lp64d \
     -fno-tree-loop-distribute-patterns -S loops.c -o loops.s
 ```
 
-The three extra options address loop and basic-block vectorization,
-inline string expansion and replacement of loops with library calls.
-The simulation build also used `-mcmodel=medany -static -fno-pie`.
-On ten C loops including copy, fill and length, these flags together
-removed all vector instructions and all calls to string routines.
-Disabling tree vectorization alone left vector string operations.
-Choosing scalar string expansion alone left the compiler free to
-vectorize loops. See the [GCC RISC-V options](https://gcc.gnu.org/onlinedocs/gcc-16.1.0/gcc/RISC-V-Options.html)
-for the scope of the string expansion setting.
+这三个额外的选项涉及循环处理、基本块向量化、内联字符串扩展以及用库函数替换循环。仿真构建也使用了 `-mcmodel=medany -static -fno-pie`。在包含复制、填充和长度计算的十个循环上，这些标志共同去除了所有向量指令以及所有对字符串例程的调用。仅禁用树形向量化功能时，向量字符串操作仍然存在。而仅选择标量字符串扩展功能时，编译器可以自由地对循环进行向量化处理。关于字符串扩展设置的适用范围，请参阅 [GCC RISC-V 选项](https://gcc.gnu.org/onlinedocs/gcc-16.1.0/gcc/RISC-V-Options.html) 部分。
 
-The tested glibc 2.44 RISC-V loader has no
-`glibc.cpu.hwcaps` switch for V. Its five resolvers test the V bit
-reported by Linux through `riscv_hwprobe`. The copy resolver checks V
-before considering the scalar implementation for fast unaligned
-accesses. A compiler option cannot change this choice. Even with all
-three flags, wrappers around the five variable-length builtins still
-tail-called the library routines. For a measured small-size bottleneck,
-a separate scalar leaf function under these flags can handle the short
-case. Keep a normal library call for lengths that benefit from it.
+测试中的 glibc 2.44 RISC-V 加载器没有用于 V 的 `glibc.cpu.hwcaps` 开关。其五个解析器通过 `riscv_hwprobe` 来测试 Linux 报告的 V 位。复制解析器在考虑标量实现以实现快速未对齐访问之前会检查 V 位。编译器选项无法改变这一选择。即使使用了所有三个标志，对五个可变长度内置函数的封装仍然会调用库函数。对于规模较小的瓶颈问题，这些标志下可以单独使用一个标量叶函数来处理短长度的情况。对于那些能从这种处理方式中受益的长度，则继续使用常规的库调用。
 
-Check a different distribution with its own dynamic loader and
-`--list-tunables` before assuming that it offers the same controls.
-Available [glibc hardware capability tunables](https://sourceware.org/glibc/manual/latest/html_node/Hardware-Capability-Tunables.html)
-depend on the architecture and build.
+在假设某个发行版拥有相同的控制功能之前，请先尝试使用其自带的动态加载器以及 `--list-tunables`。可用的 [glibc 硬件功能可调参数](https://sourceware.org/glibc/manual/latest/html_node/Hardware-Capability-Tunables.html) 功能取决于架构和构建版本。
 
-## What the measurements include
+## 这些测量内容包括什么
 
-The test linked the generic scalar and RVV objects directly from the
-same RISC-V glibc 2.44 archive. It also measured the separate scalar
-`memcpy` implementation for fast unaligned access. Direct calls isolate
-the routine bodies from dynamic symbol resolution. Each measurement
-counts simulated cycles from retirement of the leading memory fence to
-retirement of the trailing fence, including the call and return.
+该测试直接从同一个 RISC-V glibc 2.44 归档文件中获取了通用标量对象和 RVV 对象。它还测量了用于快速未对齐访问的单独标量 `memcpy` 实现。直接调用可以将函数体与动态符号解析分离开来。每次测量都计算从主导内存屏障的指令退休到后续屏障的指令退休所经历的模拟周期数，包括调用和返回操作。
 
-A user-mode driver ran under Sv39 at VLEN 256, with a 64 KiB instruction
-cache and an 80-cycle DDR model. Each input and destination occupied a
-separate page. The driver touched an unrelated part of each page for
-translation. Warm cases also touched all operand sectors. Cold cases
-used fresh lines. The trace checks accepted DDR reads against the
-operand addresses and the two retirement markers. A warm input can
-hit any level of the cache hierarchy.
+在 VLEN 256 时，一个用户模式驱动程序在 Sv39 下运行，该驱动程序拥有 64 KiB 的指令缓存和 80-cycle 的 DDR 模型。每个输入和目的地都占用一个独立的缓存行。驱动程序会访问每个缓存行中无关的部分来进行转换操作。热缓存也会访问所有操作数扇区。冷缓存则使用新的缓存行。该跟踪将接受的 DDR 读取操作数与操作数地址以及两个指令退休标记进行比较。热输入可以触及缓存层次结构的任何层级。
 
-The comparison uses equal, NUL-terminated strings for `strcmp`, a byte
-absent from the input for `memchr` and nonzero bytes before the
-terminator for `strlen`. String lengths exclude the NUL. The driver
-checks return values, copied and filled bytes and guard regions outside
-the destination. Shorter searches, differing prefixes and page-edge
-faults can change the result. Each cell is one deterministic simulation
-of a particular order and address placement. Verify small margins in
-the application.
+该比较使用相等的、以 NUL 结尾的字符串来表示 `strcmp`，`memchr` 中缺少一个字节，而 `strlen` 在结尾之前的字节为非零值。字符串长度计算时不包括 NUL 字符。驱动程序会检查返回值、复制的字节以及目标地址之外的保护区域。较短的搜索、不同的前缀以及页面边缘的故障都可能会改变结果。每个单元格都是特定顺序和地址布局的确定性仿真结果。请检查应用程序中的小边距。

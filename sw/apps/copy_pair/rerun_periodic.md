@@ -1,24 +1,10 @@
-# Complete the periodic capture
+# 完成周期性捕获
 
-The completed X3 session at hardware/software revision
-`816a109e98801dbb7272e49db90393d74bf5ffe4` returned exit 4 because its 30 periodic
-windows lacked complete interrupt observations. The other 160 windows passed
-the five-run gates; retain the original data. The
-[audit and calibration limits](../../../perf-modeling/results/x3_copy_pair/README.md)
-explain which comparisons are supported.
+在硬件/软件版本 `816a109e98801dbb7272e49db90393d74bf5ffe4` 下完成的 X3 会话返回了退出代码 4，因为其 30 个周期性窗口缺乏完整的中断观测数据。其他 160 个窗口通过了五次运行的测试，保留原始数据。[审计与校准极限](../../../perf-modeling/results/x3_copy_pair/README.md) 文件解释了哪些比较是受支持的。
 
-Use the software SHA in `PERFCAPTURE R5 READY` and the existing identified
-profiling image. Rerun only `copy_pair` group 7, five times, with
-`EXTRA_CFLAGS='-DCOPY_PAIR_KERNELS=0x080 -DCOPY_PAIR_SHIFT=0'`.
-Record the hardware and software revisions separately. This repair needs no
-RTL change or new synthesis. The operator's session procedure contains the
-image digest, compiler selection, cable selection, persistent-unit commands,
-ECC checks and exact native invocations. Do not rerun `dram_timing`, steady
-copies or strides without DMA to repair the missing observation.
+使用软件 SHA 在 `PERFCAPTURE R5 READY` 中，并结合现有的已识别的仿真镜像。仅重新运行 `copy_pair` 组中的第 7 个仿真，共五次，同时使用 `EXTRA_CFLAGS='-DCOPY_PAIR_KERNELS=0x080 -DCOPY_PAIR_SHIFT=0'`。分别记录硬件和软件的版本信息。此次修复不需要对 RTL 进行任何更改，也不需要新的综合处理。操作员的会话程序包含镜像摘要、编译器选择、电缆选择、持久单元命令、ECC 检查以及精确的本地调用。在修复缺失的观察结果之前，不要重新运行 `dram_timing`、稳定复制或采用步进方式进行处理，以避免需要 DMA 操作。
 
-Keep new logs and executables in a fresh directory. Parse each run with
-`--check-gates`; a successful run has six matching
-`CAPTURE_DUTY ... method=deadline_resume_v1 ... clock_ok=1` records. At the end:
+将新的日志文件和可执行文件保存在新的目录中。每次运行时使用 `--check-gates` 进行解析，如果运行成功，会生成六条匹配的 `CAPTURE_DUTY ... method=deadline_resume_v1 ... clock_ok=1` 记录。最后：
 
 ```sh
 ./scripts/frost.py run python3 perf-modeling/tools/capture_results.py \
@@ -26,28 +12,10 @@ Keep new logs and executables in a fresh directory. Parse each run with
   --out <new-run-directory>/measurements.json --check-gates --min-runs 5
 ```
 
-The required final exit is **0**, with no failed, repeat or unmeasured gates.
-Each capture must have application `copy_pair`, shift 0, mask `0x080`, default
-DMA length, method `deadline_resume_v1`, period 131072 and burst 2048. Every
-window needs at least one interrupt and zero refused starts. The sum of the
-firmware bounds must be below 0.5% of the window cycles and at most 0.4%
-of `interrupts × 131072` cycles. The second limit uses the window's average
-bound per interrupt. A
-`<<PASS>>` marker alone does not establish duty. Exit 1 rejects measured gates,
-2 rejects malformed output, 3 requests additional retained repetitions and
-4 still lacks complete duty evidence; none accepts this rerun.
+所需的最终输出状态为 **0**，且没有任何失败、重复或未测量的门。每个捕获操作必须具有应用状态 `copy_pair`，移位为 0，掩码为 `0x080`，默认 DMA 长度，方法为 `deadline_resume_v1`，周期为 131072，突发为 2048。每个窗口至少需要一个中断，且不允许有被拒绝的启动。固件边界的总和必须低于窗口周期的 0.5%，且最多不超过 `interrupts × 131072` 周期的 0.4%。第二个限制使用的是窗口中每次中断的平均边界。`<<PASS>>` 标记本身并不能确定占空比。退出 1 会拒绝测量门，退出 2 会拒绝畸形输出，退出 3 会请求额外的保留重复项，退出 4 仍然缺乏完整的职责证据，没有任何退出选项可以接受这种重新运行。
 
-For an exit-3 spread request, retain the first five and acquire ten more with
-identical software and settings, then check all fifteen together. Preserve
-and report functional, ECC, refusal and measured-duty failures before retrying.
-Do not discard slow runs or include old periodic logs in the new repeat series.
+对于退出 3 的扩展请求，保留前五个，再获取十个具有相同软件和设置的设备。然后一起检查全部十五个设备。在重试之前，需记录并报告所有功能正常、具有 ECC 功能、无拒绝情况以及经过充分测试的设备出现的故障。不要丢弃运行缓慢的实例，也不要将旧的周期性日志包含在新的重复运行中。
 
-The firmware bound spans each timer deadline through a checkpoint after MRET.
-It includes pending entry, save/restore, return recovery and normal work before
-the checkpoint. An excess cannot be dismissed as observer overhead. The clock
-check requires the common CPU/SoC clock of the identified image.
+该固件绑定通过 MRET 之后的一个检查点来覆盖每个定时器截止时间。它包含待处理的条目、保存/恢复操作、返回恢复以及检查点之前的正常工作。多余的资源不能被视为观察者开销。时钟检查需要识别出的镜像所使用的通用 CPU/SoC 时钟。
 
-Checkpoint instructions are part of the new periodic workload and its measured
-cycles. Keep the new series separate and use the saved executable for exact
-predictions. The DMA schedule is unchanged. Existing nonperiodic observations
-remain independent inputs; this repair does not establish U08 model closure.
+检查点指令是新的周期性工作负载的一部分，其测量周期也是固定的。请将新的系列指令分开处理，并使用保存的可执行文件进行精确预测。DMA 调度安排保持不变。现有的非周期性观测数据仍然作为独立输入，此修复措施并未实现 U08 模型的闭合。

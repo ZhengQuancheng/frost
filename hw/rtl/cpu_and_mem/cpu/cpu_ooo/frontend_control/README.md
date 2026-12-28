@@ -1,168 +1,40 @@
-# Frontend validity and decoded bundles
+# 前端有效性及解码后的指令包
 
-These two `cpu_ooo` submodules sit between the in-order front end and
-dispatch. `frontend_validity_tracker` decides which packets in IF, PD, and ID
-are real instructions. `decoded_bundle_queue` lets decode run ahead of
-dispatch by buffering decoded two-instruction bundles. The
-[CPU README](../../README.md) shows where they fit in the front end.
+这两个 `cpu_ooo` 子模块位于顺序前端和分派之间。`frontend_validity_tracker` 负责判断 IF、PD 和 ID 中的哪些数据包是真正的指令。`decoded_bundle_queue` 则通过缓冲解码后的两指令包，使得解码能够在分派之前进行。[CPU README](../../README.md) 则显示了它们在前端中的位置。
 
-## Validity tracker
+## 有效性跟踪器
 
-A two-stage valid chain (`if_valid_q`, `pd_valid_q`) follows packets from IF
-to ID, so the NOP bubbles after a flush or reset, including the one-cycle
-post-flush holdoff, never reach dispatch. ID's registered `is_real` bit marks
-each slot that holds a real instruction rather than a bubble (PD's
-`inject_nop`), which also rules out the PD-redirect bubbles. A bundle is valid
-if either slot is real, and slot 2 dispatches only when it is. A NOP in the
-program is a real instruction: it dispatches, retires, and counts in
-`instret`. Dispatch, not the tracker, applies the recovery kill.
+一个两阶段的有效链路（`if_valid_q`、`pd_valid_q`）会分派从 IF 到 ID 的数据包，因此，在冲刷或复位之后，包括一个周期后的冲刷延迟期间，NOP 气泡永远无法到达分派点。已经寄存的 ID 中的 `is_real` 位标记了每个实际存储指令的插槽，而不是空插槽（PD 的 `inject_nop` 位），这也排除了 PD 重定向的空插槽。如果任何一个插槽是实际存储指令的，那么这个指令包就是有效的，而插槽 2 只有在是实际存储指令的插槽时才会进行分发。程序中的 NOP 指令是一种真正的指令：它负责分派任务、让执行者退休，并在 `instret` 中计数。执行分派操作的是分派器，而不是追踪器，分派器负责执行恢复操作。
 
-The tracker also finds unpredicted control flow. An unpredicted indirect jump
-in slot 1 of IF (while a stall holds it there), PD, or ID feeds the
-control-flow serialization stall in `ooo_pipeline_control`, which holds the
-front end while a conditional branch or JALR is unresolved. That stall only
-limits wrong-path fetch past the jump; recovery does not depend on it. IF
-supplies slot 1's indirect class from the instruction memory's predecode
-metadata, so the tracker does not decode the fetched parcel. PD and ID give no
-class to a reserved compressed parcel or a fetch fault, because both trap.
-Reserved `0x8002` (`C.JR` with `rs1 = x0`) expands to a JALR, and a faulted
-packet can hold any opcode. The PD and ID per-class signals (conditional
-branch, JAL, indirect) feed only [profiling counters](../perf/README.md) 20 to
-22.
+该跟踪器还发现了未预见的控制流。在 IF 的分支 1 中发生了未预见的间接跳转（当停顿发生时），PD 或 ID 则触发了 `ooo_pipeline_control` 中的控制流串行化停顿，该停顿会在条件分支或 JALR 未解决时保持前端状态。那个停顿只限制了经过跳转后的错误路径取指，恢复过程并不依赖于它。IF 从指令内存的预解码元数据中提取出第 1 个槽位的间接类，因此跟踪器不会解码被取指的片段。 PD 和 ID 不会对被保留的压缩数据包或取指错误给予任何类别的响应，因为这两种情况都会陷入错误。被保留的 `0x8002`（`C.JR` 与 `rs1 = x0` 的组合）会展开为 JALR，而出错的数据包可以包含任何操作码。PD 和 ID 根据类别发出的信号（条件分支、JAL、间接）只会将 [性能分析计数器](../perf/README.md) 的 20 到 22 位输入。
 
-## Decoded bundle queue
+## 解码指令包队列
 
-The queue holds decoded bundles from ID until dispatch takes them. Its depth
-is the `DEPTH` parameter (module default `4`; wired from `cpu_ooo`'s
-`DECODED_QUEUE_DEPTH`, default `riscv_pkg::DecodedQueueDepth` = 4). The
-remaining parameters have module defaults `WIDTH = 32`, `SHADOW_WIDTH = 1`,
-`SPLIT_SHADOW_STALL = 0`, and `STALL_LATE_COPIES = 1`
-(`decoded_bundle_queue.sv`); `cpu_ooo.sv` overrides all four
-(`WIDTH = 2 * $bits(decoded_packet)`,
-`SHADOW_WIDTH = 2 * $bits(producer_ctrl) + $bits(producer_vlc) + 3`, plus 5
-with `MOV_LOAD_STEER`,
-`SPLIT_SHADOW_STALL = 1`, and
-`STALL_LATE_COPIES = riscv_pkg::FetchPaHoldCopies`). A nonzero depth must be a power of two of at least 2. Depth 0 removes the
-queue: ID feeds dispatch directly, dispatch back-pressure stalls the front
-end, and ID replays its held bundle when the stall clears. One exception
-applies in that mode: if an unrelated stall already held ID when a CSR
-dispatched, ID still holds that CSR, so `ooo_pipeline_control` releases it
-with one cycle in which ID advances but nothing dispatches. Otherwise the CSR
-would dispatch twice. With the queue, the consumed bit below covers this
-case.
+该队列保存从 ID 分派但尚未处理的指令包。其深度由 `DEPTH` 参数决定（模块默认值为 `4`，从 `cpu_ooo` 的 `DECODED_QUEUE_DEPTH` 处 wired 传输，默认值为 `riscv_pkg::DecodedQueueDepth`=4）。其余参数的模块默认值为 `WIDTH = 32`、`SHADOW_WIDTH = 1`、`SPLIT_SHADOW_STALL = 0` 和 `STALL_LATE_COPIES = 1`（`decoded_bundle_queue.sv`），`cpu_ooo.sv` 会覆盖这四个参数的值（`WIDTH = 2 * $bits(decoded_packet)`、`SHADOW_WIDTH = 2 * $bits(producer_ctrl) + $bits(producer_vlc) + 3`，以及 `MOV_LOAD_STEER`、`SPLIT_SHADOW_STALL = 1` 和 `STALL_LATE_COPIES = riscv_pkg::FetchPaHoldCopies`）。非零深度必须是至少为 2 的 2 的幂。深度为 0 时，会移除队列：ID 直接分派指令包，分派产生回压导致前端停顿，而当停顿解除时，ID 会重新执行其暂存的指令包。有一个例外情况：如果在分派请求时，已经有一个与请求无关的停顿存在，那么情况就有所不同，ID 仍然持有该 CSR，因此 `ooo_pipeline_control` 在其中一个循环中释放了它，而在该循环中，ID 有所进展，但没有任何东西被释放出来。否则，首席运营官会进行两次分派。在队列的情况下，下面的消耗位就涵盖了这种情况。
 
-| Case | Behavior |
+| 案例 | 行为 |
 |------|----------|
-| Queue empty | The bundle in ID's output register reaches dispatch in the same cycle; the queue stores it only if dispatch does not take it |
-| Queue full | `o_full` comes from registered occupancy, so dispatch has no combinational ready path back to fetch. A full queue refuses a new bundle even in a cycle when dispatch pops one, and the front end stalls on a full queue rather than on dispatch back-pressure |
-| Dispatch | Pops a whole bundle when slot 1 allocates its ROB entry (`rob_alloc_req.alloc_valid`); slot 2, if present, fires in the same cycle |
-| Flush | Any pipeline flush (trap, xRET, FENCE-class, or misprediction recovery, early or at commit) empties the queue, as does reset |
+| 队列清空 | ID 输出寄存器中的指令包在同一周期内被分派，只有当分派不占用该指令包时，队列才会存储它 |
+| 队列已满 | `o_full` 来自已经寄存的占用状态，因此分派没有返回取指的组合准备路径。当分派取出一个指令包时，即使是在循环中，满队列也会拒绝新的指令包，前端会在满队列时停顿，而不是在分派的背压情况下停顿。 |
+| 分派 | 当第 1 个插槽分配了其 ROB 条目（`rob_alloc_req.alloc_valid`）时，会触发整个指令包，如果第 2 个插槽存在，则在同一周期内触发。 |
+| 冲刷 | 任何冲刷操作（陷入、xRET、FENCE 类操作，或误预测恢复操作，无论是在提交之前还是提交时）都会清空队列，复位也是如此 |
 
-ID's output register can hold one bundle for several cycles while an
-unrelated front-end stall keeps ID from advancing. A consumed bit records that
-the queue has already accepted that bundle, so it is never enqueued twice; the
-bit clears when ID advances. ID must not advance past a valid bundle the queue
-has not accepted, and an assertion checks this.
+ID 的输出寄存器可以在多个周期内保留一个指令包，而一个无关的前端停顿则阻止 ID 继续前进。 consumed 位记录了队列已经接受了该指令包，因此不会重复入队，当 ID 继续前进时，该位会被清除。断言不得超过队列尚未接受的有效指令包，而断言会检查这一点。
 
-Queued bundles hold decode results and prediction metadata, not operand
-values. Dispatch reads the register files and RAT with the head bundle's
-register fields (for a steered pair, below, the read index beside them) in the
-cycle it dispatches, so renaming always sees every older instruction. After a
-CSR dispatches, dispatch takes nothing more from the queue until the CSR has
-committed and any register result is written back, because a CSR's CDB broadcast
-carries only its write operand.
+分派后的指令包保存了解码结果和预测元数据，而不是操作数值。在分派周期中，分派程序会读取与头部指令包相关的寄存器堆以及 RAT，其中头部指令包的寄存器字段（对于被控制的指令对来说，其旁边有读取索引）也会被读取。因此，重新命名操作始终会覆盖所有较早的指令。在分派操作数之后，分派操作从队列中不再获取任何内容，直到分派操作完成并且任何寄存器中的结果被写回。因为分派操作数的 CDB 广播仅包含其操作数。
 
-The queue takes every bundle with a real instruction in either slot. It also
-reports any queued unpredicted JALR (`o_indirect_pending`), except reserved
-`0x8002`, to the control-flow serialization stall. Dispatch reads a register
-copy of the head bundle rather than the queue RAM, and takes its narrow control
-fields from a register (`o_shadow`) loaded a cycle early from ID's next-cycle
-value (`o_from_id_to_ex_next`). `btb_correct_non_jalr` comes from the head
-bundle instead: ID's target compare sets it late in the cycle, and dispatch only
-stores it in the branch's RS entry. `cpu_ooo` keeps further copies of the shadow's
-source-register fields (from `o_shadow_next`) for the INT and FP RAT lookups
-and the register files' commit-bypass compares. Alongside them a single
-bit marks an identity ADDI and a dependent integer LD. `cpu_ooo` checks
-the expanded encodings, nonzero registers and base dependency in parallel
-with ID, excluding faults, illegal parcels and bubbles. It registers the
-match with ID and the queue head, including the advancing and held outcomes
-on empty bypass. Both outcomes clear the bit on reset, even when ID stalls,
-because the queue's output shadow has no reset of its own.
-[Dispatch](../../tomasulo/dispatch/README.md#source-operands)
-uses it to select the copy's pre-rename operand.
+该队列会接收每一个包含真实指令的指令包。它还会向控制流序列化停顿模块报告任何被排队且未预见的 JALR（`o_indirect_pending`）情况，但保留的 `0x8002` 除外。分派系统读取指令包的寄存器副本，而不是队列中的 RAM，并从寄存器（`o_shadow`）中获取其控制字段，该寄存器在上一周期从 ID 的下一周期值（`o_from_id_to_ex_next`）中加载而来。 `btb_correct_non_jalr` 则来自头部指令包：ID 的目标在周期后期对其进行比较，而分派仅将其存储在分支的 RS 项中。 `cpu_ooo` 继续保留来自 `o_shadow_next` 的影子源寄存器字段的副本，用于 INT 和 FP RAT 查找以及寄存器堆的提交旁路比较。此外，还有一个位标记了身份 ADDI 和相关的整数 LD。 `cpu_ooo` 同时检查扩展的编码、非零寄存器以及基础依赖关系，同时处理 ID 操作，排除错误、非法数据包和气泡。它会记录与 ID 操作的匹配结果以及队列头部的信息，包括在空旁路状态下进行的推进和保留操作的结果。这两种情况在复位时都会清除该位，即使存在停顿情况，因为队列的输出影子本身没有复位功能。[分派](../../tomasulo/dispatch/README.md#source-operands) 利用这一点来选择复制操作数中的预重命名操作数。
 
-`cpu_ooo`'s `MOV_LOAD_STEER` parameter (on by default) also matches
-`add rd,x0,rs`, the form `c.mv` expands to, ahead of an integer LD on `rd`,
-under the same qualification and with all three registers nonzero. Five more
-shadow bits then carry slot 2's rs1 read index: `rs` for such a pair, otherwise
-the instruction's own rs1. The register files, both RAT lookups, the
-commit-bypass compares and dispatch's intra-bundle check read this index. The
-instruction words keep their original fields. The index bits sit at the end of
-each late-stall group (44, 89, 134, 178 and 179 of 180), so every other bit
-keeps the stall copy it uses without them.
+`cpu_ooo` 的 `MOV_LOAD_STEER` 参数（默认开启）也与 `add rd,x0,rs` 匹配。形式 `c.mv` 在 `rd` 上的整数 LD 之前展开，且在同一条件下，所有三个寄存器都非零。另外五个影子位用于携带第 2 个分派指令的 rs1 读取索引：`rs` 用于这样的指令对，否则就使用指令本身的 rs1。寄存器堆、RAT 查找、提交旁路以及分派中的指令包内部检查都会读取这个索引。指令字保持其原有的字段不变。索引位位于每个停顿组的末尾（180 个中的 44、89、134、178 和 179），因此每隔一个位则保留它所使用的停顿副本，而不使用这些索引位。
 
-The move and a steered LD read `rs` through different register-file read ports.
-Each port has its own RAM copy, so the ports agree on a register the program has
-not yet written only if the copies start with equal contents. The RAMs start as
-zero, except in `FROST_RANDOM_START` simulations, which randomize each copy, and
-in an ASIC, where their contents at power-up are unknown. On such a target any
-two reads of an unwritten register can differ, with the parameter on or off, and
-a steered LD's address can also differ from the value its move wrote. Software
-there must write a register before it reads it.
+该操作以及被控制的 LD 读取操作，会读取 `rs` 值到不同的寄存器堆读取端口。每个端口都有自己的 RAM 副本，因此，只有当这些副本的初始内容相同时，这些端口才能就一个程序尚未写入的寄存器达成一致。 RAM 的初始状态为 0，除了在 `FROST_RANDOM_START` 仿真中，每个副本都会进行随机化，在 ASIC 中，其通电时的内容是不已知的。在这样一个目标上，任何两个未写入寄存器的读取结果都可能有所不同，其中参数可能是开启状态或关闭状态，而受控的 LD 地址也可能与其移动写入的值不同。软件在读取该寄存器之前必须先对其进行写入操作。
 
-The shadow also carries
-slot 1's four vector legality classes (`vec_lmul_legality`), formed in
-`cpu_ooo` from each copy of ID's output, which dispatch uses in builds without
-the vector unit. A simulation assertion checks all four bits against the
-shadow's instruction and decode outcome. With the unit, `vec_dispatch_legality`
-registers the head's arithmetic legality from the shadow's instruction
-and tracked `vtype`. Packed dots also use the restart index, which the
-tracker predicts as zero after an earlier vector allocation. Vector
-arithmetic waits one cycle at the head for the registered verdict.
-Two instruction-only bits accompany the legality classes. One selects the
-nonzero-`vstart` exception check for slot 1. The other marks a vector
-instruction in slot 2 so dispatch can serialize it. Each producer copy
-forms both bits before the queue captures its shadow.
-Dispatch derives the vill and arithmetic-legality classes from the registered
-operation and applies the fetch-fault and illegal-instruction overrides.
-It combines these classes with the current vector state in its existing
-allocation cycle. A simulation assertion checks that the queued restart bit
-still describes the valid output packet.
-When ID supplies separate next values for advancing and holding, the primitive
-implementation combines early and late stall terms once per late-stall group.
-Each shadow bit then selects head data, producer hold data, or producer advance
-data in one LUT5. Queue ownership and producer advance data reach that final
-selection directly. The generic form uses the equivalent head-select and
-stall-select expression.
+该影子还携带了第 1 个向量的四种合法性类别（`vec_lmul_legality`），这些类别由 `cpu_ooo` 中的每个 ID 的副本输出构成，分派在无需向量单元的情况下进行构建时会使用这些类别。仿真断言会检查所有四个位与影子的指令和解码结果是否一致。使用该单元，`vec_dispatch_legality` 记录了头部从阴影指令中获得的算术合法性结果，并跟踪 `vtype` 的值。打包的点也使用了重启索引，该索引在之前的向量分配后被追踪器预测为零。向量算术在头部会等待一个周期，以等待已记录的判决结果。这两个仅包含两条指令的位用于标识合法性类别。其中一个位用于选择槽 1 中的非零 `vstart` 异常检查，另一个位则用于标记槽 2 中的向量指令，以便分派能够对其进行序列化处理。每个生产者副本都会在队列捕获其影子之前生成这两个位。分派从已经寄存的操作中派生出向量和算术合法性类，并应用取指错误和非法指令的覆盖规则。它将这些类与当前向量状态结合在其现有的分配循环中。仿真断言会检查队列中的重启位是否仍然表示有效的输出数据包。当 ID 提供用于推进和保持的单独下一个值时，原始实现会在每个后期停顿组中合并早期和后期停顿项。每个阴影位随后在一个 LUT5 中选择头部数据、生产者持有数据或生产者前进数据。队列所有权和生产者前进数据直接达到最终选择。通用形式使用了等效的头部选择和停顿选择表达式。
 
-## Verification
+<a id="verification"></a>
 
-The `decoded_bundle_queue` formal target proves FIFO order, payload
-preservation, the consumed-bit rule, occupancy, and flush behavior at depths 2
-and 4 with an 8-bit symbolic payload. It assumes an initial reset, legal pops,
-and no producer overwrite before acceptance. The `decoded_bundle_queue` and
-`decoded_bundle_queue_depth2` cocotb targets run randomized traffic with
-bypass, wraparound, full queues, held bundles, reset, and flushes of live
-entries. Assertions in `cpu_ooo` check the integration rules in whole-core
-simulation. The `cpu_top_writethrough` test `reset_stalled_copy_ld_shadow`
-pulses reset for one cycle with a stalled ADDI/LD pair in ID. It checks
-the announced and bypass shadows against ID on the first cycle after reset.
-The `cpu_top_mov_load_steer` target builds with `MOV_LOAD_STEER` on. It repeats
-that check for a steered pair, and checks which pairs steer, the values they
-retire, and a steered load restarted by a DMA write. It also checks that a
-steered load takes its bytes from a store held in the write buffer, waits when a
-younger partial store overlaps that dword, also while that store moves from the
-store queue to the buffer, and takes a store below DDR from the store queue.
-Each of these runs beside the same program with the pair split.
-The `decoded_exception_classes` target checks the queued restart check against
-the full output packet through twelve cycles of arbitrary stalls, pops,
-flushes and producer data, with the vector unit off and on. It assumes only
-an initial reset; covers reach a full pop, a valid-output flush and a restart
-exception class.
-The `decoded_bundle_queue_split_stall` and
-`decoded_bundle_queue_split_stall_depth2` targets also drive the separate
-advance/hold values, early and late stall terms, and flush override, with
-three late-stall copies distributed across eleven shadow bits.
+## 验证
 
-See the [test runner](../../../../../../tests/README.md) for commands and the
-[formal guide](../../../../../../formal/README.md) for proof scope and assumptions.
+形式验证表明，`decoded_bundle_queue` 目标在形式验证中满足 FIFO 顺序、有效载荷保留、消耗位规则、占用情况以及在第 2 和第 4 层时的冲刷行为，且有效载荷为 8 位。该验证假设初始状态为复位，所有弹出操作都是合法的，且目标在接受之前没有发生生产者覆盖行为。 `decoded_bundle_queue` 和 `decoded_bundle_queue_depth2` 的 cocotb 目标在仿真过程中会运行随机流量，包括旁路处理、循环处理、完全排队、保留指令包、复位以及清除实时条目等操作。`cpu_ooo` 中的断言则用于检查全核心仿真中的集成规则。 `cpu_top_writethrough` 测试中的 `reset_stalled_copy_ld_shadow` 脉冲会在复位后停顿一个周期，此时 ADDI/LD 组合器处于停顿状态。该测试会在复位后的第一个周期，对比宣布的旁路值和目标值。`cpu_top_mov_load_steer` 目标值与 `MOV_LOAD_STEER` 的值相加后形成最终结果。它会重复对受控对的检查，并查看哪些对受到控制、它们退休的值，以及通过 DMA 写入重新启动的受控加载。它还检查了加载的字节是否来自存储在写入缓冲区中的存储，在较晚的存储部分与那个字节重叠时等待，同时在该存储从存储队列移动到缓冲区的过程中也进行等待，并从存储队列中获取来自 DDR 以下的存储。这些操作都发生在同一个程序的旁边，且向量和目标被分开处理。`decoded_exception_classes` 目标通过十二个周期的任意停顿、弹出、刷新以及生产者数据操作，来检查排队中的重启情况，同时向量单元的状态也在不断切换。它仅假设有初始复位，涵盖了完整的弹出、有效的冲刷以及重新启动异常类。 `decoded_bundle_queue_split_stall` 和 `decoded_bundle_queue_split_stall_depth2` 目标还分别控制着提前和延期的停顿值、冲刷覆盖功能，并且有三个晚期停顿的副本分布在十一个影子位上。
+
+有关命令的详细信息，请参阅 [测试运行器](../../../../../../tests/README.md)，有关证明范围与假设的信息，请参阅 [形式验证指南](../../../../../../formal/README.md)。

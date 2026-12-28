@@ -1,63 +1,51 @@
-# FROST Multi-Benchmark RTL Correlation Report
+# FROST 多基准 RTL 相关性报告
 
-**Platform Baseline**: FROST `platform_top.sv` (`cpu_top.sv` + `soc_top.sv`)\
-**Memory Architecture**: Single-channel 512-bit (64B) AXI4 master/slave interface to DDR (`axi_behavioral_memory.sv`, `LATENCY=30`)\
-**RTL Source Commit**: `411dee2224700a3d9d325a4f2df8bcbe83a9bed5`\
-**Toolchain**: Bootlin GCC 15.3.0 (`riscv64-buildroot-linux-gnu 15.3.0`)\
-**RTL Simulator**: Verilator 5.052 with cocotb 1.9.2\
+**平台基线**: FROST `platform_top.sv` (`cpu_top.sv` + `soc_top.sv`)\ **内存架构**: 单通道 512 位（64 字节）AXI4 主从接口，用于与 DDR 连接（`axi_behavioral_memory.sv`, `LATENCY=30`)\ **RTL 源提交**: `411dee2224700a3d9d325a4f2df8bcbe83a9bed5`\ **工具链**: Bootlin GCC 15.3.0（`riscv64-buildroot-linux-gnu 15.3.0`)\ **RTL 仿真器**: Verilator 5.052，附带 cocotb 1.9.2\
 
 ---
 
-## 1. Executive Summary
+## 1. 执行摘要
 
-This report records cycle-accurate Verilator RTL measurements across three complementary benchmark workloads, with an aggregate CoreMark IPC comparison to the architectural performance model (`perf-modeling/frost_perf_model.py`):
+该报告记录了在三个互补的基准工作负载上，对 Verilator RTL 进行周期精确度的测量结果，并对比了这些结果与架构性能模型（`perf-modeling/frost_perf_model.py`）之间的 CoreMark 每时钟周期性能差异：
 
-1. **`coremark`**: Real-world integer / state-machine / pointer / matrix benchmark with compiler optimizations (PGO, `-O3 -funroll-loops`). Evaluates sustained pipeline throughput, branch prediction, and L0/L1 cache locality.
-2. **`tomasulo_perf`**: Microarchitectural directed benchmark measuring 14 isolated execution primitives (dependent vs. independent ALU, multiplier pipelining, store forwarding, loop buffers, FP, and atomics).
-3. **`ddr_mlp_test`**: Memory-Level Parallelism (MLP) probe measuring concurrent L1D/L2 demand misses, MSHR allocation, and single-channel 512-bit AXI DDR latency hiding.
+1. **`coremark`**: 实际环境中的整数/状态机/指针/矩阵基准测试，包含编译器优化（PGO，`-O3 -funroll-loops`）。测试持续流水线的吞吐量、分支预测以及 L0/L1 缓存的局部性。
+2. **`tomasulo_perf`**: 微架构定向基准测试，测量 14 个独立执行原语（依赖与非依赖的算术逻辑单元、乘法器流水线、存储转发、循环缓冲区、浮点运算以及原子操作）。
+3. **`ddr_mlp_test`**: 内存级并行性(MLP)探测，用于测量并发的 L1D/L2 需求缺页、MSHR 分配以及单通道 512 位 AXI DDR 延迟隐藏。
 
-The stored aggregate CoreMark comparison gives a **+4.22% IPC difference**
-for unequal work. The Tomasulo and DDR MLP calibration records summarize
-their RTL traces.
+存储的聚合 CoreMark 对比结果显示，对于不相等的工作，结果为 **+4.22% 性能提升差异**。Tomasulo 和 DDR MLP 校准记录总结了他们的 RTL 追踪结果。
 
 ---
 
-## 2. Multi-Benchmark Correlation Summary Table
+## 2. 多基准测试相关性汇总表
 
-| Benchmark | RTL cycles | RTL retirements | RTL IPC | Synthetic model IPC | IPC difference |
+| 基准测试 | RTL 周期 | 指令退休 | RTL IPC | 合成模型 IPC | IPC 差异 |
 |---|---:|---:|---:|---:|---:|
-| **`coremark`** (timed region) | 239,452 | 234,317 | **0.9786** | **1.0199** | **+4.22%** (unequal work) |
-| **`tomasulo_perf`** (full suite) | 487,313 | 175,025 | **0.3592** | — | — |
-| **`ddr_mlp_test`** (full run) | 94,010 | 30,427 | **0.3237** | — | — |
+| **`coremark`**（定时区域） | 239,452 | 234,317 | **0.9786** | **1.0199** | **+4.22%**（不等的工作） |
+| **`tomasulo_perf`**（全套产品） | 487,313 | 175,025 | **0.3592** | — | — |
+| **`ddr_mlp_test`**（完整运行） | 94,010 | 30,427 | **0.3237** | — | — |
 
 ---
 
-## 3. Workload 1: CoreMark (Compute & Pipeline Steady-State)
+## 3. 工作负载 1：CoreMark（计算与流水线稳态）
 
-- **Ground Truth RTL Run**:
-  - Timed cycles (Run 2): `239,452` cycles
-  - Retirements: 234,317, or **0.9786 IPC**.
-  - The console's 239,459 ticks for one iteration give about 4.18 iterations
-    per million cycles. This single iteration is a timing check.
-  - Dual-dispatch cycles: 35.5% (85,041 cycles); Dual-commit cycles: 40.2% (96,191 cycles)
-  - Commit misprediction events: 411, or about 1.75 per thousand retirements.
-    The counters give an aggregate across predictors and PCs.
-- **Model Correlation**:
-  - [`calibration.json`](coremark/calibration.json) embeds a synthetic run
-    of 3,128 retirements in 3,067 cycles (1.0199 IPC).
-  - The current [synthetic fixture](coremark/model_coremark_output.json)
-    has 9,328 retirements in 7,054 cycles (1.3224 IPC). The
-    [BRAM instruction replay](../README.md#calibration-check-in-ci)
-    compares equal work.
-- **Key Architectural Features Modeled**:
-  1. **L0 Data Cache (`lq_l0_cache.sv`)**: Models the 256-dword direct-mapped cache delivering 1-cycle fast-path bypass (`cache_hit_fast_path`).
-  2. **Early Load Wakeup (`EARLY_LOAD_WAKEUP = 1`)**: A nonfaulting load wakes a dependent memory operation one cycle early when a registered CDB lane is free. Integer consumers use the ordinary dependency path.
+- **地面真实值 RTL 运行**:
+  - 计时周期（运行 2）：`239,452` 个周期
+  - 指令退休人数：234,317，或 **0.9786 IPC**。
+  - 该控制台在单次迭代中经历了 239,459 次计时，这意味着每百万次循环大约会有 4.18 次迭代。这次单次迭代实际上是一个计时检查。
+  - 双分派周期：35.5%（85,041 个周期），双提交周期：40.2%（96,191 个周期）
+  - 提交误预测事件：411 起，约占每千次指令退休中的 1.75 起。这些计数器统计的是所有预测器和处理器的累计数据。
+- **模型相关性**:
+  - [`calibration.json`](coremark/calibration.json) 在 3,067 个周期中嵌入了 3,128 次指令退休操作（1.0199 IPC）。
+  - 当前 [合成固定装置](coremark/model_coremark_output.json) 在 7,054 个周期中共有 9,328 次指令退休（1.3224 IPC）。[BRAM 指令重放](../README.md#calibration-check-in-ci) 对同等工作进行了比较。
+- **关键架构特性模型**:
+  1. **L0 数据缓存 (`lq_l0_cache.sv`)**: 模拟了提供 1 周期快速路径旁路功能的 256 字节直接映射缓存（`cache_hit_fast_path`）。
+  2. **早期加载唤醒（`EARLY_LOAD_WAKEUP = 1`）**: 当一个已经寄存的 CDB 通道空闲时，一个不会引发故障的加载操作会提前一个周期唤醒一个依赖内存操作。整数消费者使用普通的依赖路径。
 
 ---
 
-## 4. Workload 2: tomasulo_perf (Isolated Microarchitectural Primitives)
+## 4. 工作负载 2：tomasulo_perf（孤立的微架构原语）
 
-`tomasulo_perf` executes 14 directed test benches to isolate individual out-of-order latency-hiding and pipelining primitives:
+`tomasulo_perf` 执行了 14 个有指导的测试基准测试，以隔离那些能够隐藏无序延迟和流水线效应的各个基础技术：
 
 ```
 ============================================================
@@ -75,23 +63,17 @@ their RTL traces.
 ============================================================
 ```
 
-### Directed measurements
+### 定向测量
 
-- Each ADD test executes 100 additions. Four independent chains took 98
-  cycles compared with 216 for the dependent chain, a 2.20× cycle ratio.
-  The intervals averaged 1.08 and 0.48 IPC, including setup and counter reads.
-- The dependent MUL chain took 466 cycles for 50 multiplies (9.32
-  cycles per multiply). Four independent chains took 129 cycles for 48
-  multiplies (2.69 cycles per multiply), about 3.47 times the rate. These
-  intervals also include setup and counter reads.
-- The branch loop retired 606 instructions in 434 cycles, about 1.396 IPC.
-  The program displays IPC truncated to two decimal places.
+- 每次 ADD 测试会执行 100 次加法运算。四个独立的链需要 98 个周期来完成运算，而依赖链则需要 216 个周期，即周期比为 2.20×。这些周期的平均间隔分别为 1.08 和 0.48 个 IPC，其中包括设置时间和计数器读取时间。
+- 依赖的 MUL 链在 50 次乘法操作上花费了 466 个周期（每次乘法操作需要 9.32 个周期）。四个独立的链在 48 次乘法操作上花费了 129 个周期（每次乘法操作需要 2.69 个周期），速率大约是前者的 3.47 倍。这些时间还包括初始化和计数器读取的时间。
+- 该分支在 434 个周期内执行了 606 条指令，约实现了 1.396 的指令每周期吞吐量（IPC）。程序显示的 IPC 结果保留到小数点后两位。
 
 ---
 
-## 5. Workload 3: ddr_mlp_test (Memory-Level Parallelism & DDR Overlap)
+## 5. 工作负载 3：ddr_mlp_test（内存级并行性 & DDR 重叠）
 
-`ddr_mlp_test` configures 4 KiB L1D and 4 KiB L2 caches and sweeps a 16 KiB region (512 lines) to measure memory concurrency under DDR backpressure:
+`ddr_mlp_test` 配置了 4 KiB 的 L1D 缓存和 4 KiB 的 L2 缓存，并扫描了 16 KiB 的区域（512 个缓存行），以在背压环境下测量内存并发性：
 
 ```
 DDR memory-level-parallelism probe
@@ -102,43 +84,35 @@ store burst:                              cycles=9253  L1D misses=506           
 <<PASS>>
 ```
 
-### Memory Subsystem Insights & Verification
-1. **Memory-Level Parallelism (MLP) Factor**:
-   - The pointer chase took **18,483 cycles**, computing each address from
-     the previous load's result. It recorded 147 cycles with at least two
-     L1D misses outstanding.
-   - Independent loads across 512 sectors took **7,262 cycles** and
-     recorded 3,341 cycles with at least two L1D misses outstanding.
-2. **AXI Bus Handshakes**:
-   - The full trace contains 2,476 reads and 2,967 writes across all
-     clients, including 1,907 cache reads and 481 cache writes. The bench
-     recorded six AR stall cycles and zero AW stall cycles. The trace's
-     `bytes` field records the 64-byte bus width for every request.
+### 内存子系统分析与验证
+1. **内存级并行性（MLP）因素**:
+   - 指针追踪过程耗费了 **18,483 次循环** 时间，通过加载前一个地址的结果来计算每个地址。该过程共记录了 147 个周期，期间至少有两次 L1D 缓存未命中。
+   - 在 512 个扇区中，各个独立加载任务耗时 **7,262 个周期**，并记录了 3,341 个周期，其中至少有两次 L1D 缺失尚未解决。
+2. **AXI 总线握手**:
+   - 整个跟踪记录中，所有客户端共进行了 2,476 次读取和 2,967 次写入操作，其中缓存读取次数为 1,907 次，缓存写入次数为 481 次。测试平台记录了 6 次 AR 停顿周期，而 AW 停顿周期则为零。跟踪中的 `bytes` 字段记录了每次请求的 64 字节总线宽度。
 
 ---
 
-## 6. Recorded Host Throughput
+## 6. 记录的主机吞吐量
 
-| RTL run | Recorded wall time | Simulated cycles/s |
+| 运行 RTL 代码 | 记录的执行时间 | 模拟周期/次 |
 |---|---:|---:|
 | `tomasulo_perf` | 306.881 s | 1,587 |
 | `ddr_mlp_test` | 54.252 s | 1,732 |
 
-The archived CoreMark RTL manifest has no wall time for its trace. The
-current synthetic CoreMark fixture records 65,678 simulated cycles/s for
-its 9,328 operations on the host that produced it.
+该存档的 CoreMark RTL 清单在其执行过程中没有记录任何执行时间。当前的合成 CoreMark 测试工具在主机上执行 9,328 次操作，共记录了 65,678 个模拟周期。
 
 ---
 
-## 7. Archived Deliverables in `perf-modeling/`
+## 7. 以 `perf-modeling/` 格式归档的交付成果
 
-| File | Description |
+| 文件 | 说明 |
 |---|---|
-| `perf-modeling/frost_perf_model.py` | Architectural model. Issue scans the ROB for the oldest unresolved store, then compares each candidate load against that store's ID. |
-| `perf-modeling/results/coremark/` | Timed trace, pipeline counters, manifest with cycle boundaries, and aggregate comparison. |
-| `perf-modeling/results/tomasulo_perf/` | Full-run trace and counters. The manifest records the memory-image hash and duration, with both boundary cycles set to zero. |
-| `perf-modeling/results/ddr_mlp_test/` | Full-run `ddr_mlp_timed.jsonl` and counters. The manifest records the memory-image hash and duration, with both boundary cycles set to zero. |
-| `perf-modeling/traces/coremark_head5k.jsonl` | 5,000 records, including the header (315 kB). |
-| `perf-modeling/traces/tomasulo_perf_head5k.jsonl` | 5,001 records, including the header (320 kB). |
-| `perf-modeling/traces/ddr_mlp_head5k.jsonl` | 5,001 records, including the header (320 kB). |
-| `perf-modeling/results/coremark_optimization_report.md` | Synthetic CoreMark sensitivity study. Its classification thresholds flag the ROB, which stalled dispatch for 762 cycles in the modeled reference run. |
+| `perf-modeling/frost_perf_model.py` | 架构模型。发射扫描 ROB 中存储最久未解决的存储，然后比较每个候选加载与该存储的 ID。 |
+| `perf-modeling/results/coremark/` | 定时跟踪、流水线计数器、具有周期边界的清单以及聚合比较。 |
+| `perf-modeling/results/tomasulo_perf/` | 完整的运行跟踪和计数器。清单记录了内存镜像哈希值和持续时间，其中两个边界周期都被设置为零。 |
+| `perf-modeling/results/ddr_mlp_test/` | 完整的 `ddr_mlp_timed.jsonl` 运行及计数器。清单中记录了内存镜像哈希值及运行时长，两者的边界周期均被设置为零。 |
+| `perf-modeling/traces/coremark_head5k.jsonl` | 5,000 条记录，包括头部信息（315 kB）。 |
+| `perf-modeling/traces/tomasulo_perf_head5k.jsonl` | 5,001 条记录，包括头部信息（320 kB）。 |
+| `perf-modeling/traces/ddr_mlp_head5k.jsonl` | 5,001 条记录，包括头部信息（320 kB）。 |
+| `perf-modeling/results/coremark_optimization_report.md` | 合成 CoreMark 灵敏度研究。其分类阈值指出了 ROB 现象，在模型参考运行过程中，ROB 导致分派任务停顿了 762 个周期。 |

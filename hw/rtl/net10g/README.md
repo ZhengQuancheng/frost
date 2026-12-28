@@ -1,246 +1,132 @@
-# Standalone 10GBASE-R MAC/PCS
+# 独立式 10GBASE-R MAC/PCS 架构
 
-A portable, single-port, full-duplex Ethernet MAC and 10GBASE-R PCS for
-normal operation. Packets enter and leave as 64-bit AXI-Stream. The line side
-is a raw 64-bit word interface for a transceiver, with 64b/66b coding,
-scrambling, the gearboxes, and block lock all in soft logic. The
-[FROST NIC](../peripherals/nic/README.md) connects it to the CPU, coherent
-DMA, and Linux; it also builds and tests on its own.
+一种便携、单端口、全双工的以太网 MAC，以及用于正常操作的 10GBASE-R PCS。数据包以 64 位 AXI-Stream 格式进入和离开。线路端是一个原始的 64 位字接口，用于收发器，其中 64b/66b 编码、扰码、齿轮箱以及块锁定等所有功能都采用软逻辑实现。 [FROST NIC](../peripherals/nic/README.md) 将其连接到 CPU、一致性 DMA 以及 Linux 系统，它还自行构建并测试相关功能。
 
-The top is `eth10g_mac_pcs`, and `net10g.f` lists its modules with paths
-relative to the repository root. Their library dependencies are the
-level synchronizer `cdc_sync` from `hw/rtl/lib/cdc` and the RAM wrapper
-`sdp_block_ram_dc_init` from `hw/rtl/lib/ram`, which the including file list
-supplies through `cdc.f` and `ram.f`. All datapaths are native 64-bit,
-with separate transmit and receive clock domains and a raw parallel interface
-for a board's GTY wrapper (the X3's is `boards/x3/x3_nic_gty.sv`). There are
-no vendor primitive instances.
+顶部是 `eth10g_mac_pcs`，`net10g.f` 列出了其模块，这些模块的路径相对于仓库根目录。它们的库依赖项包括来自 `hw/rtl/lib/cdc` 的 `cdc_sync` 级同步器，以及来自 `hw/rtl/lib/ram` 的 `sdp_block_ram_dc_init` 内存包装器。这些依赖项通过 `cdc.f` 和 `ram.f` 提供的包含文件列表来指定。所有数据路径都是原生 64 位架构，具有独立的发送时钟域和接收时钟域，并且具有用于板载 GTY 包装器的原始并行接口（X3 的时钟域为 `boards/x3/x3_nic_gty.sv`）。没有厂商特定的原始实例。
 
 ```mermaid
 flowchart LR
-    A[64-bit AXIS TX] --> B[Buffered TX MAC / CRC]
-    B --> R[TX fault reconciliation]
-    R --> C[64b/66b encoder]
-    C --> D[Scrambler]
-    D --> E[66-to-64 gearbox]
-    E --> P[Raw PMA interface]
-    P --> F[64-to-66 gearbox / block lock]
-    F --> G[Descrambler]
-    G --> H[64b/66b decoder / sequence validation]
-    H --> I[Buffered RX MAC / CRC]
-    I --> J[64-bit AXIS RX]
+    A[64 位 AXIS TX] --> B[缓冲传输 MAC 地址/循环冗余校验]
+    B --> R[TX 故障协调]
+    R --> C[64b/66b 编码器]
+    C --> D[扰频器]
+    D --> E[66 转 64 速比变速箱]
+    E --> P[原始 PMA 接口]
+    P --> F[64 至 66 档位变速箱/换挡杆]
+    F --> G[解扰器]
+    G --> H[64b/66b 解码器 /序列验证]
+    H --> I[缓冲接收 MAC/CRC]
+    I --> J[64 位 AXIS 接收器]
 ```
 
-## Module boundaries
+## 模块边界
 
-| Module | Responsibility |
+| 模块 | 责任 |
 | --- | --- |
-| `eth10g_mac_tx` | Two complete-frame buffers, optional TX checksum insertion, padding, preamble/SFD, CRC/FCS, termination, conservative IFG |
-| `eth10g_mac_rx` | Preamble validation, FCS/length checking, speculative circular packet storage, AXIS publication through a two-entry output register |
-| `eth10g_crc_pkg`, `eth10g_crc32_64` | Ethernet reflected CRC-32, byte and parallel-word operations |
-| `eth10g_encode`, `eth10g_decode`, `eth10g_pcs_pkg` | All 15 control-block formats, data blocks, nine C codes and both ordered-set codes |
-| `eth10g_scrambler`, `eth10g_descrambler` | Independent registered implementations of `1 + x^39 + x^58` |
-| `eth10g_tx_gearbox`, `eth10g_rx_gearbox` | Continuous bit packing, candidate block unpacking, atomic one-bit receive slips |
-| `eth10g_block_lock` | Acquire after 64 consecutive valid headers; lose lock on 16 invalid headers within a 64-block observation window |
-| `eth10g_ber_monitor` | Physical-clock-based 125 us observation window, 16-invalid-header threshold, reset on loss of block lock |
-| `eth10g_rx_sequence` | PCS receive sequencing and one-block lookahead before accepting termination |
-| `eth10g_fault_monitor` | Qualify four identical fault sequences, clear after 128 fault-free XGMII columns |
-| `eth10g_clock_watch`, `eth10g_rx_recovery` | Challenge and echo progress, RX restart fence and startup handshake |
-| `eth10g_tx_reconcile` | Respond to local/remote faults and suppress interrupted frame tails through recovery |
-| `eth10g_pcs_tx`, `eth10g_pcs_rx` | Compose the coding, synchronization, monitoring and sequencing stages |
-| `eth10g_mac_pcs` | Compose the independent MAC/PCS directions, synchronize registered RX faults into TX and qualify startup with a round trip through RX |
+| `eth10g_mac_tx` | 两个完整帧缓冲区，可选发送端校验和插入、填充、前导码/帧起始标志、CRC/帧校验和、终止处理，保守的干扰消除 |
+| `eth10g_mac_rx` | 前言验证、FCS/长度检查、推测性循环数据包存储、通过双入口输出寄存器进行 AXIS 发布 |
+| `eth10g_crc_pkg`, `eth10g_crc32_64` | 以太网采用 CRC-32 校验机制，支持字节级及字级并行操作。 |
+| `eth10g_encode`, `eth10g_decode`, `eth10g_pcs_pkg` | 所有 15 种控制块格式、数据块、九种 C 代码以及两种有序集代码 |
+| `eth10g_scrambler`, `eth10g_descrambler` | `1 + x^39 + x^58` 的独立寄存实现 |
+| `eth10g_tx_gearbox`, `eth10g_rx_gearbox` | 连续位打包、候选块解包、单位位接收滑移 |
+| `eth10g_block_lock` | 在 64 个连续有效头部之后才获取资源，在 64 个块观测窗口内，有 16 个无效头部导致锁被丢失 |
+| `eth10g_ber_monitor` | 基于物理时钟的 125 微秒观察窗口，16 个无效头部阈值，在块锁丢失时复位 |
+| `eth10g_rx_sequence` | 在接受终止操作之前，先进行 PCS 接收排序以及单块先行处理。 |
+| `eth10g_fault_monitor` | 连续出现四个相同的故障序列，在 128 列无故障后恢复正常。 |
+| `eth10g_clock_watch`, `eth10g_rx_recovery` | 挑战与回响的进展，接收端的重启屏障以及启动握手过程 |
+| `eth10g_tx_reconcile` | 响应本地/远程故障，并通过恢复机制抑制中断的帧尾 |
+| `eth10g_pcs_tx`, `eth10g_pcs_rx` | 完成编码、同步、监控和排序阶段的处理工作 |
+| `eth10g_mac_pcs` | 独立 MAC/PCS 方向，同步已经寄存的接收故障到发送端，并通过一次往返接收过程来确认启动。 |
 
-The codec performs block-format conversion independently of frame sequencing.
-TX frame sequencing is supplied by the MAC and reconciliation logic. RX
-sequencing checks both the current state and the block following `/T/`, so a
-correct FCS alone cannot publish a frame with an invalid termination sequence.
+该编解码器能够独立于帧排序进行块格式转换。TX 帧排序由 MAC 和协调逻辑负责提供。 RX 测序会检查当前状态以及 `/T/` 之后的数据块，因此，仅正确的 FCS 并不能保证能够发布一个具有无效终止序列的帧。
 
-## Raw interface and clocks
+## 原始接口和时钟
 
-`i_tx_clk` and `i_rx_clk` are independent transceiver word clocks. Each
-raw word carries 64 consecutive bits of the 10.3125 Gb/s encoded line. The
-receive clock comes from the transceiver's receive clocking path (on the X3,
-the recovered clock). There is no clock crossing of packet data inside this
-top.
+`i_tx_clk` 和 `i_rx_clk` 是独立的收发器字时钟。每个原始字携带了 10.3125 Gb/s 编码线路中的 64 个连续比特。接收时钟来自收发器的接收时钟路径（在 X3 上，即恢复的时钟）。在这个顶层中，数据包的时钟不会交叉。
 
-| Interface | Clock | Behavior |
+| 接口 | 时钟 | 行为 |
 | --- | --- | --- |
-| `s_axis_*` | `i_tx_clk` | Ordinary valid/ready packet input; ready includes link readiness and gearbox cadence |
-| `i_paused`, `i_tx_pause` | `i_tx_clk` | Hold new data starts and tag every beat of a locally generated PAUSE packet. Tie both low without an external flow controller. |
-| `o_tx_no_prefetch` | `i_tx_clk` | Keep the next data packet out of the upstream staging register while both banks could remain occupied. The current AXIS offer and locally generated PAUSE packets still use the usual handshake. |
-| `i_csum_en`, `i_csum_start`, `i_csum_offset` | `i_tx_clk` | Optional per-frame TX ones-complement checksum insertion sampled on the first accepted beat; tie `i_csum_en` low to disable |
-| `m_axis_*` | `i_rx_clk` | Ordinary valid/ready packet output; can drain on every clock, including PCS block pauses |
-| `o_tx_raw_data`, `o_tx_raw_valid` | `i_tx_clk` | Startup qualification followed by one raw word every clock; no backpressure |
-| `o_tx_word_tick` | `i_tx_clk` | One enabled XGMII word time, including gearbox cadence; protocol timers use this for decoded wire time |
-| `o_tx_busy` | `i_tx_clk` | The current reconciled word contains a start or frame bytes. Sample on `o_tx_word_tick` to locate the end of transmission. |
-| `o_rx_xgmii_data`, `o_rx_xgmii_ctrl`, `o_rx_xgmii_valid` | `i_rx_clk` | Decoded words before packet storage; control observers validate framing and FCS independently of packet-output backpressure |
-| `i_rx_commit_tag`, `o_rx_packet_tag` | `i_rx_clk` | Two observer bits sampled on frame publication, one clock after the terminating XGMII word. The RX MAC returns them with every AXIS beat of that frame. Tie the input low when unused. |
-| `i_rx_raw_data`, `i_rx_raw_valid` | `i_rx_clk` | One raw word every clock during normal operation; valid permits startup/test gaps |
-| `i_rx_signal_ok` | `i_rx_clk` | Synchronized PMA/CDR readiness; deassert on signal or transceiver readiness loss |
+| `s_axis_*` | `i_tx_clk` | 普通有效的/准备好的数据包输入，“准备就绪”包括链接的就绪性和齿轮箱的运转节奏 |
+| `i_paused`, `i_tx_pause` | `i_tx_clk` | 开始传输新数据，并为本地生成的 PAUSE 数据包的每一传输拍添加标签。在没有外部流控制器的情况下，将两者连接在一起。 |
+| `o_tx_no_prefetch` | `i_tx_clk` | 在两块内存同时被占用的情况下，将下一个数据包保留在上游暂存寄存器之外。当前的 AXIS 响应和本地生成的 PAUSE 数据包仍然使用常规的握手机制。 |
+| `i_csum_en`, `i_csum_start`, `i_csum_offset` | `i_tx_clk` | 在第一个被接受的传输拍上插入可选的每帧传输补码校验和，如果结果相同，则将 `i_csum_en` 置低以禁用该功能 |
+| `m_axis_*` | `i_rx_clk` | 普通的、有效的/可使用的数据包输出，可以在每个时钟周期内进行消耗，包括 PCS 模块的暂停时间 |
+| `o_tx_raw_data`, `o_tx_raw_valid` | `i_tx_clk` | 启动资格验证，每时钟执行一个原始操作，没有背压 |
+| `o_tx_word_tick` | `i_tx_clk` | 启用 XGMII 字时间功能，包括齿轮箱的节奏，协议计时器使用此功能来解析线路时间 |
+| `o_tx_busy` | `i_tx_clk` | 当前已协调的字包含起始或帧字节。在 `o_tx_word_tick` 上采样，以确定传输的结束位置。 |
+| `o_rx_xgmii_data`, `o_rx_xgmii_ctrl`, `o_rx_xgmii_valid` | `i_rx_clk` | 在数据包存储之前对数据进行解码，控制观察者独立于数据包输出背压来验证帧结构和 FCS |
+| `i_rx_commit_tag`, `o_rx_packet_tag` | `i_rx_clk` | 在帧传输时采样两个传输拍，时钟在终止的 XGMII 字之后。RX MAC 会在该帧的每个传输拍时返回这些数据。未使用时，将输入引脚置低。 |
+| `i_rx_raw_data`, `i_rx_raw_valid` | `i_rx_clk` | 在正常运行过程中，每时钟一个原始字，有效的启动/测试间隔是允许的 |
+| `i_rx_signal_ok` | `i_rx_clk` | 同步的 PMA/CDR 准备状态，在信号或收发器准备状态丧失时解除断言 |
 
-`i_tx_rst` and `i_rx_rst` are active-high synchronous resets in their own
-domains. Each MAC or PCS ignores its internal handshake on a reset edge.
-The TX word tick can be high during TX reset, and RX XGMII valid can
-indicate local fault during RX reset. Their consumers take the corresponding
-domain reset. TX raw valid and TX link ready are low throughout TX reset.
-The board wrapper must synchronize external resets/status, manage
-GTY initialization, and handle raw TX startup. `i_rx_raw_valid` gaps alone
-do not declare link loss; the wrapper must report loss through
-`i_rx_signal_ok`.
+`i_tx_rst` 和 `i_rx_rst` 是各自域内的高电平有效同步复位信号。每个 MAC 或 PCS 在复位时刻会忽略其内部握手信号。在发送端复位时，TX 字位可能为高电平，在接收端复位时，RX XGMII 有效状态可能表示出现局部故障。它们的接收端会采取相应的域复位措施。在复位过程中，TX 原始有效状态和 TX 链接准备状态均为低电平。电路板封装必须同步外部复位/状态，管理 GTY 初始化，并处理原始 TX 启动过程。`i_rx_raw_valid` 的断开状态并不能单独表明链接丢失，电路板封装必须通过 `i_rx_signal_ok` 来报告链接丢失的情况。
 
-The MAC/PCS XGMII side transfers eight bytes per enabled clock. At the raw
-clock rate it advances on average 32 of every 33 clocks. Pipeline latency
-and enable gaps are intentional; no clock is gated. A fixed-rate continuous
-XGMII interface would require a separate clock/rate adapter.
-The scrambler state advances only with accepted blocks, including idles
-and faults, and is never reset at frame boundaries.
+MAC/PCS XGMII 流水线每时钟周期会传输八个字节。以原始时钟速率计算，它平均每 33 个时钟周期推进 32 个字节。流水线延迟和使能间隔是故意设计的，没有时钟被延迟。采用固定速率的连续 XGMII 接口则需要一个独立的时钟/速率适配器。复位状态只有在接收到有效的数据块时才会继续推进，包括空闲状态和错误状态，并且在帧边界时永远不会被复位。
 
-Bit order is explicit: lane zero is bits `[7:0]`; bit zero is transmitted
-first. A block is `{payload[63:0], header[1:0]}`. IEEE prints sync bits in
-transmission order, so in these packed vectors:
+通道零对应的位为 `[7:0]`，位零会优先传输。一个块对应的位为 `{payload[63:0], header[1:0]}`。IEEE 按照传输顺序来打印同步位，因此在这些打包的向量中：
 
-| Block | Bits on the wire, first to last | Numeric `header[1:0]` |
+| 块 | 从头到尾的详细信息 | 数值 `header[1:0]` |
 | --- | --- | --- |
-| Data | `0`, `1` | `2'b10` |
-| Control | `1`, `0` | `2'b01` |
+| 数据 | `0`, `1` | `2'b10` |
+| 控制 | `1`, `0` | `2'b01` |
 
-Headers bypass scrambling. A board wrapper must honor this bit order; the
-interface is not an implicit mapping to GTY `TXHEADER`/`RXHEADER` ports.
-With a raw bypass configuration, the soft gearboxes do block packing and
-alignment. Using a GTY hard gearbox instead would require a separate adapter.
+旁路可以绕过这些干扰。板卡封装必须遵循这种位序，接口并不是对 GTY `TXHEADER`/`RXHEADER` 端口的隐式映射。在原始旁路配置下，软齿轮箱会进行块打包和对齐处理。如果使用 GTY 硬齿轮箱，则需要单独的适配器。
 
-## Packets
+## 数据包
 
-Packets begin with the destination MAC address. TX excludes preamble and FCS;
-RX strips them. VLAN tags and other Ethernet payload bytes are transported
-without interpretation, except when TX checksum insertion is requested. `MAX_FRAME_BYTES` defaults to 9216 and counts
-destination address through payload/padding, excluding FCS; it must be at
-least 60.
+标签以目标 MAC 地址开头。发送方省略了前导码和 FCS，接收方则去除这些部分。VLAN 标签和其他以太网有效载荷字节在传输时无需解释，除非需要插入发送方的校验和。 `MAX_FRAME_BYTES` 默认值为 9216，它从有效载荷/填充部分开始计数目标地址，不包括 FCS 部分，其数值必须至少为 60。
 
-- `tkeep` is contiguous from lane zero and nonempty; every nonfinal TX beat
-  has `tkeep=8'hff`. `tlast` terminates the packet.
-- TX `tuser=1`, malformed keeps, and oversized packets discard the entire
-  packet through its accepted `tlast`, then pulse `o_tx_drop`.
-- TX buffers the complete packet before transmission. When `i_csum_en` is
-  asserted on a frame's first accepted beat with even `i_csum_start`, even
-  nonzero `i_csum_offset`, and `i_csum_start + i_csum_offset + 2` within the
-  frame, TX replaces those two bytes with the complemented 16-bit
-  ones-complement sum from `i_csum_start` to the end of the frame (`0xFFFF`
-  for an all-zero result) ahead of CRC calculation; otherwise the payload is
-  unchanged. Short packets pad to 60 bytes; CRC starts at all ones and the
-  complemented result is sent least-significant byte first. TX starts on lane
-  zero and terminates on any lane.
-- TX samples `i_paused` at the decision to emit `/S/`. A hold leaves an
-  active frame intact and keeps queued data in the two buffers. A packet
-  tagged with `i_tx_pause` can start during the hold. The NIC supplies the
-  tag and owns the PAUSE timer. If one bank holds data, the tagged packet
-  can pass it in the other bank. If both hold data, the MAC takes the
-  tagged packet in a reserved slot, leaving both data pointers and
-  checksum records intact. Keep the tag stable through stalls and supply
-  the 18-byte PAUSE without checksum offload. Optional padding may bring
-  it to 60 bytes. Complete any packet already offered to AXIS.
-- TX emits 12 to 19 idle characters between termination and the next
-  start when another packet is queued and eligible. It does not implement deficit-idle
-  counting. The encoded stream runs continuously, but this conservative
-  spacing reduces maximum small-packet throughput relative to an optimized
-  DIC transmitter.
-- RX accepts starts on lanes zero and four, all eight termination positions,
-  exact preamble/SFD, and frames of at least 64 bytes including FCS. It
-  preserves received padding and does not enforce a minimum receive IFG.
-  An /S/ in the same word as a /T/ that ends a frame is ignored; no Clause 49
-  block carries both.
-- RX publishes only complete frames with valid CRC and length. `tuser` is
-  therefore always zero. Data, keep, last and the packet tag remain stable while stalled.
-- RX storage exhaustion discards a whole frame; speculative writes are
-  rolled back. Subsequent valid frames recover without external reset.
-  Space that an AXIS handshake frees is available to XGMII words sampled on
-  later clocks, not to a word sampled on the handshake's own clock.
+- `tkeep` 是从通道零开始连续的，且不为空，每个非最终传输拍都有 `tkeep=8'hff`。`tlast` 用于终止数据包。
+- TX `tuser=1`：处理格式错误的数据包，并对过大的数据包进行丢弃，通过接受的 `tlast` 指令丢弃整个数据包，然后触发 `o_tx_drop` 指令。
+- TX 在传输之前会缓存整个数据包。当在帧的第一个被接受的传输拍上确认 `i_csum_en` 时，且 `i_csum_start` 为偶数，`i_csum_offset` 为非零值，同时 `i_csum_start + i_csum_offset + 2` 在帧内时，TX 会将这两个字节替换为 `i_csum_start` 到帧末尾的 16 位补码值（对于全零结果则使用 `0xFFFF`），然后再进行 CRC 计算，否则，有效载荷保持不变。短数据包最多可达 60 字节，CRC 从所有字节的低位开始计算，其补码结果以最低有效字节为第一个字节进行发送。发送操作从通道零开始，并在任意通道结束。
+- 在决定发出 `/S/` 时，TX 标签为 `i_paused`。保持操作使活跃的帧保持不变，并将排队的数据保留在两个缓冲区中。带有 `i_tx_pause` 标签的数据包可以在保持操作期间开始传输。NIC 负责提供标签，并拥有 PAUSE 计时器。如果其中一个银行持有数据，那么带有标签的数据包可以在另一个银行中传递。如果两个银行都持有数据，MAC 会将带有标签的数据包放入预留的插槽中，同时保留两个数据指针和校验和记录。通过停顿来保持标签的稳定性，并提供 18 字节的 PAUSE，同时不进行校验和卸载。可选的填充可能会使大小达到 60 字节。请完成已经提供给 AXIS 的所有数据包。
+- 在终止操作到下一次开始操作之间，当有其他数据包排队且符合条件时，TX 会发出 12 到 19 个空闲字符。该机制不实现空闲字符的递减计数。编码后的数据流是连续运行的，但这种保守的间隔设置会相对优化后的 DIC 发射器而言，降低最大小数据包的传输速率。
+- 接收机在通道零和通道四上开始接收，支持所有八个终止位置，精确的 preamble/SFD，以及至少 64 字节的帧，包括 FCS。它保留接收到的填充数据，并不强制要求最小接收 IFG。在同一字中，如果 /S/ 与结尾于帧的 /T/ 相邻，则会被忽略，不会同时存在符合第 49 条规定的两个块。
+- RX 只发布具有有效 CRC 和长度的完整帧。`tuser` 因此始终为零。在停顿期间，数据、保留字段和数据包标签保持稳定。
+- 复位会导致整个帧被丢弃，推测性写入会被回滚。后续的有效帧可以在没有外部复位的情况下恢复。AXIS 握手释放出的空间可以用于在后续的时钟上采样到的 XGMII 字，而不是在握手本身使用的时钟上采样到的字。
 
-By default TX holds two complete frames of up to 9216 bytes each, in the two
-16 KiB halves of one RAM. The last eight words of the second half form
-the PAUSE slot. Each half is sized to the next power of two covering
-the frame limit and eight additional words. RX has a 32 KiB circular data buffer and 512
-descriptors. Both data stores use `sdp_block_ram_dc_init` with no initial
-image: one 64-bit TX memory with an enabled read and eight independently
-addressed RX byte memories that read every clock. Each memory's two ports
-share its MAC direction's clock. The wrappers infer block RAM on the FPGA
-and use SRAM macros in the [ASIC flow](../../../asic/README.md#sram-macros).
-RX frame starts are word-aligned, and FCS bytes consume storage until the
-frame drains. A two-entry output register decouples the
-RX storage from AXIS backpressure.
+默认情况下，TX 可以存储两个完整的帧，每个帧最多可达 9216 字节。这两个帧分别存储在内存的 16 KiB 两个部分中。第二部分的最后八个字构成了 PAUSE 槽位。每个部分的大小都是下一个 2 的幂次方，以覆盖帧的限界以及额外的八个字。 RX 具有 32 KiB 的循环数据缓冲区和 512 个描述符。这两个存储单元都使用 `sdp_block_ram_dc_init` 地址，且没有初始镜像：一个 64 位的 TX 内存，具有启用读取功能，还有八个独立寻址的 RX 字节内存，这些内存每时钟周期进行一次读取。每个内存的两个端口共享同一时钟方向。这些封装程序在 FPGA 上推断出块 RAM 的使用，并在 [ASIC 流程](../../../asic/README.md#sram-macros) 中使用 SRAM 宏。RX 帧的起始位置是字对齐的，FCS 字节会占用存储空间，直到帧被释放。一个双输入输出寄存器将 RX 存储与 AXIS 背压分离开来。
 
-RX publishes a completed packet on the clock after its final XGMII word is
-sampled; its first AXIS beat appears at least one clock after publication.
+RX 在最终 XGMII 字被采样后，会在时钟上发布一个已完成的包，其第一个 AXIS 传输拍在发布后至少一个时钟时出现。
 
-## Link status and errors
+<a id="link-status-and-errors"></a>
 
-`o_rx_locked`, `o_rx_high_ber`, `o_rx_local_fault`, and `o_rx_remote_fault`
-belong to the receive clock domain. `o_tx_link_ready` belongs to TX and
-includes synchronized fault status plus recovery to a complete idle boundary.
-TX ingress is backpressured until it is ready, including during startup.
+## 链接状态与错误
 
-After TX reset or an RX clock stop, TX reports Local Fault and sends
-Remote Fault ordered sets. The standalone MAC uses a TX-clocked
-`eth10g_clock_watch`. Tie `i_rx_down_tx` and `i_rx_progress_tx` low.
-The integrated 10G MAC selects `EXTERNAL_RX_WATCH=1` and uses the shared
-NIC's registered down level and progress pulses. Neither detector depends
-on PCS word enables, link status or ingress service.
+`o_rx_locked`、`o_rx_high_ber`、`o_rx_local_fault` 和 `o_rx_remote_fault` 属于接收时钟域。`o_tx_link_ready` 属于发送时钟域，包含同步的故障状态以及恢复到完全空闲状态的过程。发送时钟的进入过程需要施加反向压力，直到准备好为止，包括在启动期间。
 
-The watcher holds one challenge bit until RX has sampled it through two
-registers and the echo has passed two more on TX. After priming, two
-opposite replies qualify the clock. A timeout of 128 unmatched raw TX
-edges drops qualification. The outstanding challenge survives expiry.
-If TX stops there is no elapsed-time or wire response guarantee.
+在 TX 复位或 RX 时钟停止后，TX 会报告本地故障，并发送按序排列的远程故障信号。独立的 MAC 使用 TX 时钟驱动的 `eth10g_clock_watch` 引脚。将 `i_rx_down_tx` 和 `i_rx_progress_tx` 引脚置低。集成的 10G MAC 选择 `EXTERNAL_RX_WATCH=1` 引脚，并使用共享 NIC 经寄存的下降沿和上升沿脉冲。这两种检测器都不依赖于 PCS 字的启用、链接状态或接入服务。
 
-| Crossing in `eth10g_rx_recovery` | Direction | Behavior |
+观察者持有一个挑战位，直到 RX 通过两个寄存器采样到该位，且回声在 TX 中通过了另外两个寄存器。启动后，两个相反的响应会确定时钟的状态。如果 128 个未匹配的 RAW TX 边沿超过时间限制，则时钟的状态将被取消。不过，那个未被取消的挑战位最终仍会被保留。如果 TX 在此处停止，则不会存在经过时间或线路响应的保证。
+
+| 在 `eth10g_rx_recovery` 处交叉 | 方向 | 行为 |
 | --- | --- | --- |
-| `fault_sync` | RX to TX, two stages | RX reset captures Local Fault. Only one fault bit changes per RX clock. A switch between Local Fault and Remote Fault sets both for a clock, so TX never sees a healthy status in between. TX restart fills both stages with Local Fault. |
-| `startup_request` | TX to RX, two stages | Hold low through 12 new completion pulses, then wait for a low reply before requesting high. RX reset clears the reply. |
-| `startup_reply` | RX to TX, three stages | Refill with ones on every restart. Require a returned low followed by a fresh high. |
+| `fault_sync` | 从接收端到发送端，两个阶段 | 复位会捕获本地故障。每个时钟周期只有一位故障位发生变化。在时钟周期内，本地故障和远程故障会同时被设置，因此发送端在这两个状态之间始终无法看到正常的状态。发送端重新启动会将两个状态都设置为本地故障。 |
+| `startup_request` | 从 TX 到 RX，两个阶段 | 在 12 个新的完成脉冲期间保持低电平，然后等待一个低电平的回复，再请求高电平。RX 复位会清除该回复。 |
+| `startup_reply` | 从接收端到发送端，分为三个阶段 | 每次重启时都进行回填。需要先出现一个较低的数值，然后再次出现一个较高的数值。 |
 
-One stray edge cannot qualify a parked RX. The low interval flushes a high
-from an interrupted startup. The additional reply stage gives a fault
-launched on the same RX edge a one-TX-period lead. Its route must trail
-the reply by less than that period including uncertainty. Both board XDCs
-bound the two paths to 3 ns and the ASIC SDC bounds both directions between
-MAC clocks. Check this margin for each routed implementation. TX can
-accept data only after healthy status and an enabled, complete idle word.
+一个孤立的边界不足以判定一个已停放的接收端。较短的间隔可以清除因启动中断而产生的高频干扰。额外的响应阶段可以处理在同一接收端发生的故障，其延迟时间小于一个传输周期。其路径必须比响应延迟的时间更短，包括不确定性在内。时钟 XDC 将两条路径的延迟限制为 3 纳秒，而 ASIC SDC 则限制了 MAC 时钟之间的双向传输。请检查每种路由实现中的这一延迟值。TX 只有在处于健康状态且启用了完整空闲字后，才能接收数据。
 
-For out-of-context timing, source `fpga/build/nic_recovery.tcl` after
-link and call `frost_nic::constrain_ooc mode prefix core tx rx` with clock
-objects and the path to each MAC. Use `standalone` for `eth10g_mac_pcs`
-(empty prefix for a top-level MAC), `integrated` for the 10G wrapper or
-`gmii` for the shared-clock 1G wrapper. Use the SoC clock for core on
-split builds. The optional last argument tightens the 3 ns bound.
+对于脱离上下文的时序，在链接之后使用源 `fpga/build/nic_recovery.tcl`，并调用 `frost_nic::constrain_ooc mode prefix core tx rx`，其中包含时钟对象以及每个 MAC 的路径。对于 `eth10g_mac_pcs`，使用 `standalone`，对于顶级 MAC，使用空前缀，对于 10G 封装，使用 `integrated`，对于共享时钟的 1G 封装，使用 `gmii`。在分拆构建中，使用 SoC 时钟来设置内核的时序。可选的最后一个参数可以收紧 3 纳秒的限制。
 
-A TX reset edge discards the reconciliation word in the PCS and suppresses
-the interrupted frame until the MAC supplies an enabled full idle word.
-A local receive fault causes remote-fault ordered sets on TX; a received
-remote fault causes idles. A fault interrupts any packet already on the
-wire. Frames accepted before a later link failure can be lost; there is no
-per-packet delivery acknowledgment. The MAC continues its internal frame
-progress so recovery cannot expose an old packet tail or deadlock a partially
-received AXIS packet. Packet-level CDC, DMA completion semantics, and retry
-policy belong to the surrounding NIC.
+复位操作会丢弃 PCS 中的协调字，并抑制中断的帧，直到 MAC 发送一个有效的空闲字。本地接收故障会导致 TX 端出现远程故障相关的设置，接收到的远程故障则会导致空闲状态。故障会中断线路上已有的任何数据包。在后续链接失败之前接受的帧可能会丢失，没有针对每个数据包的传输确认。MAC 继续其内部帧的传输过程，因此恢复过程不会暴露旧的数据包尾部，也不会导致部分接收的 AXIS 数据包出现死锁情况。数据包级 CDC、DMA 完成语义以及重试策略属于相关 NIC 的功能。
 
-Error outputs are event indications, not accumulated counters:
+错误输出是事件指示，而非累积计数器：
 
-| Output | Clock | Meaning |
+| 输出 | 时钟 | 含义 |
 | --- | --- | --- |
-| `o_tx_drop` | TX | Invalid/aborted/oversized AXIS packet discarded |
-| `o_tx_bad_block` | TX | Unrepresentable XGMII word encountered by encoder |
-| `o_rx_bad_block` | RX | Invalid decoded block or PCS receive sequence |
-| `o_rx_bad_frame` | RX | MAC malformed/runt/oversized/CRC/buffer-full discard |
-| `o_rx_bad_fcs` | RX | CRC failure, also reported as bad frame |
-| `o_rx_overflow` | RX | Packet dropped for insufficient buffer/descriptor space |
+| `o_tx_drop` | TX | 无效的/失败的/过大的 AXIS 数据包被丢弃 |
+| `o_tx_bad_block` | TX | 编码器遇到的无法表示的 XGMII 字 |
+| `o_rx_bad_block` | RX | 无效的解码块或 PCS 接收序列 |
+| `o_rx_bad_frame` | RX | MAC 结构损坏/运行异常/尺寸过大/CRC 校验错误/缓冲区已满导致丢弃 |
+| `o_rx_bad_fcs` | RX | CRC 错误，也被报告为帧损坏 |
+| `o_rx_overflow` | RX | 由于缓冲区/描述符空间不足，数据包被丢弃 |
 
-Events may remain asserted on consecutive cycles for consecutive errors.
-The BER timer advances independently of block-valid pauses; its default
-`BER_WINDOW_CYCLES=20142` corresponds to approximately 125 us at the raw clock.
+在连续的循环过程中，如果持续出现错误，这些事件仍可以被持续记录下来。BER 计时器的工作独立于块级验证过程中的暂停时间进行。其默认设置 `BER_WINDOW_CYCLES=20142` 对应的时间约为 125 微秒，以原始时钟为基准。
 
-## Verification and scope
+## 验证与范围
 
-From the repository root:
+从仓库根目录开始：
 
 ```bash
 ./scripts/frost.py doctor
@@ -248,30 +134,17 @@ From the repository root:
 ./scripts/frost.py run python3 tests/net10g/synthesize.py
 ```
 
-The runner cleans each isolated target before compiling with FROST's
-Verilator and cocotb. It requires at least one XML test case and rejects
-failure or error records. The printed case count includes skipped cases.
-See the [verification README](../../../tests/net10g/README.md) for targets,
-coverage, artifact paths, and the extra pinned synthesis frontend.
+在使用 FROST 的 Verilator 和 cocotb 进行编译之前，运行程序会清理每个目标。至少需要一个 XML 测试案例，并会拒绝任何失败或错误的记录。打印出的测试案例数量包括被跳过的案例。有关目标、覆盖率、工件路径以及额外的固定综合前端，请参阅 [验证说明文档](../../../tests/net10g/README.md)。
 
-On X3, the MAC/PCS runs at the transceiver word rate alongside the
-CPU clock and carries Debian's NFS root over fiber. Board transceiver control,
-packet CDC, DMA, registers, interrupts, and the Linux driver are provided by
-the surrounding NIC and board integration.
+在 X3 上，MAC/PCS 以时钟速率运行，与 CPU 时钟同步，并通过光纤传输 Debian 的 NFS 根目录数据。板载收发器控制、数据包处理、直接内存访问、寄存器、中断以及 Linux 驱动程序都由周围的 NIC 和板级集成功能提供。
 
-MAC address filtering, PAUSE parsing and generation, PFC, PTP, EEE state machines, MDIO and
-PCS compliance test-pattern modes are not implemented. Recognizing a control
-code does not implement its optional protocol. The target is normal
-full-duplex 10GBASE-R operation, without BASE-T PHY functions or backplane
-autonegotiation/link training.
+MAC 地址过滤、PAUSE 解析与生成、PFC、PTP、EEE 状态机、MDIO 及 PCS 合规性测试模式均未实现。识别控制代码并不能实现其可选的协议。目标设备的操作方式为正常的全双工 10GBASE-R 模式，不具备 BASE-T 物理层功能或背板自动协商/链路训练功能。
 
-## Design references
+## 设计参考
 
-- [IEEE Clause 49 block formats and state diagrams](https://www.ieee802.org/3/ap/public/sep05/szczepanek_02_0905.pdf).
-  This proposal reproduces the base Clause 49 text; its proposed KR CRC8
-  extension is not implemented.
-- [IEEE control-code table, including LPI](https://www.ieee802.org/3/ca/public/meeting_archive/2018/01/remein_3ca_1_0118.pdf).
-- [Published encoding and scrambling vectors with explicit bit order](https://www.ieee802.org/3/10G_study/email/msg03521.html).
-- [IEEE reconciliation fault-signaling clarification](https://www.ieee802.org/3/ae/comments/d2.1/D2_1_comments.pdf).
-- [AMD UltraScale GTY architecture guide](https://docs.amd.com/v/u/en-US/ug578-ultrascale-gty-transceivers).
-- [X3522PV Ethernet reference clock](https://docs.amd.com/r/en-US/Alveo-X3522PV-Adaptable-Accelerator-Card-User-Guide-UG1607/Ethernet-Reference-Clocks).
+- [IEEE 第 49 条款 块格式与状态图](https://www.ieee802.org/3/ap/public/sep05/szczepanek_02_0905.pdf)。该提案沿用了基础条款 49 的文本，其中提出的 KR CRC8 扩展并未得到实施。
+- [IEEE 控制代码表，包括 LPI](https://www.ieee802.org/3/ca/public/meeting_archive/2018/01/remein_3ca_1_0118.pdf).
+- [发布具有明确位顺序的编码和扰码向量](https://www.ieee802.org/3/10G_study/email/msg03521.html).
+- [IEEE 协调式故障信号传递说明](https://www.ieee802.org/3/ae/comments/d2.1/D2_1_comments.pdf).
+- [AMD UltraScale GTY 架构指南](https://docs.amd.com/v/u/en-US/ug578-ultrascale-gty-transceivers).
+- [X3522PV 以太网参考时钟](https://docs.amd.com/r/en-US/Alveo-X3522PV-Adaptable-Accelerator-Card-User-Guide-UG1607/Ethernet-Reference-Clocks).

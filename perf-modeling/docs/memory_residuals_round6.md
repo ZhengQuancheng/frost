@@ -1,214 +1,80 @@
-# Memory residual audit
+# 内存剩余审计
 
-**Round 6 remains blocked. U08 is not closed as an explained discrepancy,
-and no new default is adopted.** The historical model still gives 139.695
-versus 172.3 MB/s, **-18.92%**. The remaining **34.67831 cycles per copied
-line** cannot be divided into measured home, hint, controller and instruction
-contributions from the retained observations. Their individual shares and
-the historical measurement noise are unidentified, not zero.
+**第 6 轮仍被阻塞。U08 由于存在解释不清的问题而未能结束，也没有采用新的默认设置。** 历史模型得出的数值为 139.695，而 **-18.92%** 为 172.3 MB/s。剩余的 **每条复制线路需要 34.67831 个周期** 无法分解为归属节点的测量值、提示值、控制器值以及从保留的观测数据中得出的指令值。他们的个人份额以及历史测量噪声都是未确定的，并非零。
 
-The [gap audit](../results/memory_service_r6/gap_audit.md) records the numerical
-attribution limits, a new instruction-replay experiment, all ten historical
-RTL comparisons and every published residual. The
-[acceptance audit](../results/memory_service_r6/acceptance.md) lists all 38
-native groups and 21 pairs, including every failed metric and its measured
-and predicted values. Three historical cycle comparisons, four published
-budgets, 27 native groups and seven pairs still fail. Unchanged failures
-remain failures; none is an approved exception.
+[差距审计](../results/memory_service_r6/gap_audit.md) 记录了数值归属限制、一项新的指令重放实验、所有十项历史 RTL 比较结果以及每一个已发布的残差。[验收审核](../results/memory_service_r6/acceptance.md) 列出了全部 38 个原生组以及 21 对数据，其中包括每一个失败的度量指标及其测量值和预测值。三个历史周期的比较、四个已发布的预算、27 个本土群体以及七对数据仍然未能通过验证。那些未发生变化的失败情况依然属于失败，没有任何一个是被批准的例外情况。
 
-## U08: the gap and what can be attributed
+## U08：差距以及可以归因的因素
 
-The published memcpy accounting counts both the read and write: 128 moved
-bytes per 64-byte copied line. At the archived CPU frequency, 139.695 and
-172.3 MB/s correspond to **183.25638 and 148.57806 cycles/line**. The
-throughput residual of -18.92% is therefore **23.34% extra cycles**, not
-18.92% extra cycles. Any additive attribution must use the 34.67831-cycle
-difference first.
+发布的 memcpy 统计中同时计算了读取和写入的操作：每复制 64 字节的行会移动 128 个字节。在存档的 CPU 频率下，139.695 和 172.3 MB/s 的吞吐量分别对应于 **183.25638 和 148.57806 次循环/行**。因此，-18.92%的吞吐量损失实际上是 **额外增加了 23.34%的循环次数**，而不是额外的 18.92%的运算周期。任何附加的归属信息必须首先使用 34.67831 周期的差异。
 
-The measurement also retains an integer-copy result of **171.5 MB/s**.
-Using that target, which better matches the historical model's scalar body,
-reduces the difference by **0.69308 cycles/line**, or **2.00%** of the gap.
-It leaves **33.98524 cycles/line**. This is an observed benchmark-target
-difference, not an isolated measurement of instruction replay. The archive
-retains best results without the individual repeats; throughput rounding
-does not establish an empirical noise floor.
+该测量还保留了 **171.5 MB/s** 的整数拷贝结果。使用这个更符合历史模型标量体的目标，可以将差异减少 **0.69308 循环/行**，或者 **2.00%** 的差距。最终还剩下 **33.98524 周期/行**。这是观察到的目标差异，并非指令重放的独立测量结果。归档文件保留了最佳结果，而无需进行单独的重复测试，吞吐量舍入并没有产生经验性的噪声水平。
 
-| Proposed explanation | Identified contribution to historical U08 | Evidence |
+| 提出的解释 | 对历史项目 U08 的明确贡献 | 证据 |
 |---|---:|---|
-| Full-line GetMZero acquisition | 0 cycles/line; inapplicable | It is absent from `699b7068`, although needed for the newer capture. |
-| New hint-port lookup (`PREFETCH_PORT`) | 0 cycles/line; inapplicable | This port is also absent from the historical reference. |
-| CSR sampling and histogram instructions | 0 cycles/line; inapplicable | They belong to the refresh sampler, not memcpy. |
-| Home, hint and controller scheduling | Unidentified separately | The matched RTL controls expose a joint error; overlapping stage spans do not divide its critical path. |
-| Historical compiled-copy replay | Unidentified | The available executable-bound trace is a different program on newer RTL. |
-| Historical DDR service and translation | Unidentified | The new physical endpoint measurement does not separate the older fit's page walks. |
+| 全线 GetMZero 收购 | 0 周期/行，不适用 | 它存在于 `699b7068` 中，尽管对于较新的捕获来说它是必需的。 |
+| 新的提示端口查找机制（`PREFETCH_PORT`） | 0 周期/行，不适用 | 该端口在历史参考文档中也未出现。 |
+| CSR 采样与直方图指令 | 0 周期/行，不适用 | 它们属于刷新采样器，而不是 memcpy。 |
+| 归属节点、提示信息以及控制器调度 | 未识别的独立部件 | 匹配的 RTL 控制元件存在共同错误，重叠的阶段跨度并未分割其关键路径。 |
+| 历史汇编复赛 | 未识别 | 可用的可执行绑定跟踪程序是较新 RTL 版本上的另一个程序。 |
+| 历史 DDR 服务与地址转换 | 未识别 | 新的物理端点测量并没有区分较早的页表遍历。 |
 
-The [source identities](../results/memory_service_r6/rule_scope.json) retain
-the older and newer protocol/port definitions. These exclusions do not
-assign the remaining gap to a particular missing stage.
+[源身份](../results/memory_service_r6/rule_scope.json) 保留了较早和较新的协议/端口定义。这些排除情况并不会将剩余的空白区域分配给某个特定的缺失阶段。
 
-At fixed DDR inputs of 80 and 160, the historical copy model takes
-**25.76562 and 24.30066 extra cycles/line** respectively. These controls
-establish a substantial CPU/L1D/home discrepancy independently of physical
-DDR fitting. They use equal CPU/home periods, whereas the historical
-calibration has two CPU cycles per home cycle. The software, priming and
-address placement also differ. Subtracting these amounts from 34.67831
-would assume an unmeasured transfer between experiments.
+在固定的 DDR 输入值为 80 和 160 时，历史复制模型分别采用 **额外每行的循环次数分别为 25.76562 和 24.30066 次**。这些控制因素使得 CPU/L1D 与归属节点的比例存在显著差异，而这一差异与物理 DDR 的适配无关。这些控制因素使用相同的 CPU/归属节点周期，而历史校准则每归属节点周期包含两个 CPU 周期。该软件的启动过程以及地址的分配方式也有所不同。将 34.67831 减去这些差异后，就可以假设在实验之间不存在测量上的转移。
 
-The retained home probes establish a minimum nine home edges from demand
-acceptance to decision, ten for prefetch; tag, row and update replies take
-five, seven and three edges. At L160, memory reply to forward takes one
-edge and forward to primary grant takes two to three. All **31,484**
-observed primary grants precede the array update, by one to seven edges.
-Writeback W-to-WA spans 14–42 edges. These observations include preparation
-and are concurrent with CPU work and other transactions. Adding them as
-serial per-line penalties would double-count overlap. See the
-[schedule evidence](../results/l1d_lookahead_r3/schedule_L160_copy.json) and
-[R3 limitations](memory_residuals_round3.md).
+保留的归属节点探测在需求接受到决策之间至少需要九个阶段，预取阶段则需要十个阶段，标签、行和更新回复分别需要五个、七个和三个阶段。在 L160 时，内存对前传的响应只需要一个阶段，而前传到主授权则需要两到三个阶段。所有被观测到的 **31,484** 型主要奖励，其出现时间都比数组更新时间早 1 到 7 个周期。写回的 W-to-WA 过程涉及 14 到 42 条边。这些操作包括准备工作，并且与 CPU 处理以及其他事务同时进行。如果将这些处罚按每行单独计算，那么重叠的处罚就会被重复计算两次。请查看 [安排证据展示时间](../results/l1d_lookahead_r3/schedule_L160_copy.json) 和 [R3 限制](memory_residuals_round3.md)。
 
-The existing hit-port control removes only **2.06928 cycles/line** from the
-historical model, a conditional 5.97% of the gap, while sequential-read
-error becomes **+14.84%**, beyond its 10% limit. Disabling hints adds
-108.92196 cycles/line; disabling L2 prefetch adds 13.70725. These are model
-ablations, not measured causal shares. They neither identify the largest
-missing mechanism nor justify a default change.
+现有的命中端口控制仅从历史模型中移除 **2.06928 周期/行**，这仅占差距的 5.97%，而顺序读取错误则变为 **+14.84%**，超过了其 10%的阈值。禁用提示会增加 108.92196 个缓存行/周期，禁用 L2 预取则会增加 13.70725 个缓存行/周期。这些是模型中的缺失情况，并非实际测量得到的因果份额。它们既未能识别出最大的缺失机制，也无法为默认的变化提供合理的解释。
 
-## Recorded copy instructions: a new bounded experiment
+## 录制副本说明：一项新的有界实验
 
-The archived capture manifest binds **43,019 retired instructions**, their
-addresses, dependency graph and branch observations to an executable and
-RTL source inventory rooted at `cf4736435`. Both the instruction stream and
-aggregate event stream are now included in
-[the R6 evidence](../results/memory_service_r6/README.md). Event records
-establish **88,207 cycles, 1,554 DDR reads, one local instruction request and
-zero DDR writes**. This isolated window is distinct from the grouped
-copy-clean capture; the latter's cycle count is not substituted.
+归档的捕获清单将 **43,019 条已退休指令**、它们的地址、依赖关系图以及分支观察结果绑定到一个以 `cf4736435` 为根的可执行文件和 RTL 源代码库。指令流和聚合事件流现在都包含在 [R6 证据](../results/memory_service_r6/README.md) 中。事件记录则构成了 **88,207 次循环，1,554 次 DDR 读取操作，一次本地指令请求，零次 DDR 写入操作**。这个独立的窗口与分组式复制-清理捕获不同，后者的循环次数不会被替代。
 
-All model variants use the same constant DDR input of 80, scaled cache
-geometry and executed, drained preparation. No copy cycle count chooses a
-parameter; the ten-cycle home data setting is retained from the separate
-R5 L2-chase control. With full-line stores enabled:
+所有模型变体都使用相同的恒定 DDR 输入值 80，采用缓存行几何结构，并采用已执行的、已释放的存储方式。没有复制周期计数来选择参数，从单独的 R5 L2 追踪控制中保留了十周期归属节点数据设置。当启用全线存储时：
 
-| Instruction representation | Model cycles |
+| 指令表示 | 模型周期 |
 |---|---:|
-| Existing representative body, 36,869 operations | 137,774 |
-| Recorded order, dependencies and branch outcomes | 135,652 |
-| Recorded scalar execution rules | 136,220 |
-| Existing fetch frontend with resident code | 135,432 |
+| 现有的代表机构，36,869 个运营单位 | 137,774 |
+| 记录的订单、依赖关系及分支结果 | 135,652 |
+| 记录的标量执行规则 | 136,220 |
+| 已有带驻留代码的取指前端 | 135,432 |
 
-The complete replacement removes **2,342 cycles**, only **4.72%** of this
-window's initial 49,567-cycle excess. **47,225 cycles (95.28%) remain**.
-Replay issues **1,938 DDR reads versus 1,554**, a 24.71% traffic excess,
-so instruction representation alone does not validate L1D/home service.
-The split is **1,024 source reads in both**, but **914 destination reads
-versus 530**. All **384 extra reads** are in the destination region. This
-locates the traffic discrepancy in destination acquisition/retention;
-source-load scheduling can still affect whether upper stores arrive within
-the pairing window. It does not measure the extra reads' critical-path
-cycle cost or establish an independent service-time contribution.
-All variants have 8,192 unique loads and zero L0 hits; the three-cycle
-dependent L0 rule does not account for this difference.
+完整的替换操作移除了 **2,342 个周期**，只保留了该窗口在最初的 49,567 个周期中多余的 **4.72%** 以及 **47,225 个周期（95.28%）已完成**。发射产生了 **1,938 次 DDR 读取，对比 1,554 次**，其流量多余率为 24.71%，因此仅通过指令表示并不能验证 L1D/归属节点的服务性能。分割操作为 **1,024 个源读取，两者均如此**，但还有 **914 次目标读取，对比 530 次**。所有的 **384 次额外读取** 都在目标区域。这指出了在目标获取/存储过程中的流量差异，源加载调度仍然可能影响存储是否在配对窗口内到达。它不会测量额外读取的临界路径周期成本，也不会确定独立的服务时间贡献。所有变体都有 8,192 个独特的加载项，且 L0 命中次数为零，三周期依赖的 L0 规则并未考虑到这一差异。
 
-With full-line stores disabled, the same instruction replacement instead
-adds **2,008 cycles**: 137,165 becomes 139,173. The resulting
-**4,350-cycle interaction** prevents adding independent instruction and
-store-rule effects. These are conditional model experiments anchored to a
-measured window, not a causal decomposition of historical U08.
+在全线存储功能被禁用的情况下，相同的指令替换操作反而增加了 **2,008 个周期**：137,165 变成了 139,173。由此产生的 **4350 次循环交互** 阻止了添加独立的指令和存储规则效应。这些实验是基于一个已测量的窗口条件进行的模型实验，并非对历史 U08 数据的因果分解。
 
-The experiment begins with empty CPU queues and L0, uses representative
-preparation and resident instruction fetch, and does not restore the
-captured initial microarchitectural state. The one observed local fetch
-is retained in the reference but not charged in the resident-code case.
-It is useful for bounding claims about the scalar generator; it is not
-instruction-exact end-to-end validation or a replacement calibration.
+实验从空的 CPU 队列和 L0 开始，使用代表性的准备和驻留指令取指，并且不恢复捕获的初始微架构状态。所观察到的局部取指被保留在参考代码中，但在驻留代码的情况下不会被计入。它对于限定关于标量生成器的声明非常有用，但它并不是指令级端到端验证，也不是替代性校准工具。
 
-## Independent optional mechanisms
+## 独立的可选机制
 
-[l1d_full_line_experiment.json](../configs/l1d_full_line_experiment.json)
-enables only the verified full-line option over constructor defaults.
-Byte masks, three-cycle gather, twelve-cycle pair wait, sibling exclusions,
-GetMZero and twin installation remain as recorded in the
-[R5 rule probe](../results/memory_service_r5/rtl_probe.json). Protocol tests
-now load this public option. The separate cold-write witness reproduces
-**one read per 8,192 lines
-(0.0001220703125 reads/line)**. Partial or conflicting acquisitions retain
-their reads, and dirty victims retain writeback ownership.
+[l1d_full_line_experiment.json](../configs/l1d_full_line_experiment.json) 在构造函数默认配置的基础上，仅启用了已验证的整行操作选项。字节掩码、3 周期收集、12 周期配对等待、相邻扇区互斥、GetMZero 和双行安装的行为均与 [R5 规则探针](../results/memory_service_r5/rtl_probe.json)的记录一致。协议测试现在会加载这一公开选项。独立的冷写验证用例复现了**每 8,192 行读取一次（0.0001220703125 次/行）**的结果。部分获取或存在冲突的获取请求仍需读取数据，被替换的脏行仍负责写回。
 
-[ddr4_service_experiment.json](../configs/ddr4_service_experiment.json)
-enables only the existing experimental controller and its retained
-parameters; it does not enable full-line stores or DMA. The profile's DDR
-fields must exactly match the source-bound R5 experiment. It has the
-separately constrained fixed read/write components, generated bank mapping,
-row delays, bus-direction delays and refresh cadence/blackout. Its failed
-endpoint and bank/tail validation remain visible below.
+[ddr4_service_experiment.json](../configs/ddr4_service_experiment.json) 仅启用现有的实验性控制器及其保留的参数，它不会启用全线存储或 DMA 功能。该配置文件的 DDR 字段必须完全与源绑定的 R5 实验相匹配。它具有独立的、受约束的固定读写组件、生成的银行映射、行延迟、总线方向延迟以及刷新节奏/封锁机制。其失败的端点以及银行/尾部验证信息仍然在下方显示。
 
-These configuration files make the pieces independently selectable and
-testable. They are not accepted calibrations. They load constructor defaults
-for other settings; reproducing the full native candidate also requires its
-recorded cache, home and workload configuration. Tests check option
-independence and unchanged constructors. No core model or measured service
-parameter changes in R6. This isolation does **not** satisfy the requested
-all-pass landing condition while the baseline already fails seven gates.
+这些配置文件使得各个组件可以独立选择和测试。它们并非正式的校准数据。它们会加载构造器的默认设置，要重现完整的原生候选方案，还需要其记录的缓存、归属节点和工作负载配置。测试了选项独立性和未改变的构造函数。在 R6 版本中，没有内核模型或测量服务参数的变化。这种隔离确实 **不** 满足了所要求的所有通过着陆条件，而基线版本已经存在七个失败点。
 
-## U04 and U07 before and after R6
+## R6 之前和之后的 U04 与 U07
 
-The native predictions below are retained with verified unchanged model,
-replay, configuration and measurement identities. R6 reruns the historical
-matrix and published study, not all 36 native scalar executions.
+以下原生预测在经过验证且模型、重放、配置以及测量身份均保持不变的情况下得以保留。R6 重新运行了历史矩阵和已发布的研究结果，并非所有 36 次原生标量执行结果都被重新运行。
 
-| Observable | Measurement or derived target | Earlier model | Later model |
+| 可观测的 | 测量或推导出的目标 | 早期型号 | 后期型号 |
 |---|---:|---:|---:|
-| U08 memcpy | 172.3 MB/s | 139.695 (-18.92%) | 139.695 (-18.92%) |
-| U04 periodic read penalty, second half | +8.2793% | -0.1034% | -0.1034% |
-| Read/write service parameters | 41.00984 / 28.97302 cycles | 41.71709 / 29.63452 | 41.71709 / 29.63452 |
-| U07 row-conflict contrast | 4.45941 cycles/hop | 6.29907 | 6.29907 |
-| U07 one-bank contrast | 1.02173 cycles/load | 0 | 0 |
-| U07 sampled tail above mode + 20 | 2.20947% | Unsupported | Unsupported |
+| U08 内存复制 | 172.3 MB/s | 139.695 (-18.92%) | 139.695 (-18.92%) |
+| U04 周期性读取惩罚，后半部分 | +8.2793% | -0.1034% | -0.1034% |
+| 读写服务参数 | 41.00984 / 28.97302 周期 | 41.71709 / 29.63452 | 41.71709 / 29.63452 |
+| U07 行冲突对比 | 4.45941 循环/跳变 | 6.29907 | 6.29907 |
+| U07 单银行对比 | 1.02173 周期/加载 | 0 | 0 |
+| U07 的采样尾部高于模式+20 | 2.20947% | 不支持 | 不支持 |
 
-U04's periodic-read ratio residual remains **-7.74%**, outside 5%.
-The first half remains +0.43% predicted versus +8.20% measured. The adapter
-implements the seven-quiet-edge prefetch pause and mandatory probes, but
-underpredicts DMA occupancy: the first copy half has **26.52 versus 97.78
-pause cycles per accepted request**. These are quotients of window counters,
-not measured individual transaction durations. Integrated clean admission,
-transport and shared home arbitration remain unvalidated. The median
-firmware interrupt bound is 0.165% across periodic windows. The largest
-per-kernel median is 0.219%, for `copy_dmap_h2`. These bounds apply to the
-periodic timer workload.
+U04 的周期性读取比率残差保持在 **-7.74%**，未超出 5%。前半部分的预测值为+0.43%，而实际测量值为+8.20%。该探测器实现了七次静默边缘预取暂停和强制探测功能，但预测的 DMA 占用率偏低：前半部分的预测值为 **26.52 次请求平均需要 97.78 个暂停周期**。这些是窗口计数器的商值，并非对单个交易持续时间的测量。集成式干净准入、传输和共享归属节点仲裁机制尚未经过验证。在周期性窗口内，中位数固件中断概率为 0.165%。每个内核的最大中位数概率为 0.219%，针对的是 `copy_dmap_h2`。这些限制适用于周期性计时器的工作负载。
 
-The parameter targets subtract 12 and 5 cycles from median read and write
-counter intervals of 53.00984 and 33.97302 cycles. The endpoint errors
-(model minus target) are **+0.70725 / +0.66150 cycles**, both outside the
-half-cycle gate. The row-delay/shared-bus controller
-omits complete ACT/column constraints, queue/batch behavior and refresh
-postponement. Its seven-bank and one-bank predictions both take 337,362
-cycles against **435,803 and 452,539**, respectively. About 0.68 cycles/load
-of the measured bank contrast already exists in constant-service RTL
-controls, so the whole contrast cannot be assigned to physical banks.
-The endpoint histogram's 2.98223% tail measures a different interval from
-the sampled-load loop with CSR brackets and histogram writes. No jitter or
-kernel multiplier is fitted to disguise that omission.
+参数“目标”从中位读/写计数器间隔中分别减去 12 和 5 个周期，这两个间隔分别为 53.00984 和 33.97302 个周期。端点误差（模型与目标的差值）为 **+0.70725 / +0.66150 周期**，这两个值均超出了半周期门限。该队列延迟/共享总线控制器省略了完整的 ACT/列约束、队列/批处理行为以及刷新延迟。其七列和一列的预测分别需要 337,362 个周期才能达到 **435,803 和 452,539** 状态。大约 0.68 次加载的被测对比度已经存在于恒定服务的 RTL 控制中，因此整个对比度无法分配到物理 banks 中。端点直方图中 2.98223%的尾部所测量的区间与带有 CSR 区间和直方图写入的采样加载循环中的区间不同。没有使用抖动或内核乘数来掩盖这一遗漏。
 
-## Regression gates and disposition
+## 回归门与配置
 
-Historical copy remains **+18.39% at L80 and +11.87% at L160**, and read
-**+15.60% at L80**; the other seven controls pass 5%. Published stride-64,
-write, memset and DRAM chase remain **-17.08%, -33.20%, -33.14% and +7.53%**,
-beyond their respective **6.18%, 7.90%, 8.00% and 5.20%** regression ceilings.
-Sequential read remains **-4.60%**, inside its separate 10% limit.
-The [complete before/after table](../results/memory_service_r6/gap_audit.md#every-published-budget)
-retains all ten kernels, their measurements, predictions and original
-ceilings. Software tests passing is separate from these numerical failures.
+历史副本仍为 **在 L80 时增长 18.39%，在 L160 时增长 11.87%**，读取结果为 **在 L80 时增长 15.60%**，其他七个控制项的数据传输量仅为 5%。发布的 stride-64、write 和 memset 函数以及 DRAM 相关功能仍保持在 **-17.08%，-33.20%，-33.14%以及+7.53%** 水平，未超过各自的 **6.18%、7.90%、8.00%和 5.20%** 上限。顺序读取功能仍保持在 **-4.60%** 水平，未超出其独立的 10%限制。 [完整的前后对比表](../results/memory_service_r6/gap_audit.md#every-published-budget) 保留了所有十个内核、它们的测量数据、预测结果以及原始上限值。软件测试通过与否与这些数值上的失败是分开的。
 
-U08 closes only through an accepted measured calibration or an attribution
-that accounts for the discrepancy within measured uncertainty. Neither is
-established here. No largest historical contributor is identified well
-enough to implement as a measured correction, and neither a new default nor
-the strict all-pass landing claim is justified. The existing traces remain
-useful for completing the RTL schedule; no further acquisition is asserted
-as a prerequisite for that implementation work.
+U08 只能通过被认可的测量校准或能够解释测量不确定性差异的归因方式来关闭。这两种方式在此均未得到证实。没有哪一家历史贡献者被充分识别出来，可以作为有效的修正措施实施，同时，也没有新的默认方案或严格的全通过着陆要求是合理的。现有的痕迹对于完成 RTL 时序规划仍然很有用，没有进一步的采集工作被指定为该实施工作的前提条件。
 
-The [R6 reproduction record](../results/memory_service_r6/README.md) links
-inputs, commands and checks. The [R5 audit](memory_residuals_round5.md)
-preserves the full-line/DMA probes and parameter derivation; earlier
-[R4](memory_residuals_round4.md) and [R3](memory_residuals_round3.md) audits
-preserve acquisition and historical scheduling evidence.
+[R6 繁殖记录](../results/memory_service_r6/README.md) 链接输入、命令和检查。[R5 审计](memory_residuals_round5.md) 保留完整线路/DMA 探测和参数推导，早期的 [R4](memory_residuals_round4.md) 和 [R3](memory_residuals_round3.md) 审计则保留采集和历史调度证据。

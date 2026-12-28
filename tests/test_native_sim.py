@@ -2850,10 +2850,10 @@ def test_native_makefile_matches_cocotb_toplevel_parameters(tmp_path: Path) -> N
     # point, both CI and full modes, and the bare-metal scope, and avoid stale claims.
     for token in EXPECTED_DOCUMENTED_DIFF_TOKENS:
         assert token in native_readme, f"native README omits diff token {token!r}"
-    assert "18th rising edge" in native_readme
-    assert "bare-metal programs only" in native_readme
-    assert "tens of millions of simulated cycles" in native_readme
-    assert "minutes" in native_readme
+    assert "第 18 个上升沿" in native_readme
+    assert "仅运行裸机程序" in native_readme
+    assert "数千万个仿真周期" in native_readme
+    assert "分钟" in native_readme
     assert "test-native" in native_readme
     assert "test-demo-image" in native_readme
     assert "--all" in native_readme

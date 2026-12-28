@@ -1,47 +1,20 @@
-# Memory service patterns
+# 内存服务模式
 
-`dram_timing` shares the pair program's BRAM code, counters, clean/dirty
-priming and dependent load construction. `DRAM_TIMING_SHIFT` defaults to 0;
-simulation uses 3. `DRAM_TIMING_KERNELS` defaults to 0x3f:
+`dram_timing` 共享了该仿真程序的 BRAM 代码、计数器、清洁/脏初始化以及依赖加载结构。`DRAM_TIMING_SHIFT` 默认值为 0，仿真中其值为 3。`DRAM_TIMING_KERNELS` 默认值为 0x3f：
 
-| Bit | Output | Access pattern |
+| 比特 | 输出 | 访问模式 |
 | --- | --- | --- |
-| 0 | chase_dram | Random words over 64 MiB, clean victims |
-| 1 | chase_dram_dirty | The same sequence, dirty victims |
-| 2 | row_hits | 128 columns in one bank, then the next row, from 0xAF000000 |
-| 3 | row_conflicts | 2,048 shuffled rows, eight passes, from 0x88000000 |
-| 4 | refresh_samples | Random chase at 0x84000000 with per-hop cycle samples |
-| 5 | seven_banks, one_bank | Seven independent loads to fresh lines at 0x82000000 |
+| 0 | chase_dram | 超过 64 MiB 的随机文字，干净的待替换行 |
+| 1 | chase_dram_dirty | 相同的顺序，被替换行 |
+| 2 | row_hits | 一个 Banks 中有 128 列，然后是从 0xAF000000 开始的下一行。 |
+| 3 | row_conflicts | 2,048 行经过打乱处理，共进行八次遍历，从 0x88000000 开始。 |
+| 4 | refresh_samples | 在 0x84000000 处进行随机追踪，使用每跳周期样本 |
+| 5 | seven_banks, one_bank | 七个独立的加载项位于 0x82000000 处的新鲜线路上 |
 
-Row patterns encode row at bit 16, high column at bit 9, and bank at bit 6.
-The conflict pass uses column `(index + pass) & 127`: all 16,384 lines are
-distinct. Scaling reduces row/hop counts and relocates bases; physical bank
-and column bit positions remain fixed. The bank groups use seven different
-L1 sets, leaving endpoint zero for stores. Group counts round down to complete
-seven-load groups; the exact load count is printed in `bytes`. For group g,
-row = `(g % (32 >> shift)) * 7 + lane`, column =
-`(g / (32 >> shift) + lane) & 127`. The seven-bank variant selects bank lane;
-the control selects bank zero. Every access to each participating bank
-changes the open row; every line is distinct. This exposes activation spacing
-instead of repeatedly hitting seven open rows. Both variants share the row
-sequence and use seven distinct L1 sets.
+行模式将行编码为第 16 位，高列编码为第 9 位，库编码为第 6 位。冲突路径使用列 `(index + pass) & 127`：所有 16,384 条线路都是唯一的。缩放操作可以减少行/跳跃次数，并重新定位基准点，物理库和列的位位置保持不变。这些银行组使用了七种不同的 L1 集合，存储通道则保留为零。组的数量向下取整，以形成七个加载组，具体的加载数量在 `bytes` 中显示。对于第 g 组，行编号为 `(g % (32 >> shift)) * 7 + lane`，列编号为 `(g / (32 >> shift) + lane) & 127`。七银行变体选择银行通道，而控制模式则选择银行零。每次对每個參與的銀行進行訪問時，都會改變開放的行，每個缓存行都是獨立的。這樣可以減少激活間隔，而不是重複訪問七個開放的行。兩種變體都共享相同的行序列，並使用七個不同的 L1 集合。
 
-Both programs use the framing and drain protocol described in
-[copy_pair](../copy_pair/README.md). Any zero-cycle window latches a failure;
-a later successful window cannot restore PASS.
+这两个程序都使用在 [copy_pair](../copy_pair/README.md) 中描述的帧化和排水协议。任何零周期窗口都会导致失败，之后的成功窗口无法恢复“PASS”状态。
 
-The [opt-in CI service job](../../../tests/README.md#explicit-memory-capture-groups)
-runs `dram_timing_main_{chases,rows,refresh,banks}` with respective masks
-`003`, `00c`, `010` and `020` in hexadecimal. Each uses the disassembly from
-its own BRAM build. These images have no timer handler and report no DMA
-activity. Each window still requires a preceding drain and paired retirement
-markers. The refresh shard also validates the histogram and sample counts.
+[自愿参与的安全集成服务任务](../../../tests/README.md#explicit-memory-capture-groups) 以十六进制指令运行 `dram_timing_main_{chases,rows,refresh,banks}`，相应的掩码分别为 `003`、`00c`、`010` 和 `020`。每个指令都使用了其自身 BRAM 构建中的反汇编代码。这些指令没有定时器处理程序，也没有报告任何 DMA 活动。每个指令仍然需要之前的排水操作，并且需要相应的指令退休标记。刷新分片还会验证直方图和样本计数。
 
-The 8 KiB permutation table, 512 32-bit histogram bins and 4,096 16-bit
-samples stay within the BRAM data budget. Histogram bin 511 includes all
-samples at least 511 cycles. `overflow` counts samples beyond 65,535 cycles;
-saved deltas saturate and overflow invalidates the capture. `HIST` and
-`DELTAS` lines follow the sampled kernel. Samples include the dependent
-address update and cycle-read overhead, which must also be present in any
-comparison of tail distributions. All sources are read-only; arbitrary DDR
-contents cannot change the address sequence.
+8 KiB 的排列表、512 个 32 位直方图区间以及 4,096 个 16 位样本都在 BRAM 的数据预算范围内。直方图区间 511 包含了所有至少经历了 511 个周期的样本。`overflow` 则统计了超过 65,535 个周期的样本，保存的增量数据会达到饱和状态，导致捕获数据失效。 `HIST` 和 `DELTAS` 行遵循采样内核的布局。采样过程中包含了依赖地址更新以及周期读取的开销，这些开销也必须在对尾部分布的任何比较中出现。所有源数据都是只读的，任意的 DDR 内容无法改变地址序列。

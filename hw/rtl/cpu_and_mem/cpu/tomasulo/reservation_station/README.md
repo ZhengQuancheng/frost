@@ -1,658 +1,226 @@
-# Reservation Station
+# 预留站
 
-A reservation station holds renamed instructions until their source operands
-are available, then issues them to a functional unit. `reservation_station.sv`
-is one parameterized module, and the
-[Tomasulo wrapper](../tomasulo_wrapper/README.md) instantiates it four times.
-Each instance accepts up to two instructions per cycle from dispatch, wakes
-waiting operands from both lanes of the common data bus (CDB), and issues the
-selected ready entry through a stage-2 register. The integer station has a
-second issue port for a second ALU. The integer, memory and multiply stations
-also wake operands from both of the integer station's stage-2 registers, so an
-operation can issue in the cycle after the ALU operation it depends on.
-The wrapper defers this early wakeup while FP work is active and at least
-two memory-station rows are occupied, one of them by an FP store, with a
-16-cycle reopening delay. Clearing its `MEM_RS_FP_STORE_SCOPE` parameter drops
-the FP-store condition, and `MEM_RS_FP_COOLDOWN_SHORT` shortens the delay to 4
-cycles.
+一个预留站会保存被重命名的指令，直到它们的操作数可用后，才会将其发射给一个功能单元。`reservation_station.sv` 是一个参数化的模块，而 [Tomasulo 包装器](../tomasulo_wrapper/README.md) 则实例化了该模块四次。每个实例在每个周期可以从分派处接收最多两条指令，从共享数据总线（CDB）的两条通道中唤醒等待的操作数，并通过二级寄存器发出选定的准备就绪的操作数。整数处理单元有一个第二个发射端口，用于第二个算术逻辑单元。整数、内存和乘法站也会从整数站的第二个阶段寄存器中取出操作数，因此，一个操作可以在依赖于算术逻辑单元操作的那个周期之后进行发射。该存储管理程序在 FP 工作活跃且至少有两个内存存储行被占用的情况下，会推迟这次唤醒操作，其中一个内存存储行被 FP 存储占用，唤醒操作需要 16 个周期后才能重新执行。清除其 `MEM_RS_FP_STORE_SCOPE` 参数可以解除对 FP 存储的占用，而 `MEM_RS_FP_COOLDOWN_SHORT` 参数则可以将唤醒延迟缩短至 4 个周期。
 
-| Instance | Entries | Issues to |
+| 实例 | 条目 | 需要解决的问题 |
 |----------|---------|-----------|
-| INT_RS | 16 (`INT_RS_DEPTH`) | `int_alu_shim` on port 0, a second `int_alu_shim` (ALU2) on port 1 |
+| INT_RS | 16 (`INT_RS_DEPTH`) | 端口 0 上有一个 `int_alu_shim`，端口 1 上有一个第二个 `int_alu_shim`（ALU2） |
 | MUL_RS | 4 | `int_muldiv_shim` |
-| MEM_RS | 8 | Address generation for the LQ and SQ, through the data MMU when translation is on |
-| FP_RS | 6 (`riscv_pkg::FpRsDepth`) | `fp_shim` (three sources, for FMA) |
-
-The [routing table](../README.md#reservation-station-routing)
-lists which instructions go to which station.
-
-An entry's life: dispatch writes it into a free slot, its sources become
-ready, issue moves it into the stage-2 register and frees the slot, and the
-functional unit takes it from stage 2.
-
-## Dispatch
-
-Each instance has two dispatch ports, one per dispatch slot. Slot 1 takes the
-lowest-index free entry. Slot 2 takes the next free entry, or the lowest one
-when slot 1 is not using this station. FP_RS ties slot 2 off, because
-dispatch never puts an FP compute op in slot 2. MUL_RS's divide gate also
-holds back `vsetvli`, `vsetivli` and `vsetvl`, which share it with the
-divider: one of them issues only while neither unit holds an operation or an
-untaken result.
-
-`o_full` and `o_full_for_2` are registered. `o_full_for_2` means at most one
-entry is free; dispatch checks it when both slots target the same station.
-The INT and MUL stations compute the full flags for all issue-count outcomes.
-Issue acceptance selects the result after dispatch-width decoding. Flush uses
-a separate count of surviving entries, independent of issue acceptance.
-A previous count can miss both slots of the last dispatch. Reserves of zero
-or one therefore use exact next counts. A reserve of at least two permits
-conservative flags based on the previous occupancy alone.
-
-A flush has priority over dispatch: in a flush cycle the station accepts no
-dispatch and moves no new entry into stage 2.
-
-## Operand wakeup
-
-A source that is not ready at dispatch gets its value in one of three ways.
-INT_RS, MEM_RS and MUL_RS can also issue an entry on an ALU producer that has
-not yet reached the CDB (see [back-to-back wakeup](#back-to-back-wakeup)).
-
-### From the CDB
-
-Every cycle, each valid entry compares its unready source tags against both
-CDB lanes. A match captures the value and sets the source ready at the clock
-edge. The same comparison feeds the ready check, so an entry can issue in the
-cycle its last operand is broadcast, taking the value straight from the CDB.
-Both lanes feed this bypass in every instance (`LANE1_ISSUE_BYPASS`). The two
-lanes never carry the same tag, so at most one lane matches a given source.
-The wrapper can place a staged load result into an idle input lane for INT_RS,
-MUL_RS, MEM_RS, and FP_RS. The same capture and issue rules apply to that early token;
-see [early load wakeup](../tomasulo_wrapper/README.md#early-load-wakeup).
-
-### During the dispatch cycle
-
-A broadcast in the dispatch cycle would miss the new entry, which becomes
-resident only at the next edge. The station records a pending bit and a lane
-select for that source and registers both lane values; on the next edge the
-source takes the registered value and becomes ready. This case costs a cycle,
-and in exchange the CDB compare stays out of the dispatch write.
-
-While a source is pending, its same-cycle bypass is off. Otherwise a
-broadcast that reused the ROB tag in the delivery cycle could issue the entry
-with another producer's value. Current pipeline depths cannot reuse a tag
-that quickly; the pending bit rules it out regardless.
-
-### Done repair
-
-Dispatch marks every renamed source not ready, because the RAT does not know
-whether the producer has completed, and a producer that completed before
-dispatch will not broadcast again. Dispatch therefore registers the tag of
-every renamed source, and one cycle later the wrapper reads the ROB's done bit
-and value for each tag and returns them on six repair channels (`i_repair_*`):
-1 to 3 for slot 1's sources, 4 to 6 for slot 2's.
-
-A station consumes the channels in one of three ways:
-
-- By tag match, the module default: every resident entry compares its source
-  tags against all six channels. `DISPATCH_REPAIR_BYPASS` also applies a match
-  as the entry is written, and `ISSUE_REPAIR_BYPASS` lets a match satisfy the
-  ready check and supply the value at issue. No production instance uses this
-  form.
-- By allocation (`ALLOC_INDEXED_REPAIR=1`), on INT_RS, MUL_RS, and MEM_RS. The
-  station remembers the entry each dispatch slot allocated, as a one-hot
-  token, and one cycle later channels 1 to 3 write that slot-1 entry's sources
-  and channels 4 to 6 the slot-2 entry's. The source becomes ready in the same
-  cycle as with a tag match, without comparing six tags against every entry.
-  Tokens are taken only on dispatches that commit an entry and are dropped on
-  any flush. This mode requires both bypass parameters off.
-- Not at all: FP_RS ties the channels to zero. Its packets wait in a
-  one-entry buffer in the wrapper, which applies the repair before the packet
-  enters the station (see the
-  [FP dispatch buffer](../tomasulo_wrapper/README.md#fp-dispatch-buffer)).
-
-A repair response and a deferred dispatch-cycle delivery can reach the same
-source on the same edge, and both then carry the same producer's result
-(simulation asserts this). In allocation-indexed stations the two share one
-data bus per slot and source, and the deferred delivery takes priority over
-live CDB, repair, and dispatch writes.
-
-## Issue
-
-MUL_RS, MEM_RS and FP_RS select the lowest-index ready entry; INT_RS enables
-`AGE_BRANCH_SCHED=1` to schedule oldest-first with branch priority on port 0
-and oldest remaining ready non-branch across all entries on port 1 (see
-[dual issue](#dual-issue-int_rs)). When `ONEHOT_INDEX_ISSUE` is enabled (MEM_RS
-in the core), each row's
-mask excludes rows that have a lower-index ready row, producing a one-hot
-lowest-index winner for both issue selection and every pre-issue candidate so
-the payload encoder and LQ (`PREISSUE_READY_ONEHOT=1`) avoid another priority
-scan. This option requires the generic single-issue selector (`DUAL_ISSUE`,
-`PREPARE_ISSUE_CONTROLS` and `CAPTURE_PRIMARY_EFFECTIVE_OPERANDS` are off).
-Readiness diagnostics and the contention counter still count every eligible
-row, independently of selection priority.
-
-Index is not age: allocation reuses the lowest free entry, so a younger
-instruction can sit below an older one. Without `AGE_BRANCH_SCHED`, INT_RS
-finds the lowest-index ready entry in two
-levels, the lowest ready entry in each group of four and then the lowest
-group that has one, which gives the same index as a serial priority encoder.
-With `AGE_BRANCH_SCHED=1`, `rs_age_branch_selector` supplies the folded four-entry
-group pick and group index for the oldest ready branch (or oldest ready non-branch
-when no branch is ready).
-The same winner selects the resident value by index and its forwarding flags
-by one-hot grant when issue controls are prepared.
-The selected operand prefers lane 0, then lane 1, then CDB or resident/repair
-data. Coincident CDB matches retain the existing bitwise OR of their values.
-This preserves the integer station's grouped operand-selection structure
-alongside the registered admission guard.
-
-An entry issues when it is ready, `i_fu_ready` is high, and the stage-2
-register is empty or being emptied this cycle. At the clock edge the entry
-moves into stage 2 and its slot frees; the functional unit sees it on
-`o_issue` in the next cycle, with `o_issue.valid = stage2_valid && i_fu_ready`.
-If `i_fu_ready` drops, stage 2 holds the packet. `o_issue_is_jalr` repeats
-`o_issue.is_jalr` outside the packet, for logic that computes `i_fu_ready`
-from what stage 2 holds, and `o_issue_staged` (`o_issue_2_staged` for port
-1) gives the stage-2 valid bit alone, for logic that applies `i_fu_ready`
-last.
-
-The stage-2 valid bits (`stage2_valid`, and `stage2b_valid` for port 1) set on
-an issue and clear on reset, on a flush that covers the packet, and when the
-functional unit accepts the packet without a refill. The payload registers
-behind them have no reset and load on every cycle with `i_fu_ready`
-(`i_fu_ready_2` for port 1), not only on an issue. While a packet is held
-(`i_fu_ready` low) they do not change, so a valid packet always carries the
-values captured when it issued. A few registers keep the issue-only load:
-`stage2_is_jalr` (`o_issue_is_jalr`), `stage2_op` on the station built with
-`DIVIDE_ISSUE_GATE` (see [Divide gate](#divide-gate-mul_rs)), `stage2_is_sc`,
-and the copies of the stage-2 ROB tag used by the branch side RAM and by
-`o_branch_predicate_tag`.
-
-The contract for readers: every stage-2 payload output other than
-`o_issue_is_jalr` (and `o_issue.op` on the station built with
-`DIVIDE_ISSUE_GATE`) may change in any cycle in which stage 2 holds no
-packet. A reader must qualify those outputs with the valid (`o_issue.valid`,
-`o_issue_staged`, or the port-1 equivalents) before using them, including
-for busy, stall or ready logic.
-
-For indexed operand repair, the Xilinx implementation prepares resident,
-CDB and pending-delivery priority before applying the two ROB repair-valid
-inputs in the final write-select LUTs. Deferred CDB delivery still takes
-priority, followed by resident CDB, resident repair and dispatch writes.
-The generic write selection and the operand capture cycle are unchanged.
-
-### Progress under low-index reuse
-
-A ready INT entry at the ROB head stops retirement until it issues and
-completes. A lower entry frees on selection into stage 2, but its ROB tag
-stays allocated. Each competing instruction can take a station slot to
-stage 2 only once. With no recovery, at most 31 other instructions can
-pass the head, counting future allocations into free ROB slots. That gives
-at most **15 lost dual-issue selections**, or **31 lost port-0 opportunities**
-if only one competitor issues at a time. The stage-2 transfer to a ready
-sink takes one further clock. Port 0 sees every row, including rows outside
-the second port's window.
-
-A partial flush prevents selection and dispatch on that edge. It can free
-younger tags, so the 31-instruction count starts afresh. Rewinds cannot
-continue forever while the same entry waits. Number younger ROB positions
-from the waiter toward the tail. The first younger position cannot be
-replaced while the waiter stays in the station. Each subsequent position
-can be replaced only by recovery from an earlier position. Each instance
-of a branch or jump can redirect early at most once, and the redirect
-retains that instruction. Induction over the finite ROB therefore bounds
-all refills. Older instructions can retire only once, and recovery that
-discards the waiter ends the wait.
-
-These bounds count competition for issue while the entry is eligible.
-They exclude operand and sink stalls. In `cpu_cdb_progress`, a multiply
-wakes all 16 rows. Dependent and independent adds refill low rows as row 15
-reaches the ROB head. The test checks the younger tags that pass it and its
-delivery to the ALU. The eight-entry unit test also recycles tags independently
-of retirement for 2,048 clocks to check the selector and drain.
-
-## Divide gate (MUL_RS)
-
-MUL_RS feeds a pipelined multiplier and a divider that takes one operation at
-a time. The vector-config ops (`vsetvli`, `vsetivli`, `vsetvl`) count as
-divides here: the shim's single vector-config result register shares the
-gate. `i_fu_ready` covers only the multiplier, since lowering it for a
-waiting divide would also stop the multiplies behind it. Instead MUL_RS
-(`DIVIDE_ISSUE_GATE=1`) keeps a divide bit per entry, which stage 2 carries,
-and treats a divide entry as not ready while `i_divider_busy` is high or stage
-2 holds a divide. Multiplies issue past waiting divides.
-
-A presented divide therefore always finds the divider idle: a divide enters
-stage 2 only while the divider is idle and no other divide is in stage 2, and
-the divider leaves idle only by starting the divide that stage 2 presents. The
-stage-2 term covers the cycle a divide leaves stage 2, when the busy input is
-still low. The gate requires `DUAL_ISSUE=0`. Waiting divides still hold
-entries, so a station full of divides stops dispatch.
-
-`DIVIDE_ISSUE_GATE` also marks the station that feeds the multiply/divide shim
-(`int_muldiv_shim`), which decodes `o_issue.op` into its busy output without
-`o_issue.valid`. On that station `stage2_op` keeps the issue-only load, so
-`o_issue.op` stays at the last issued operation while stage 2 is empty and an
-unready entry cannot raise the shim's busy output. Any station that feeds that
-shim must set the parameter.
-
-## Forward wake (FP_RS)
-
-FP_RS uses `FWD_WAKE=1`. The FP shim names a pipelined operation
-(`i_fwd_wake_*`) one cycle before its result reaches the FMA or direct-path
-fast-pipe tail register (`i_fwd_value`). A source whose tag matches counts as
-ready that cycle, like a CDB bypass, and an entry issued on it records a
-per-source forward mask in stage 2. In the next cycle, when `o_issue` presents the packet, the operand
-comes from `i_fwd_value`; a packet still held after that cycle uses a copy
-captured at its end. A matching entry that stays resident schedules a capture
-when neither flush input is asserted on the wake edge. It captures
-`i_fwd_value` on the following edge even during a flush, making the source
-ready. The wake comes from registers, and its producer is never squashed
-unless the consumer is too (the consumer is younger), so a stale wake cannot
-reach a reused tag. Entries that miss a wake, such as survivors of a flush on
-the wake edge or entries dispatched in the wake cycle, use the surviving
-producer's CDB broadcast. The station checks that each source's forward and
-CDB selects are mutually exclusive. The wrapper checks both FP station lanes
-in the wake cycle and the next cycle. `FWD_WAKE` requires the generic station form.
-
-`FP_ENGINE_GATE` makes the divide gate's class the FP operations the pipeline
-does not execute, so pipelined operations issue past a waiting divide, square
-root or conversion.
-
-## Dual issue (INT_RS)
-
-INT_RS uses `DUAL_ISSUE=1`, `AGE_BRANCH_SCHED=1`, `ISSUE2_WINDOW=INT_RS_DEPTH`,
-and `B2B_PORT1=INT_B2B_WAKEUP`. Its second issue port
-(`o_issue_2`, `i_fu_ready_2`) has its own payload storage and stage-2 register
-and shares the four-way CDB-cofactored `rs_age_branch_selector` with port 0.
-Port 1 feeds ALU2.
-
-- With `AGE_BRANCH_SCHED=1`, a strict lower-triangular age matrix (`age_tri`,
-  `DEPTH * (DEPTH - 1) / 2` flip-flops, 120 for 16 entries) records allocation
-  order on 0/1/2-wide dispatches (slot 2 younger than slot 1) without clearing
-  on flush. Port 0 selects the oldest ready branch-class entry, or the oldest
-  ready non-branch entry when no branch is ready. Port 1 selects the oldest
-  ready non-branch entry across all `DEPTH` entries other than port 0's pick
-  (so entry 0 can issue on port 1 when a higher-index branch or older entry
-  takes port 0). With `B2B_PORT1=1`, both port 0 and port 1 wake from both
-  back-to-back ALU lanes and capture forwarded operands through a post-select
-  bypass mux and shift-amount override.
-- Without `AGE_BRANCH_SCHED` (legacy lowest-index mode), port 1 issues the
-  lowest-index ready entry below `ISSUE2_WINDOW` (eight entries by default)
-  that is not a branch and is not port 0's pick; with `B2B_PORT1=0`, port 1
-  excludes back-to-back-only entries while still excluding port 0's
-  lane-inclusive pick (`LOWER_READY`).
-- Conditional branches and JALR issue only on port 0, which has the only path
-  into branch resolution and the ROB's branch update.
-- Both modes exclude port 0's pick from port 1 even when port 0 is stalled, so
-  the two ports never take the same entry.
-
-`rs_age_branch_selector` (in [`coherent_rs_issue2_selector.sv`](coherent_rs_issue2_selector.sv))
-ranks the four CDB-valid combinations in parallel
-(`PREPARE_ISSUE_CONTROLS=1`, `PRE_SPLIT=0`). For each row, every branch
-outranks a non-branch and age breaks ties within a class. These comparisons
-can run before wakeup completes. A ready row wins port 0 if no higher-ranked
-row is ready. Its one-hot bit gates the back-to-back and CDB forwarding
-flags directly. An empty mask preserves the encoded pick's row-zero
-fallback. Operand data still uses the four-entry group pick and index.
-
-Port 1 compares non-branches by age. It can select the oldest non-branch
-beside a branch, or use the candidate with exactly one older ready
-non-branch when port 0 takes the oldest. Triple reductions share the
-presence and population checks. Live CDB validity selects the prepared
-outputs. The simulation checks the one-hot winner against a selector
-that ranks the two classes separately using live readiness. The local proof
-uses split inputs for its independent port 1 reference.
-
-In legacy lowest-index mode (`AGE_BRANCH_SCHED=0`),
-[`rs_issue2_selector.sv`](rs_issue2_selector.sv) computes port 1's pick with a
-balanced tree, and `coherent_rs_issue2_selector` computes it with prefix
-eligibility and `mask & (~mask + 1)` isolation for each of the four CDB-valid
-combinations.
-Each combination also selects the immediate-use bit and ROB tag (plus port-1
-back-to-back lane flags and shift-immediate decode when `B2B_PORT1=1`) before
-live CDB validity. In the INT form with internal lanes, every valid nonbranch row
-has its writeback hint set, so port 1 uses each combination's presence result
-as its selected hint, which is zero when nothing is selected. Other station
-configurations select the hint with the winner mask.
-The secondary clear mask applies port permission to the winner mask. A zero
-winner mask clears no entry.
-
-With `PREPARE_ISSUE_CONTROLS=1`, the station uses first-free and second-free
-one-hot masks for allocation controls and repair targets. Index zero is the
-fallback when the requested free entry is absent. Slot 2 selects its mask from
-dispatch intent. The integer and multiply stations use these controls.
-
-With `PREPARE_ISSUE_CONTROLS=1`, the station computes the shift amount for
-each entry before winner selection. The entry chooses its immediate or
-effective second operand. The occupancy count selects among the four issue
-outcomes after dispatch arithmetic; flush selects the surviving-entry count.
-
-Port 1's stage-2 register captures each operand's final value at issue (back-to-back
-ALU lane 0, back-to-back ALU lane 1 when `B2B_PORT1=1`, CDB lane 0, CDB lane 1,
-then the resident or repair value), so ALU2 reads its operands straight from
-flip-flops. Port 1 also registers a six-bit shift amount, `o_issue_shift_amount_2`:
-the immediate's low six bits for an immediate shift, otherwise the low six bits
-of the final src2 value (including any post-select back-to-back ALU result when
-`B2B_PORT1=1`), decoded by `riscv_pkg::projected_shift_controls` as in the ALU.
-ALU2 shifts by this amount; port 0's ALU derives its own.
-
-## Back-to-back wakeup
-
-INT_RS, MEM_RS and MUL_RS use `B2B_WAKEUP=1`. The wrapper temporarily
-clears `i_b2b_allow` while at least two MEM_RS rows are occupied and FP work
-waits, executes, or holds a result. With the wrapper's
-`MEM_RS_FP_STORE_SCOPE=1`, the default, one of those rows must also hold an FP
-store: `TRACK_FP_STORE=1` keeps one class bit per entry, written with the row's
-allocation, and `o_has_fp_store` is high while a valid entry has it set.
-Both the registered occupancy count and that flag exclude
-the memory stage-2 packet. Those stations then use normal CDB wakeup, avoiding early integer-derived addresses
-that reorder memory issues around FP stores. The admission input defaults to
-one and changes neither resident source capture nor the exported producer
-lanes. Early wakeup resumes after 16 consecutive cycles (4 with
-`MEM_RS_FP_COOLDOWN_SHORT=1` in the wrapper) with either fewer
-than two MEM_RS rows occupied, no FP store in them when the scope is on, or the FP station (including its buffer and
-any held stage-2 packet), pipeline, engine, and result adapters all idle.
-Reset starts with admission enabled. With `B2B_REGISTER_ADMISSION=1`, INT_RS
-registers a separate admitted-valid copy using `i_b2b_allow_next` and the
-producer validity for that edge. Held packets are qualified again every
-cycle, including guard closure and reopening. MEM_RS and MUL_RS read the
-admitted copies on `i_b2b_lane_admitted`; raw lane exports stay available.
-The wrapper supplies the same next guard to these copies and its reference
-admission register, preserving the original issue cycles.
-
-A CDB broadcast reaches the stations in the cycle after its unit produces
-the result, so a consumer woken by the CDB issues two cycles after its
-producer. Each of INT_RS's stage-2
-registers is therefore also a wakeup lane: with admission enabled, while it
-holds a packet that writes the CDB, a waiting source with that packet's ROB
-tag counts as ready, and an entry issued on it captures that lane's ALU result (`i_b2b_value` for port 0's
-packet, `i_b2b_value_2` for port 1's) as its operand on the same edge. An ALU
-operation, a load or store (address base or store data) or a multiply that
-depends on a single-cycle integer operation issues in the cycle after its
-producer, whichever port the producer used. In INT_RS, port 0 always accepts
-lane wakes and port 1 also accepts them when `B2B_PORT1=1` (the wrapper default
-whenever `INT_B2B_WAKEUP=1`; see [dual issue](#dual-issue-int_rs)).
-
-- The ALU computes its result from the stage-2 payload, which does not change
-  while the unit holds the packet, so a lane has no ready term: the result is
-  final in every cycle the packet is in stage 2. A load, store or multiply can
-  issue and complete while the unit still holds its producer; the producer's
-  CDB broadcast later carries the same word.
-- A ready source, or one with a deferred dispatch-cycle delivery, does not
-  match, as for the CDB lanes. A packet in stage 2 has not broadcast, so a
-  source a stage-2 lane wakes matches neither the other stage-2 lane nor a CDB
-  lane.
-- The wake changes no resident state. An entry that matches a lane but does
-  not issue in that cycle waits for its producer's CDB broadcast.
-- Nothing issues in a flush cycle or while the wrapper's recovery hold blocks
-  issue. A flush that removes a producer also removes its consumers, which
-  are younger.
-- INT_RS compares its issue tags against one of `ISSUE_CDB_TAG_BANKS`
-  register copies of each lane's valid bit (stage-2 valid with the CDB-write
-  hint) and ROB tag, and keeps `B2B_LANE_EXPORTS` more copies for the other
-  stations, on `o_b2b_lane_valid` and `o_b2b_lane_tag`. The copies load with
-  the terms of the stage-2 registers they copy. Every packet port 1 issues
-  writes the CDB, so each lane-1 valid copy equals port 1's stage-2 valid bit
-  and has a flat next state: it holds while port 1's unit is not ready, takes
-  the current winner's presence when it is ready and no flush blocks issue,
-  and clears on reset or when the held packet is flushed. The tag copies keep
-  their load on every ready cycle, including idle ones. MEM_RS and MUL_RS read
-  their copy on `i_b2b_lane_valid` and `i_b2b_lane_tag` (`B2B_EXTERNAL_LANES`).
-- MEM_RS and MUL_RS store the ALU result in the stage-2 operand register that
-  otherwise holds the resident or repair value, with no CDB bypass mask, so
-  the operand mux after stage 2 is unchanged. MEM_RS's pre-issue look-ahead
-  counts the lanes in every candidate ready vector, so the load queue's match
-  still names the entry that issues.
-
-Conditional branches do not write the CDB and wake nothing. FP_RS wakes on
-integer ALU results from the CDB only; its FP forward wake is unchanged.
-
-## Storage
-
-Fields that every entry compares or updates in parallel live in flip-flops:
-valid and ready bits, source tags and values, the ROB tag, and the few bits
-the port-1 selector and shift amount need. Fields written once at dispatch and
-read once at issue live in payload storage with one write port per
-dispatch slot: the operation, immediate, JALR offset, rounding mode,
-prediction bits, memory-op flags, CSR address and immediate, checkpoint ID,
-compressed flag, and a branch-class predecode. Port 0 uses distributed RAM
-except for the INT station's opcode, which uses a two-write register bank
-read by the primary winner's one-hot mask. The INT station stores port 1's
-payload in a two-write register bank. The issue winner's
-one-hot mask selects its row. Write port index 1, corresponding to dispatch
-slot 2, wins a same-row write collision.
-Stations with `PREPARE_ISSUE_CONTROLS=0` read port 1's payload from a
-separate distributed-RAM copy.
-INT_RS splits port 0's RAM fields into groups of four entries that follow the
-two-level issue select. The valid bits gate every read, so stale payload
-behind a free entry is never used.
-
-### Branch payload side RAM (INT_RS)
-
-The per-entry payload carries no 64-bit branch words. Dispatch reuses the
-immediate for values ID precomputes from the PC: a conditional branch's
-target, AUIPC's `pc + imm`, a fetch-fault pseudo-op's xtval, and JALR's link
-address (JALR's 12-bit offset travels in `jalr_imm`). The remaining three
-words, `pc`, `link_addr`, and `predicted_target`, live in a 32-row side RAM
-indexed by ROB tag (`TAG_INDEXED_BRANCH_PAYLOAD`). Both dispatch slots write
-their rows at their own ROB tags, and port 0 reads the row for the tag in its
-stage-2 register. Only early misprediction recovery (the redirect and BTB
-update) and branch resolution's JALR target check use them; a conditional
-branch checks its predicted target with the one-bit `predicted_target_ok`
-that ID computes. Port 1 and the other stations drive the three fields to
-zero.
-
-The side RAM relies on one rule: dispatch never reuses a ROB tag that is still
-live in the station, as a resident entry or in stage 2. It holds because an
-instruction cannot commit, and so free its tag, until it has executed, which
-happens as it leaves stage 2; a flush that frees the tag earlier clears the
-entry or stage-2 packet on the same edge. A row is therefore read only by the
-packet whose dispatch wrote it. The standalone formal target assumes the
-rule, and the wrapper formal target, which contains the real ROB, asserts it.
-
-## Pre-issue look-ahead
-
-In the cycle an entry is selected for stage 2, each station outputs its ROB
-tag and `needs_lq` bit (`o_pre_issue_rob_tag`, `o_pre_issue_needs_lq`), a
-cycle before the earliest transfer. Only MEM_RS uses these outputs. If
-stage 2 stalls, the wrapper repeats the staged load's tag on each hold
-edge. The [load queue](../load_queue/README.md) can then use its registered
-match in the cycle MEM_RS transfers the address. Under data translation
-the wrapper substitutes the data MMU's look-ahead tag.
-
-With `PREISSUE_VALID_COFACTOR`, a one-bit register per entry keeps the load
-class alongside the payload RAM. A one-hot mask of the first ready entry
-reads those bits directly for `o_pre_issue_needs_lq`, in parallel with the
-payload address encoder. Both dispatch ports update the copies on the same
-edge and with the same priority as the payload RAM; issue and address-update
-cycles are unchanged.
-
-With early load wakeup, MEM_RS's winner depends on which registered CDB lanes
-and early-load token are valid, and those arrive late. MEM_RS
-(`PREISSUE_VALID_COFACTOR`, `PREISSUE_RAW_WAKEUP`, `PREISSUE_READY_EXPORT`)
-therefore exports a ready vector for each of the eight combinations on
-`o_pre_issue_ready`, plus its entry tags on `o_pre_issue_entry_tags`, and
-`o_pre_issue_sel` names the actual combination. The LQ compares its own tags
-against the entry tags, finds each candidate's match from its ready vector,
-and registers the match chosen by `o_pre_issue_sel`. With both lanes valid
-the token changes nothing, so candidates 3 and 7 share a vector.
-
-## Flushes
-
-A partial flush (`i_flush_en`, `i_flush_tag`) invalidates every entry whose
-ROB tag is younger than `i_flush_tag`, measured from `i_rob_head_tag`; older
-entries survive. A full flush (`i_flush_all`) empties the station. Both
-stage-2 registers follow the same rules.
-
-`o_issue.valid` is not masked by a flush in the same cycle, so the packet in
-stage 2 is presented in the flush cycle even when the flush kills it; a
-packet the flush spares transfers as usual. Consumers must ignore a killed
-packet, and the current ones do: the LQ and SQ match it by ROB tag against
-entries the same edge removes, CDB results for flushed tags are discarded,
-and the data MMU applies the flush-age check itself.
-
-## Diagnostics
-
-Every instance answers a ROB-tag query (`i_head_query_tag`) with whether it
-holds that tag, whether that entry is ready, and whether the tag is in a
-stage-2 register. The wrapper queries with the ROB head tag and feeds INT_RS's
-answers to the [performance counters](../../cpu_ooo/perf/README.md), which
-split `head_wait_int` into operand wait, ready but not issued, in stage 2, and
-past the station. `o_perf_two_ready_one_issued` flags cycles where port 0
-issued while another entry was also ready; the wrapper exports it for MEM_RS.
-
-## Parameters
-
-| Parameter | Default | Wrapper setting | Effect |
+| MEM_RS | 8 | 在地址转换功能开启时，通过数据 MMU 为 LQ 和 SQ 生成地址 |
+| FP_RS | 6 (`riscv_pkg::FpRsDepth`) | `fp_shim`（三个来源，用于 FMA） |
+
+[路由表](../README.md#reservation-station-routing) 列出了哪些指令被分配到哪个站点。
+
+一个条目的生命周期：分派将其写入空闲的槽位，其来源准备好后，发射将其移动到第二阶段寄存器并释放该槽位，然后功能单元从第二阶段获取它。
+
+## 分派
+
+每个实例有两个分派端口，每个分派槽位对应一个端口。槽位 1 接收索引值最小的空闲条目。槽位 2 接收下一个空闲条目，或者当槽位 1 不使用该位置时，则接收索引值最小的空闲条目。FP_RS 使槽位 2 无法被使用，因为分派操作永远不会将 FP 计算操作放入槽位 2。 MUL_RS 的除法门也限制了 `vsetvli`、`vsetivli` 和 `vsetvl` 的发射，它们与除法器共享这一限制：只有当没有任何单元处于操作状态或持有未处理的结果时，才会发射其中一个。
+
+`o_full` 和 `o_full_for_2` 已寄存。`o_full_for_2` 表示最多有一个位置空闲，当两个插槽都指向同一个目标时，分派会检查这一点。INT 和 MUL 站点会计算所有发射结果对应的完整标志。发射结果接受过程会在分派宽度解码之后选择最终的结果。冲刷使用独立的存活条目计数，该计数与发射接受过程独立。之前的计数可能会错过最后一次分派的两个插槽。因此，零或一个的预留资源需要使用精确的下一个计数。至少两个预留资源则基于之前的占用情况来做出保守的标记。
+
+冲刷比分派具有优先权：在冲刷周期中，车站不接受任何分派，也不会将新的条目移动到第二阶段。
+
+## 操作数唤醒
+
+在分派时尚未准备好的源，可以通过三种方式获取其值。INT_RS、MEM_RS 和 MUL_RS 还可以向尚未到达 CDB 的 ALU 处理器分派一个条目（参见 [连续唤醒](#back-to-back-wakeup)）。
+
+### 从 CDB 开始
+
+每个周期中，每个有效的条目都会将其未准备好的标签与两个 CDB 通道进行比较。如果匹配成功，则捕获该值，并在时钟边沿时设置标签为已准备就绪。同样的比较会触发就绪检查，因此在一个周期中，最后一个操作数可以被发射，其值直接来自 CDB。每个通道都会将这一旁路数据送入（`LANE1_ISSUE_BYPASS`）。两条通道的标签永远不相同，因此最多只有一条通道与给定的源相匹配。该包装器可以将加载结果分阶段放入 INT_RS、MUL_RS、MEM_RS 和 FP_RS 的空闲输入通道中。对那个早期令牌也适用相同的发射和接收规则，详见 [早期加载唤醒](../tomasulo_wrapper/README.md#early-load-wakeup)。
+
+### 在分派周期中
+
+在分派周期中进行的广播会未命中新的条目，该条目只有在下一个边缘时才成为驻留的。站点会记录一个待处理位以及该源的通道选择，并注册两个通道值，在下一个边缘，源会获取已经寄存的值并准备好使用。这个案例需要花费一个周期的时间，作为交换，CDB 比较不会参与分派的写入操作。
+
+当源尚未准备好时，其同一周期旁路会被关闭。否则，在传输周期中重复使用 ROB 标签的广播可能会使用另一个生产者的值来发射条目。当前的流水线深度无法快速重复使用标签， Pending 位会排除这种情况。
+
+<a id="done-repair"></a>
+
+### 修复完成
+
+分派会标记所有被重新命名的源节点为“未就绪”，因为 RAT 无法知道生产者是否已经完成分派，而如果在分派之前生产者已经完成了分派，那么该生产者将不会再继续广播数据。因此，分派会记录每个被重命名的源的标签，一个周期后，包装器会读取每个标签的 ROB 完成位和值，并将这些信息通过六个修复通道（`i_repair_*`）返回：1 到 3 用于第 1 个槽的源，4 到 6 用于第 2 个槽的源。
+
+一个站点以三种方式之一消耗频道：
+
+- 通过标签匹配，模块的默认行为是：每个居民条目都会将其源标签与所有六个通道进行比较。`DISPATCH_REPAIR_BYPASS` 在写入条目时也会进行匹配，而 `ISSUE_REPAIR_BYPASS` 则允许匹配满足准备检查条件，并提供所发射的值。没有任何生产实例使用这种形式。
+- 通过分派（`ALLOC_INDEXED_REPAIR=1`），在 INT_RS、MUL_RS 和 MEM_RS 上。该站将每个分派时隙所分配的内容存储为一个独热编码的标记，一个周期后，频道 1 到 3 会写入时隙 1 内容的来源信息，而频道 4 到 6 则写入时隙 2 内容的来源信息。在相同的周期中，源就可以准备好，就像标签匹配一样，无需将六个标签与每个条目进行比较。只有在提交一个条目时才会获取令牌，而在任何冲刷操作中都会丢弃令牌。这种模式要求旁路参数关闭。
+- 完全不客气：FP_RS 将各个通道设置为零。其数据包会在一个单入口缓冲区中等待，该缓冲区在数据包进入站点之前会执行修复操作（参见 [FP 分派缓冲区](../tomasulo_wrapper/README.md#fp-dispatch-buffer)）。
+
+一个修复响应和一个延迟的分派周期交付可以在同一边缘到达相同的源，并且两者都携带相同的生产者结果（仿真证实了这一点）。在基于分配索引的站点中，两个进程每个时隙共享同一根数据总线，并且延迟传输优先于实时 CDB、修复和分派写入操作。
+
+## 发射
+
+MUL_RS、MEM_RS 和 FP_RS 分别选择索引值最低的分支，INT_RS 使 `AGE_BRANCH_SCHED=1` 能够按照最旧优先的顺序进行调度，分支优先级在端口 0 上生效，而最旧但仍然可用的非分支分支则在所有分支上按照端口 1 的顺序进行调度（参见 [双发射](#dual-issue-int_rs)）。当 `ONEHOT_INDEX_ISSUE` 被启用（MEM_RS 在内核中）时，每行的掩码会排除那些具有较低索引的就绪行，从而为每个发射和每个发射前候选者生成一个独热的最低索引获胜者。这样，有效载荷编码器与 LQ（`PREISSUE_READY_ONEHOT=1`）就可以避免进行另一次优先级扫描。此选项需要通用的单一发射选择器（`DUAL_ISSUE`、`PREPARE_ISSUE_CONTROLS` 和 `CAPTURE_PRIMARY_EFFECTIVE_OPERANDS` 处于关闭状态）。准备状态诊断以及争用计数器仍然会统计所有符合条件的行，而与选择优先级无关。
+
+索引并不与年龄相关：分配会重新使用最空闲的条目，因此较晚的指令可以位于较早的指令之下。在没有 `AGE_BRANCH_SCHED` 的情况下，INT_RS 会找到两层中的最低索引的就绪条目，即每组四个条目中的最低就绪条目，然后是包含该条目的组中的最低索引条目。这样得到的索引与串行优先级编码器中的索引相同。在 `AGE_BRANCH_SCHED=1` 的情况下，`rs_age_branch_selector` 表示最旧的就绪分支（如果没有分支处于就绪状态，则表示最旧的就绪非分支）的折叠四条目组选择和组索引。当发射控制被准备时，同一个获胜者会按索引选择驻留值，并通过其转发标志进行一热分配。所选操作数优先选择通道 0，然后是通道 1，最后是 CDB 或驻留/修复数据。相同的 CDB 匹配将保留它们现有的按位或运算结果。这样可以保留整数站的分组操作数选择结构，同时保留已经寄存的准入保护机制。
+
+当发射准备好时，进入状态，`i_fu_ready` 为高电平，且第二阶段的寄存器为空或正在被清空。在时钟边沿，该条目进入第二阶段，其位置被释放，功能单元在下一个周期通过 `o_issue` 看到它，同时 `o_issue.valid = stage2_valid && i_fu_ready` 也发生变化。如果 `i_fu_ready` 下降，则第二阶段会保存该数据包。 `o_issue_is_jalr` 在数据包外部重复 `o_issue.is_jalr`，用于从第二阶段所持有的数据中计算出 `i_fu_ready` 的逻辑运算，以及 `o_issue_staged`（`o_issue_2_staged` 用于端口）的计算。
+1) 仅提供第二阶段的有效位，适用于最后应用 `i_fu_ready` 的逻辑。
+
+在第二阶段的发射中，发射位（`stage2_valid` 以及端口 1 的 `stage2b_valid`）在发射时被设置，在复位时被清除，在冲刷数据包时也会被清除，而当功能单元在没有回填的情况下接收数据包时，这些发射位也会被清除。它们后面的负载寄存器在每个周期中都没有复位和加载操作，且使用的是 `i_fu_ready`（端口 1 时为 `i_fu_ready_2`），而不仅仅是在发射时。当数据包被保持时（`i_fu_ready` 为低电平），这些寄存器不会发生变化，因此有效的数据包始终携带着发射时捕获的值。一些寄存器负责仅用于发射的加载操作：`stage2_is_jalr` (`o_issue_is_jalr`)、在由 `DIVIDE_ISSUE_GATE` 构建的站上的 `stage2_op` ([分频器](#divide-gate-mul_rs) 可查看)、`stage2_is_sc`，以及由分支侧 RAM 和 `o_branch_predicate_tag` 使用的第二阶段 ROB 标签的副本。
+
+对读者的承诺：除了 `o_issue_is_jalr`（以及使用 `DIVIDE_ISSUE_GATE` 构建的站上的 `o_issue.op`）之外，每个第二阶段的有效载荷输出在第二阶段没有传输任何数据包的任何周期中都可能发生变化。读者在使用这些输出之前，必须将其与有效的状态（`o_issue.valid`、`o_issue_staged` 或相应的端口 1 状态）进行关联，这适用于繁忙、停顿或准备就绪的逻辑。
+
+对于索引操作数修复，Xilinx 实现在应用两个 ROB 修复有效输入之前，先准备已驻留的操作数、CDB 操作数以及待交付操作数，并按优先级进行排序。延迟的 CDB 操作数仍然具有优先权，其次是已驻留的 CDB 操作数、已驻留的操作数修复操作数以及分派操作数。通用写入选择和操作数捕获周期保持不变。
+
+### 低索引复用下的进展
+
+在 ROB 头部有一个准备好的 INT 输入，它会停止指令退休，直到它发射并完成操作。较低级别的输入在进入第二阶段时会被释放，但其 ROB 标签仍然被占用。每个竞争性的指令只能将站位占用到第二阶段一次。由于没有恢复机制，最多有 31 条其他指令可以通过头部，同时考虑未来分配到空闲 ROB 槽位的指令。这样最多可以有 **15 个发射失败的双重发射选择** 条指令通过，如果每次只有一个竞争者发射指令，则最多为 **31 个丢失的端口-0 机会** 条指令通过。第二阶段转移到准备好的接收器需要再经过一个时钟周期。端口 0 可以查看每一行数据，包括位于第二个端口的窗口之外的行数据。
+
+部分冲刷会阻止在该边缘上的分派操作。这可以使较晚的标签获得释放机会，因此 31 条指令的计数可以重新开始。当同一条目等待时，重绕操作不能永远持续下去。从 waiter 开始，向尾部方向数，计算较晚的 ROB 位置数量。在服务员停留在车站期间，第一个较晚的位置不能被替换。之后的每个位置只能从较早的位置恢复才能被替换。每个分支或跳转的实例最多只能提前一次重定向，且重定向会保留该指令。因此，在有限的 ROB 上的归纳过程会限制所有回填操作。较早的指令只能退休一次，而丢弃服务员的恢复操作会结束等待过程。
+
+这些发射的竞争在操作数符合条件时进行。它们不包括操作数和接收停顿。在 `cpu_cdb_progress` 中，一个乘法操作会唤醒所有 16 行。依赖项和独立项回填低行，当第 15 行到达 ROB 头部时。该测试会检查通过指令退休的较晚标签，以及它们是否会被传递到算术逻辑单元。这个八条条目的单元测试还会独立地重新使用标签，持续 2,048 个时钟周期，以检查选择器和排水功能。
+
+<a id="divide-gate-mul_rs"></a>
+
+## 分频器（MUL_RS）
+
+MUL_RS 输入一个流水线式乘法器和一个除法器，每个操作只进行一次。这里的向量配置操作（`vsetvli`、`vsetivli`、`vsetvl`）被视为除法操作：shim 的单个向量配置结果寄存器与门电路共享同一资源。 `i_fu_ready` 仅涵盖乘法器部分，因为降低其等待状态也会使后面的乘法操作停止。相反，MUL_RS（`DIVIDE_ISSUE_GATE=1`）为每个条目保留一个除法位，由第二阶段处理，并在 `i_divider_busy` 为高或第二阶段执行除法操作时，将除法条目视为未准备好状态。将发射次数乘以等待时间后的除法结果。
+
+因此，所呈现的除法操作总是会让除法器处于空闲状态：只有当除法器处于空闲状态且没有其他除法操作处于第二阶段时，除法操作才会进入第二阶段。而除法器只有在启动第二阶段所呈现的除法操作时才会再次进入空闲状态。第二阶段涵盖了从分派阶段到第二阶段的过程，此时繁忙的输入仍然较低。该门控需要 `DUAL_ISSUE=0`。等待分派仍然会保留条目，因此一个充满分派的站点会停止分派。
+
+`DIVIDE_ISSUE_GATE` 还标记了负责提供乘法/除法校正信号（`int_muldiv_shim`）的站点，该信号将 `o_issue.op` 解码为繁忙输出，而无需 `o_issue.valid` 的参与。在站点 `stage2_op` 上，只保留发射的加载内容，因此 `o_issue.op` 保持为最后一次发射的操作结果，而第二阶段为空，无法有未准备好的条目导致 shim 的忙碌输出状态。任何向该 shim 提供数据的站点都必须设置该参数。
+
+## 前向唤醒（FP_RS）
+
+FP_RS 使用 `FWD_WAKE=1`。FP shim 在结果到达 FMA 或直接路径快速流水线尾寄存器（`i_fwd_value`）前一个周期，为一条流水线操作（`i_fwd_wake_*`）命名。一个标签与旁路匹配的来源在该周期被视为已准备好，比如一个 CDB 旁路，而在该来源上发出的条目会在第二阶段记录一个针对每个来源的前向掩码。在下一个周期中，当 `o_issue` 呈现该数据包时，操作数来自 `i_fwd_value`，在该周期之后仍然保留的数据包会使用在末尾捕获的副本。一个匹配的条目在冲刷输入未被断言时仍保持驻留状态，此时会在下一个边缘捕获 `i_fwd_value`，从而在冲刷期间使源设备准备好。标签来自寄存器，其生产者永远不会被覆盖，除非消费者比较晚（即消费者较晚），因此过时的标签无法到达被重新使用的标签。那些未命中目标的条目，比如在冲刷周期中未命中目标边缘的幸存者，或者在冲刷周期中分派到的条目，将使用存活的生产者的 CDB 广播。该站会检查每个源的前向选择和 CDB 选择是否互斥。包装器会检查后续周期中的两个 FP 通道，以及下一个周期的情况。`FWD_WAKE` 需要通用通道形式。
+
+`FP_ENGINE_GATE` 使得除法门的类别为流水线不执行的浮点运算，因此流水线中的运算会跳过处于等待状态的除法、平方根或转换操作。
+
+<a id="dual-issue-int_rs"></a>
+
+## 双发射 (INT_RS)
+
+INT_RS 使用 `DUAL_ISSUE=1`、`AGE_BRANCH_SCHED=1`、`ISSUE2_WINDOW=INT_RS_DEPTH` 和 `B2B_PORT1=INT_B2B_WAKEUP`。它的第二个发射端口(`o_issue_2`、`i_fu_ready_2`)拥有自己的有效载荷存储区和第二阶段寄存器，并且与端口 0 共享由四路 CDB 因子 `rs_age_branch_selector` 组成的数据。端口 1 负责向 ALU2 提供数据。
+
+- 在 `AGE_BRANCH_SCHED=1` 的情况下，一个严格的下三角年龄矩阵（`age_tri`、`DEPTH * (DEPTH - 1) / 2` 翻转机制，120 个条目用于 16 个分配位置）可以记录 0/1/2 宽度的分配顺序（槽 2 的较晚于槽 1），并且在冲刷情况下不会清除这些分配。端口 0 会选择最旧的分支类条目，如果没有分支条目可用，则选择最旧的非分支条目。端口 1 会选择所有 `DEPTH` 分支中较早且未被分支的发射，除了端口 0 的发射（因此，当较高索引的分支或较早的发射占用端口 0 时，条目 0 可以在端口 1 上发射）。通过 `B2B_PORT1=1`，端口 0 和端口 1 都能从连续的 ALU 通道中唤醒，并通过一个后选旁路多路复用器以及移位量覆盖功能，捕获被转发过来的操作数。
+- 在没有 `AGE_BRANCH_SCHED`（传统的低索引模式）的情况下，端口 1 会发射低于 `ISSUE2_WINDOW` 的最低索引的就绪条目（默认情况下有八个条目），这些条目既不是分支，也不是端口 0 的选中项，而在使用 `B2B_PORT1=0` 的情况下，端口 1 会排除仅连续出现的条目，同时还会排除端口 0 的通道包含选中项（`LOWER_READY`）。
+- 仅在端口 0 上执行条件分支和 JALR 发射，该端口是进入分支解析和 ROB 分支更新的唯一路径。
+- 这两种模式都排除了端口 0 从端口 1 获取数据的机会，即使端口 0 处于停顿状态，因此这两个端口也永远不会取到相同的数据。
+
+`rs_age_branch_selector`（位于 [`coherent_rs_issue2_selector.sv`](coherent_rs_issue2_selector.sv) 中）会并行地对四个 CDB 有效组合（`PREPARE_ISSUE_CONTROLS=1`、`PRE_SPLIT=0`）进行排序。对于每一行，每个分支都会将一个非分支排在前位，年龄相同的则进行平局处理。这些比较可以在唤醒过程完成之前进行。如果没有更高排名的行处于就绪状态，那么就绪的行将赢得端口 0 的优先权。它的一种一热位直接对背接和 CDB 转发标志进行编码。空的掩码保留了编码后的操作数零行 fallback。操作数数据仍然使用四元素组操作数和索引。
+
+端口 1 按照年龄对非分支进行排序。它可以选择较早的非分支，或者当端口 0 选择最年长的非分支时，选择恰好有一个较早的非分支作为候选者。三重缩减操作会共享存在性和人口统计检查。Live CDB 的有效性则决定了最终的输出结果。仿真过程会将一个“一热胜者”与选择器进行比对，选择器会分别对两个类别进行排名，使用的是实时就绪状态。本地证明则使用分割输入，作为其独立端口 1 的参考。
+
+在传统的最低索引模式下（`AGE_BRANCH_SCHED=0`），[`rs_issue2_selector.sv`](rs_issue2_selector.sv) 使用平衡树来计算端口 1 的选择结果，而 `coherent_rs_issue2_selector` 则使用前缀资格策略来计算结果，对于四种 CDB 有效组合，每个组合都使用 `mask & (~mask + 1)` 的隔离策略来计算结果。每个组合还会在实时 CDB 有效之前选择直接使用的位和 ROB 标签（以及端口 1 的背靠背通道标志，当 `B2B_PORT1=1` 时还会进行立即移位解码）。在具有内部通道的 INT 形式中，每个有效的非分支行都会设置写回提示，因此端口 1 会使用每个组合的出现结果作为选定的提示，当没有选择任何组合时，该提示值为零。其他站配置则使用获胜者掩码来选择提示。次级清除掩码将端口权限应用于获胜者掩码。零值的获胜者掩码不会清除任何条目。
+
+在 `PREPARE_ISSUE_CONTROLS=1` 模式下，该站点使用先占制和后占制的一热码来分配控制和修复目标。当请求的空闲条目不存在时，索引零作为备选方案。第 2 个插槽从其分派意图中选择一个掩码。整数站和乘法站都使用这些控制方式。
+
+通过 `PREPARE_ISSUE_CONTROLS=1`，站点在选择胜者之前，会计算每个操作的发射量。操作数会选择其直接或有效的第二个操作数。占用计数会在分派算术后的四个发射结果中进行选择，冲刷则选择存活操作数的计数。
+
+端口 1 的第二阶段寄存器会捕获每个操作数的最终值（当 `B2B_PORT1=1` 时，为连续的两个 ALU 通道 0 和 1，当为 CDB 通道 0 和 1 时，为连续的两个 CDB 通道，然后是当前的值或修复后的值），因此 ALU2 可以直接从触发器读取其操作数。端口 1 还会寄存一个六位位移量，`o_issue_shift_amount_2`：用于立即位移的立即数的低六位，或者最终 src2 值的低六位（包括当 `B2B_PORT1=1` 时后选到的连续 ALU 运算结果），该值由 `riscv_pkg::projected_shift_controls` 在 ALU 中解码得到。 ALU2 进行这样的位移操作，端口 0 的 ALU 自行进行相应的处理。
+
+<a id="back-to-back-wakeup"></a>
+
+## 连续唤醒
+
+INT_RS、MEM_RS 和 MUL_RS 使用 `B2B_WAKEUP=1`。当至少有两行 MEM_RS 被占用，且浮点运算正在等待、执行或等待结果时，包装器会暂时清除 `i_b2b_allow`。在存储器的 `MEM_RS_FP_STORE_SCOPE=1` 中，默认情况下，其中一行必须还包含一个 FP 存储：`TRACK_FP_STORE=1` 每条记录保存一个类位，该位与行的分配一起写入，而 `o_has_fp_store` 在存在有效记录时会被设置为高值。寄存占用计数和该标志都不包括内存第二阶段的数据包。这些存储通道然后使用常规的 CDB 唤醒方式，避免由于发射导致的整数地址重新排列所带来的内存问题。准入输入默认值为 1，且不会改变驻留的源捕获数据，也不会改变已输出的生产者通道。在连续 16 个周期后（其中 4 个周期中 `MEM_RS_FP_COOLDOWN_SHORT=1` 处于包装器状态），存储的 MEM_RS 行数量少于两个，且当范围处于开启状态时，存储中没有数据，或者 FP 存储（包括其缓冲区和任何持有的第二阶段数据包）、流水线、引擎以及结果适配器都处于空闲状态。在这种情况下，存储的唤醒过程会重新开始。复位操作以启用准入功能为前提。通过 `B2B_REGISTER_ADMISSION=1`，INT_RS 会使用 `i_b2b_allow_next` 为该边缘生成一份独立的准入有效副本，并保留该边缘的生产者有效性。每个周期都会重新验证持有数据包的合法性，包括保护关闭和重新开启的过程。 MEM_RS 和 MUL_RS 读取 `i_b2b_lane_admitted` 上已认可的副本，原始通道输出仍然可用。包装器为这些副本及其参考准入寄存器提供相同的下一个保护机制，从而保持原有的发射周期。
+
+CDB 发射在发射单元产生结果后的下一个周期中就能到达各个站点，因此，被 CDB 唤醒的消费者会在发射器产生结果后的两个周期后接收到信号。因此，INT_RS 的各个第二阶段寄存器也都是一个通道：在启用准入功能的情况下，当它保存着一个用于写入 CDB 的数据包时，一个等待该数据包的源节点被视为已准备好，而在该通道上发出的一个条目则会将该通道的 ALU 结果作为操作数，该操作数分别对应于端口 0 的数据包（`i_b2b_value`）和端口 1 的数据包（`i_b2b_value_2`）。一个算术逻辑单元操作，无论是加载还是存储（基于地址的存储或存储数据），还是一个依赖于单周期整数操作的乘法操作，都将在其执行者之后的周期中发射，无论执行者使用了哪个端口。在 INT_RS 中，端口 0 始终接受通道唤醒，而端口 1 在 `B2B_PORT1=1` 时也会接受通道唤醒（这是 `INT_B2B_WAKEUP=1` 时的默认情况，参见 [双发射](#dual-issue-int_rs)）。
+
+- 算术逻辑单元根据第二阶段的负载计算结果，该负载在数据包处于第二阶段时不会发生变化，因此每个通道都没有“准备就绪”的状态，在数据包处于第二阶段的每个周期中，计算结果都是最终的。加载、存储或乘法操作在单元仍然持有其生产者的情况下可以发射并完成，生产者的 CDB 广播也会携带相同的字。
+- 一个准备就绪的源，或者具有延迟分派周期的源，与 CDB 通道不同。处于第二阶段的数据包尚未被广播，因此第二阶段通道中的源唤醒操作既不会与其他第二阶段通道匹配，也不会与 CDB 通道匹配。
+- 发射不会改变任何驻留状态。与某个通道匹配但在该周期中没有发射的条目，会等待其生产者发布的 CDB 广播。
+- 在冲刷周期中或当包装器的恢复阻塞阻止发射时，不会发射任何东西。冲刷会移除生产者，同时也会移除其较晚的消费者。
+- INT_RS 将其发射的标签与每个通道的有效位的 `ISSUE_CDB_TAG_BANKS` 寄存器副本中的有效标签进行比较（使用 CDB-write 提示进行第二阶段的有效检查），并将结果保存在 `B2B_LANE_EXPORTS` 中，同时保留更多副本供其他站点使用，这些副本存储在 `o_b2b_lane_valid` 和 `o_b2b_lane_tag` 上。这些副本会根据它们所复制的第二阶段寄存器的内容进行加载。每个通道 1 的发射都会写入 CDB，因此每个通道 1 的有效副本等于通道 1 的第二阶段有效位，并且具有固定的下一个状态：在通道 1 的单元未准备好时，该副本会保持状态，当通道 1 的单元准备好时，该副本会采用当前获胜者的状态，并且没有冲刷会阻止发射，在复位或当保存的副本被冲刷时，该副本会被清除。这些标签副本在每次准备周期中都会保留其加载状态，包括空闲周期。MEM_RS 和 MUL_RS 从 `i_b2b_lane_valid` 和 `i_b2b_lane_tag`（`B2B_EXTERNAL_LANES`）中读取它们的副本。
+- MEM_RS 和 MUL_RS 将 ALU 的结果存储在第二阶段的操作数寄存器中，该寄存器原本存储着当前的值或修复后的值，且没有 CDB 旁路掩码，因此第二阶段之后的操作数多路选择器保持不变。 MEM_RS 的发射前预测会计算每个候选者准备向量中的通道数量，因此加载队列的匹配操作仍然会指定发射的入口。
+
+条件分支不会写入 CDB，也不会触发任何唤醒操作。FP_RS 仅在 CDB 产生整数 ALU 结果时触发唤醒，其浮点运算的唤醒操作保持不变。
+
+## 存储
+
+每个条目并行比较或更新的标签都存储在触发器中：有效位和就绪位、源标签和值、ROB 标签，以及端口 1 选择器和移位量所需的少量位。在分派时写入一次，在发射时读取一次的数据，存储在有效载荷中，每个分派槽有一个写入端口：操作、立即数、JALR 偏移量、舍入模式、预测位、内存操作标志、CSR 地址和立即数、检查点 ID、压缩标志，以及分支类预解码。端口 0 使用分布式 RAM，除了 INT 站的操作码使用由两个写入寄存器组成的存储体来读取，该存储体由主要获胜者的单热掩码控制。INT 站将端口 1 的有效载荷存储在一个由两个写入寄存器组成的存储体中。发射获胜者的单热掩码选择其对应的行。将端口索引 1 发射到分派槽位 2 时，发生了同一行写入冲突。具有 `PREPARE_ISSUE_CONTROLS=0` 的站点从独立的分布式 RAM 副本中读取端口 1 的数据。INT_RS 将端口 0 的 RAM 字段分成四组，每组包含四个条目，这些条目遵循两级发射选择机制。有效的位会屏蔽每次读取的数据，因此，位于空闲条目后面的过时数据永远不会被使用。
+
+### 分支负载侧 RAM（INT_RS）
+
+每条分派的数据负载不包含 64 位分支字。分派会重用立即数，这些立即数的值是由 PC 预先计算得出的：条件分支的目标、AUIPC 的 `pc + imm`、取指错误伪操作的 xtval，以及 JALR 的链接地址（JALR 的 12 位偏移量存储在 `jalr_imm` 中）。剩下的三个字，`pc`、`link_addr` 和 `predicted_target`，存储在由ROB 标签索引的 32 行侧 RAM 中（`TAG_INDEXED_BRANCH_PAYLOAD`）。两个分派槽分别在其自己的ROB 标签下写入数据，而端口 0 则从其第二阶段寄存器中读取该标签对应的数据行。只有早期的误预测恢复（重定向和 BTB 更新）以及分支解决的 JALR 目标检查会使用它们，条件分支会将其预测的目标与 ID 计算出的一个比特 `predicted_target_ok` 进行比对。端口 1 和其他站点会将这三个字段置零。
+
+侧 RAM 遵循一条规则：分派不会重新使用仍在站点的 ROB 标签，无论是作为驻留条目还是在第二阶段。它保持这种状态是因为一条指令无法提交，因此会释放其标签，直到它执行完毕，这种情况发生在它离开第二阶段时，如果进行冲刷操作，则会更早地释放标签，从而清除同一边缘上的条目或第二阶段的数据包。因此，一行数据只能被那条进行分派操作的数据包读取。形式验证的目标假设了某个规则，而包含真实 ROB 的包装形式验证目标则对该规则进行了验证。
+
+<a id="pre-issue-look-ahead"></a>
+
+## 发射前预测
+
+在循环中，会选择一个条目进入第二阶段，每个站点都会输出其 ROB 标签以及 `needs_lq` 位（`o_pre_issue_rob_tag`、`o_pre_issue_needs_lq`），这是最早转移之前的周期。只有 MEM_RS 会使用这些输出。如果第二阶段发生停顿，包装程序会在每个保持边缘重复第二阶段加载的标签。 [加载队列](../load_queue/README.md) 可以使用其在循环 MEM_RS 中经寄存的匹配项来传输地址。在数据转换过程中，包装器会替代数据 MMU 的预取标签。
+
+使用 `PREISSUE_VALID_COFACTOR`，每个条目对应一个一位的寄存器，用于保存加载类以及有效载荷 RAM 的数据。第一个准备好的条目的全一掩码会直接读取这些位，用于 `o_pre_issue_needs_lq`，同时与有效载荷地址编码器协同工作。两个分派端口以与有效载荷 RAM 相同的优先级，在同一边缘上更新副本，发射和地址更新周期保持不变。
+
+在加载阶段提前唤醒的情况下，MEM_RS 的获胜者取决于哪些已经寄存的 CDB 通道和加载令牌是有效的，而这些令牌的到达时间较晚。因此，MEM_RS（`PREISSUE_VALID_COFACTOR`, `PREISSUE_RAW_WAKEUP`, `PREISSUE_READY_EXPORT`）为 `o_pre_issue_ready` 上的八种组合每种都导出一个准备好的向量，此外在 `o_pre_issue_entry_tags` 上还有其标签，而 `o_pre_issue_sel` 则标识了实际的组合。 LQ 将自己的标签与条目标签进行比较，从自己的向量中找出每个候选者的匹配项，并记录由 `o_pre_issue_sel` 选择的匹配项。当两个通道都有效时，令牌不会发生变化，因此候选者 3 和 7 共享一个向量。
+
+<a id="flushes"></a>
+
+## 冲洗
+
+部分冲刷（`i_flush_en`、`i_flush_tag`）会使所有标签为“ROB”的条目失效，这些条目的“ROB”标签比 `i_flush_tag` 年轻，且比较时以 `i_rob_head_tag` 为基准，较早的条目则仍然有效。完全冲刷（`i_flush_all`）则会清空整个存储区。两个阶段中的寄存器都遵循相同的规则。
+
+`o_issue.valid` 在同一周期中不会被冲刷所掩盖，因此，即使冲刷操作会消灭第二阶段中的数据包，该数据包仍然会在冲刷周期中被呈现出来，冲刷过程中，冲刷所节省下来的数据包会像往常一样被传输。消费者必须忽略被冲刷的数据包，当前的数据包也是如此：LQ 和 SQ 通过 ROB 标签与同一边缘被移除的条目进行匹配，被冲刷的标签的 CDB 结果被丢弃，数据 MMU 自行执行冲刷年龄检查。
+
+## 诊断
+
+每个实例都会回答一个 ROB 标签查询（`i_head_query_tag`），内容包括该标签是否存在、该条目是否已准备好，以及该标签是否处于第二阶段寄存状态。该包装器使用 ROB 标签进行查询，并将 INT_RS 的回答传递给 [性能计数器](../../cpu_ooo/perf/README.md)，在第二阶段，这将 `head_wait_int` 分为操作数等待、已准备但未发出、以及已经通过车站的状态。`o_perf_two_ready_one_issued` 标记了循环，其中端口 0 在另一个条目也准备好时发出了响应，该包装器将其导出给 MEM_RS。
+
+## 参数
+
+| 参数 | 默认值 | 包装设置 | 效果 |
 |-----------|---------|-----------------|--------|
-| `DEPTH` | 8 | Per instance (table above) | Number of entries |
-| `PREPARE_ISSUE_CONTROLS` | 0 | 1 on INT, MUL | Compute issue controls, count and full flags from prepared outcomes; use prefix eligibility, arithmetic selection and per-entry shift values for port 1 |
-| `HAS_SRC3` | 1 | 1 on FP, 0 elsewhere | Third source operand, for FMA |
-| `DUAL_ISSUE` | 0 | 1 on INT | Second issue port |
-| `B2B_REGISTER_ADMISSION` | 0 | 1 on INT/MEM/MUL | Qualify producer validity at its register edge; external consumers use admitted lane copies |
-| `ONEHOT_INDEX_ISSUE` | 0 | 1 on MEM | Produce a one-hot lowest-index ready winner for issue and pre-issue candidates; requires the generic single-issue selector |
-| `ISSUE2_WINDOW` | 0 (all entries) | `INT_RS_DEPTH` on INT | Port 1 considers only entries below this index; `AGE_BRANCH_SCHED=1` requires full-depth `ISSUE2_WINDOW == DEPTH` (or `0`) |
-| `AGE_BRANCH_SCHED` | 0 | 1 on INT | Oldest-first, branch-first dual-issue scheduling via a lower-triangular age matrix (`age_tri`) and `rs_age_branch_selector`; requires `DUAL_ISSUE=1`, `ONEHOT_INDEX_ISSUE=0`, and full-depth `ISSUE2_WINDOW` |
-| `B2B_PORT1` | 0 | `INT_B2B_WAKEUP` on INT | Allow port 1 to wake and capture operands and variable shift amounts from both back-to-back ALU lanes; requires `DUAL_ISSUE=1` and `B2B_WAKEUP=1` |
-| `LANE1_ISSUE_BYPASS` | 1 | Default everywhere | CDB lane 1 feeds the same-cycle issue bypass; off, a lane-1 result wakes consumers a cycle later |
-| `DISPATCH_CDB_2_VIEW` | 0 | `CL_PRODUCT_WAKEUP` on INT | Dispatch compares its sources with `i_dispatch_cdb_2_valid` and `i_dispatch_cdb_2_tag` instead of `i_cdb_2`, so an early completion on lane 1 is neither matched nor deferred at dispatch |
-| `TAG_INDEXED_BRANCH_PAYLOAD` | 0 | 1 on INT | Branch side RAM; off, port 0 drives `pc`, `link_addr`, and `predicted_target` to zero |
-| `FWD_WAKE` | 0 | 1 on FP | Forward wake from the FP pipeline (above) |
-| `FP_ENGINE_GATE` | 0 | 1 on FP | The divide gate's class is every non-pipelined FP operation |
-| `B2B_WAKEUP` | 0 | 1 on INT, MEM and MUL (`INT_B2B_WAKEUP`, `MEM_B2B_WAKEUP`, `MUL_B2B_WAKEUP`) | [Back-to-back wakeup](#back-to-back-wakeup) from INT_RS's two stage-2 registers; INT_RS's own lanes require `PREPARE_ISSUE_CONTROLS`, `CAPTURE_PRIMARY_EFFECTIVE_OPERANDS`, `DUAL_ISSUE` and `TRACK_INT_WRITEBACK_HINT`; both forms require `HAS_SRC3` and `FWD_WAKE` off |
-| `B2B_EXTERNAL_LANES` | 0 | 1 on MEM and MUL | With `B2B_WAKEUP`, read the lanes from `i_b2b_lane_valid` and `i_b2b_lane_tag` instead of this station's stage-2 registers; requires `DUAL_ISSUE` off |
-| `B2B_LANE_EXPORTS` | 0 | 2 on INT, one per station that reads its lanes | Register copies of both lanes on `o_b2b_lane_valid` and `o_b2b_lane_tag` |
-| `DIVIDE_ISSUE_GATE` | 0 | 1 on MUL, FP | A divide entry is not ready while `i_divider_busy` is high or stage 2 holds a divide; `stage2_op` loads only on issue, for `int_muldiv_shim`; requires `DUAL_ISSUE=0` |
-| `TRACK_INT_WRITEBACK_HINT` | 0 | 1 on INT | Drives `o_issue_writes_cdb_hint`, set for every op except conditional branches; `int_alu_shim` raises a completion only when it is set |
-| `ALLOC_INDEXED_REPAIR` | 0 | 1 on INT, MUL, MEM | Done repair by allocation instead of tag match |
-| `DISPATCH_REPAIR_BYPASS` | 1 | 0 on INT, MUL, MEM | Tag-matched repair applies as the entry is written |
-| `ISSUE_REPAIR_BYPASS` | 1 | 0 everywhere | Tag-matched repair satisfies the ready check at issue |
-| `PREISSUE_VALID_COFACTOR` | 0 | `EARLY_LOAD_WAKEUP` on MEM | One look-ahead winner per combination of CDB lane valids |
-| `PREISSUE_RAW_WAKEUP` | 0 | 1 on MEM | Eight look-ahead candidates (lane valids and the early-load token) instead of four |
-| `PREISSUE_READY_EXPORT` | 0 | `EARLY_LOAD_WAKEUP` on MEM | Export the candidate ready vectors and entry tags to the LQ |
-| `TRACK_FP_STORE` | 0 | `MEM_RS_FP_STORE_SCOPE` on MEM | Record which entries hold FP stores and drive `o_has_fp_store`; off, the output is 0 and nothing is stored |
-| `DISPATCH_STATUS_RESERVE` | 0 | Default everywhere | 0 or 1 uses exact next occupancy. At least 2 reserves that many rows against the previous count |
-| `FORMAL_STANDALONE_ENV` | 1 | 0 everywhere | Formal only. 1 (standalone target): assume the dispatch rules and the side-RAM tag rule, and enable covers. 0 (wrapper target): assert the tag rule against the real ROB instead |
+| `DEPTH` | 8 | 按实例计算（上述表格） | 条目数量 |
+| `PREPARE_ISSUE_CONTROLS` | 0 | INT 上的 1 乘以 MUL | 计算发射控制措施、从准备好的结果中统计并获取完整标志，使用前缀资格、算术选择和每条记录的偏移值来处理端口 1 |
+| `HAS_SRC3` | 1 | 功能部分 1 为 FP，其他部分均为 0 | 第三个操作数，用于 FMA 运算 |
+| `DUAL_ISSUE` | 0 | INT 上的 1 个 | 第二发射端口 |
+| `B2B_REGISTER_ADMISSION` | 0 | 1 在 INT/MEM/MUL 上 | 在寄存端对生产者有效性进行验证，外部消费者使用认可的通道副本 |
+| `ONEHOT_INDEX_ISSUE` | 0 | 内存上的 1 个 | 为发射和发射前候选者生成一个一热最低索引就绪获胜者，需要通用的单一问题选择器 |
+| `ISSUE2_WINDOW` | 0（所有条目） | INT 上的 `INT_RS_DEPTH` | 端口 1 仅考虑此索引以下的条目，`AGE_BRANCH_SCHED=1` 需要全深度 `ISSUE2_WINDOW == DEPTH`（或 `0`） |
+| `AGE_BRANCH_SCHED` | 0 | INT 上的 1 个 | 最老优先、分支优先的双发射调度方式，通过低三角年龄矩阵 `age_tri` 和 `rs_age_branch_selector` 实现，需要 `DUAL_ISSUE=1`、`ONEHOT_INDEX_ISSUE=0` 以及全深度 `ISSUE2_WINDOW` 的支持 |
+| `B2B_PORT1` | 0 | INT 上的 `INT_B2B_WAKEUP` | 允许端口 1 唤醒并从两个连续的 ALU 通道中捕获操作数和操作数移位量，需要 `DUAL_ISSUE=1` 和 `B2B_WAKEUP=1` |
+| `LANE1_ISSUE_BYPASS` | 1 | 处处采用默认设置 | CDB 通道 1 为同一周期的发射旁路提供资源，关闭通道后，通道 1 的结果会在稍后的周期中唤醒消费者。 |
+| `DISPATCH_CDB_2_VIEW` | 0 | INT 上的 `CL_PRODUCT_WAKEUP` | 分派将其来源与 `i_dispatch_cdb_2_valid` 和 `i_dispatch_cdb_2_tag` 进行比较，而不是与 `i_cdb_2` 进行比较，因此通道 1 上的早期完成在分派时既未被匹配也未被延迟。 |
+| `TAG_INDEXED_BRANCH_PAYLOAD` | 0 | INT 上的 1 个 | 分支侧 RAM，关闭后，端口 0 将 `pc`、`link_addr` 和 `predicted_target` 驱动置零 |
+| `FWD_WAKE` | 0 | 1 个浮点运算单元 | 来自 FP 流水线的转发唤醒（如上所述） |
+| `FP_ENGINE_GATE` | 0 | 1 个浮点运算单元 | 除法门的类别指的是所有非流水线型的高精度浮点运算操作。 |
+| `B2B_WAKEUP` | 0 | 1 在 INT、MEM 和 MUL 上（`INT_B2B_WAKEUP`、`MEM_B2B_WAKEUP`、`MUL_B2B_WAKEUP`） | 从 INT_RS 的两级寄存器中获取 [连续唤醒](#back-to-back-wakeup)，INT_RS 自身的通道需要 `PREPARE_ISSUE_CONTROLS`、`CAPTURE_PRIMARY_EFFECTIVE_OPERANDS`、`DUAL_ISSUE` 和 `TRACK_INT_WRITEBACK_HINT`，两种形式都需要 `HAS_SRC3` 和 `FWD_WAKE` 处于关闭状态 |
+| `B2B_EXTERNAL_LANES` | 0 | 1 在 MEM 和 MUL 上 | 使用 `B2B_WAKEUP`，从 `i_b2b_lane_valid` 和 `i_b2b_lane_tag` 的通道读取数据，而不是从当前站的第二阶段寄存器读取，需要关闭 `DUAL_ISSUE` |
+| `B2B_LANE_EXPORTS` | 0 | 2 个通道，每个站点一个，用于读取其通道状态 | 在 `o_b2b_lane_valid` 和 `o_b2b_lane_tag` 上同时复制两个通道的副本 |
+| `DIVIDE_ISSUE_GATE` | 0 | MUL 上的 1，浮点运算 | 当 `i_divider_busy` 为高电平或第二阶段存在除法操作时，除法条目无法准备，`stage2_op` 仅在发射时加载，对于 `int_muldiv_shim` 也是如此，需要 `DUAL_ISSUE=0` 的支持。 |
+| `TRACK_INT_WRITEBACK_HINT` | 0 | INT 上的 1 个 | 驱动器 `o_issue_writes_cdb_hint`，每个操作都设置为该值，除非是条件分支，`int_alu_shim` 仅在被设置为该值时才会触发完成操作。 |
+| `ALLOC_INDEXED_REPAIR` | 0 | 1 在 INT、MUL、MEM 上 | 通过标签匹配而非分配方式完成修复 |
+| `DISPATCH_REPAIR_BYPASS` | 1 | INT 位上的 0，MUL 运算，MEM 访问 | 标签匹配的修复在写入条目时生效 |
+| `ISSUE_REPAIR_BYPASS` | 1 | 无处不在的 0 | 标签匹配的修复方式满足了所讨论的“准备检查”要求 |
+| `PREISSUE_VALID_COFACTOR` | 0 | MEM 上的 `EARLY_LOAD_WAKEUP` | 每对 CDB 通道组合都有一个领先者 |
+| `PREISSUE_RAW_WAKEUP` | 0 | 内存上的 1 个 | 采用八个预加载候选者（通道有效且包含早期加载的标记），而不是四个 |
+| `PREISSUE_READY_EXPORT` | 0 | MEM 上的 `EARLY_LOAD_WAKEUP` | 将准备好的向量和标签导出到 LQ 中 |
+| `TRACK_FP_STORE` | 0 | MEM 上的 `MEM_RS_FP_STORE_SCOPE` | 记录哪些条目持有 FP 存储并驱动 `o_has_fp_store`，否则，输出为 0 且没有任何数据被存储 |
+| `DISPATCH_STATUS_RESERVE` | 0 | 处处采用默认设置 | 0 或 1 使用确切的下一个占用位置。至少保留 2 行，以对应之前的计数。 |
+| `FORMAL_STANDALONE_ENV` | 1 | 无处不在的 0 | 仅形式验证。1（独立目标）：假设分派规则和形式验证规则，并启用覆盖。0（包装目标）：针对真实的 ROB 来断言标签规则。 |
 
-These parameters change how the logic is built for timing, not what the
-station does:
+这些参数改变了逻辑在时序方面的构建方式，而不是电台所执行的任务：
 
-| Parameter | Default | Wrapper setting | Effect |
+| 参数 | 默认值 | 包装设置 | 效果 |
 |-----------|---------|-----------------|--------|
-| `TRUST_DISPATCH_VALID` | 0 | 1 on INT, MUL, MEM | Skip the local room check; dispatch valids already include it (simulation asserts the two agree) |
-| `SPECULATIVE_DATA_WRITES` | 0 | 1 on INT, MUL, MEM | Write tags and values into the target free entry before dispatch is confirmed; only `rs_valid` commits the entry |
-| `BROADCAST_FREE_SOURCE_VALUES` | 0 | 1 on INT, MEM | Write slot 1's source values into every free entry and slot 2's into its target; requires speculative writes |
-| `ISSUE_CDB_TAG_SHADOW` | 0 | 1 on INT | A second src1/src2 tag bank used only by the same-cycle bypass; equal to the main tags for every valid entry |
-| `ISSUE_CDB_META_ANCHORS` | 0 | 1 on INT | The issue compares use separate valid/tag inputs (`i_issue_cdb_*`); the wrapper merges early loads into copies of the registered lanes |
-| `ISSUE_CDB_TAG_BANKS` | 1 | 4 on INT | With `ISSUE_CDB_META_ANCHORS`, entry e's issue compares read copy `e * ISSUE_CDB_TAG_BANKS / DEPTH` of the issue tags (`i_issue_cdb_tag_bank`, `i_issue_cdb_2_tag_bank`), so each copy serves one contiguous group of entries, an equal share when `ISSUE_CDB_TAG_BANKS` divides `DEPTH`; each `i_issue_cdb_tag_bank` copy must equal `i_issue_cdb_tag` and each `i_issue_cdb_2_tag_bank` copy `i_issue_cdb_2_tag` (simulation asserts both). 1 uses the single tags |
-| `CAPTURE_PRIMARY_EFFECTIVE_OPERANDS` | 0 | 1 on INT | Port 0 registers final src1/src2 values at issue instead of muxing CDB values after stage 2; requires `HAS_SRC3=0` |
-| `BRANCH_PREDICATE_TAG_ANCHOR` | 0 | 1 on INT | A copy of the stage-2 ROB tag drives `o_branch_predicate_tag` for branch resolution's checkpoint and age compares; off, the output is the stage-2 tag |
+| `TRUST_DISPATCH_VALID` | 0 | 1 在 INT、MUL、MEM 上 | 跳过本地房间检查，分派后的结果已经包含了该信息（仿真表明两者是一致的） |
+| `SPECULATIVE_DATA_WRITES` | 0 | 1 在 INT、MUL、MEM 上 | 在分派确认之前，将标签和值写入目标自由条目中，只有 `rs_valid` 会提交该条目 |
+| `BROADCAST_FREE_SOURCE_VALUES` | 0 | 1 在 INT 上，MEM | 将插槽 1 的源值写入每个空闲的条目中，将插槽 2 的源值写入其目标位置，需要采用推测性写入方式 |
+| `ISSUE_CDB_TAG_SHADOW` | 0 | INT 上的 1 个 | 第二个 src1/src2 标签组，仅由同一周期旁路使用，与每个有效条目的主标签相等 |
+| `ISSUE_CDB_META_ANCHORS` | 0 | INT 上的 1 个 | 该方案使用不同的有效/标签输入（`i_issue_cdb_*`），该包装器将早期的加载合并到已经寄存的通道的副本中 |
+| `ISSUE_CDB_TAG_BANKS` | 1 | INT 位为 4 | 使用 `ISSUE_CDB_META_ANCHORS` 时，发射的条目 e 会比较读取到的标签 `i_issue_cdb_tag_bank` 和 `i_issue_cdb_2_tag_bank` 的副本 `e * ISSUE_CDB_TAG_BANKS / DEPTH`，因此每个副本都服务于一个连续的条目组，当 `ISSUE_CDB_TAG_BANKS` 能整除 `DEPTH` 时，每个副本都拥有相等的份额，每个 `i_issue_cdb_tag_bank` 的副本必须等于 `i_issue_cdb_tag`，每个 `i_issue_cdb_2_tag_bank` 的副本也等于 `i_issue_cdb_2_tag`（仿真会同时验证这两个条件）。1 使用单一的标签。 |
+| `CAPTURE_PRIMARY_EFFECTIVE_OPERANDS` | 0 | INT 上的 1 个 | 在发射时，将 0 号端口的寄存器中的最终 src1/src2 值保留，而不是在第二阶段之后对 CDB 值进行多路传输，需要 `HAS_SRC3=0` |
+| `BRANCH_PREDICATE_TAG_ANCHOR` | 0 | INT 上的 1 个 | 分支的第二阶段 ROB 标签驱动程序 `o_branch_predicate_tag` 用于分支解决的检查点以及年龄比较，如果关闭，输出就是第二阶段的标签 |
 
-## Verification
+<a id="verification"></a>
 
-- `rs_mem_onehot` checks the eight-entry MEM configuration with
-  `ONEHOT_INDEX_ISSUE=1`: an unbounded check proves the masked ready vector is
-  one-hot and matches the lowest-index ready entry, and separate tasks check
-  every raw-wakeup candidate, exported winner, selected ready vector, held
-  stage-2 payload and captured early-lane word. The existing station targets
-  remain enabled.
+## 验证
 
-- The `reservation_station` cocotb bench builds an eight-entry station with
-  dual issue, indexed repair, speculative and broadcast writes, the tag
-  shadow, and the branch side RAM, and covers dispatch, deferred delivery,
-  repair, wakeup, issue, stalls, flushes, and tag reuse. Random flushes
-  check the surviving issue packets against the model. The capacity case
-  exercises port 1 alone and both ports together. The bench leaves
-  `TRUST_DISPATCH_VALID` and `ISSUE_CDB_META_ANCHORS` off.
-- The `rs_mem_broadcast` formal target compares two copies of the eight-entry
-  MEM station with free-entry operand broadcasts enabled and disabled. The
-  operands of every occupied row and every staged packet agree, including
-  while the functional unit stalls. The load queue's ready vectors, entry
-  tags, candidate tags and selector agree on every cycle. Covers follow a
-  surplus dispatch write to a free row through allocation and issue, flushes
-  and dual dispatch.
-- The `rs_mem_progress` formal target follows any row of the MEM station
-  whose operands are both resident. With the admission guard, lanes, CDB,
-  issue port and flushes free, the row is selected into the issue stage after
-  at most 38 selections of other rows: 31 later instructions fit in the ROB
-  beside it, which `rob_occupancy` proves, and seven other rows can be
-  resident. If the issue port also blocks for at most four consecutive waiting
-  cycles, the row is selected within 195 cycles. A partial flush that spares
-  the row restarts both counts, and neither covers the time in the issue
-  stage. Without a limit on the ROB or the port, the target also checks
-  `o_has_fp_store` against the resident FP stores by ROB tag, and that a
-  dispatched operation is selected at most once and then accepted at most once,
-  under its own tag. `rs_mem_cooldown` proves the same bounds for a ready FP
-  store in the wrapper, with the real guard and lanes at either reopening delay.
-- `rs_int_equiv` compares every output and all stored state with the frozen
-  original INT station at 16 rows, four banks and two exports, with an
-  eight-entry second-port window, age scheduling disabled and `B2B_PORT1=0`.
-  The core enables both and uses the full 16-entry window.
-  The opcode/hint and lane-valid relations are assertions proved from reset,
-  with no issue delay or validity masking of idle output payloads. Its covers
-  include lane consumers, stalls, deferred delivery, both flush kinds, full
-  windows and row reuse. See the formal guide for the reset and dispatch contract.
-- `rs_age_branch_selector` (formal) compositionally proves strict transitivity
-  of `age_tri` from reset across 0/1/2-wide allocations, issues, and flushes,
-  and proves unbounded equivalence of `rs_age_branch_selector` (`USE_POP1=1`,
-  `FAST_VALID=1`, `B2B_PORT1=0/1`, `PRE_SPLIT=0/1`) against a golden reference
-  at up to 16 entries. Selector equivalence assumes transitivity on port 0's
-  ready rows and, with `B2B_PORT1=0`, that port 1's ready rows are a subset of
-  port 0's. Covers reach branch preemption, oldest-first ordering, 2-wide
-  allocation order and partial-flush preservation. The `rs_age_branch_b2b`
-  cocotb bench exercises the same four behaviors and port-1 back-to-back wakeup
-  (both lanes, both sources, and variable/immediate shifts) on the 16-entry
-  INT_RS configuration. With all 16 rows full it forwards to a branch and a
-  shift, holds the shift, and then cuts, resets or drains while CDB results
-  arrive for the older rows.
-  Both issue ports also capture ALU forwards from both lanes and both CDB
-  lanes on one edge, each source in each operand position.
-- `rs_b2b_wakeup` (formal) builds INT_RS with back-to-back wakeup and the two
-  ALU shims that compute its forwarded results, with four entries for the
-  bounded checks (`bmc`, `bmc_age_p1`) and eight for the covers (`cover`,
-  `cover_age_p1`). It checks the lane copies, the
-  exported ones included, that a source a lane wakes matches no other lane or
-  CDB lane, that port 1 issues no entry on a lane when `B2B_PORT1=0` or captures
-  the woken lane result on both sources when `B2B_PORT1=1`, that each port-0
-  issue captures the woken ALU result,
-  and that a producer whose result a consumer took stays in its stage-2
-  register, with the packet its ALU read, until the unit takes it or a flush
-  removes it, so the unit takes the same result. Covers reach port-0 and port-1
-  issues on each lane, a capture from a held producer, and three dependent
-  operations issued in consecutive cycles. Its `mem_*` and `mul_*` tasks build
-  MEM_RS and MUL_RS with the lanes, words, and early-wakeup admission on free
-  inputs, and check the same
-  one-wakeup rule and that an entry issued on a lane presents that lane's
-  word.
-  The `tomasulo_b2b_wakeup` bench checks the issue cycles in the wrapper (see
-  the [wrapper README](../tomasulo_wrapper/README.md)).
-- `rs_issue2_selector` (cocotb and formal) checks port 1's selector against a
-  serial reference. The `rs_issue2_shamt` bench checks the shift amount and
-  primary opcode selection through stalls, row reuse, and full flushes.
-- The `reservation_station` formal target checks the module defaults and the
-  INT configuration; the `tomasulo_wrapper` target checks the 16-entry INT
-  station against the real allocator. `rs_divide_gate` checks the MUL and FP
-  gates against a busy engine. The FP check uses the actual opcode RAM, and
-  `fp_engine_op_class` proves that FP_RS's engine-gate opcode list and
-  `fp_shim`'s pipelined opcode list agree for every opcode.
-  Smaller targets check the restructured select, repair, and look-ahead
-  logic against plain references.
-- `rs_stage2_payload_equiv` proves, without a bound and for each station's
-  configuration, that a valid stage-2 or stage-2b packet's payload equals a
-  copy loaded only on issue. `rs_payload_twin` checks two wrappers whose idle
-  stage-2 payloads differ freely for a few cycles after reset; the formal
-  guide gives its scope.
-- `rs_issue_tag_banks` (formal) proves that INT_RS with four issue-tag
-  copies, each driven by its lane's tag, has the same outputs and next state
-  as INT_RS with the single tags, for any state and input, in the portable
-  and the Xilinx-primitive builds. Both use an eight-entry second-port
-  window with age scheduling and back-to-back wakeup disabled. The core enables
-  both and uses the full 16-entry window. The `tomasulo_wrapper` target asserts
-  that the wrapper's copies equal the tags, and `rs_issue_tag_copies` proves by
-  induction that each copy equals its tag after one clock edge, from any
-  initial state.
+- `rs_mem_onehot` 通过 `ONEHOT_INDEX_ISSUE=1` 检查八个元素的 MEM 配置：无限制的检查证明被屏蔽的就绪向量是单值的，并且与最低索引的就绪元素相匹配，各个任务还会检查每一个原始唤醒候选者、导出的获胜者、选定的就绪向量、保留的第二阶段负载以及捕获的早通道字。现有的目标仍然处于启用状态。
 
-See the [test runner](../../../../../../tests/README.md) for commands and the
-[formal guide](../../../../../../formal/README.md) for proof scope and assumptions.
+- `reservation_station` 测试平台构建了一个包含八个节点的系统，该系统具有双发射、索引修复、推测性写入和广播写入功能，还包含了标签阴影和分支侧 RAM 功能。该测试平台涵盖了分派、延迟交付、修复、唤醒、发射、停顿、冲洗以及标签重用等过程。随机发射测试将存活的发射包与模型进行比对。容量测试仅针对端口 1 进行，同时也针对两个端口同时进行测试。测试平台将 `TRUST_DISPATCH_VALID` 和 `ISSUE_CDB_META_ANCHORS` 端口关闭。
+- `rs_mem_broadcast` 形式验证目标比较了两个八项 MEM 站的操作数副本，这两种副本都启用了自由进入操作数的广播功能，同时也禁用了该功能。每个被占用的行的操作数以及每个分阶段的数据包的操作数都是一致的，即使在功能单元发生停顿的情况下也是如此。加载队列中的准备向量、条目标签、候选标签和选择器在每个周期都保持一致。处理过程包括通过分配和发射将多余的负载分派到空闲行，以及进行冲洗和双重分派。
+- 形式验证中，`rs_mem_progress` 形式目标遵循 MEM 站中任何操作数都处于内存中的行。随着发射装置、通道、CDB、发射端口的启用，所有流程都变得畅通无阻，在选择了最多 38 行之后，这一行被选中进入发射阶段：在其旁边还有 31 条指令可以放入 ROB 中，其中，`rob_occupancy` 可以证明这一点，另外还有七行数据也可以被保留下来。如果发射端口在最多连续四个等待周期内仍然处于冲刷状态，那么会在 195 个周期内选中该行。进行一次部分冲刷可以保留该行，但这会重新开始两种计数，而且这两种冲刷都没有覆盖发射阶段的时间。在存储和分派方面没有限制的情况下，目标还会根据存储标签检查 `o_has_fp_store`，并且确保分派的操作最多被选中一次，然后最多被接受一次，且是在其自身的标签下进行的。 `rs_mem_cooldown` 为存储体中的就绪 FP 存储提供了相同的限制，实际的保护机制以及通道在重新打开时也会保持不变。
+- `rs_int_equiv` 会将所有输出结果以及存储的状态与第 16 行中冻结的原始 INT 站数据进行对比，四家银行与两家出口企业，拥有八个入口的第二个港口窗口，年龄排序功能已禁用，状态为 `B2B_PORT1=0`。内核同时支持这两种方式，并使用了完整的 16 个入口窗口。该操作码/提示以及通道有效性关系是从复位状态开始验证的断言，不存在发射延迟或空闲输出负载的有效性掩蔽问题。其涵盖内容包括通道消费者、停顿、延迟交付、两种冲刷类型、全窗口以及行重用。请参阅形式验证中的复位和分派约定相关说明。
+- `rs_age_branch_selector` 形式验证从复位状态开始，通过 0/1/2 个宽度的分配、发射和冲洗，证明了 `age_tri` 的严格传递性，并证明了 `rs_age_branch_selector`（`USE_POP1=1`、`FAST_VALID=1`、`B2B_PORT1=0/1`、`PRE_SPLIT=0/1`）与黄金参考值的无界等价性，其中黄金参考值最多包含 16 个条目。 Selector 等价假设在端口 0 的就绪行上满足传递性，并且，在 `B2B_PORT1=0` 的情况下，端口 1 的就绪行是端口 0 的就绪行的子集。该机制涵盖了到达分支的抢占、最旧优先排序、2 个宽度的分配顺序以及部分冲刷的保留。 `rs_age_branch_b2b` cocotb 测试平台在 16 个通道的 INT_RS 配置下，执行相同的四种行为测试，并且对端口 1 进行背靠背的唤醒测试（两个通道、两个源，以及变量/立即切换）。当所有 16 个通道都满时，它会转到一个分支并进行一次复位，然后继续切割、复位或放电，同时等待 CDB 结果到达较早的通道。两个发射端口还会捕获来自两个通道以及同一边缘上的两个 CDB 通道的 ALU 发射结果，每个操作数位置都包含各自的来源数据。
+- `rs_b2b_wakeup`（形式验证）通过连续唤醒和两个算术逻辑单元垫片来构建 INT_RS，这些垫片用于计算其转发结果。其中，有四个条目用于边界检查（`bmc`、`bmc_age_p1`），八个条目用于覆盖操作（`cover`、`cover_age_p1`）。它会检查发射的通道副本，包括已导出的副本，确保一个通道的唤醒操作不会与其他通道或 CDB 通道发生冲突，当设置为 `B2B_PORT1=0` 时，端口 1 不会在通道上产生任何条目，当设置为 `B2B_PORT1=1` 时，会捕获唤醒通道后的 ALU 结果，此外，每个端口-0 都会捕获唤醒后的 ALU 结果，并且，一个生产者的结果被消费者保留在其第二阶段寄存器中，与 ALU 读取的数据一起，直到该单元将其取出或者发生冲刷将其清除为止，因此该单元仍然得到相同的结果。每个通道都负责处理端口-0 和端口-1 的发射问题，从被保留的生产器处获取数据，以及连续循环中发出的三个相关操作。其 `mem_*` 和 `mul_*` 测试平台通过通道、字以及提前唤醒机制，在空闲输入条件下构建 MEM_RS 和 MUL_RS。它们遵循相同的单次唤醒规则，并且一个在通道上发出的条目会表示该通道的字。`tomasulo_b2b_wakeup` 测试平台则检查包装器中的发射周期（参见 [包装版使用说明](../tomasulo_wrapper/README.md)）。
+- `rs_issue2_selector`（cocotb 和形式验证）通过形式验证来检查端口 1 的选择器。`rs_issue2_shamt` 测试平台则通过停顿、行复用和完全复位的方式来检验移位量以及主操作码的选择。
+- `reservation_station` 形式验证目标检查模块默认设置和 INT 配置，`tomasulo_wrapper` 目标检查 16 位 INT 站与真实分配器的匹配情况。`rs_divide_gate` 目标检查 MUL 和 FP 门是否与繁忙的引擎相匹配。 FP 检查使用实际的操作码 RAM，而 `fp_engine_op_class` 证明 FP_RS 的引擎门操作码列表和 `fp_shim` 的流水线操作码列表对于每个操作码都是一致的。较小的目标则针对原始参考数据，对重新构造的选择、修复和预测逻辑进行验证。
+- `rs_stage2_payload_equiv` 证明，对于每一个站点的配置，加载的有效第二阶段或第二阶段 b 数据包的有效载荷等于仅在发射时加载的副本。`rs_payload_twin` 检查两个包装器在复位后几个周期内的空闲第二阶段有效载荷可以自由变化，形式验证指南对其范围进行了说明。
+- `rs_issue_tag_banks` 形式验证表明，使用四个发射-标签副本的 INT_RS，每个副本由其通道的标签驱动，在任何状态和输入下，其输出和下一个状态都与使用单个标签的 INT_RS 相同。该验证适用于便携式和 Xilinx 原始架构。这两种设备都采用了八个端口的二次端口接口，该接口支持年龄调度功能，并且启用了禁止连续唤醒的功能。内核同时支持这两种方式，并使用了完整的 16 个入口窗口。 `tomasulo_wrapper` 目标表明包装器的副本与标签相等，而 `rs_issue_tag_copies` 通过归纳法证明，从任何初始状态开始，每个副本在一个时钟周期后都等于其标签。
+
+有关命令的详细信息，请参阅 [测试运行器](../../../../../../tests/README.md)，有关证明范围与假设的信息，请参阅 [形式验证指南](../../../../../../formal/README.md)。

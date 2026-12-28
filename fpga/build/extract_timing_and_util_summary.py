@@ -36,6 +36,7 @@ BOARD_INFO = {
 # Display names for Vivado build stages in generated README headings.
 STAGE_LABELS = {
     "post_synth": "post-synthesis",
+    "final": "最终",
 }
 
 # Delimit the generated README section.
@@ -269,7 +270,9 @@ def format_readme_utilization_section(all_util: dict[str, dict[str, Any]]) -> st
     lines = [
         README_UTIL_START,
         "",
-        "### FPGA Resource Utilization",
+        '<a id="fpga-resource-utilization"></a>',
+        "",
+        "### FPGA 资源利用率",
         "",
     ]
 
@@ -310,12 +313,15 @@ def format_readme_utilization_section(all_util: dict[str, dict[str, Any]]) -> st
         stage = STAGE_LABELS.get(raw_stage, raw_stage.replace("_", "-"))
         provenance = str(util.get("report_provenance", ""))
         report_description = " ".join(part for part in (provenance, stage) if part)
-        stage_str = f"; {report_description} report" if report_description else ""
+        report_suffix = "报告" if raw_stage == "final" else " 报告"
+        stage_str = (
+            f"，{report_description}{report_suffix}" if report_description else ""
+        )
         lines.extend(
             [
-                f"**{info['name']}** ({board_label}{stage_str})",
+                f"**{info['name']}**（{board_label}{stage_str}）",
                 "",
-                "| Resource | Used | Available | Util% |",
+                "| 资源 | 已用 | 可用总量 | 利用率 |",
                 "|----------|-----:|----------:|------:|",
             ]
         )
@@ -329,13 +335,13 @@ def format_readme_utilization_section(all_util: dict[str, dict[str, Any]]) -> st
         resources = [
             (lut_name, "luts_used", "luts_available", "luts_percent"),
             (
-                "  LUT as Logic",
+                "  用作逻辑的 LUT",
                 "lut_logic_used",
                 "lut_logic_available",
                 "lut_logic_percent",
             ),
-            ("  LUT as Distributed RAM", "lut_distram_used", None, None),
-            ("  LUT as Shift Register", "lut_srl_used", None, None),
+            ("  用作分布式 RAM 的 LUT", "lut_distram_used", None, None),
+            ("  用作移位寄存器的 LUT", "lut_srl_used", None, None),
             (reg_name, "registers_used", "registers_available", "registers_percent"),
             ("Block RAM Tile", "bram_used", "bram_available", "bram_percent"),
             ("URAM", "uram_used", "uram_available", "uram_percent"),
@@ -398,7 +404,7 @@ def update_readme_utilization(
     else:
         # Insert after the Supported FPGA Boards table.
         match = re.search(
-            r"(## Supported FPGA Boards\s*\n\s*\|[^\n]+\|\s*\n\s*\|[-| ]+\|\s*\n(?:\s*\|[^\n]+\|\s*\n)+)",
+            r"(## 支持的 FPGA 板卡\s*\n\s*\|[^\n]+\|\s*\n\s*\|[-| ]+\|\s*\n(?:\s*\|[^\n]+\|\s*\n)+)",
             readme_content,
         )
         if match:
@@ -411,7 +417,7 @@ def update_readme_utilization(
                 + readme_content[insert_pos:]
             )
         else:
-            print("Warning: Could not find 'Supported FPGA Boards' section in README")
+            print("Warning: Could not find '支持的 FPGA 板卡' section in README")
             return False
 
     readme_path.write_text(new_content)

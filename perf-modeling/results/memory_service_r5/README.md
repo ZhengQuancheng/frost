@@ -1,80 +1,28 @@
-# Full-line stores and constrained memory service
+# 全线存储与受限内存服务
 
-**BLOCKED; no recalibrated default is adopted.** The optional full-line path
-matches the accepted cold-write count, one read per 8,192 lines. The candidate
-also adds coherent DMA with the measured probe/pause rules and an explicit
-memory-service hypothesis. End-to-end gates remain separate from mechanism
-tests. See [every comparison](acceptance.md) and the
-[current residual audit](../../docs/memory_residuals.md).
+**已阻塞，未重新调整默认设置。** 可选的完整路径与所接受的冷写计数相匹配，每 8,192 行读取一次数据。该候选方案还包含了基于测量得到的探测/暂停规则的连贯 DMA 操作，以及明确的存储服务假设。端到端门控与机制测试是分开进行的。请参阅 [每一次比较](acceptance.md) 和 [当前剩余审计任务](../../docs/memory_residuals.md)。
 
-## Evidence
+## 证据
 
-- `rtl_probe.patch` / `rtl_probe.json`: L1D masks, gather/pair waits, sibling
-  exclusions, twin installation and home GetMZero allocation in `816a109e9`.
-  All eleven `coherence_full_line_pressure` tests pass. Counts span their
-  independent resets, not one performance window.
-- `dma_probe.patch` / `dma_probe.json`: the full-line instrumentation plus
-  resident DMA decision, probe, reply, update and grant observations. All
-  eleven tests pass; 328 read and 15 write decisions have 343 probe handshakes.
-  Slower dirty-sector observations are retained, although the capture adapter
-  explicitly supports only buffers disjoint from CPU buffers.
-- `fit_trials.json` retains the exploratory eight-trial search and its source identities.
-  `endpoint_fit.json` selects its smallest worst endpoint error, without using
-  application cycles. The final captures re-evaluate those means with the
-  final source; neither selected mean is rounded into a passing result.
-  The retained selection input keeps the exploratory configuration for provenance;
-  the replay reads its `fit.parameters` and `configuration.l2_data_cycles`.
-  `captures.json` records the actual selected configuration used for every holdout.
-- `fit_seed.json`: independently constrained R/W seed observations and the
-  four-point matched-RTL home-hit sensitivity. The chosen ten-cycle data
-  component gives 63,570 versus 64,627 cycles (-1.64%) for the L80 L2 chase.
-- `captures.json`: candidate configuration, source and measurement identities,
-  endpoint-fit history, executed/drained preparation, and all 36 distinct
-  scalar capture bodies. The accepted acquisition contains 38 groups because
-  the two random DRAM chases also appear in the other application; those
-  duplicate bodies are not independent additional model executions.
-  `captures_streams.json`, `captures_dma.json` and `captures_remaining.json`
-  retain the completed batches. Their merged source, configuration and input
-  identities agree; `execution_batches` records their content hashes.
-- `acceptance.json` / `acceptance.md`: endpoint means, every traffic/cycle
-  failure, copy pairs, continuous/periodic DMA ratios, row/bank contrasts,
-  sampled-tail limitation, historical RTL matrix and all published ceilings.
-- `model_validation.json`: the ten historical `699b7068` controls, with their
-  deliberately fixed DDR settings and full-line stores disabled.
-- `traffic_witness.json`: the final drained native-size write witness, with
-  exactly one read and no remaining store, fill or ownership records.
-- `instruction_order.json`: captured assembly identity/order and the scalar
-  operation counts, showing why these bodies are not instruction replay.
-- `bram_calibration.json`: binary-bound replay remains 190,556 cycles and
-  satisfies its unchanged 10% IPC tolerance.
-- `checks.json`: commands, result codes, log/source identities and disposition.
+- `rtl_probe.patch` / `rtl_probe.json`: L1D 掩码、收集/配对等待、兄弟节点排除、双节点安装以及归属节点的 GetMZero 分配在 `816a109e9` 中。所有 11 个 `coherence_full_line_pressure` 测试均通过。计数包括它们各自的复位次数，而不是一个性能窗口内的次数。
+- `dma_probe.patch` / `dma_probe.json`: 全线仪器监测加上驻留 DMA 决策、探测、回复、更新和授予观察。所有 11 个测试均通过，328 个读取决策和 15 个写入决策包含 343 次探测握手。虽然捕获适配器明确只支持与 CPU 缓冲区不冲突的缓冲区，但较慢的脏扇区观测仍然被保留。
+- `fit_trials.json` 保留了探索阶段的八次试验及其来源标识。`endpoint_fit.json` 选取最大端点误差最小的方案，未使用应用程序的运行周期数。最终采集时使用最终版本的源代码重新评估这两个均值，两者均未通过舍入来达到通过标准。为便于追溯，筛选输入保留了探索阶段的配置。重放时读取其中的 `fit.parameters` 和 `configuration.l2_data_cycles`。`captures.json` 记录了每个留出样本实际采用的配置。
+- `fit_seed.json`: 独立约束的 R/W 种子观测数据，以及四点匹配 RTL 归属节点检测灵敏度。所选的十周期数据结果显示，L80 L2 追踪的观测周期分别为 63,570 和 64,627 次（-1.64%）。
+- `captures.json`: 候选配置、源与测量标识、端点适配历史记录、已执行的/已释放的准备工作，以及所有 36 种不同的标量捕获体。所接受的收购包含 38 个组，因为另外两个随机的 DRAM 追踪也出现在其他应用中，这些重复的对象并非独立的额外模型执行。`captures_streams.json`、`captures_dma.json` 和 `captures_remaining.json` 保留了已完成的批次。它们的合并源、配置和输入身份是一致的，`execution_batches` 记录了它们的内容哈希值。
+- `acceptance.json` / `acceptance.md`：端点含义、每次流量/周期失败、复制对、连续/周期性 DMA 比率、行/库对比、采样尾部限制、历史 RTL 矩阵以及所有已发布的上限值。
+- `model_validation.json`：十种历史性的 `699b7068` 控制项，其 DDR 设置被故意固定，存储功能也被禁用。
+- `traffic_witness.json`: 最终被删除的本地大小写入见证数据，仅包含一个读取操作，且没有任何剩余的存储、填充或所有权记录。
+- `instruction_order.json`: 捕获的汇编代码标识/顺序以及标量操作次数，说明了为什么这些代码体不是指令重放。
+- `bram_calibration.json`: 二进制限定的重放次数仍为 190,556 次，且满足其不变的 10%IPC 容忍度。
+- `checks.json`: 命令、结果代码、日志/来源标识以及处理情况。
 
-The accepted input set is [the R4 archive](../x3_copy_pair/README.md). All 190
-qualified windows and their five-run gates remain unchanged. Read and write
-endpoint targets are 41.00984 and 28.97302 cycles, derived from occupied-slot
-counters and matched RTL boundaries. Fixed components fit those means only;
-row, bus-direction and refresh settings come from the generated configuration.
-Neither application cycles nor DMA effects choose a fit parameter. The fit's
-half-cycle mean gate is fixed before evaluation. Failed trials remain visible.
-The bounded search is not a proof that no other endpoint parameters could
-match the means; independent held-out scheduling and tail gates also fail.
+所接受的输入集为 [R4 档案](../x3_copy_pair/README.md)。所有 190 个合格的窗口及其五个运行门保持不变。读写端点目标分别为 41.00984 和 28.97302 周期，这些数值是根据占用槽位计数器以及匹配的 RTL 边界得出的。固定组件仅适用于那些特定的参数，行、总线方向和刷新设置则来自生成的配置。应用程序周期或 DMA 效果都不会选择合适的参数。在评估之前，适配的半周期平均门值就已经被固定下来了。如果尝试失败，这些失败记录仍然会显示出来。有限搜索并不能证明没有其他端点参数能够匹配目标，独立的保留调度和尾部阈值方法同样无法成功。
 
-The optional DDR implementation is an open-row, shared-bus abstraction. It
-omits complete ACT/column command scheduling and undocumented queue/batch or
-refresh-postponement policies. Scalar bodies also omit sampled CSR brackets,
-histogram updates and interrupt instructions. The endpoint histogram cannot
-validate the native sampled-load histogram. No jitter or kernel multiplier is
-introduced to conceal these differences. The model retains its historical
-translation and home/controller limitations.
+可选的 DDR 实现是一种开放行、共享总线的抽象方式。它省略了完整的 ACT/列命令调度以及未记录的队列/批处理或刷新/延期策略。标量结构体还省略了采样 CSR 括号、直方图更新以及中断指令。端点直方图无法验证原生采样加载直方图。没有引入抖动或内核乘数来掩盖这些差异。该模型仍然受到其历史限制以及归属节点/控制器的限制。
 
-## Reproduction
+## 繁殖
 
-Use the model checkout at `6e006ad68` and run from its root using the
-repository image. The board tools in that checkout use the opt-in
-stream, recall, and coherent home settings for these comparisons. Save
-outputs under the checkout so subsequent invocations can read them. Exit
-zero means the reports were written. Read `acceptance.json` for the
-gate results.
+使用位于 `6e006ad68` 的模型 checkout，并从其根目录运行，使用仓库中的镜像。该 checkout 中的板工具会使用可选的流、召回和连贯的归属节点设置来进行这些比较。将输出文件保存在 checkout 目录下，以便后续调用可以读取它们。退出零点意味着报告已经编写完成。请阅读 `acceptance.json` 以获取门控结果。
 
 ```sh
 mkdir -p tests/calibration
@@ -99,27 +47,13 @@ results_dir=$(mktemp -d tests/calibration/full-line-service.XXXXXX)
   --out "$results_dir/full-line-traffic.json"
 ```
 
-The final model suite passes all 346 tests and the trace suite passes both tests.
-The full fast suite initially reports 5,235 passes and two stale source-identity
-failures. After the binary replay and numerical studies were rerun and their
-identities refreshed, both failing tests passed in the complete model-suite
-rerun. The initial full-suite exit remains recorded as 1; no failure or
-tolerance is erased from the check record.
+最终的模型套件通过了所有 346 项测试，而追踪套件也通过了这两项测试。完整的快速套件最初报告了 5,235 次通过，以及两次源身份失效的情况。在重新运行二进制重放和数值研究，并刷新其身份之后，两个失败的测试在完整的模型套件重新运行中都通过了。最初的全套测试失败记录仍然被记录为 1，检查记录中没有删除任何失败或容忍情况。
 
-The historical validation exits 1 because three comparisons exceed 5%.
-To replay retained service parameters without fitting again, replace `--fit`
-and the seed path with `--parameters` pointing to `captures.json`.
+历史验证结果为 1，因为有三项比较的超过比例超过了 5%。为了在不重新拟合的情况下重新执行保留的服务参数，请将 `--fit` 和种子路径替换为指向 `captures.json` 的 `--parameters`。
 
-To reproduce either probe, use a separate detached worktree at
-`816a109e98801dbb7272e49db90393d74bf5ffe4`, apply the corresponding patch with
-`git apply --unidiff-zero`, then run
-`./scripts/frost.py cocotb coherence_full_line_pressure` there. Apply each patch
-independently to the uninstrumented source; the DMA patch already includes the
-full-line probe. The wrapper cleans `tests/` before simulation. The JSON
-records retain source, image and log identities, test outcomes and stage
-counts. The source tree used for model changes contains no probe RTL edits.
+要重现任一探测，请在 `816a109e98801dbb7272e49db90393d74bf5ffe4` 处使用独立的分离工作树，应用相应的补丁到 `git apply --unidiff-zero`，然后在 `./scripts/frost.py cocotb coherence_full_line_pressure` 处运行仿真。分别将每个补丁独立地应用到未经过处理的源代码中，DMA 补丁已经包含了完整的探测功能。仿真前，包装程序会清理 `tests/`。 JSON 记录保留了源代码、镜像、日志信息、测试结果以及阶段计数。用于模型修改的源代码树中不包含任何探测级的 RTL 编辑内容。
 
-The two fast-suite commands are:
+这两个快速套件命令是：
 
 ```sh
 ./scripts/frost.py run python3 -m pytest tests \

@@ -1,106 +1,58 @@
-# Vector HPM events
+# 向量 HPM 事件
 
-With `VECTOR=1`, write a selector below to bits 55:0 of any
-`mhpmevent3..10`. No profiling counter bank is required. With `VECTOR=0`
-these selectors read back as zero and disable counting. Bits 63:60 retain
-the ordinary Sscofpmf overflow and privilege controls. A high bit anywhere
-in 55:6 cannot alias this range. At reset no event is selected.
+使用 `VECTOR=1`，在 `mhpmevent3..10` 的 55:0 位位置写入一个选择器。不需要使用性能分析计数器组。使用 `VECTOR=0` 时，这些选择器会读取回零，并禁用计数功能。63:60 位保留常规的 Sscofpmf 溢出和特权控制功能。55:6 范围内的任何高位位都不能用于别名此范围。复位时没有任何事件被选中。
 
-Each event adds **at most one per cycle**. All values in the first column
-are hexadecimal. The Linux [raw event mapping](../linux/README.md#vector-events-through-perf)
-uses the same numbers.
+每个事件都会增加 **每个周期最多一个**。第一列中的所有数值都是十六进制表示的。Linux 中的 [原始事件映射](../linux/README.md#vector-events-through-perf) 也使用相同的数字表示方式。
 
-| Code | Event | One count |
+| 代码 | 事件 | 一次计数 |
 | --- | --- | --- |
-| 020 | VEC_ACTIVE_CYC | Non-idle arithmetic backend (including queue, push or issue), memory descriptor or busy VMU, active memory head, head check or off-head operation |
-| 021 | VEC_USEFUL_GRP_BEAT | Valid group E2 with a nonempty active mask. Also covers the disjoint non-product integer paths, one active reduction input beat (up to 256 bits; 128 bits at VLEN 128), 64-bit mask logic write, active 64-bit mask-unit beat (prefix scans, `viota.m`, `vid.v`), active full-`VLEN` slide or scalar-gather beat, active pipelined vector-gather or `vcompress.vm` element, active packed fixed-point, carry, borrow or extension beat, collected integer divide element, or scalar insert |
-| 022 | VEC_USEFUL_MUL_BEAT | First product stage with any active element, including packed dots and widening products |
-| 023 | VEC_USEFUL_DOT4_BEAT | Subset of 022 with a packed dot tag and an active e32 accumulator |
-| 024 | VEC_USEFUL_FP_BEAT | Active stream return, active serial launch, active ordered feedback launch, addition in the sum unit, active min/max reduction stream beat, or granted register broadcast. Simultaneous ones count once |
-| 025 | VEC_USEFUL_CRYPTO_BEAT | Active first-stage beat for carry-less multiply, AES, GHASH or SHA-2 |
-| 026 | VEC_USEFUL_VMU_LD_BEAT | Enabled VMU write to the VRF with at least one byte enabled |
-| 027 | VEC_USEFUL_VMU_ST_BEAT | Accepted coherent store sector at the line client, regardless of response time |
-| 028 | VEC_STALL_ISSUE_FE | Queue pressure holding commit, head X_WAIT, or an empty queue with a previously live arithmetic ROB head and no pending push |
-| 029 | VEC_STALL_RAW_DEP | Stalled arithmetic queue with blocked group read, uncleared eligible integer or crypto stream, or conflicting FP owner |
-| 02a | VEC_STALL_W0_PORT_CONFLICT | Stalled queue with a different class occupying the engine, a compare blocking a group, a non-group issue interlock, or a denied port 4 request (even without a queued instruction) |
-| 02b | VEC_STALL_MEM_HAZARD_DESC | Stalled queue with a VMU register conflict or an older waiting descriptor without a group bypass |
-| 02c | VEC_STALL_MEM_STARVE_VMU | Outstanding load sector without a writeback candidate, head waiting for span admission, or page 0/1 walk request or wait |
-| 02d | VEC_STALL_EXEC_REFILL_ITER | Streaming FP address/read/capture/extract, scalar insert sequence (ADDRESS through ADVANCE), integer divide pool (DIV_ADDR through DIV_WRITE), or head memory HM_RUN state |
-| 02e | VEC_VRF_W0_W1_CONCURRENT | Both VRF write strobes on the same edge |
-| 02f | VEC_VS_CFG_OR_TRAP_EVENT | Configuration commit, explicit vstart write, VS Off to Initial or transition into Dirty, or M/S illegal instruction trap with OP-V, OP-VE or vector memory encoding in tval |
+| 020 | VEC_ACTIVE_CYC | 非空闲算术后端（包括发射、队列、推送或发射操作）、内存描述符或繁忙的虚拟机器单元、活动内存头、头检查或非头操作 |
+| 021 | VEC_USEFUL_GRP_BEAT | 有效的 E2 组，具有非空的活动掩码。还涵盖了不相交的非乘积整数路径、一个活跃的减少输入传输拍（最多 256 位，在 VLEN 为 128 时为 128 位）、64 位掩码逻辑写入、活跃的 64 位掩码单元传输拍（前缀扫描、`viota.m`、`vid.v`）、活跃的全 `VLEN` 滑动或标量收集传输拍、活跃的流水线向量收集或 `vcompress.vm` 元素、活跃的打包定点运算、进位操作，传输拍、收集的整数除法元素，或标量插入 |
+| 022 | VEC_USEFUL_MUL_BEAT | 包含任何活性元素的第一产品阶段，包括密集点状元素和扩展型产品 |
+| 023 | VEC_USEFUL_DOT4_BEAT | 带有填充点标签和活跃 e32 累加器的 022 标签子集 |
+| 024 | VEC_USEFUL_FP_BEAT | 传输拍返回、主动串行启动、主动有序反馈启动、在求和单元中的添加、主动最小/最大减少传输拍，或授予的寄存器广播。同时发生的事件计一次。 |
+| 025 | VEC_USEFUL_CRYPTO_BEAT | 无进位乘法、AES、GHASH 或 SHA-2 的主动第一级传输拍 |
+| 026 | VEC_USEFUL_VMU_LD_BEAT | 启用了 VMU 向 VRF 写入至少一位数据 |
+| 027 | VEC_USEFUL_VMU_ST_BEAT | 在缓存行级别的客户端处接受的连贯存储部分，无论响应时间如何 |
+| 028 | VEC_STALL_ISSUE_FE | 队列压力导致提交被阻塞，队列头为 X_WAIT，或者队列为空，且之前存在活跃的算术 ROB 头，但没有待处理的推送操作 |
+| 029 | VEC_STALL_RAW_DEP | 存在停顿的算术队列，且存在被阻塞的组读取、未清除的符合条件的整数或加密流，或者浮点数的所有者存在冲突 |
+| 02a | VEC_STALL_W0_PORT_CONFLICT | 发射了发射机，但被不同类别的停顿所占据，比较操作阻塞了某个组，非组的发射机出现了互锁问题，或者端口 4 的请求被拒绝了（即使没有队列中的指令） |
+| 02b | VEC_STALL_MEM_HAZARD_DESC | 存在 VMU 寄存器冲突或较早的等待描述符但没有旁路组的停顿队列 |
+| 02c | VEC_STALL_MEM_STARVE_VMU | 没有写回候选者的未加载加载扇区，处于等待跨页访问状态，或者没有页面 0/1 的读写请求或等待 |
+| 02d | VEC_STALL_EXEC_REFILL_ITER | 流式处理 FP 地址/读取/捕获/提取、标量插入序列（从 ADDRESS 到 ADVANCE）、整数除法池（从 DIV_ADDR 到 DIV_WRITE），或头部内存 HM_RUN 状态 |
+| 02e | VEC_VRF_W0_W1_CONCURRENT | 两个 VRF 的写入脉冲发生在同一边缘上 |
+| 02f | VEC_VS_CFG_OR_TRAP_EVENT | 配置提交、明确的 vstart 写入、从正常状态转变为脏状态，或者由于 M/S 非法指令陷入，且 OP-V、OP-VE 或向量内存编码出现在 tval 中 |
 
-A stalled queue is nonempty with no dequeue on that edge. Within 029–02b
-the priority is memory, port, then dependency. These are observed conditions.
-For example a denied early reservation need not delay a read. They are
-neither exhaustive nor exclusive of other events. An older instruction can
-be producing results while a younger one waits. An FP instruction that waits
-behind one sharing its ports with packed dots counts in 029 only when their
-registers conflict. 02e measures actual writes and generally occurs at a
-different stage from the useful pulses. Do not subtract it from the sum of
-the issue and return events. Multiple reasons for 02f on the same edge
-produce one pulse.
+一个停顿的队列仍然是非空的，且在该队列上没有出队操作。在 029–02b 中，优先级依次为内存、端口，然后是依赖性。这些都是可以观察到的状态。例如，被拒绝的提前预约并不一定会延迟读取操作。这些状态既不是穷尽的，也不会排除其他事件的可能性。较早的指令可以在较晚的指令等待时继续产生结果。一个等待的 FP 指令，如果将其端口与打包的点共享，那么只有在它们的寄存器发生冲突时，才会对 029 产生影响。02e 则衡量实际的写入操作，通常发生在与有用脉冲不同的阶段。不要将其从发射和返回事件的总和中减去。同一边缘上出现 02f 的多个原因会产生一个脉冲。
 
-## Sampling and utilization
+## 采样与利用
 
-The observer samples at edge e, registers the event vector at e+1 and
-crosses to the CPU transport register at e+2. The CSR file generates 02f
-locally on the same schedule. It qualifies the pulse at e+3 with the
-privilege sampled at e and the selector and inhibit controls in force at
-qualification. The ordinary staged increment adds at e+4. A counter write
-discards a pending increment. The observer has no output to the scheduler,
-VRF or memory controls. The counter width, adders and overflow path are
-unchanged.
+观察者在线向量 e 处进行采样，记录在线向量 e+1 处的事件向量，然后传输到在线向量 e+2 处的 CPU 传输寄存器。CSR 文件在同一时间表中本地生成 02f。在线向量 e+3 处的脉冲具有在线向量 e 处采样的权限，且资格确认时使用的选择器和抑制控制也生效。普通的递增操作在 e+4 处进行。计数器写入操作会丢弃未处理的递增操作。观察者没有向调度器、VRF 或内存控制器输出任何数据。计数器的位数、加法器以及溢出路径均保持不变。
 
-Program selectors with counting inhibited. Drain before opening a window and
-before inhibiting it again. A zero-vl vector load followed by a memory fence
-orders older vector work. Allow at least four further edges after the last
-observation and one after inhibiting before reading. Use counter 9 selector
-9 for elapsed cycles and 020 for active cycles. These denominators answer
-different questions.
+具有计数抑制功能的程序选择器。在打开窗口之前以及再次抑制之前进行排水操作。先加载一个零向量，然后使用内存屏障来排序较早的向量操作。在最后一次观察之后，至少允许再进行四次边缘操作，在抑制之后，再进行一次边缘操作，然后再进行读取操作。使用计数器 9 和选择器 9 来表示经过的循环次数，使用 020 来表示活跃的循环次数。这些数值分别用于回答不同的问题。
 
-For a full homogeneous train, each useful beat occupies K slots. The
-four-number entries give the element counts for e8, e16, e32 and e64 in
-that order. For mixed-width group ALU operations, use the larger element
-width. Packed fixed-point operations use the destination width even when
-a narrowing instruction reads two source registers in one beat.
+对于完整的同质传输拍，每个有用的传输拍占用 K 个槽位。四个数字分别表示 e8、e16、e32 和 e64 元素的个数。对于混合宽度的组 ALU 操作，应使用元素宽度较大的传输拍。传输拍固定的运算方式会使用目标寄存器的宽度，即使某个指令需要在一个传输拍内读取两个源寄存器。
 
-| Operation | Slot unit | K at VLEN 256 | K at VLEN 512 |
+| 操作 | 插槽单元 | K 在 VLEN 256 中 | K 在 VLEN 512 中 |
 | --- | --- | ---: | ---: |
-| Group ALU, slides and scalar-index gathers | Elements | 32/16/8/4 | 64/32/16/8 |
-| Packed fixed point, carry, borrow and extension | Elements | 32/16/8/4 | 32/16/8/4 |
-| Integer reductions | Input elements | 32/16/8/4 | 32/16/8/4 |
-| Ordinary multiply on the four-lane product path | Elements | 32/16/8/4 | 32/16/8/4 |
-| Widening multiply on the four-lane product path | Input elements at e8/e16/e32 | 16/8/4 | 16/8/4 |
-| Packed dot products on the four-lane product path | Byte products | 32 | 32 |
-| FP arithmetic, comparisons and min/max reductions | Elements | 2 or 4 | 2 or 4 |
-| FP conversions, divides, square roots and estimates | Elements | 2 | 2 |
-| FP register broadcasts | Elements at e16/e32/e64 | 16/8/4 | 32/16/8 |
-| Scalar insert, serial FP, ordered FP feedback, vector-index gathers and compress | Elements | 1 | 1 |
-| Integer divide and remainder | Collected elements | 1 | 1 |
-| Crypto AES, GHASH and SHA-256 | 128-bit groups | 2 | 2 |
-| SHA-512 | 256-bit groups | 1 | 1 |
-| Carry-less multiply | 64-bit elements | 4 | 4 |
-| Mask logic and prefix scans | Mask bits | 64 | 64 |
-| `viota.m` and `vid.v` | Elements | 8/4/2/1 | 8/4/2/1 |
-| Aligned full vector memory sectors | Bytes | 32 | 32 |
+| ALU 组、滑动指令和标量索引集合 | 要素 | 32/16/8/4 | 64/32/16/8 |
+| 打包的定点、进位、借位及扩展 | 要素 | 32/16/8/4 | 32/16/8/4 |
+| 整数缩减 | 输入元素 | 32/16/8/4 | 32/16/8/4 |
+| 四通道乘积路径上的普通乘法操作 | 要素 | 32/16/8/4 | 32/16/8/4 |
+| 在四通道的产品路径上实现扩展倍数 | 输入元素位于 e8/e16/e32 位置 | 16/8/4 | 16/8/4 |
+| 四通道乘积路径上的打包点积 | 字节产品 | 32 | 32 |
+| FP 算术、比较操作以及最小/最大值的缩减 | 要素 | 2 或 4 | 2 或 4 |
+| 浮点运算、除法、平方根计算与估算 | 要素 | 2 | 2 |
+| FP 寄存器广播 | e16/e32/e64 处的元素 | 16/8/4 | 32/16/8 |
+| 标量插入、串行浮点运算、有序浮点反馈、向量索引采集与压缩 | 要素 | 1 | 1 |
+| 整数除法与余数计算 | 收集的元素 | 1 | 1 |
+| Crypto AES、GHASH 和 SHA-256 | 128 位组 | 2 | 2 |
+| SHA-512 | 256 位组 | 1 | 1 |
+| 无进位乘法 | 64 位元素 | 4 | 4 |
+| 掩码逻辑与前缀扫描 | 掩码位 | 64 | 64 |
+| `viota.m` 和 `vid.v` | 要素 | 8/4/2/1 | 8/4/2/1 |
+| 对齐的完整向量内存扇区 | 字节 | 32 | 32 |
 
-Fractional multiply contributes to event `021` only. A packed arithmetic
-beat covers up to 128 bits at VLEN 128 and 256 bits at VLEN 256 or 512.
-Use the destination width for fixed point and extensions, and the input
-width for carry and borrow, including mask results. Each packed dot beat
-produces eight e32 accumulators. Group beats can span
-a full destination register for `vslideup`, `vslidedown`,
-`vslide1up`, `vslide1down` and `vrgather.vx` or `vrgather.vi`.
-A vector-index gather (`vrgather.vv` or `vrgatherei16.vv`) processes an
-element per beat.
-For integer divides, event `021` counts at most one collected element per
-cycle even if all four lanes return together. An integer reduction with any
-active input counts a partial beat once.
+传输拍仅对事件 `021` 产生影响。在 VLEN 为 128 时，打包算术传输拍可覆盖多达 128 位的数据，在 VLEN 为 256 或 512 时，可覆盖 256 或 512 位的数据。使用目标位宽来处理定点数和扩展数据，而输入位宽则用于处理进位和借位信息，包括掩码结果。每个传输拍会产生八个 e32 累加器。组传输拍可以覆盖 `vslideup`、`vslidedown`、`vslide1up`、`vslide1down` 和 `vrgather.vx` 或 `vrgather.vi` 的完整目标寄存器。向量索引收集器（`vrgather.vv` 或 `vrgatherei16.vv`）则按每个传输拍处理一个元素。对于整数传输拍，事件 `021` 每周期最多计数一个收集到的元素，即使所有四个通道同时返回数据。任何活跃的输入的整数减少都会计一次部分传输拍。
 
-Report 100 × useful slots / (K × elapsed cycles). Test 80% with integer
-cross multiplication. For a known mask or tail, weight beats by the actual
-active slots. For arbitrary mixtures the events measure beat duty only.
-An all-inactive beat contributes zero. The bus provides no per-element
-population count, uncached head traffic count or committed-instruction
-attribution. Off-head work and canceled memory operations can contribute
-activity. Profile one instruction class at a time for attribution.
+报告 100×有效槽位/（K×经过的循环次数）。以整数交叉乘法进行 80%的测试。对于已知的掩码或尾部，权重与实际活跃的槽位相对应。对于任意混合情况，事件仅衡量传输拍的占用量。完全不活跃的传输拍贡献为零。该总线不提供每个元素的占用计数、未缓存的头部流量计数或指令的提交分配情况。离头部的工作和取消的内存操作可能会贡献活动。一次只分析一个指令类以进行分配。

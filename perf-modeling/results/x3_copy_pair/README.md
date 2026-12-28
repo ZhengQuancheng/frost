@@ -1,29 +1,14 @@
-# X3 capture audit and memory-service constraints
+# X3 捕获审计与内存服务限制
 
-This directory holds both the PR #677 X3 capture audit (`audit.json`,
-`duty_validation.json`, `image_identity.json`) and the memory-service
-calibration inputs derived from the 160 qualified nonperiodic windows and 30
-corrected periodic-DMA windows (`manifest.json`, `measurements.jsonl`,
-`refresh_samples.json`, `service_calibration.json`, `model_validation.json`,
-`historical_service_bound.json`, `checks.json`).
+该目录中包含了 PR #677 X3 捕获审计结果（`audit.json`、`duty_validation.json`、`image_identity.json`），以及从 160 个合格的非周期性窗口和 30 个经过修正的周期性 DMA 窗口中得到的内存服务校准输入数据（`manifest.json`、`measurements.jsonl`、`refresh_samples.json`、`service_calibration.json`、`model_validation.json`、`historical_service_bound.json`、`checks.json`）。
 
 ---
 
-## X3 capture audit
+## X3 捕获审计
 
-The session used hardware/software revision `816a109e98801dbb7272e49db90393d74bf5ffe4`
-with profiling counters enabled at the recorded CPU clock. The retained
-image SHA-256 is `cb3721740ac176e4b74a2ab1b255190707c43e1a696a3a026ec191e2001956c1`;
-an independent read of the saved image matches it. The DDR configuration is
-MT40A1G16RC-062E, ROW_COLUMN_BANK, one rank, one bank-group bit, two bank bits,
-72 data/ECC bits and ECC enabled. All twelve before/after/per-run ECC reports
-are clean. The original implementation and clock configuration reports are retained in
-the operator session.
+该会话使用了硬件/软件版本 `816a109e98801dbb7272e49db90393d74bf5ffe4`，并且在记录的 CPU 时钟时刻启用了性能分析计数器。保留的镜像的 SHA-256 哈希值为 `cb3721740ac176e4b74a2ab1b255190707c43e1a696a3a026ec191e2001956c1`，对保存的镜像进行独立读取后，结果与之一致。时钟配置为 MT40A1G16RC-062E，ROW_COLUMN_BANK，一等级，一个存储组，两个存储单元，72 个数据/ECC 位，且启用了 ECC 功能。所有十二份运行前/运行后/ECC 报告均无错误。原始的实现方案和时钟配置报告被保留在操作员会话中。
 
-The source logs and executables remain in the operator's original
-`perfcapture_u08/runs` directory. `audit.json` binds every retained input by
-SHA-256. Set `session_dir` to the session's path relative to the repository
-root so the container can read it. Then run the audit.
+源日志和可执行文件仍保存在操作员的原始 `perfcapture_u08/runs` 目录中。`audit.json` 使用 SHA-256 算法对每个保留的输入进行绑定。将 `session_dir` 设置为相对于仓库根目录的会话路径，以便容器能够读取它。然后运行审计操作。
 
 ```sh
 mkdir -p tests/calibration
@@ -32,45 +17,21 @@ results_dir=$(mktemp -d tests/calibration/x3-capture-audit.XXXXXX)
   "$session_dir" --out "$results_dir/capture-audit.json"
 ```
 
-The audit reparses the raw UART, compares it with the saved measurements,
-checks executable hashes against the manifest, and compares entry points and
-every loaded segment, including permissions and BSS extents. Each application's
-five ELF files differ in metadata but execute identical loaded programs.
-It also checks the saved DDR IP hashes, ECC reports and five-run analysis gates.
+审计人员重新解析原始的 UART 数据，将其与保存的测量结果进行比较，检查与清单中记录的哈希值是否一致，并比较入口点以及所有加载的段，包括权限和 BSS 扩展区。每个应用程序的五个 ELF 文件在元数据上有所不同，但执行的加载程序是相同的。它还检查保存的 DDR IP 哈希值、ECC 报告以及五次运行分析的结果。
 
-### Why the initial session returned 4
+### 为什么初始会话返回了 4
 
-`CAPTURE_ISR` was emitted only by `CaptureServiceMonitor` in cocotb. It watches
-handler PCs and adjacent retirement signals and appends the observed count and
-cycle bracket to a simulation log. Firmware emitted no such record: its
-`isr_cycles` field starts after the compiler prologue and ends before the
-compiler epilogue and MRET. The 141 hardware counters are present; none exposes
-this per-interrupt retirement bracket. General flush and commit-stall counters
-are not a substitute for all entry, save/restore and return costs.
+在 cocotb 中，`CAPTURE_ISR` 仅由 `CaptureServiceMonitor` 发出。它监控处理器的 PC 值以及相邻的指令退休信号，并将观察到的计数和周期范围添加到仿真日志中。固件并未产生这样的记录：其 `isr_cycles` 字段在编译器序言之后开始，在编译器结尾和 MRET 之前结束。存在 141 个硬件计数器，没有一个计数器显示了这种每次中断后的指令退休结构。一般的冲刷和提交停顿计数器并不能替代所有的数据写入、保存和恢复操作的成本。
 
-The parser therefore left `periodic_duty_valid=null` for all six periodic
-windows in each of five runs. The final result contains exactly 30 unmeasured
-items, no measured gate failures and no repeat requests. Exit 4 was the older
-procedure's acquisition-only exception; it never established native periodic
-duty. Those 30 rows remain excluded from periodic calibration.
+因此，解析器为每次五次运行中的所有六个周期性窗口都保留了 `periodic_duty_valid=null`。最终结果中恰好有 30 个未测量的项目，没有测量到的门故障，也没有重复请求。退出 4 是较早程序中的仅采集例外情况，它从未建立原生周期性职责。那 30 行数据仍被排除在定期校准之外。
 
-### Data retained from the initial session
+### 初始会话中保留的数据
 
-All ten executions passed their functional checks, emitted ordered framing-2
-records with all 141 counters, and passed the requested repetition checks.
-The 160 nonperiodic windows (125 copy_pair and 35 dram_timing) pass the analysis
-gates independently. Continuous DMA remains busy at every window end, refused
-starts are zero, and writeback occupancy integrals have the expected ordering.
-All refresh captures retain 16,384 histogram samples without overflow and
-4,096 ordered deltas. The histogram mode is 88 cycles in all five runs.
-Legacy counters 0 through 105 still include setup and are diagnostic only;
-cache counters, HPM and instret use the documented tight windows.
+所有十次执行都通过了功能检查，生成了包含所有 141 个计数器的有序 framing-2 记录，并且通过了要求的重复检查。160 个非周期性窗口（125 个 copy_pair 和 35 个 dram_timing）能够独立通过分析门。连续 DMA 在每个窗口结束时都处于忙碌状态，拒绝启动的次数为零，写回占用积分的顺序符合预期。所有刷新捕获都保留了 16,384 个直方图样本，且没有溢出情况，同时保留了 4,096 个有序的增量。在所有五次运行中，直方图模式均为 88 个周期。 0 到 105 的缓存计数器仍然包含设置信息，仅用于诊断目的，缓存计数器、HPM 以及接口使用规定的严格时间窗口。
 
-Selected medians below use cycles per 64-byte line for streams, cycles per hop
-for chases, and cycles per load for the other DRAM kernels. The chase result is
-end-to-end service, not a value to copy directly into `DdrConfig.latency_cycles`.
+以下选定的中位数中，加载的加载周期以每 64 字节线路为单位，追逐的循环周期以每次跳跃为单位，其他 DRAM 内核的加载周期也以每加载为单位。追逐的结果是一种端到端的服务，而不是可以直接复制到 `DdrConfig.latency_cycles` 中的数值。
 
-| Application | Kernel | Median cycles | Spread | Cycles/unit | Prefetch share | Mean write response |
+| 应用程序 | 内核 | 中位周期 | 传播 | Cycles/unit | 预取份额 | 平均写入响应时间 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | copy_pair | copy_steady_h1 | 5,560,329 | 0.1376% | 84.8439 | 32.064% | 33.718 |
 | copy_pair | copy_steady_h2 | 5,582,042 | 0.0783% | 85.1752 | 24.792% | 33.714 |
@@ -88,113 +49,57 @@ end-to-end service, not a value to copy directly into `DdrConfig.latency_cycles`
 | dram_timing | row_hits | 1,083,844 | 0.0056% | 66.1526 | 0.000% | — |
 | dram_timing | seven_banks | 435,803 | 0.0158% | 26.6058 | 0.000% | — |
 
-The full per-kernel table and source identities are in `audit.json`. Five
-identical executions satisfy the 1% chase and 2% throughput spread limits.
-Neither the missing periodic observation nor a session-wide exit 4 changes
-these independent records into failed measurements.
+每个内核的完整表格以及来源标识都存储在 `audit.json` 中。五次相同的执行满足 1%的追踪要求和 2%的吞吐量分布限制。无论是缺失的周期性观测数据，还是整个会话范围内的退出 4，都不会将这些独立的记录转变为失败的测量结果。
 
-### Periodic duty repair and qualification
+<a id="periodic-duty-repair-and-qualification"></a>
 
-The repaired firmware prints `CAPTURE_DUTY` bounds from each scheduled timer
-deadline through a checkpoint after returning to the interrupted kernel. Entry
-delay, store-queue drain, save/restore, MRET and return recovery are inside the
-interval. Normal work up to the checkpoint makes the bound conservative. A
-cycle/time bracket checks the fixed clock offset. For each window in
-simulation the total observed request-to-normal-retirement cycles must
-fit inside the firmware total with matching interrupt counts. The summed
-firmware bound must be below 0.5% of the window and at most 0.4% of
-`interrupts × 131072` cycles. The latter compares the window average.
-Checkpoint instructions are part of the periodic workload.
+### 定期维护与鉴定
 
-Follow [the exact rerun procedure](../../../sw/apps/copy_pair/rerun_periodic.md):
-five periodic-only executions, mask `0x080`, shift 0, with the R5 software SHA
-and the existing identified image. The final checked exit must be 0. The old
-full-session files stay unchanged, and the new periodic series is kept
-separate. `duty_validation.json` records the completed qualification and source
-identities.
+修复后的固件在返回被中断的内核后，会通过检查点打印出每个预定定时器截止时间的 `CAPTURE_DUTY` 边界。进入延迟、存储队列排水、保存/恢复、MRET 以及返回恢复操作都发生在该区间内。在指令退休之前进行的常规检查会使约束保守。一个周期/时间区间会检查固定的时钟偏移。在仿真中的每个窗口内，观察到的指令退休周期总数必须符合固件中的限制，并且中断计数也要匹配。累积的固件占用量必须低于窗口大小的 0.5%，且最多不超过 `interrupts × 131072` 周期数的 0.4%。后者是相对于窗口平均值而言的。检查点指令属于周期性工作负载的一部分。
 
-The scaled executions at latencies 38, 80 and 160 pass these checks.
-Reparsing only the executable's UART lines also passes the duty gates.
-The cycles-per-interrupt maximum below is the largest window average at
-each latency.
+遵循 [精确的重新运行程序](../../../sw/apps/copy_pair/rerun_periodic.md)：进行五次仅周期性执行的操作，屏蔽 `0x080`，移位 0，使用 R5 软件 SHA，并采用已识别的现有镜像。最终检查的退出值必须为 0。旧的完整会话文件保持不变，新的周期性序列则单独保存。 `duty_validation.json` 记录了已完成的资格认证和来源身份信息。
 
-| Latency | Maximum window average (cycles/interrupt) | Maximum window duty | Maximum steady duty | Minimum reserve against 0.5% |
+在延迟为 38、80 和 160 时，经过缩放后的执行结果通过了这些检查。仅重新解析可执行文件的 UART 线路也通过了职责门控的测试。下方的每中断周期最大次数是在每个延迟下最大的平均窗口值。
+
+| 延迟 | 最大窗口平均值（周期/中断） | 最大窗口 duty | 最大稳定负载 | 针对 0.5%的最低储备 |
 | --- | ---: | ---: | ---: | ---: |
 | 38 | 297.600 | 0.2130% | 0.2271% | 54.59% |
 | 80 | 323.000 | 0.2329% | 0.2464% | 50.71% |
 | 160 | 299.667 | 0.2142% | 0.2286% | 54.27% |
 
-The shortest L38 stride window contains an interrupt. All windows have zero
-refused starts. The schedule remains 2,048 bytes every 131,072 cycles;
-the strict 0.5% window gate and 0.4% steady qualification gate are unchanged.
-Six nonperiodic program selections have identical loaded segments before
-and after the repair.
+最短的 L38 步长窗口包含一个中断。所有窗口的起始值均为零。调度周期仍为每 131,072 个周期 2,048 字节，严格的 0.5%窗口门限和 0.4%的稳定资格门限保持不变。六个非周期性程序选择在修复前后加载的段是相同的。
 
 ---
 
-## Memory-service capture constraints
+## 内存服务捕获约束
 
-The combined 190-window dataset (160 nonperiodic windows from the initial
-session plus 30 corrected periodic-DMA windows from `1e9dcafc03f551b114af126bd32395842e745cd4`)
-supplies the independent memory-service constraints for the optional full-line,
-DMA and DDR4 experiments. Historical RTL and regression status remain visible
-in the [residual audit](../../docs/memory_residuals.md). No default
-configuration is changed and no per-kernel correction is applied.
+这 190 个窗口的数据集（初始会话中有 160 个非周期性窗口，以及来自 `1e9dcafc03f551b114af126bd32395842e745cd4` 的 30 个修正后的周期性 DMA 窗口）为可选的完整线路、DMA 和 DDR4 实验提供了独立的内存服务约束条件。历史 RTL 代码和回归状态在 [剩余审计](../../docs/memory_residuals.md) 中仍然可见。没有默认配置发生更改，也没有对每个内核进行修正。
 
-### Inputs and provenance
+### 输入与来源
 
-- `manifest.json`: hardware and program revisions, source hashes, generated
-  DDR configuration, executable/assembly/capture/ECC identities, and accepted
-  versus excluded window counts. CPU units use the recorded period. All
-  comparisons use cycles, without substituting another platform's clock.
-- `measurements.jsonl`: 190 accepted windows, every raw PAIR line and counter,
-  and the complete-handler duty observations. Five executions cover each
-  of 38 application/kernel groups. The original 30 periodic windows remain
-  explicitly excluded by identity; only their corrected replacements enter
-  this file. Input qualification status and the exclusion reason are retained.
-- `refresh_samples.json`: five complete histograms and ordered sample prefixes.
-- `service_calibration.json`: counter-derived endpoint estimates, per-kernel
-  medians/ranges, all pair and DMA ratios, row/bank contrasts, refresh tails,
-  and a drained model transaction-count witness at three service latencies.
-- `model_validation.json`: rerun of all ten historical RTL comparisons.
-- `historical_service_bound.json`: rerun of the conditional historical
-  regression bound with the merged source identities.
-- `checks.json`: commands, source/output identities, software checks and
-  unchanged historical residuals. Numerical acceptance and software checks
-  have separate results.
+- `manifest.json`：硬件和程序的修订版本、源代码哈希值、生成的 DDR 配置信息、可执行/汇编/捕获/ECC 标识，以及被接受的与被排除的窗口数量。CPU 单元使用记录的周期作为计算单位。所有比较都使用周期作为单位，而不会使用其他平台的时钟。
+- `measurements.jsonl`: 共有 190 个被接受的窗口，每一条原始 PAIR 记录以及计数器数据，还有完整的处理器职责记录。每个 38 个应用程序/内核组对应有五次执行记录。原本的 30 个周期性窗口被明确排除在外，只有经过修正后的替代窗口才被记录在这个文件中。输入资格状态及排除原因保持不变。
+- `refresh_samples.json`: 五个完整的直方图以及有序的样本前缀。
+- `service_calibration.json`: 由计数器派生的端点估计值，每个内核的中位数/范围，所有配对和 DMA 比率，行/银行对比，刷新尾部，以及在三种服务延迟下的耗尽模型事务计数见证。
+- `model_validation.json`: 重新执行所有十次历史 RTL 比较。
+- `historical_service_bound.json`: 使用合并后的源身份条件性历史回归边界的重新运行。
+- `checks.json`：命令、源/输出标识、软件检查以及未改变的历史残差。数值验收结果和软件检查的结果是分开的。
 
-The hardware revision is `816a109e98801dbb7272e49db90393d74bf5ffe4`. The corrected
-periodic program is `1e9dcafc03f551b114af126bd32395842e745cd4`. The accepted
-nonperiodic observations come from the first acquisition, not the superseded
-periodic observations in the same input file. All 15 per-execution ECC reports
-are clean. File hashes retain provenance without importing generated IP source.
+硬件版本为 `816a109e98801dbb7272e49db90393d74bf5ffe4`。修正后的周期性程序为 `1e9dcafc03f551b114af126bd32395842e745cd4`。所接受的非周期性观测数据来自第一次采集的数据，而非同一输入文件中被替换的周期性观测数据。所有 15 份每次执行后的 ECC 报告均无问题。文件哈希值能够保留文件的来源信息，而无需导入生成的 IP 地址。
 
-### Calibration boundary
+<a id="calibration-boundary"></a>
 
-Matched-source serial simulation controls measure fill-slot residence as
-`DDR_MODEL_LATENCY + 12`, apart from zero/one occupied-slot boundary edge.
-The write control measures sent-slot residence as `DDR_MODEL_LATENCY + 5`.
-Counter 120 is fill occupancy; counter 134 is sent writeback occupancy;
-counter 117 counts accepted writes. Neither occupancy is silently treated
-as the controller's latency parameter.
+### 校准边界
 
-The clean random chase gives a read parameter **41.00984**, and the
-read-dirty write responses give **28.97302** (`Wr/Rd = 0.70649`). Rounded
-behavioral RTL inputs would be 41 and 29. The calibration uses no application
-throughput target. These are constraints for a correctly staged model, not a
-change to constructor defaults.
+仿真中，匹配源序列仿真控制将填充位占用情况标记为 `DDR_MODEL_LATENCY + 12`，除了零/一占用位的边界边缘。写回控制将发送位占用情况标记为 `DDR_MODEL_LATENCY + 5`。计数器 120 表示填充位占用情况，计数器 134 表示写回位占用情况，计数器 117 则统计已接受的写操作次数。这两种占用情况都不会被默默地视为控制器的延迟参数。
 
-The L38/L80 interpolation in the report is explicitly a control calculation.
-It is not a new simulation, a pipeline prediction, or validation of distinct
-read/write parameters. Original controls share the two latencies.
+这种纯粹的随机追踪过程会给出一个读取参数 **41.00984**，而读取-写入操作则会产生 **28.97302** 和 `Wr/Rd = 0.70649` 这两个参数。rounded 后的行为型 RTL 输入值分别为 41 和 29。该校准过程中并未使用应用程序的吞吐量目标。这些是正确配置模型时的约束条件，并非对构造函数默认值的更改。
 
-### Reproduction
+报告中提到的 L38/L80 仿真明确是一种控制计算。它不是新的仿真、流水线预测，也不是对不同的读写参数的验证。原始控制方式同样具有这两种延迟。
 
-Use the model checkout at `737ae11c6` to reproduce these comparisons.
-That revision's default board model enabled stream hints, recalls, and
-the coherent home and predicted 139.7 MB/s for `memcpy`. The restored
-default predicts 94.1 MB/s. From the historical checkout's
-root, run inside the repository image.
+### 繁殖
+
+使用 `737ae11c6` 中的模型检查来重现这些比较。该版本的默认板模型启用了流提示、召回功能，以及归属节点功能，并且 `memcpy` 的预计读写速度为 139.7 MB/s。恢复后的默认版本预计读写速度为 94.1 MB/s。从历史 checkout 的根目录开始，在仓库镜像内运行。
 
 ```sh
 mkdir -p tests/calibration
@@ -214,10 +119,4 @@ python3 perf-modeling/tools/schedule_bound.py \
 python3 -m pytest tests/test_perf_memory_service.py
 ```
 
-The historical RTL validation intentionally exits 1 while three comparisons
-exceed 5%. Successful service analysis writes constraints; its exit zero does
-not mean pipeline acceptance. The measured full-line write has at most one
-read across 8,192 lines, whereas the R4 model acquired about one memory
-line per written line. The optional full-line path reproduces the one-read
-count; optional coherent DMA and DDR4 service profiles remain open on their
-end-to-end acceptance gates.
+历史性的 RTL 验证故意在三个比较结果超过 5%时退出，以 1 作为退出值。成功的服务分析会编写约束条件，退出值为零并不意味着流水线通过了验证。测量到的全线路写入操作中，最多只有一条读取操作跨越 8,192 条线路，而 R4 模型在每条写入线路后大约会获取一条内存线路的数据。可选的全线路路径能够再现一条读取操作的情况，可选的同轴 DMA 和 DDR4 服务配置文件在其端到端接受门上保持开启状态。

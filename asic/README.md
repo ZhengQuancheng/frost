@@ -1,1002 +1,382 @@
-# ASIC flow
+# ASIC 流程
 
-This directory runs FROST through
-[OpenROAD-flow-scripts](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts)
-(ORFS) on its Nangate45 platform: the FreePDK45 process with the Nangate
-Open Cell Library. Yosys synthesizes `platform_top`; OpenROAD floorplans,
-places, builds the clock trees, and routes it; KLayout writes the GDS.
-The summary reports setup and hold at initial floorplan, global and detailed
-placement, clock tree synthesis (CTS), global routing and extraction, and the
-routed design's slew and capacitance violations and IR drop.
-FreePDK45 is not a manufacturable
-process, so the flow shows that the RTL maps onto standard cells and SRAM
-macros and estimates its area and timing. It does not replace a foundry flow.
+该目录在其 Nangate45 平台上通过 [OpenROAD-flow-scripts](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts)（ORFS）运行 FROST：使用带有 Nangate Open Cell Library 的 FreePDK45 流程。Yosys 负责合成 `platform_top`，OpenROAD 负责规划布局、放置元件、构建时钟树并进行布线，KLayout 负责生成 GDS 文件。该总结报告涵盖了初始布局阶段的设置与保持、全局及详细布局、时钟树综合（CTS）、全局布线与提取，以及布线设计的斜率和电容违规情况以及 IR 下降问题。 FreePDK45 并非一种可制造的过程，因此该流程能够将 RTL 代码映射到标准单元和 SRAM 宏上，并估算其面积和时序。它并不替代传统的晶圆厂流程。
 
-The memories behind the RAM wrappers in
-[`hw/rtl/lib/ram`](../hw/rtl/lib/ram) are dual-port SRAM macros that
-[OpenRAM](https://github.com/VLSIDA/OpenRAM) generates for FreePDK45: the
-caches' data, the L1D's and the L2's tags, the data memory, the instruction
-memory, and the NIC's packet FIFOs and MAC frame and packet buffers
-([SRAM macros](#sram-macros)). The L2 holds 256 KiB,
-where the X3's holds 2 MiB, which keeps the die and the memory that the
-flow's stages need smaller ([The whole flow](#the-whole-flow)).
-Arrays of 4,096 bits or less, such as the L1I's tags and the caches'
-replacement state, become flip-flops. So do the cached fetch buffer's
-data and sideband and the MAC's RX packet lengths, at full depth.
-Other memories larger than 4,096 bits without a matching macro keep a
-single row of flip-flops. These include arrays read without a clock, such
-as the BTB tags, the TAGE tables, and banks of the ROB and the INT RS.
-An ASIC would build
-those asynchronous arrays from flip-flops or latches rather than SRAM.
-Their area and the paths through them are therefore missing. The summary
-lists the macro counts and the dimensions of memories Yosys shrank. A
-single row aliases all addresses. The resulting netlist estimates cost and
-timing and cannot run software correctly in general.
+[`hw/rtl/lib/ram`](../hw/rtl/lib/ram) 中的 RAM 缓存后面的缓存是双端口 SRAM 宏，由 [OpenRAM](https://github.com/VLSIDA/OpenRAM) 为 FreePDK45 生成：缓存的数据、L1D 和 L2 的标签、数据存储器、指令存储器，以及 NIC 的数据包 FIFO 和 MAC 帧及数据包缓冲区（[SRAM 宏](#sram-macros)）。 L2 缓存存储 256 KiB 的数据，而 X3 的缓存则存储 2 MiB 的数据，这使得芯片和内存的需求更小（[整个流程](#the-whole-flow)）。4,096 位或更少的数组，例如 L1I 的标签和缓存的替换状态，就相当于触发器。因此，在完整深度下，缓存的取指缓冲区的数据、边带以及 MAC 的接收包长度也是如此。其他大于 4,096 比特的存储器，如果没有相应的宏指令，则只会保留一行触发器。这些包括无需时钟即可读取的数组，例如 BTB 标签、TAGE 表，以及 ROB 和 INT RS 的存储体。ASIC 会利用触发器或锁存器来构建这些异步数组，而不是使用 SRAM。因此，这些数组所占的空间以及通过它们的路径都缺失了。该摘要列出了 Yosys 压缩后的内存的宏计数和尺寸。所有地址都由同一行表示。最终的网表会估算成本和时间，但通常无法正确运行软件。
 
-## Running
+## 运行
 
-From the repository root:
+从仓库根目录开始：
 
 ```bash
-./asic/orfs.py run                        # the whole flow, with a thread per CPU
-./asic/orfs.py run --num-cores 16         # limit the tools' threads
-./asic/orfs.py run --target grt           # stop after synth, floorplan, place, cts, grt, route, or finish (the default)
-./asic/orfs.py run --from route           # rerun detailed routing and finishing from asic/build
-./asic/orfs.py run --clock-period 1.6     # set the core clock period in ns
-./asic/orfs.py run --cpu-clock-period 2.5 # give the CPU its own clock, period in ns (ASYNC_CPU_CLOCK)
-./asic/orfs.py run --memory-limit 75%     # keep the ORFS container within three quarters of the RAM
-./asic/orfs.py summary                    # summarize asic/build again
-./asic/orfs.py paths --stage floorplan    # report setup paths with ideal clocks and no wire parasitics
-./asic/orfs.py paths --stage grt          # report a stage's setup paths by block
+./asic/orfs.py run                        # 整个流程中，每个 CPU 有一个线程
+./asic/orfs.py run --num-cores 16         # 限制工具的线程数量
+./asic/orfs.py run --target grt           # 在合成器、布局、放置、电路图、布局规则、布局或完成之后停止（默认）
+./asic/orfs.py run --from route           # 从 ASIC/构建阶段重新执行详细的路由和完成操作
+./asic/orfs.py run --clock-period 1.6     # 设置内核时钟周期，单位以纳秒表示
+./asic/orfs.py run --cpu-clock-period 2.5 # 给 CPU 分配自己的时钟，单位为纳秒（ASYNC_CPU_CLOCK）
+./asic/orfs.py run --memory-limit 75%     # 将 ORFS 容器存储在 RAM 的四分之三以内
+./asic/orfs.py summary                    # 总结 ASIC 的重建方案
+./asic/orfs.py paths --stage floorplan    # 使用理想的时钟设置路径并避免线路寄生效应进行报告
+./asic/orfs.py paths --stage grt          # 按模块报告舞台的设置路径
 ```
 
-The script needs Docker and the `frost` image (see the
-[tooling guide](../docs/tooling.md)). Its first run pulls the ORFS image.
-`--frost-image`, or `FROST_DOCKER_IMAGE`, names another frost image. Both
-images run as the invoking user, with the checkout mounted at `/workspace`,
-and everything the flow writes goes under `asic/build`, which git ignores.
-For a completed run, `summary` adds the elapsed seconds in the ORFS step
-logs and takes the largest individual process peak RSS. Preparation, other
-container processes and swap can make these figures differ from the
-wrapper's wall time and the container's total memory use.
+该脚本需要 Docker 以及 `frost` 镜像（参见 [工具指南](../docs/tooling.md)）。首次运行时，会拉取 ORFS 镜像。`--frost-image` 或 `FROST_DOCKER_IMAGE` 会命名另一个 frost 镜像。这两个镜像都以调用用户身份运行，且 checkout 挂载在 `/workspace` 位置，所有流程中写入的内容都会存储在 `asic/build` 中，git 会忽略该目录。对于已完成的运行过程，`summary` 会累加 ORFS 步骤日志中的经过时间，并取最大的单个进程峰值 RSS 值。准备工作、其他容器进程以及交换操作可能会导致这些数值与 wrapper 的墙时间以及容器的总内存使用量有所不同。
 
-`--memory-limit` sets the RAM that the ORFS container may hold, in GiB or
-as a percentage of the host's RAM, at least 6 MiB, Docker's smallest. Past
-it, the container can use swap already enabled on the host. Docker's
-`--memory-swap=-1` permits that swap; it does not create any. Without host
-swap, the RAM limit is a hard ceiling. If the kernel kills a worker,
-`run` asks Docker whether the container ran out of memory. This diagnosis
-is best effort. A failed command still fails the flow. The container's
-processes have the highest out-of-memory score, so that when the host
-runs out of memory, the kernel's
-choice of a process to stop favors them over every process with a lower
-score. With readable host memory counters, `run` logs host RAM and swap use
-every minute. It adds the container's RAM use, limit, swap use, and memory
-pressure when the corresponding cgroup counters are available. The
-[CI job](#ci) sets the limit.
+`--memory-limit` 设置了 ORFS 容器可以持有的 RAM 容量，以 GiB 为单位或作为主机 RAM 的一定比例，至少需 6 MiB，这是 Docker 的最小限制。超过这个限制后，容器可以使用主机上已启用的交换空间。Docker 的 `--memory-swap=-1` 则允许使用交换空间，不过它并不会创建任何实际的交换分区。在没有主机交换功能的情况下，RAM 的限制是一个固定的上限。如果内核终止了一个工作进程，`run` 会询问 Docker 容器是否内存用尽。这种诊断是尽力而为的。即使命令执行失败，流程仍然会终止。容器的进程具有最高的内存使用评分，因此当主机内存不足时，内核选择停止的进程会优先考虑这些进程，而不是那些评分较低的进程。通过可读取的主机内存计数器，`run` 每分钟记录一次主机 RAM 和交换空间的使用情况。它增加了容器的 RAM 使用量、限制值、交换使用量，以及当相应的 cgroup 计数器可用时的内存压力。其中 [CI 工作](#ci) 用于设置限制值。
 
-Every container that `orfs.py` starts for the flow, its summary, and `paths`
-carries the label `org.frost.asic-flow`, and the flow's and the summary's
-containers have names. When the flow ends, or SIGINT or SIGTERM stops `run`,
-`run` asks Docker to remove the flow's container by name, with each Docker
-call limited to a minute; a signal that arrives meanwhile takes effect once
-that is done. If Docker does not remove the container, `run` names it and
-fails. A run that is killed before Docker has removed its container leaves
-it behind, and preparation's container, which has no label, runs until
-preparation ends and then removes itself. This removes the flow's
-containers:
+`orfs.py` 为该流程启动的每个容器，其摘要信息中，`paths` 会带有 `org.frost.asic-flow` 标签，并且该流程的容器以及摘要的容器都有名称。当流程结束时，或者接收到 SIGINT 或 SIGTERM 信号时，`run` 会触发 `run` 请求 Docker 按名称删除该流程的容器。每次 Docker 的调用时间限制为一分钟，在此期间接收到的信号将在删除容器后生效。如果 Docker 未能删除容器，`run` 将尝试重新命名该容器并失败。在 Docker 移除容器之前被终止的容器会留下一个没有标签的容器，该容器会一直运行到准备工作结束，然后自行移除。这样就会移除整个流程中的容器：
 
 ```bash
 docker ps --all --quiet --filter label=org.frost.asic-flow | xargs --no-run-if-empty docker rm --force
 ```
 
-`run` has three steps:
+`run` 包含三个步骤：
 
-1. In the frost image, `orfs.py prepare` converts the NIC, MAC/PCS
-   and BF16 matrix pair sources with sv2v as [`tests/test_run_yosys.py`](../tests/test_run_yosys.py)
-   does, and writes the source list from [`hw/rtl/frost.f`](../hw/rtl/frost.f)
-   and header directories to `asic/build/sources.mk`. The SRAM macros have
-   no initial contents, and the synthesis view reads no memory images.
-2. The pinned ORFS image runs the flow with [`config.mk`](config.mk).
-   Each stage gets a completion marker only after all its Make goals
-   succeed. The wrapper also checks the stage database and constraints.
-   Synthesis requires the SRAM inventory saved during elaboration. A
-   floorplan retry keeps it. A missing or empty inventory requires a new
-   synthesis run.
-   Finishing requires the final DEF, Verilog, SPEF, GDS and per-clock report.
-3. The wrapper combines the verified stages' metrics and the outcome of
-   the run in `asic/build/summary.md`. It collects `make elapsed` separately
-   and keeps the table and `elapsed.txt` only while all required outputs
-   through the requested target still pass verification. A failed run leaves
-   its step logs for diagnosis. Save them before retrying.
+1. 在霜冻镜像中，`orfs.py prepare` 将 NIC、MAC/PCS 和 BF16 矩阵对源文件以 sv2v 的方式转换为 [`tests/test_run_yosys.py`](../tests/test_run_yosys.py)，并将源文件列表以及头部目录从 [`hw/rtl/frost.f`](../hw/rtl/frost.f) 写入到 `asic/build/sources.mk` 中。SRAM 宏没有初始内容，而综合视图无法读取内存镜像。
+2. 该固定状态的 ORFS 镜像以 [`config.mk`](config.mk) 模式运行流程。每个阶段只有在所有的“制造”目标都成功之后，才会获得完成标志。该处理程序还会检查阶段数据库中的各种约束条件。综合需要保存在 elaboration 过程中的 SRAM 库存数据。重新尝试规划流程，就能解决问题。未命中或空着的库存需要重新进行综合。完成操作需要最终的 DEF、Verilog、SPEF、GDS 以及每时钟报告。
+3. 该包装器将已验证的阶段指标以及运行结果合并到 `asic/build/summary.md` 中。它会单独收集 `make elapsed`，并在所有所需的输出仍通过验证的情况下，仅保留表格和 `elapsed.txt`。如果运行失败，它会保留步骤日志以便进行诊断。在重试之前先保存它们。
 
-Stages run in order from `synth` through `floorplan`, `place`, `cts`, `grt`
-(global routing), `route` (detailed routing) and `finish`. A normal run
-reuses consecutive successful stages whose inputs still match. Changes
-to RTL, headers, file lists, generated inputs, SRAM views, synthesis hooks,
-[`array_exceptions.txt`](array_exceptions.txt), constraints or `config.mk`
-restart synthesis. Placement and power hook
-changes restart floorplanning. Editing the final report hook reruns
-finishing. Rerunning a stage invalidates its old outputs and those of
-later stages. These include `route.guide` from global routing and the
-`cts_*.webp` images drawn during finishing.
-Specifying an earlier `--target` also discards checkpoints
-after that target, even if the requested stages are already current.
+各个阶段按照顺序依次执行，从 `synth` 到 `floorplan`、`place`、`cts`、`grt`（全局路由）、`route`（详细路由）和 `finish`。正常的执行过程会重复使用那些输入条件仍然满足的连续成功阶段。对 RTL、头文件、文件列表、生成的输入、SRAM 视图、综合钩子、[`array_exceptions.txt`](array_exceptions.txt)、约束条件或 `config.mk` 进行重启综合。对布局与功耗钩子进行更改会重新启动布局规划。编辑最终报告钩子会重新运行完成流程。重新运行某个阶段会使该阶段之前的输出以及后续阶段的输出失效。这包括全局路由中的 `route.guide` 以及完成阶段时绘制的 `cts_*.webp` 镜像。即使请求的阶段已经是当前版本，指定更早的 `--target` 也会丢弃该目标之后的检查点。
 
-`--from` skips preparation and forces every stage from the named one
-through the target. Its prerequisites must still be current. Use an
-ordinary `run` if an earlier input changed or an earlier stage failed.
-The wrapper records the clock configuration before canonicalization and
-checks it against generated constraints. A new clock period, a change
-between single and split clocks, or an older build missing the input
-record requires an empty build directory. Move the old directory aside
-to keep it. A resume uses the saved periods and rejects both clock options.
-`paths` requires a current completed stage. `summary` uses the saved
-dimensions for a build even when the checkout's LEFs have changed.
+`--from` 跳过准备工作，强制从指定的阶段开始执行后续的所有阶段直至达到目标。其前提条件必须仍然处于最新状态。如果之前的输入发生了更改，或者某个先前阶段出现了故障，则应使用普通的 `run`。包装器在规范化之前记录时钟配置，并将其与生成的约束条件进行比对。如果出现了新的时钟周期、从单时钟模式切换到分时钟模式，或者较早的构建版本缺少输入记录，就需要创建一个空的构建目录。将旧的目录移开，以便保留它。简历使用了已保存的时段，并拒绝使用时钟选项。`paths` 要求有一个已完成的当前阶段。`summary` 在检查点的 LEF 发生变化时，仍然使用已保存的尺寸进行构建。
 
-| Output in `asic/build` | Contents |
+| 在 `asic/build` 处输出 | 内容 |
 | --- | --- |
-| `build.json`, `.frost-complete-*` | Clock periods, input fingerprints, macro sizes, target, flow status and stage completion records |
-| `summary.md` | Run status and periods, synthesis and final metrics, stage and final per-clock timing, final slew and capacitance violations and worst IR drop on VDD and VSS, detailed router marker count, step times and process peaks, SRAMs and mocked memories |
-| `elapsed.txt` | The output of `make elapsed` for a verified, complete run |
-| `paths_<stage>.md` | The setup report of `paths` for one stage |
-| `orfs.log` | Preparation and flow output, reset on a normal run and appended on resume |
-| `logs/nangate45/frost/base/` | A log and a metrics file for each step |
-| `reports/nangate45/frost/base/` | Timing, DRC, and congestion reports, including `6_clock_slack.rpt` and the path tables of `paths` |
-| `results/nangate45/frost/base/` | The SRAM inventory `1_1_expected_srams.txt`, netlists and OpenROAD databases of each stage, `6_final.gds`, and `6_final.spef` |
+| `build.json`, `.frost-complete-*` | 时钟周期、输入指纹、宏尺寸、目标、流状态以及阶段完成记录 |
+| `summary.md` | 运行状态和周期、综合结果和最终指标、各个阶段的时钟时序、最终的电平变化和电容违规情况，以及 VDD 和 VSS 上的最大电压下降情况，详细的路由器标记数量、步骤时间和处理过程中的峰值情况，SRAM 和模拟的存储器 |
+| `elapsed.txt` | 经过验证且完整的运行过程中，`make elapsed` 的输出结果 |
+| `paths_<stage>.md` | `paths` 的单阶段设置报告 |
+| `orfs.log` | 准备和流输出，正常运行时进行复位，恢复时追加 |
+| `logs/nangate45/frost/base/` | 每个步骤对应的日志文件和度量文件 |
+| `reports/nangate45/frost/base/` | 时序、DRC 以及拥塞报告，包括 `6_clock_slack.rpt` 以及 `paths` 的路径表 |
+| `results/nangate45/frost/base/` | SRAM 库存 `1_1_expected_srams.txt`，每个阶段的网表以及 OpenROAD 数据库，`6_final.gds` 和 `6_final.spef` |
 
-## Design
+<a id="design"></a>
 
-| Setting | Value |
+## 设计
+
+| 设置 | 值 |
 | --- | --- |
-| Top module | `platform_top` with `ENABLE_CACHED_TIER=1`, `USE_BEHAVIORAL_DDR=0` and `L2_CACHE_BYTES=262144`. The cached tier ends at the DDR AXI port and the L2 holds 256 KiB. |
-| Low RAM | `MEM_SIZE_BYTES=262144` matches the CPU's 256 KiB data range and the linker script. The low 128 KiB remains executable. `soc_top` rejects data RAM smaller than the low PMA window at elaboration. |
-| MAC clocks | `MAC_CLOCKS_SHARED=0` declares independent TX and recovered RX clocks. `RAW_LOOPBACK=0` removes the direct TX-to-RX path. The MAC rejects raw loopback with separate clocks. |
-| CPU clock | `--cpu-clock-period` adds `ASYNC_CPU_CLOCK=1`. All other parameters retain their RTL defaults. |
-| Defines | `SYNTHESIS`, and `FROST_SRAM_MACROS` for the [SRAM macros](#sram-macros); not `FROST_XILINX_PRIMS`, so every block uses its portable version |
-| Memories | 98 SRAM macros. With `SYNTH_MOCK_LARGE_MEMORIES=1` and `SYNTH_MEMORY_MAX_BITS=4096`, remaining inferred memories over 4,096 bits keep one row. Smaller ones map to logic. |
-| Die size | `DIE_AREA` is 5.13 by 9.005 mm. `CORE_AREA` leaves 15 um on each side. |
-| Macro placement | [`macro_placement.tcl`](macro_placement.tcl) (`MACRO_PLACEMENT_TCL`) |
-| Pin placement | `PLACE_PINS_ARGS`: the die's left and right edges only, which pass the logic band |
-| Power grid | [`sram_power.tcl`](sram_power.tcl) adds the SRAM rules before the platform builds the grid. [`check_power_grid.tcl`](check_power_grid.tcl) checks inventory, logical supply bindings and physical connectivity. The floorplan stage fails if PDN generation drops any via (`orfs.py check-pdn`). |
-| Placement density | `PLACE_DENSITY_LB_ADDON=0.10`: the initial target is the lower bound plus a tenth of the remaining room and 0.01, leaving whitespace for routing around the SRAM macros |
-| Global placement | `GLOBAL_PLACEMENT_ARGS`: `-max_phi_coef 1.03`, which lets the density penalty grow more slowly than OpenROAD's 1.05 per iteration. At 1.05 the placement of the one-hart design diverges after about 470 iterations (the wirelength grows a hundredfold, reaches OpenROAD's 5,000-iteration limit, and takes hours); at 1.03 it converges in about 1,000. `run` stops the flow when the wirelength passes 30 times its first iteration's, or when OpenROAD reports its iteration limit (`GPL-1010`) |
-| Synchroniser placement | [`place_synchronizers.tcl`](place_synchronizers.tcl) (`POST_GLOBAL_PLACE_TCL`) moves each synchroniser's stages, with the gates that drive only them, to its last stage; detailed placement spreads them over neighbouring sites |
-| Clock tree synthesis | `CTS_ARGS`: ORFS's default arguments, with the clock ports' nets as the roots ([Timing constraints](#timing-constraints)) |
-| Repairs after global routing | `SKIP_INCREMENTAL_REPAIR=0`: slew and capacitance repair over the routed wires, then setup and hold repair. With 4 threads they add over two hours to global routing and raise its peak memory from 15.6 to 21.1 GB. |
-| Hold repair margin | `HOLD_SLACK_MARGIN=0.02`: hold repair at CTS and after global routing keeps a 0.02 ns margin at each endpoint |
-| Antenna repair after global routing | `SKIP_ANTENNA_REPAIR=1`: it finds nothing to repair, and the placement check after it needs 4.5 GB of memory |
-| Antenna repair after detailed routing | `SKIP_ANTENNA_REPAIR_POST_DRT=1`: the platform has no antenna diode cell to insert, and the final antenna check still writes `reports/.../drt_antennas.log` |
-| Detailed routing | The script's default arguments, which include its own pin access. The repairs after global routing add and move cells, so the access points that global routing saved cannot be reused (`-no_pin_access`). |
-| Equivalence check | `LEC_CHECK=0`: ORFS's formal check of the final netlist against synthesis needs over 40 GB of memory on this design |
+| 顶层模块 | 包含 `ENABLE_CACHED_TIER=1`、`USE_BEHAVIORAL_DDR=0` 和 `L2_CACHE_BYTES=262144` 的 `platform_top` 结构。缓存层在 DDR AXI 端口处结束，L2 缓存层存储 256 KiB 的数据。 |
+| 低内存占用 | `MEM_SIZE_BYTES=262144` 与 CPU 的 256 KiB 数据范围以及链接脚本相匹配。低 128 KiB 部分仍然可以被执行。`soc_top` 则拒绝那些在执行过程中小于低 PMA 窗口大小的数据 RAM。 |
+| MAC 时钟 | `MAC_CLOCKS_SHARED=0` 声明了独立的 TX 时钟和恢复的 RX 时钟。`RAW_LOOPBACK=0` 则去除了直接的 TX 到 RX 路径。MAC 会拒绝使用独立时钟进行的原始回环传输。 |
+| 时钟频率 | `--cpu-clock-period` 与 `ASYNC_CPU_CLOCK=1` 相加。所有其他参数保持它们的 RTL 默认值。 |
+| 定义 | `SYNTHESIS` 和 `FROST_SRAM_MACROS` 用于 [SRAM 宏](#sram-macros)，不是 `FROST_XILINX_PRIMS`，因此每个模块都使用其便携版本。 |
+| 内存 | 98 个 SRAM 宏。通过 `SYNTH_MOCK_LARGE_MEMORIES=1` 和 `SYNTH_MEMORY_MAX_BITS=4096`，剩余的推断内存超过 4,096 位，保留了一行数据。较小的宏则映射到逻辑单元中。 |
+| 尺寸 | `DIE_AREA` 的尺寸为 5.13 毫米×9.005 毫米。`CORE_AREA` 在每侧留下了 15 微米的间隙。 |
+| 宏放置 | [`macro_placement.tcl`](macro_placement.tcl) (`MACRO_PLACEMENT_TCL`) |
+| 引脚布局 | `PLACE_PINS_ARGS`: 仅指晶片的左右边缘，这些边缘通过了逻辑带。 |
+| 电网 | [`sram_power.tcl`](sram_power.tcl) 在平台构建网格之前添加 SRAM 规则。[`check_power_grid.tcl`](check_power_grid.tcl) 负责检查库存、逻辑供应绑定以及物理连接性。如果 PDN 生成过程中出现任何通道问题（`orfs.py check-pdn`），则布局阶段会失败。 |
+| 布局密度 | `PLACE_DENSITY_LB_ADDON=0.10`: 初始目标为下限加上剩余空间的十分之一以及 0.01，为绕过 SRAM 宏留出空白空间。 |
+| 全球布局 | `GLOBAL_PLACEMENT_ARGS`: `-max_phi_coef 1.03`，这使得密度惩罚的递增速度比 OpenROAD 的 1.05 每次迭代慢。在 1.05 时，单 hart 设计的放置方式在大约 470 次迭代后开始偏离（线长增加了百倍，达到了 OpenROAD 的 5000 次迭代限制，并且需要数小时才能收敛），而在 1.03 时，它大约在 1000 次迭代后收敛。当导线长度超过首次迭代值的 30 倍时，或者当 OpenROAD 报告其迭代限制（`GPL-1010`）时，`run` 会停止流程。 |
+| 同步器放置 | [`place_synchronizers.tcl`](place_synchronizers.tcl) (`POST_GLOBAL_PLACE_TCL`) 将每个同步器的各个阶段，以及仅由它们驱动的电路，移动到其最后阶段，具体的布局会将它们分散到相邻的站点上。 |
+| 时钟树综合 | `CTS_ARGS`: ORFS 的默认参数，其中时钟端口的网络作为根节点（[时间限制](#timing-constraints)） |
+| 全局路由后的修复 | `SKIP_INCREMENTAL_REPAIR=0`：对布线线路进行旋转和电容修复，然后进行设置和保持修复。使用 4 个线程，它们会额外花费两个小时来完成全局布线工作，并将全局内存峰值从 15.6GB 提升到 21.1GB。 |
+| 保留维修余地 | `HOLD_SLACK_MARGIN=0.02`: 在 CTS 期间及全局路由之后，每个端点保持 0.02 纳秒的裕度进行维护修复。 |
+| 全球路由后的天线维修 | `SKIP_ANTENNA_REPAIR=1`: 没有发现需要修复的问题，其后的放置检查需要 4.5 GB 的内存 |
+| 在详细布线后进行天线修复 | `SKIP_ANTENNA_REPAIR_POST_DRT=1`: 该平台没有需要插入的天线二极管单元，最终的天线检查仍然会显示 `reports/.../drt_antennas.log` |
+| 详细路由 | 该脚本的默认参数包括其自身的引脚访问权限。在全局布线过程中，会添加和移动单元格，因此全局布线所保存的访问点无法被重新使用（`-no_pin_access`）。 |
+| 等价性检查 | `LEC_CHECK=0`: ORFS 对最终网表进行的形式验证，该验证需要超过 40 GB 的内存来完成此设计中的综合需求 |
 
-[`canonicalize.tcl`](canonicalize.tcl) edits the elaborated design before
-synthesis: it keeps the 10G receive parser's state encoding, as the Yosys
-checks do. It preserves the coherence home engine's module boundary.
-Yosys maps one engine definition and writes eight instances in the netlist.
-OpenROAD links all eight instances into the design.
+[`canonicalize.tcl`](canonicalize.tcl) 在综合之前对综合后的设计进行编辑：它保留 10G 接收解析器的状态编码，因为 Yosys 的检查会进行这样的操作。它还保持归属节点的一致性。Yosys 将一个引擎定义映射到一个实例，并在网表中编写八个实例。 OpenROAD 将所有八个实例连接在一起进行设计。
 
-The same script maps three inferred arrays to flip-flops before ORFS
-shrinks large memories. The cached fetch buffer's `direct_data_q`
-(512 x 32) and `direct_sb_q` (512 x 86) encode the word within the line
-in the row address. Keeping only row zero would discard seven of the
-eight words and let synthesis remove three of each L1I bank's four SRAM
-columns. The MAC's RX `packet_length` (512 x 14) keeps a separate length
-for each queued packet. The uncached fetch arrays still use one row.
+相同的脚本将三个推断出的数组映射到触发器，以便在 ORFS 缩小大内存之前进行操作。缓存取指缓冲区中的 `direct_data_q`（512 x 32）和 `direct_sb_q`（512 x 86）将缓存行中的字编码到行地址中。仅保留第零行会丢弃八个字中的七个，让综合功能从每个 L1I 存储器的四个 SRAM 列中分别取出三个。MAC 的 RX `packet_length`（512 x 14）为每个排队中的数据包保留单独的长度信息。未缓存的取指数组仍然使用一行空间。
 
-[`clock_slack.tcl`](clock_slack.tcl) runs after the final report
-and writes each clock's worst setup and hold slack.
+[`clock_slack.tcl`](clock_slack.tcl) 在最终报告之后运行，并记录每个时钟下最糟糕的设置和保持时间。
 
-## SRAM macros
+<a id="sram-macros"></a>
 
-[`config.mk`](config.mk) defines `FROST_SRAM_MACROS`, as do the simulations
-of the macros' models below; the FPGA build and the other simulations never
-do. Under it, the RAM wrappers in
-[`hw/rtl/lib/ram`](../hw/rtl/lib/ram) keep their storage in two modules:
-[`frost_sram_1w1r`](sram/frost_sram_1w1r.sv), with a write port and a read
-port, for `sdp_block_ram`, `sdp_block_ram_dc`, `sdp_block_ram_dc_init`,
-`sdp_ram_byte_en`, and `sdp_packed_tag_uram`; and
-[`frost_sram_2rw`](sram/frost_sram_2rw.sv), with two read and write ports on
-their own clocks, for `tdp_bram_dc_byte_en`. The 1W1R wrapper tiles memories
-larger than 4,096 bits when the depth, width, and write-mask lanes fit a
-macro. High address bits select a row of macros, and each column holds a
-slice of the word. Other 1W1R shapes stay behavioral arrays, which synthesis
-builds from flip-flops or mocks above 4,096 bits. The 2RW wrapper stacks
-4,096 × 64 macros by depth, with one 64-bit word and byte enables per port.
-It requires at least 12 address bits (4,096 words), 64-bit data, and byte
-enables. Unsupported shapes trigger `$fatal`.
+## SRAM 宏
 
-| Macro | Words x bits | Write mask | Size (um) | Read (ns) | Minimum period (ns) | Instances | Memories |
+[`config.mk`](config.mk) 定义了 `FROST_SRAM_MACROS`，下面的宏模型仿真也是如此，而 FPGA 构建和其他仿真则不会如此。在时钟的下方，[`hw/rtl/lib/ram`](../hw/rtl/lib/ram) 中的 RAM 封装将其存储分为两部分：一部分是 [`frost_sram_1w1r`](sram/frost_sram_1w1r.sv)，包含读写端口，用于 `sdp_block_ram`、`sdp_block_ram_dc`、`sdp_block_ram_dc_init`、`sdp_ram_byte_en` 和 `sdp_packed_tag_uram`，另一部分是 [`frost_sram_2rw`](sram/frost_sram_2rw.sv)，拥有两个读写端口，这些端口运行在自己的时钟上，用于 `tdp_bram_dc_byte_en`。当通道的深度、宽度和写掩码通道能够容纳一个宏时，1W1R 封装的 tiles 的存储容量会超过 4,096 位。高位地址位用于选择宏的行，而每一列则存储字的一部分数据。其他 1W1R 形状保持行为数组的形式，综合是通过翻转触发器或大于 4,096 位的模拟器来构建的。2RW 封装按深度堆叠了 4,096 × 64 个宏，每个端口有一个 64 位字和一个字节使能。它至少需要 12 位地址位（4,096 个字）、64 位数据以及字节使能。不支持的形状会触发 `$fatal` 事件。
+
+| 宏 | 字数 × 比特数 | 写入掩码 | 尺寸（微米） | 读取（纳秒） | 最短周期（纳秒） | 实例 | 内存 |
 | --- | --- | --- | --- | ---: | ---: | ---: | --- |
-| `sram_1w1r_4096x64_m8` | 4,096 x 64 | Bytes | 751.9 x 845.1 | 0.514 to 0.581 | 2.15 | 9 | L2 data, 1 row of 8; the NIC's transmit frame buffer, 1 macro |
-| `sram_2rw_4096x64_m8` | 4,096 x 64 | Bytes, both ports | 752.5 x 859.4 | 0.514 to 0.581 | 2.15 | 8 | Data memory, 8 rows |
-| `sram_1w1r_1024x64_m8` | 1,024 x 64 | Bytes | 416.5 x 436.5 | 0.378 to 0.445 | 1.65 | 16 | L1D data, 1 row of 4 in each way's bank |
-| `sram_1w1r_1024x20` | 1,024 x 20 | | 274.5 x 261.3 | 0.310 to 0.377 | 1.40 | 8 | L1D tags and the hit path's copy of them, one each for each way |
-| `sram_1w1r_1024x18` | 1,024 x 18 | | 253.5 x 260.7 | 0.302 to 0.369 | 1.37 | 4 | L2 tags, 1 row of 4 ways |
-| `sram_1w1r_512x68` | 512 x 68 | | 436.7 x 245.7 | 0.384 to 0.451 | 1.67 | 17 | The NIC's 8,192-word receive FIFO and 512-word transmit FIFO |
-| `sram_1w1r_128x64_m8` | 128 x 64 | Bytes | 248.6 x 143.5 | 0.308 to 0.376 | 1.39 | 16 | L1I data, 1 row of 4 in each way's bank |
-| `sram_1w1r_8192x28` | 8,192 x 28 | | 665.7 x 877.4 | 0.466 to 0.533 | 1.97 | 4 | Instruction memory's cold banks, 2 rows in each parity's |
-| `sram_1w1r_8192x4` | 8,192 x 4 | | 173.1 x 871.8 | 0.268 to 0.335 | 1.24 | 8 | Instruction memory's frontend-hot and compressed banks, 2 rows in each |
-| `sram_1w1r_4096x8` | 4,096 x 8 | | 234.2 x 489.9 | 0.294 to 0.362 | 1.34 | 8 | The NIC's receive packet buffer, 1 macro per byte lane |
+| `sram_1w1r_4096x64_m8` | 4,096 x 64 | 字节 | 751.9 x 845.1 | 0.514 至 0.581 | 2.15 | 9 | L2 数据，共 1 行，每行 8 个元素，NIC 的传输帧缓冲区，1 个宏单元 |
+| `sram_2rw_4096x64_m8` | 4,096 x 64 | 字节，两个端口 | 752.5 x 859.4 | 0.514 至 0.581 | 2.15 | 8 | 数据存储器，8 行 |
+| `sram_1w1r_1024x64_m8` | 1,024 x 64 | 字节 | 416.5 乘以 436.5 | 0.378 至 0.445 | 1.65 | 16 | L1D 数据，每种方式下都有 1 行，每行包含 4 个数值 |
+| `sram_1w1r_1024x20` | 1,024 x 20 | | 274.5 x 261.3 | 0.310 至 0.377 | 1.40 | 8 | L1D 标签以及其副本，每种方式各一个 |
+| `sram_1w1r_1024x18` | 1,024 x 18 | | 253.5 乘以 260.7 | 0.302 到 0.369 | 1.37 | 4 | L2 标签，4 种方式的 1 行 |
+| `sram_1w1r_512x68` | 512 x 68 | | 436.7 x 245.7 | 0.384 至 0.451 | 1.67 | 17 | NIC 的 8,192 字接收 FIFO 和 512 字发送 FIFO |
+| `sram_1w1r_128x64_m8` | 128 x 64 | 字节 | 248.6 x 143.5 | 0.308 到 0.376 | 1.39 | 16 | L1I 数据，每种方式的数据行数为 4 行，共 1 行 |
+| `sram_1w1r_8192x28` | 8,192 x 28 | | 665.7 x 877.4 | 0.466 到 0.533 | 1.97 | 4 | 指令存储器的冷存库，每列有 2 行，用于奇偶校验 |
+| `sram_1w1r_8192x4` | 8,192 x 4 | | 173.1 乘以 871.8 | 0.268 至 0.335 | 1.24 | 8 | 指令内存的前端热缓存和压缩缓存，每行 2 个 |
+| `sram_1w1r_4096x8` | 4,096 x 8 | | 234.2 乘以 489.9 | 0.294 至 0.362 | 1.34 | 8 | NIC 接收数据包缓冲区，每通道有 1 个宏数据 |
 
-The 98 macros hold 7,907,328 physical bits (965.25 KiB), including tags,
-replicas and unused lanes. Data RAM accounts for 2,097,152 of these bits.
+这 98 个标签共包含 7,907,328 个物理位（965.25 KiB），其中包括标签、副本和未使用的通道。其中，数据 RAM 占用了 2,097,152 个位。
 
-Read is the delay from the read clock's falling edge to the read data in the macro's Liberty
-model, driving 0.84 fF and 53.5 fF: an OpenRAM macro registers its inputs at
-the rising edge and reads in the second half of the cycle, so a read returns
-its word in the next cycle, as a block RAM's registered read does. A macro
-needs a clock period of at least its minimum period, so the 4,096 by 64
-macros would limit a run with `--clock-period` below 2.15 ns. The macros
-differ from the block RAMs they replace in these cases:
+读取是从时钟的下降沿到宏中的 Liberty 模型中的读取数据的延迟，分别产生 0.84 fF 和 53.5 fF 的电荷：OpenRAM 在时钟的上升沿寄存输入数据，并在周期的后半部分进行读取，因此读取会在下一个周期返回数据，这与块 RAM 的寄存读取方式相同。每个宏的时钟周期至少需达到其最小周期，因此，4,096×64 个宏的运行时，当 `--clock-period` 低于 2.15 纳秒时，运行时间会受到限制。在这种情况下，这些宏与它们所替代的块 RAM 有所不同：
 
-- A macro's read of the word that its write port writes in the same cycle
-  returns undefined data, where a block RAM on one clock returns the old
-  word. For the memories that write whole words on one clock, the L1D tags,
-  `frost_sram_1w1r` keeps the block RAM's
-  behavior: each write takes place one cycle after capture, and reads of
-  that address use the registered value. The coherent array serializes
-  tag and data reads with updates. The memories with write lanes, the caches'
-  data and the L2's tags, keep the undefined read. The controllers consume
-  their read results only after a valid lookup. Across the data memory's and the instruction
-  memory's two clocks, such a read is undefined in a block RAM as well.
-- A data memory port's read data after a cycle that writes that port is
-  undefined, where the block RAM returns the written bytes. The CPU accepts
-  no load while it stores, and the debug slice writer reads the
-  program-loading port only in cycles that do not write it.
-- The L2 data macros' read data is undefined in the cycle after one
-  without a read, where the block RAM keeps the word it last read, and the
-  read pipeline of `sdp_ram_byte_en` carries it on. Cache controllers use
-  the array's read data only when a request's data is due. The instruction
-  memory's banks and the MAC's transmit buffer keep the block RAM's behavior
-  with a register of the last word read (`sdp_block_ram_dc_init`). Synthesis
-  removes that register from the instruction banks, since `soc_top` reads
-  them every cycle. The MAC's receive lanes also read every cycle and need
-  no holding register.
-- A macro completes a write half a write period after the rising edge.
-  The first useful FIFO array read can occur 2.5 read periods after the
-  write pointer advances. At 50% duty cycle this requires
-  `Twrite < 5 × Tread`. RX writes on the MAC clock and reads on the SoC
-  clock. TX reverses those roles. With both MAC periods fixed at 6.206 ns,
-  **1.2412 ns < SoC period < 31.030 ns** before allowing for skew, duty
-  cycle error and macro timing. Neither endpoint is safe. The runner
-  rejects periods outside this open interval, including on resume.
-  The SDC and reports for earlier runs retain warnings for unsafe periods.
-  The separate CPU period has no effect on these limits. SRAM minimum
-  periods and setup and hold checks still apply within the interval.
-  For example, at 40 ns a TX read can precede the write at 20 ns and
-  buffer stale data.
-- The instruction memory takes its writes on the quarter-rate clock, so its
-  macros complete a write two core cycles after the edge. `soc_top` reads the
-  instruction memory every cycle, and the CPU fetches a written word only
-  after the program loader releases the CPU's reset or after the debug slice
-  writer reports the write done, four core cycles after the macros complete
-  it.
-- The MAC's frame and packet buffers have both ports on their direction's
-  clock, TX or RX. TX sets `buffer_full` on the edge that writes the final
-  beat, so its first read starts at least one rising edge later, after the
-  macro completes that write at the intervening falling edge. Ingress cannot
-  overwrite that buffer until transmission releases it. RX reads every
-  clock, but copies a word only for a published packet. Publication follows
-  the final write or shares its edge; the first word's final write edge
-  precedes publication by at least seven clocks, and each copied word was
-  fetched after its final write. Its macro write therefore completes at least
-  half a period before the rising edge that requests that read. Output
-  handshakes return storage credit after copying, so allocation cannot
-  overwrite a word that the reader needs. Unused RX fetches may collide with
-  writes; the reader discards them and fetches again. The RX simulation check
-  rejects a copied word whose fetch shared a write's edge.
-- The macros have no initial contents and no bulk clear. Simulation supplies
-  program images to the data and instruction memories. A chip loads them
-  through the program-loading port. Instruction images come from the app's
-  block-RAM images, which its build writes with `GENERATE_IMEM_INIT=1`.
-  Models loaded with program images start with inactive internal write
-  selects; rising clock edges capture the write controls. The shared SoC bench
-  loads program images while system reset is held, after cold-reset
-  programming writes have drained.
-  The caches clear their tags and replacement state with a sweep at reset;
-  simulation's fast maintenance (`SIM_FAST_MAINT`) clears those macros'
-  models directly.
+- 宏在写入端口在同一时钟周期内写入的字的读取会返回未定义的数据，而另一个时钟周期内的块 RAM 则会返回旧的字。对于在时钟周期内一次性写入整个字的标签，L1D 标签 `frost_sram_1w1r` 会保持块 RAM 的行为：每次写入都发生在捕获后的一个时钟周期内，对该地址的读取则使用已经寄存的值。这种连贯的阵列技术能够同时串行化标签和数据的读取操作，并进行相应的更新。具有写入通道的缓存、缓存中的数据以及 L2 的标签，都保留了未定义的读取操作。控制器只有在进行有效的查找之后才会处理读取结果。在数据内存和指令内存的两个时钟周期内，这样的读取在块 RAM 中也是未定义的。
+- 在加载该端口后，存储该端口的数据在某一周期后的读取结果是不确定的，此时块 RAM 会返回已写入的字节。CPU 在存储过程中不接受任何加载操作，而调试切片写入器仅在不写入该端口的周期内读取程序加载端口的数据。
+- L2 数据缓存的读取数据在连续两次无读取的循环后变得不确定，此时块 RAM 会保留上一次读取的数据，而 `sdp_ram_byte_en` 的读取流水线则继续处理该数据。缓存控制器仅在请求的数据即将被读取时才会使用该数组中的读取数据。指令存储器的各个 banks 以及 MAC 的传输缓冲区都保留了最后读取字的寄存器（`sdp_block_ram_dc_init`）中的块 RAM 行为信息。由于 `soc_top` 每周期都会读取这些信息，因此综合阶段需要将该寄存器从指令存储器中移除。 MAC 的接收通道也每周期进行一次读取，因此不需要存储寄存器。
+- 一个宏在时钟上升沿之后半个写入周期完成写入操作。第一次有用的 FIFO 数组读取可以在写入指针移动后 2.5 个读取周期时发生。在 50%的占空比下，这需要 `Twrite < 5 × Tread`。RX 在 MAC 时钟上写入数据，在 SoC 时钟上读取数据。TX 则相反。由于两个 MAC 周期都固定为 6.206 纳秒，**1.2412 纳秒 < 系统级时钟周期 < 31.030 纳秒** 在考虑偏差、占空比误差和宏定时后仍然无法保证安全性。任何超出这个区间的周期都会被处理器拒绝，包括重启后的周期。较早运行的 SDC 和报告仍然会为不安全的周期发出警告。独立的 CPU 周期对这些限制没有影响。SRAM 的最小周期以及设置与保持检查仍然在相应时间间隔内生效。例如，在 40 纳秒时进行的 TX 读取可以先于 20 纳秒时的写入进行，从而缓冲掉过期的数据。
+- 指令内存以四分之一时钟频率进行写入操作，因此其宏指令在时钟边沿之后两个内核周期完成写入。 `soc_top` 每周期读取指令内存，CPU 只有在程序加载器释放 CPU 的复位状态之后，或者在调试切片写入器报告写入完成之后，才会获取写入的指令。这个过程在宏指令完成后的四个内核周期之后发生。
+- MAC 的帧缓冲区和数据包缓冲区在传输方向的时钟上都有端口，分别称为 TX 或 RX。TX 在写入最终传输拍的边界上设置 `buffer_full`，因此其第一次读取至少会在那个写入操作之后的下降沿之后开始。在传输释放该时钟之前，Ingress 无法覆盖该缓冲器。RX 每时钟读取一次数据，但仅对已发布的数据包复制一个字。该操作在最终写入或共享其边缘之后进行，第一个字的最终写入边缘在发布前至少经过七个时钟周期，而每个被复制的字都在其最终写入之后被取指。因此，其宏写入操作在请求读取的上升边缘之前至少完成了一半的周期。取指返回存储信用后，仿真会进行复制操作，因此分配操作不能覆盖读取器需要的字。未使用的取指操作可能会与写入操作发生冲突，读取器会丢弃这些未使用的取指操作，然后重新进行取指操作。仿真检查会拒绝那些取指过程中与写入操作共享同一边的被复制字。
+- 这些宏没有初始内容，也没有批量清除功能。仿真向数据和指令存储器提供程序映像。芯片通过程序加载端口来加载这些映像。指令映像来自应用程序的块 RAM 映像，其构建过程使用 `GENERATE_IMEM_INIT=1` 进行写入。加载的程序镜像所采用的模型以非活动的内部写选择开始，上升的时钟边沿会捕获写控制信号。在系统复位保持期间，测试平台会加载程序镜像，此时冷复位编程所生成的写入数据已经被清除。缓存在复位时通过清除标签和替换状态来进行清理，仿真的快速维护机制（`SIM_FAST_MAINT`）可以直接清除这些宏模型。
 
-The registry's `sram_macros_*` benches check the macro grid and compare
-random reads and writes with a wrapper model, including forwarded reads
-and quarter-rate instruction writes. The data RAM case also writes
-the last word of every bank before reading them through the opposite port,
-in both directions. `sram_macros_btb_payload` tests a standalone 256 × 36
-tile. The current backing BTB uses two 512 × 62 payload images and a
-512 × 177 update array, all behavioral arrays that synthesis mocks.
+注册表的 `sram_macros_*` 测试平台会检查宏网格，并将随机读写操作与封装模型进行比较，包括转发读写操作和按四分之一速率进行的指令读写操作。数据 RAM 模块还会在通过相反的端口读取每个 banks 的数据之前，先写入每个 banks 的最后一个字，实现双向读写操作。 `sram_macros_btb_payload` 测试了一个独立的 256 × 36 像素模块。当前的基础 BTB 使用了两个 512 × 62 像素的有效载荷镜像以及一个 512 × 177 像素的更新数组，所有这些行为数组都是通过综合来模拟的。
 
-The `*_sram_macros` programs run `isa_test`, `ddr_test`, `ddr_exec_test`
-and `nic_loopback` with the SRAM models and full-depth behavioral arrays.
-The loopback simulation supplies a shared MAC clock.
+`*_sram_macros` 程序使用 SRAM 模型和全深度行为数组来运行 `isa_test`、`ddr_test`、`ddr_exec_test` 和 `nic_loopback`。回环仿真提供了一个共享的 MAC 时钟。
 
-The benches use seeded randomization of explicit X values. Common-clock
-1W1R macros inject X on a same-address read and write unless the held write
-supplies forwarded data. Independent-clock 1W1R and 2RW paths use the
-model's collision data. `sdp_block_ram_dc_init` sets `COMMON_CLOCK` to zero
-even for the MAC buffers on a common clock. The models' collision warnings
-are disabled, and separate falling-edge processes can return data after a
-temporary X at a rising edge. The MAC RX check independently rejects a
-copied word fetched on a write edge.
+这些时钟使用明确的 X 值进行随机化。Common-clock 1W1R 宏在相同的地址进行读写操作时注入 X 值，除非持有的写入数据被转发。Independent-clock 1W1R 和 2RW 路径则使用模型中的碰撞数据。 `sdp_block_ram_dc_init` 将 `COMMON_CLOCK` 设置为零，即使是在同一时钟下的 MAC 缓冲区也是如此。模型的碰撞警告被禁用，单独的下降沿处理可以在上升沿出现临时取指后返回数据。MAC RX 检查能够独立地拒绝在写入沿上取指到的复制数据。
 
-The standalone [Ethernet benches](../tests/net10g/README.md) also run their
-TX, RX, and MAC/PCS integration cases with `FROST_SRAM_MACROS`, including
-stalls, wraparound, rotated frames, and reset. Their clocks exercise the
-macro models' falling-edge writes and delayed reads.
+独立的 [以太网测试平台](../tests/net10g/README.md) 系统也运行了它们的 TX、RX 以及 MAC/PCS 集成案例，这些案例与 `FROST_SRAM_MACROS` 一起进行，包括停顿、循环、旋转帧以及复位等场景。它们的时钟会执行宏观模型中的下降沿写入和延迟读取操作。
 
-Fast Python runs `tests/test_asic_macro_placement.py` with both CPU clock
-modes and the parameters expanded by Make. It checks the cached fetch
-data and sideband and RX lengths for 512 distinct rows each. Using the
-frost image's Yosys, it independently walks the JSON hierarchy after
-`proc` and `memory_collect`. It compares the synthesis inventory and the
-counts above, then tests placement and disjointness with a Tcl stub.
-The placement script checks each group's count, including all eight
-data RAM banks. Even a partially missing group stops floorplanning.
+Fast Python 在两种时钟模式下运行 `tests/test_asic_macro_placement.py`，并且参数通过 Make 进行了扩展。它会检查缓存的取指数据、边带数据以及接收端长度，每个参数对应 512 个不同的行。使用 frost 镜像的 Yosys 工具，它在 `proc` 和 `memory_collect` 之后独立地遍历 JSON 层次结构。它比较了综合结果和上述计数，然后使用 Tcl 脚本测试了布局和不相交性。布局脚本会检查每个组的计数，包括所有八个数据 RAM 组。即使有一个组部分缺失，也会使布局规划无法进行。
 
-The ASIC job uses ORFS's Yosys 0.68. Immediately after elaboration,
-[`canonicalize.tcl`](canonicalize.tcl) records each SRAM instance path
-and master in `1_1_expected_srams.txt`, before optimization or memory
-reduction. It also records paths and dimensions for wrapper arrays larger
-than 4,096 bits. Canonicalization stops before writing the inventory if
-there are no SRAMs or the arrays differ from
-[`array_exceptions.txt`](array_exceptions.txt). A cache change that
-introduces such an array requires a macro that can build it or approval
-of its exact path and dimensions in the exception list.
+该 ASIC 任务使用了 ORFS 的 Yosys 0.68 版本。在优化或内存缩减之前，[`canonicalize.tcl`](canonicalize.tcl) 会记录每个 SRAM 实例的路径和主地址到 `1_1_expected_srams.txt` 中。此外，它还会记录大于 4,096 比特的包装数组的路径和尺寸。如果在没有 SRAM 或者数组与 [`array_exceptions.txt`](array_exceptions.txt) 不同时，缓存化操作会在写入清单之前停止。要引入这样的数组，需要一个能够构建该数组的宏，或者需要获得异常列表中该数组的确切路径和尺寸的批准。
 
-The BTB's two 512 × 62 payload images and 512 × 177 update RAM are
-exceptions because neither 62 nor 177 is a multiple of any available
-macro width. ORFS reduces each to one row, so the results omit the full
-arrays' area and timing paths.
+BTB 的两个 512×62 有效载荷镜像和 512×177 的更新 RAM 是例外情况，因为 62 和 177 都不是任何可用宏宽度的倍数。ORFS 将每个镜像缩减为一行，因此结果中省略了完整数组的区域和时序路径。
 
-After PDN generation, [`check_power_grid.tcl`](check_power_grid.tcl)
-matches every OpenROAD block to its expected path and master, even if
-macro placement was skipped. It verifies the arrays against the synthesis
-log and every block's `vdd` → `VDD` and `gnd` → `VSS` connections before
-checking both grids.
+在生成 PDN 之后，[`check_power_grid.tcl`](check_power_grid.tcl) 会将每个 OpenROAD 模块与其预期的路径和主连接进行匹配，即使宏放置被跳过。它会根据综合日志以及每个模块的 `vdd`→`VDD` 和 `gnd`→`VSS` 连接来验证这些数组，然后再检查两个网格。
 
-[`openram.py`](openram.py) generates the macros:
+[`openram.py`](openram.py) 生成以下宏：
 
 ```bash
-./asic/openram.py generate                    # every macro, all at once
-./asic/openram.py generate sram_1w1r_1024x18  # one macro
+./asic/openram.py generate                    # 一次性处理所有宏
+./asic/openram.py generate sram_1w1r_1024x18  # 一个宏
 ./asic/openram.py list
 ```
 
-It runs OpenRAM in the ORFS image that `orfs.py` pins, in a virtual
-environment of the Python packages that
-[`sram/requirements.txt`](sram/requirements.txt) pins by hash, with OpenRAM
-fetched at the commit that `OPENRAM_COMMIT` names, from its dev branch. The
-last release, 1.2.48 from January 2024, connects an array's cells to the
-supply nets in quadratic time and caps the slew at the address pins at
-0.04 ns; the pinned development version improves supply-net routing.
-OpenRAM characterizes the macros with its analytical delay model at the
-Nangate45 library's corner, typical process at 1.1 V and 25 C, so no SPICE
-simulator is needed. Its tables reach
-53.5 fF of load and 0.5 ns of input slew (`LOAD_SCALES` and `SLEW_SCALES`);
-with OpenRAM's defaults, which stop at 0.84 fF, the read data's maximum
-capacitance would be below a single Nangate45 gate's input, so the flow
-could not buffer it. OpenRAM sets the minimum period to 3.7 times the read
-delay at the largest load. It skips DRC and LVS, which need Magic and
-Netgen. Each macro has a supply ring on metal3 and metal4 and its pins on
-its edges. The 4,096 by 64 macros can take over an hour to generate and
-need several gigabytes of memory each, on one thread. Generating all shapes
-concurrently increases memory pressure. Use `--jobs` to limit concurrency.
-Duplicate names are rejected. A failed or killed compiler fails the
-command, even if another macro succeeded. Each worker validates and
-stages all three views before swapping that macro's directory atomically.
-Successful macros stay installed if a different worker fails.
-OpenRAM could not route the pins of a 512 by 128 macro to its edges, so the
-L1s' data uses 64-bit macros, four to a way's 256-bit line. A macro holds at most 8,192
-words, 512 rows of 16, so each of the instruction memory's 16,384-word
-banks takes two rows of macros.
+它在 ORFS 镜像中运行 OpenRAM，该镜像由 `orfs.py` 控制，在由 [`sram/requirements.txt`](sram/requirements.txt) 按哈希值管理的 Python 包的虚拟环境中进行。OpenRAM 从 `OPENRAM_COMMIT` 指定的开发分支取指后获取。最新版本 1.2.48 发布于 2024 年 1 月，该版本能够以二次时间复杂度将阵列的单元与供电网络连接在一起，并将地址引脚的切换速度限制在 0.04 纳秒以内，而固定的开发版本则改进了供电网络的布线方式。 OpenRAM 使用其分析式延迟模型来表征宏指令，该模型在 Nangate45 库的角点处进行测试，典型的工艺条件为 1.1 伏特和 25 摄氏度，因此不需要使用 SPICE 模拟器。其表显示的加载量为 53.5 飞法尔，输入转换时间为 0.5 纳秒（`LOAD_SCALES` 和 `SLEW_SCALES`），使用 OpenRAM 的默认设置时，加载量最高只能达到 0.84 飞法尔，因此读取数据的最大电容量低于单个 Nangate45 门的输入电容，因此无法对其进行缓冲。 OpenRAM 将最小周期设置为最大加载情况下读取延迟的 3.7 倍。它跳过了需要 Magic 和 Netgen 的 DRC 和 LVS。每个宏在 metal3 和 metal4 上具有供电环，其引脚位于边缘位置。这 4,096×64 个宏的生成过程可能需要超过一个小时，并且每个宏需要占用几 GB 的内存，且操作是在一个线程上进行的。同时生成所有形状会增加内存压力。使用 `--jobs` 可以限制并发程度。重复的名称会被拒绝。如果编译器发生失败或被终止，即使其他宏成功执行，该命令也会失败。每个工作线程会在原子性地交换该宏的目录之前，验证并整理所有三个视图。如果某个工作线程失败，成功的宏仍然会被安装。 OpenRAM 无法将 512×128 的缓存行中的引脚连接到其边缘，因此 L1 缓存的数据使用 64 位的缓存行，每条缓存行为 256 位。一个缓存行最多可存储 8,192 个字，共有 512 行，每行 16 个字，因此指令内存中每 16,384 字的缓存行需要占用两行缓存行。
 
-The MAC's receive packet buffer uses eight 4,096 by 8 macros, one per byte
-lane, covering 0.918 mm^2. Frames starting on XGMII lane four write the two
-four-byte lane groups at different word addresses in the same cycle, so
-one 64-bit byte-write macro cannot supply those ports. Each lane has its own
-write enable and address and shares the read address. The transmit frame
-buffer uses one 4,096 by 64 byte-write macro, with all byte enables tied
-together, covering 0.635 mm^2.
+MAC 的接收数据包缓冲区使用了八个 4,096×8 的宏，每个通道对应一个宏，总面积为 0.918 毫米²。在 XGMII 通道四开始的帧中，两个 4 字节的通道组在同一周期内以不同的字地址进行写入，因此一个 64 位的字节写入宏无法同时处理这些端口。每个通道都有自己的写使能功能和地址，并且共享读取地址。传输帧缓冲区使用了一个 4,096×64 字节的写宏，所有字节的使能功能都是相互连接的，占用了 0.635 平方毫米的面积。
 
-The generator copies each macro's abstract LEF, Liberty model, and Verilog
-model into `sram/macros/<macro>/`, 445 KB in all, which git tracks, so the
-flow and CI never run OpenRAM. It fixes Python's hash seed, which sets the
-order in which OpenRAM writes shapes, so a rerun writes the same views byte
-for byte. Everything else stays in `asic/build/openram`, which git ignores,
-including each macro's GDS, 20 MB for a 4,096 by 64 macro. The final GDS
-therefore leaves the macros' cells empty, as ORFS allows for macros without
-layouts (`GDS_ALLOW_EMPTY`). OpenRAM draws FreePDK45 on a 2.5 nm grid, and
-OpenROAD's router rejects a pin off Nangate45's 5 nm manufacturing grid, so
-the generator widens the macro's outline and each rectangle in its LEF to
-that grid, moving an edge outward by at most 2.5 nm. In the Verilog models,
-the generator sets `VERBOSE` to 0, which also silences their collision
-warnings, and their delays to 0.1 and 0.5 ns, to fit the simulations' 3 ns
-clock.
+该生成器将每个宏的抽象 LEF、Liberty 模型以及 Verilog 模型复制到 `sram/macros/<macro>/` 中，总共 445KB。Git 会跟踪这些文件的变化，因此流程与持续集成过程永远不会运行 OpenRAM。该工具还修复了 Python 的哈希种子问题，这决定了 OpenRAM 写入形状的顺序，因此重新运行时，相同的视图会逐字节地被写入。其余内容都保留在 `asic/build/openram` 中，git 会忽略这些内容，包括每个宏的 GDS 文件，以及 4,096×64 宏所需的 20MB 空间。因此，最终的 GDS 文件会保留宏的单元格为空，因为 ORFS 允许使用没有布局的宏（`GDS_ALLOW_EMPTY`）。 OpenRAM 在 2.5 纳米的网格上绘制 FreePDK45，而 OpenROAD 的路由器拒绝了 Nangate45 的 5 纳米制造网格中的一个引脚。因此，生成器扩大了宏的轮廓，并将 LEF 中的每个矩形移动到该网格，使边缘向外移动的最大距离为 2.5 纳米。在 Verilog 模型中，生成器将 `VERBOSE` 设置为 0，这也会使它们的碰撞警告失效，同时将其延迟设置为 0.1 和 0.5 纳秒，以符合仿真的 3 纳秒时钟频率。
 
-[`macro_placement.tcl`](macro_placement.tcl) places the macros in three
-bands across the core, with the logic in a band between the top two. The
-bottom band holds the L2 data's eight 64-bit slices, a macro each, in two
-blocks of two by two, with data RAM banks 0–3 between them. Banks 4–7
-occupy a third row centered above those blocks. The next band holds the
-instruction memory's twelve macros in a row. Each parity uses two macros
-apiece for its cold, frontend-hot and compressed banks. The even parity
-sits at the left and the odd parity mirrors it at the right. The top band holds the L1D data in the middle, a row of four
-macros for each way; at its left the L1I data, arranged the same way, then
-eight rows of two receive FIFO tiles, the transmit FIFO, and two rows
-of four receive packet macros; and at its right the L1D tags, a row of four
-below the hit path's copy, the L2 tags, and the transmit frame macro.
-The L2 tags and the frame macro sit two cell rows lower than the other
-spacing would put them, so that the L2 tags' top edge stays 3.6 um from a
-metal7 strap (below).
-The 5.1 mm by 8.975 mm core retains an approximately 800 um logic band.
-The script stops the flow if the core leaves
-less than 600 um for it. The transmit FIFO uses one macro; its checksum side
-FIFO is small enough to use flip-flops.
-Macros above one another stand 40 um apart and groups of macros 80 um.
-Macros side by side stand 62 um apart, because the cell rows between them
-take their power from the metal4 straps that cross the gap: the platform's
-grid has a strap of each supply every 56 um and keeps the straps' vias 2 um
-from a macro, so a 40 um gap can leave its rows without one. A 120 um ring
-of free core surrounds the macros and carries the wires from the pins past
-the macros' corners; with the macros against the core's edges, global
-routing could not get the wires past them. The I/O placer puts the pins,
-over a thousand of them the DDR port's, on the die's left and right edges
-(`PLACE_PINS_ARGS`): the DDR port's write data beside the bottom band, its
-read data beside the instruction memory's row and the logic band, and the
-NIC's transceiver data beside the top band.
-[`check_power_grid.tcl`](check_power_grid.tcl) stops the
-floorplan if a macro or a row is cut off from the grid, which the final
-report's IR drop analysis would otherwise find at the end of the flow. The
-platform's grid straps each macro's supply ring through metal5 and metal6,
-and [`sram_power.tcl`](sram_power.tcl) connects OpenRAM's `vdd` and `gnd`
-pins to the grid's nets.
+[`macro_placement.tcl`](macro_placement.tcl) 将宏分布在内核上的三个区域中，其中逻辑部分位于前两个区域之间的一个区域。最下面的区域包含了 L2 数据的八个 64 位切片，每个切片对应一个宏，这些切片被分为两个 2x2 的块，而数据 RAM 的 0–3 个块则位于这两个块之间。4–7 个块则占据在这两个块上方的第三行。下一个带状区域依次存储了指令内存中的十二个宏。每个奇偶校验区域各使用两个宏，分别对应于冷存储、前端热存储和压缩存储部分。偶数奇偶校验区域位于左侧，奇数奇偶校验区域则位于右侧，两者对称分布。最上方的标签层中间存放着 L1D 数据，每行包含四个宏，其左侧是按相同方式排列的 L1I 数据，接着是八行，每行包含两个接收 FIFO 块、一个发送 FIFO，以及两行四个接收数据包宏，其右侧是 L1D 标签，一行四个，位于命中路径的副本下方，还有 L2 标签和发送帧宏。 L2 标签和框架宏的位置比其他标签的间距要低两个单元格行，这样 L2 标签的顶部边缘距离金属 7 带（下方）有 3.6 微米的距离。5.1 毫米×8.975 毫米的内核保留了大约 800 微米的逻辑带宽度。如果内核留下的空间少于 600 微米，脚本将停止该流程。传输 FIFO 使用一个宏，其校验和侧 FIFO 足够小，可以使用触发器。不同宏之间间隔 40 微米，多个宏组之间间隔 80 微米。这些宏模块并排排列，彼此之间相距 62 微米。它们之间的单元格行获得的电力来自横跨间隙的金属带：平台的网格中，每 56 微米就有一根供電带，并且这些带的通道与宏模块保持 2 微米的间距。因此，40 微米的间隙可以使得单元格行在没有宏模块的情况下也能正常工作。一个 120 微米的自由内核环围绕着宏电路，并将电线从引脚传输到宏电路的角落之外，由于宏电路位于内核的边缘，全局布线无法让电线通过它们。 I/O 放置器将数千个引脚放置在芯片的左右边缘（`PLACE_PINS_ARGS`）：DDR 端口的写数据位于底部带状区域旁边，读数据位于指令内存行和逻辑带状区域旁边，而 NIC 的收发器数据则位于顶部带状区域旁边。如果某个宏或行与网格断开连接，[`check_power_grid.tcl`](check_power_grid.tcl) 会停止布局规划。这一情况会在流程的最后阶段被最终报告的 IR 下降分析所发现。该平台的网格将每个宏的供电环通过金属 5 和金属 6 连接在一起，而 [`sram_power.tcl`](sram_power.tcl) 则将 OpenRAM 的 `vdd` 和 `gnd` 引脚与网格的网线相连。
 
-The grid's horizontal metal7 straps, one of each supply every 30 um, run
-over the macros, but the macro grid's 2 um halo stops the metal4 straps
-below them at each macro's edge. A macro edge just under a metal7 strap
-leaves those metal4 straps too short an overlap for a via, and PDN
-generation drops the vias and continues. The floorplan stage therefore
-fails on any dropped via in its PDN log
-([`orfs.py check-pdn`](orfs.py)).
+网格的水平金属 7 条带，每 30 微米有一条，沿着宏块延伸，但宏块网格中每 2 微米的环带则阻止了金属 4 条带在每個宏块的边缘下方延伸。位于金属 7 带下方的宏边缘使得那些金属 4 带之间的重叠距离过短，无法形成通孔。因此，PDN 生成过程会跳过这些通孔并继续处理。因此，在其 PDN 日志中，任何被跳过的通孔都会导致布局阶段失败（[`orfs.py check-pdn`](orfs.py)）。
 
-### Instances built from SRAM macros
+<a id="instances-built-from-sram-macros"></a>
 
-These RAM wrapper instances, named in `platform_top`'s hierarchy, keep their
-memories in SRAM macros; synthesis names each macro after its instance, as
-in `soc.data_memory.u_sram.gen_row[0].u_macro`. An index `w` runs from 0
-to 3, one for each way.
+### 由 SRAM 宏构建的实例
 
-| Instance | Wrapper | Memory | Macros |
+这些综合后的 RAM 封装实例，在 `platform_top` 的层次结构中被命名，它们的内存存储在 SRAM 宏中，综合时，每个宏的名称都与其对应的实例名称相对应，就像 `soc.data_memory.u_sram.gen_row[0].u_macro` 一样。索引 `w` 从 0 到 3，每个方式对应一个索引。
+
+| 实例 | 包装器 | 内存 | 宏 |
 | --- | --- | --- | --- |
-| `cpu.cluster_memory.gen_coherent_tier.home.array.gen_single.data_array` | `sdp_ram_byte_en` | 4,096 x 512, byte lanes | 1 row of 8 `sram_1w1r_4096x64_m8` |
-| `cpu.cluster_memory.gen_coherent_tier.home.array.gen_tag_ultra.tags` | `sdp_packed_tag_uram` | 4,096 tags of 18 bits, read four at a time | 1 row of 4 `sram_1w1r_1024x18` |
-| `cpu.hart.gen_coherent_tier.hart_cache.l1d.array.gen_data_bank[w].data_array` | `sdp_ram_byte_en` | 1,024 x 256, byte lanes | 1 row of 4 `sram_1w1r_1024x64_m8` each |
-| `cpu.hart.gen_coherent_tier.hart_cache.l1d.array.gen_tag_block.gen_way[w].tags` | `sdp_block_ram` | 1,024 x 20 | 1 `sram_1w1r_1024x20` each |
-| `cpu.hart.gen_coherent_tier.hart_cache.l1d.array.gen_hit_port.gen_copy[w].tags` | `sdp_block_ram` | 1,024 x 20 | 1 `sram_1w1r_1024x20` each |
-| `cpu.hart.gen_coherent_tier.hart_cache.l1i.gen_data_banks.gen_bank[w].data_bank` | `sdp_ram_byte_en` | 128 x 256, byte lanes | 1 row of 4 `sram_1w1r_128x64_m8` each |
-| `soc.data_memory` | `tdp_bram_dc_byte_en` | 32,768 x 64, byte lanes, two ports | 8 rows of 1 `sram_2rw_4096x64_m8` |
-| `soc.instruction_memory.u_even_cold` and `u_odd_cold` | `sdp_block_ram_dc_init` | 16,384 x 28 | 2 rows of 1 `sram_1w1r_8192x28` each |
-| `soc.instruction_memory.u_even_frontend_hot`, `u_odd_frontend_hot`, `u_even_compressed`, and `u_odd_compressed` | `sdp_block_ram_dc_init` | 16,384 x 4 | 2 rows of 1 `sram_1w1r_8192x4` each |
+| `cpu.cluster_memory.gen_coherent_tier.home.array.gen_single.data_array` | `sdp_ram_byte_en` | 4,096 x 512 字节通道 | 8 个 `sram_1w1r_4096x64_m8` 组成的第 1 行 |
+| `cpu.cluster_memory.gen_coherent_tier.home.array.gen_tag_ultra.tags` | `sdp_packed_tag_uram` | 4,096 个 18 位的标签，每次读取四个 | 4 个 `sram_1w1r_1024x18` 组成的第 1 行 |
+| `cpu.hart.gen_coherent_tier.hart_cache.l1d.array.gen_data_bank[w].data_array` | `sdp_ram_byte_en` | 1,024 x 256 个字节通道 | 1 行，每行包含 4 个 `sram_1w1r_1024x64_m8` 元件 |
+| `cpu.hart.gen_coherent_tier.hart_cache.l1d.array.gen_tag_block.gen_way[w].tags` | `sdp_block_ram` | 1,024 x 20 | 1 个 `sram_1w1r_1024x20` 每个 |
+| `cpu.hart.gen_coherent_tier.hart_cache.l1d.array.gen_hit_port.gen_copy[w].tags` | `sdp_block_ram` | 1,024 x 20 | 1 个 `sram_1w1r_1024x20` 每个 |
+| `cpu.hart.gen_coherent_tier.hart_cache.l1i.gen_data_banks.gen_bank[w].data_bank` | `sdp_ram_byte_en` | 128 x 256 个字节通道 | 1 行，每行包含 4 个 `sram_1w1r_128x64_m8` 元件 |
+| `soc.data_memory` | `tdp_bram_dc_byte_en` | 32,768 x 64 字节的通道，两个端口 | 8 行，每行 1 个 `sram_2rw_4096x64_m8` |
+| `soc.instruction_memory.u_even_cold` 和 `u_odd_cold` | `sdp_block_ram_dc_init` | 16,384 x 28 | 2 行，每行包含 1 个 `sram_1w1r_8192x28` |
+| `soc.instruction_memory.u_even_frontend_hot`, `u_odd_frontend_hot`, `u_even_compressed`, 和 `u_odd_compressed` | `sdp_block_ram_dc_init` | 16,384 x 4 | 2 行，每行包含 1 个 `sram_1w1r_8192x4` |
 | `soc.gen_cached_tier.gen_nic_mac_10g.nic_mac.u_cdc.u_rx_fifo.storage` | `sdp_block_ram_dc` | 8,192 x 68 | 16 `sram_1w1r_512x68` |
 | `soc.gen_cached_tier.gen_nic_mac_10g.nic_mac.u_cdc.u_tx_fifo.storage` | `sdp_block_ram_dc` | 512 x 68 | 1 `sram_1w1r_512x68` |
 | `soc.gen_cached_tier.gen_nic_mac_10g.nic_mac.u_mac.mac_tx.u_frame_memory` | `sdp_block_ram_dc_init` | 4,096 x 64 | 1 `sram_1w1r_4096x64_m8` |
-| `soc.gen_cached_tier.gen_nic_mac_10g.nic_mac.u_mac.mac_rx.g_memory_lane[0..7].u_packet_memory` | `sdp_block_ram_dc_init` | 4,096 x 8 each | 1 `sram_1w1r_4096x8` each |
+| `soc.gen_cached_tier.gen_nic_mac_10g.nic_mac.u_mac.mac_rx.g_memory_lane[0..7].u_packet_memory` | `sdp_block_ram_dc_init` | 4,096 × 8 每个 | 1 个 `sram_1w1r_4096x8` 每个 |
 
-The SoC's instruction memory uses the data-only configuration. The narrow
-`u_even_compressed` and `u_odd_compressed` banks use their three instruction
-bits and share the four-bit macro geometry of the frontend-hot banks.
+该系统的指令存储器采用仅存储数据的配置方式。较窄的 `u_even_compressed` 和 `u_odd_compressed` 存储体各自使用三个指令位，并共享前端热存储体的四位宏结构。
 
-The asynchronous predictor memories below exceed the
-4,096-bit limit and contribute one row each to the default design. The
-32-by-6 tag-to-queue-index array stays at its full depth.
+以下的异步预测器存储器超过了 4,096 位的限制，并且各自为默认设计贡献了一行。32 乘 6 的标签到队列索引数组保持其完整深度。
 
-| Module | Memories | Rows per memory | Bits per row |
+| 模块 | 内存 | 每内存行的数量 | 每行位数 |
 | --- | ---: | ---: | ---: |
-| `ittage_predictor` lookup and training copies | 12 | 128 | 53 |
-| `tage_predictor` lookup and training copies | 16 | 512 | 16 |
-| `tage_history` early-recovery and training copies | 2 | 64 | 337 |
+| `ittage_predictor` 查找与训练副本 | 12 | 128 | 53 |
+| `tage_predictor` 查找与训练副本 | 16 | 512 | 16 |
+| `tage_history` 早期恢复和训练副本 | 2 | 64 | 337 |
 
-### Cold start
+### 冷启动
 
-The macros power up with undefined contents, and reset does not clear them.
-Until a clock edge samples reset, the write controls come from flip-flops
-that hold arbitrary values: the port logic, which `frost_sram_2rw` passes to
-its macros' chip selects, write enables and byte masks, and the registers
-with which `frost_sram_1w1r` holds the writes of the L1D tags. Those edges
-can write any word of a macro. The SRAM wrappers take no reset: the RAM
-wrappers in `hw/rtl/lib/ram` that instantiate them have none to give, and a
-synchronous reset could not cancel a write that a macro captures on the
-first edge.
+宏以未定义的内容启动，而复位并不能清除这些内容。在时钟边沿检测到复位之前，写入控制来自持有任意值的触发器：端口逻辑，该逻辑将 `frost_sram_2rw` 传递给其宏的芯片选择、写入使能以及字节掩码，还有 `frost_sram_1w1r` 用于保存 L1D 标签的写入数据的寄存器。这些边可以写入宏中的任何字。SRAM 封装在复位时不会受到影响：而 `hw/rtl/lib/ram` 中的 RAM 封装在实例化这些边时则没有可供使用的资源，而且同步复位也无法取消宏在第一个边上进行的写入操作。
 
-So every memory that these macros build is initialised after reset before
-its contents are used. The caches clear their tags and replacement state
-with a sweep and refuse requests until it finishes, and they use a data
-array's read only for a line that the tags hold. The program loader writes
-the instruction and data memories before the CPU runs, and software writes
-other data before it reads it. The NIC's FIFOs and buffers read only words
-written since reset. A new user of the SRAM wrappers must follow the same
-rule.
+因此，这些宏所构建的每一块内存在复位后都会进行初始化，之后才会使用其内容。缓存会清除其标签和替换状态，并通过扫描来拒绝所有请求，直到操作完成。对于包含标签的缓存行，它们会使用数据数组的只读属性。程序加载器在 CPU 运行之前将指令和数据写入内存，而软件在读取数据之前会先写入其他数据。NIC 的 FIFO 和缓冲区仅读取自复位以来写入的数据。新的 SRAM 使用者也必须遵循相同的规则。
 
-## Timing constraints
+<a id="timing-constraints"></a>
 
-[`constraint.sdc`](constraint.sdc) defines these clocks for the default
-configuration:
+## 时间限制
 
-| Clock | Port | Period | Source |
+[`constraint.sdc`](constraint.sdc) 为默认配置定义了这些时钟：
+
+| 时钟 | 端口 | 周期 | 来源 |
 | --- | --- | --- | --- |
-| `core_clk` | `i_clk` | `constraint.sdc` default, or `--clock-period` | The X3 CPU clock |
-| `core_clk_div4` | `i_clk_div4` | Four core periods | The program-loading port's clock, a quarter of the CPU clock |
-| `nic_tx_clk` | `i_nic_tx_clk` | `constraint.sdc` TX period | The X3 transceiver's TX user clock |
-| `nic_rx_clk` | `i_nic_rx_clk` | `constraint.sdc` RX period | The X3 transceiver's recovered RX user clock |
-| `jtag_tck` | `i_jtag_tck` | `constraint.sdc` JTAG period | The JTAG TAP inside `platform_top` (`DEBUG_JTAG_TAP=1`) |
+| `core_clk` | `i_clk` | `constraint.sdc` 为默认值，或 `--clock-period` | X3 时钟 |
+| `core_clk_div4` | `i_clk_div4` | 四个内核周期 | 加载端口的时钟，是 CPU 时钟的四分之一 |
+| `nic_tx_clk` | `i_nic_tx_clk` | `constraint.sdc` 传输周期 | X3 收发器的 TX 用户时钟 |
+| `nic_rx_clk` | `i_nic_rx_clk` | `constraint.sdc` 接收周期 | X3 收发器的恢复后的接收用户时钟 |
+| `jtag_tck` | `i_jtag_tck` | `constraint.sdc` JTAG 周期 | `platform_top`（`DEBUG_JTAG_TAP=1`）内部的 JTAG TAP |
 
-`--cpu-clock-period NS` enables `ASYNC_CPU_CLOCK` and creates `cpu_clk`
-on `i_cpu_clk`. In that configuration, `core_clk` names the SoC clock on
-`i_clk`, and its I/O reference is a register feeding the SoC UART's receive
-ready output.
-The CPU clock has no data ports. Clock tree synthesis includes `i_cpu_clk`.
-Start with an empty build directory when changing either clock configuration.
+`--cpu-clock-period NS` 使 `ASYNC_CPU_CLOCK` 生效，并在 `i_cpu_clk` 上创建 `cpu_clk`。在这种配置中，`core_clk` 在 `i_clk` 上表示 SoC 的时钟，其 I/O 参考端口是一个用于驱动 SoC UART 接收准备输出的寄存器。CPU 时钟没有数据端口。时钟树综合包括 `i_cpu_clk`。在更改任何时钟配置时，请先创建一个空的构建目录。
 
-For the following asynchronous pairs the SDC applies `set_max_delay` at
-0.8 of the shorter period and `set_min_delay` at zero in **both directions**.
-The bounds include each domain's `_io` copy where present. They use
-`-ignore_clock_latency` and have no overlapping clock-group cut.
+对于以下异步对，SDC 在较短周期的 0.8 处应用 `set_max_delay`，在 **双向** 处应用 `set_min_delay`。这些边界包括每个域中存在的 `_io` 副本。它们使用 `-ignore_clock_latency`，并且没有时钟组的重叠。
 
-| Pair | Paths | Default maximum (ns) |
+| 配对 | 路径 | 默认最大值（纳秒） |
 | --- | --- | ---: |
-| SoC and TX | TX data and checksum FIFO Gray pointers, checksum data, TX events, configuration mailbox and status | 2.4824 |
-| SoC and RX | RX FIFO Gray pointers, RX events, limit and MAC address mailboxes and status | 2.4824 |
-| RX and TX | Pause-event mailbox, acknowledgement and synchronized levels | 4.9648 |
-| JTAG and CPU | DMI requests and replies, including their toggles. CPU uses `core_clk` by default and `cpu_clk` with the override | 2.4824 |
-| CPU and SoC | Gray pointers and held payloads with the separate CPU clock | Depends on both periods |
+| SoC 与 TX | TX 数据及校验和 FIFO、格雷指针、校验和数据、TX 事件、配置邮箱及状态 | 2.4824 |
+| SoC 与 RX | RX FIFO、灰度指针、RX 事件、限制位以及 MAC 地址邮箱和状态 | 2.4824 |
+| 接收与发送 | 暂停事件邮箱、确认信息以及同步级别 | 4.9648 |
+| JTAG 与 CPU | DMI 的请求与回复，包括它们的状态切换。CPU 默认使用 `core_clk`，在需要覆盖时则使用 `cpu_clk`。 | 2.4824 |
+| CPU 和 SoC | 灰色指针和独立的 CPU 时钟下的持有有效载荷 | 取决于两个时期 |
 
-The interval limits inter-bit delay spread on Gray buses and gives held
-data time to settle before the synchronized request can trigger capture.
-It also covers toggle and level paths to their first receive stages. Local
-timing applies between synchronizer stages. The remaining 20% must cover
-skew and other margin. These checks alone cannot establish CDC correctness.
-The flow exempts only the asynchronous control pins of the NIC TX/RX
-`sync_core` and `sync_req` reset chains and the optional CPU boundary reset
-chains described below.
+该间隔限制了 Gray 总线上的比特间延迟扩散，并为同步请求触发捕获前的数据稳定提供了时间。它还涵盖了切换路径和电平路径到其第一个接收阶段。在同步器阶段之间适用本地时序。剩余的 20%必须用于解决偏差和其他余量问题。仅靠这些检查并不能确保 CDC 的正确性。该流程仅豁免了 NIC TX/RX `sync_core` 和 `sync_req` 复位链中的异步控制引脚，以及下面描述的可选的 CPU 边界复位链。
 
-`core_clk_div4` is derived from the core clock, as on the X3, so the two are
-related: both rise at time 0, and OpenSTA times the paths between them, as
-Vivado does on the X3. The debug slice writer's crossing to the
-program-loading port depends on that timing: its `dc_fifo` passes binary
-pointers through synchronizers whose first stage must meet timing.
+`core_clk_div4` 是由内核时钟派生出来的，就像在 X3 上一样，因此这两个值是相关的：两者都在时间 0 开始上升，并且 OpenSTA 会计算它们之间的路径时间，就像 Vivado 在 X3 上所做的那样。调试切片写入器向程序加载端口的切换取决于那个时机：它的 `dc_fifo` 会传递二进制指针，这些指针需要经过同步器，而同步器的第一阶段必须满足时序要求。
 
-Hold `platform_top.i_rst` high for at least 20 `i_clk` cycles (five
-`i_clk_div4` cycles), so that both sides of each `dc_fifo` clock their reset
-registers while the other side is held in reset.
+将 `platform_top.i_rst` 保持为高电平至少持续 20 个 `i_clk` 周期（五个 `i_clk_div4` 周期），这样在另一侧仍处于复位状态时，每侧的每个 `dc_fifo` 时钟都会使复位寄存器复位。
 
-All core clocks run through reset: keep `i_clk`, `i_clk_div4` and, with a
-separate CPU clock, `i_cpu_clk` running while system or power-on reset is
-asserted. The core samples its resets on these clocks, so an edge that never
-comes leaves state uninitialized. Power-on reset with a stopped CPU or CPU/4
-clock is unsupported. This rule does not cover the NIC clocks, whose presence
-`i_nic_tx_clk_ok` and `i_nic_rx_clk_ok` report, or TCK, which the TAP reset
-below keeps parked.
+所有内核的时钟在复位时都会运行：在系统或上电复位被触发时，保持 `i_clk`、`i_clk_div4` 以及独立的 `i_cpu_clk` 时钟运行。内核在这些时钟上检测复位信号，因此永远不会出现的边沿会使状态保持未初始化状态。当 CPU 或 CPU/4 时钟处于停止状态时，电源开启复位是不被支持的。此规则不适用于 NIC 时钟，其存在由 `i_nic_tx_clk_ok` 和 `i_nic_rx_clk_ok` 报告，也不适用于 TCK，因为 TAP 复位会将其保持为静止状态。
 
-**Soft reset.** SYSRESET and `ndmreset` reset only the core domain. The UART
-receiver, its receive FIFO and the two MMIO FIFOs connect to `platform_top`
-from outside, and `hw/rtl/frost.sv` resets them only with the external reset.
-Characters and FIFO words that are queued when a soft reset arrives, and
-characters received during it, reach the restarted program. This type-ahead is
-intentional. A read removes its entry only if it takes effect before the edge
-that raises `rst_core`. Any other read leaves the entry queued (see the
-[SoC guide](../hw/rtl/soc_top/README.md)). A program that needs empty queues
-reads the MMIO FIFOs until they are empty and clears the UART's through the
-ns16550 FCR.
+**软复位。** 用于 SYSRESET 操作，而 `ndmreset` 仅用于复位内核域。UART 接收器、其接收 FIFO 以及两个 MMIO FIFOs 通过 `platform_top` 与外部连接，而 `hw/rtl/frost.sv` 仅通过外部复位来复位它们。在软复位发生时，被排队中的字符和 FIFO 数据会到达重新启动的程序。这种预排队是故意设计的。只有当读取操作在触发 `rst_core` 的边界之前生效时，才会移除该条目。任何其他读取操作都会使条目进入队列中（参见 [SoC 指南](../hw/rtl/soc_top/README.md)）。需要空队列的程序会读取 MMIO FIFOs，直到它们为空，然后通过 ns16550 FCR 清除 UART。
 
-**External TAP reset.** With power-on reset inactive, `i_jtag_trst_n`
-directly resets the rising-edge TAP state and falling-edge instruction
-register. Assert it asynchronously. Release it 10–20 ns after TCK falls
-and keep TCK parked low until at least 50 ns after that fall. The SDC
-uses separate minimum and maximum delays from the falling edge of
-`jtag_tck_io` and keeps recovery and removal checks at both edges.
-The external controller must meet this window at the interface.
-Power-on reset has its own synchronized release.
+**外部 TAP 复位。** 在电源上电复位无效的情况下，`i_jtag_trst_n` 会直接复位上升沿的 TAP 状态以及下降沿的指令寄存器。该信号以异步方式被断言。在 TCK 下降后 10–20 纳秒释放该信号，并持续保持 TCK 处于低电平状态，至少持续 50 纳秒。 SDC 从 `jtag_tck_io` 的下降沿开始，使用独立的最小和最大延迟，并在两个边缘都进行恢复和移除检查。外部控制器必须在接口上满足这个窗口时间。上电复位有自己的同步释放过程。
 
-**NIC MAC asynchronous reset pins (`constraint.sdc`).** `asic/constraint.sdc`
-enumerates eight MAC asynchronous reset pins (`u_tx_reset` and `u_rx_reset`,
-each with two-stage `sync_core` and `sync_req`) and applies `set_false_path -to`
-to all eight. Because the four `u_tx_reset` preset pins are cut rather than
-bounded, the ASIC flow currently leaves TX reset assertion delay untimed and
-unqualified; closing TX isolation in ASIC signoff requires an approved
-`set_max_delay` bound (or an independently justified reset-width and
-clock-relationship argument) followed by post-implementation physical review of
-exception precedence, actual launch/capture clocks, endpoint cardinalities,
-setup, hold, recovery, and removal.
+**NIC MAC 异步复位引脚（`constraint.sdc`）。**、`asic/constraint.sdc` 分别枚举了八个 MAC 异步复位引脚（`u_tx_reset` 和 `u_rx_reset`，每个引脚都包含两级 `sync_core` 和 `sync_req`），并将 `set_false_path -to` 应用于所有八个引脚。因为四个 `u_tx_reset` 预设引脚是断开的，而不是被限定的，所以当前的 ASIC 流程将 TX 复位断言的延迟设置为未定时且未限定，在 ASIC 确认过程中，关闭 TX 隔离需要一个经过批准的 `set_max_delay` 界限（或者一个经过独立论证的复位宽度和时钟关系参数），随后还需要对实现后的物理设计进行复查，包括异常优先级、实际启动/捕获时钟、端点基数、设置、保持、恢复以及移除等环节。
 
-For the other ports the flow assumes the same nominal external delay for
-minimum and maximum timing, one fifth of their clock period. It times
-the program-loading port on `core_clk_div4`, the raw transceiver data on the
-NIC clocks, the JTAG pins on `jtag_tck`, and the other ports on `core_clk`.
-These estimates do not include measured board delays or device-specific
-min/max limits. The delays count from the clock as it arrives inside the design, as if a PLL
-aligned the board's clock with a point inside the chip, or the logic beyond the ports shared the clock tree. Each interface clock
-has an I/O copy, a generated
-clock named after it with `_io` appended, defined at the clock pin of one
-register at its interface, and each port's delay is set against its clock's
-copy. The constraints traverse an interface port's combinational cone to
-find registers, then select a clock pin carrying that interface's clock:
+对于其他端口，流在最小和最大时间上的名义外部延迟保持不变，为时钟周期的五分之一。程序加载端口的计时基于 `core_clk_div4`，原始收发器数据的计时基于 NIC 时钟，JTAG 引脚的计时基于 `jtag_tck`，其他端口的计时则基于 `core_clk`。这些估计值并未包含实际测量的电路板延迟情况，也未考虑设备特定的最小/最大限制条件。这些延迟是从时钟到达设计开始计算的，就好像一个 PLL 将电路的时钟与芯片内部的某个点对齐了，或者端口之外的逻辑部分共享了时钟树一样。每个时钟接口都有一个 I/O 副本，还有一个以该时钟名称后加上 `_io` 命名的生成的时钟，该时钟在相应接口的某个寄存器的时钟引脚上定义，并且每个端口的延迟都是针对其时钟的副本进行设置的。这些约束会遍历接口端口的组合路径来寻找寄存器，然后选择承载该接口时钟的时钟引脚：
 
-| Clock | Interface port | Registers searched |
+| 时钟 | 接口端口 | 检索的寄存器 |
 | --- | --- | --- |
-| `core_clk` | `o_ddr_axi_arvalid` | The DDR bridge's AXI read request register; with a separate CPU clock, `o_uart_rx_ready` selects the SoC UART instead |
-| `core_clk_div4` | `i_instr_mem_wrdata[0]` | The program-loading ports of the memory macros |
-| `nic_tx_clk` | `o_nic_tx_raw_data[0]` | The NIC's transmit gearbox |
-| `nic_rx_clk` | `i_nic_rx_raw_data[0]` | The NIC's receive gearbox |
-| `jtag_tck` | `i_jtag_tdi` | The TAP and debug transport's shift registers |
+| `core_clk` | `o_ddr_axi_arvalid` | DDR 桥接器的 AXI 读取请求寄存器，通过独立的时钟，`o_uart_rx_ready` 选择 SoC 的 UART |
+| `core_clk_div4` | `i_instr_mem_wrdata[0]` | 内存宏的加载端口 |
+| `nic_tx_clk` | `o_nic_tx_raw_data[0]` | 网卡传输齿轮箱 |
+| `nic_rx_clk` | `i_nic_rx_raw_data[0]` | 网卡接收齿轮箱 |
+| `jtag_tck` | `i_jtag_tdi` | TAP 和调试传输协议的移位寄存器 |
 
-If several clock pins qualify, the first in full-name order is the
-reference. The flow logs its choice and fails if the port is missing or no
-register clock pin in that domain qualifies. No generated cell name is
-required: synthesis can merge identical registers and keep either name.
-For example, the TAP's BYPASS bit and IDCODE bit 31 capture zero and shift
-in TDI together, so either register's name can survive their merger. The
-SDC follows connectivity through that merger without preserving extra
-hardware. A dual-clock macro contributes only the pin on the requested
-clock.
+如果多个时钟引脚都符合条件，则以全名顺序排列的第一个时钟引脚将被选中作为参考。系统会记录其选择结果，如果端口缺失或该域中没有符合条件的时钟引脚，则系统会失败。无需生成单元格名称：综合功能可以合并相同的寄存器，并保留任意名称。例如，TAP 的旁路位和 IDCODE 位 31 会捕获零值，并将 TDI 中的值一起移位，因此这两个寄存器的名称在合并后仍然可以保留。SDC 在合并过程中保持了连接性，而无需增加额外的硬件。双时钟宏仅使用所需时钟下的引脚。
 
-The lookup relies on these properties of the current RTL and pinned ORFS
-flow; clock membership alone would not establish them for another design:
+该查找依赖于当前 RTL 和固定 ORFS 流的这些特性，仅时钟成员资格本身无法为另一个设计建立这些特性：
 
-1. OpenSTA's `get_cells -of_objects` expands a top-level port endpoint to
-   every cell attached to its net. The default `o_ddr_axi_arvalid` fanin
-   includes `i_ddr_axi_rst`, because
-   [`cpu_axi_master.sv`](../hw/rtl/cpu_top/cpu_axi_master.sv) gates ARVALID
-   with the external reset. On the synthesized design, that reset port
-   attaches directly to two combinational cells, which have no register
-   clock pins and therefore add no candidates. With `ASYNC_CPU_CLOCK=1`,
-   the core reference instead uses `o_uart_rx_ready`, whose two startpoints
-   are SoC registers on `i_clk`. None of the other four reference cones
-   includes a top-level port endpoint. Thus port expansion cannot select
-   an unrelated register in either supported configuration.
-2. Lifting data endpoints to cells loses the association between a macro's
-   data port and its clock. This matters only for `i_instr_mem_wrdata[0]`:
-   it reaches the data memory's program-loading port, whose data and clock
-   really are `din0` and `clk0 = i_clk_div4`, through
-   [`soc_top.sv`](../hw/rtl/soc_top/soc_top.sv) and
-   [`frost_sram_2rw.sv`](sram/frost_sram_2rw.sv). The query requests
-   `core_clk_div4`, rejecting `clk1` on `core_clk`; the instruction-memory
-   cone stops at its write-data register on `i_clk_div4`. The same input also
-   reaches the debug slice writer's `mirror_word_q[0]` on `i_clk_div4`.
-   The other five reference ports reach ordinary registers.
-   A future reference driving only `din1` could incorrectly select `clk0`
-   if queried for its domain; it would need a data-pin-to-clock check before
-   reusing this lookup.
-3. `is_register_clock` and clock membership do not distinguish a latch gate
-   or an inverted clock from a rising-edge register clock. All six current
-   reference cones end at rising-edge registers or SRAM clock pins fed by
-   the non-inverted source clock, with no latch or inverted-clock candidate.
-   In particular, `i_jtag_tdi`
-   reaches the positive-edge shift registers in
-   [`jtag_tap.sv`](../hw/rtl/cpu_and_mem/debug/jtag_tap.sv) and
-   [`dtm_core.sv`](../hw/rtl/cpu_and_mem/debug/dtm_core.sv); traversal stops
-   there, before the TAP's falling-edge instruction-update and TDO
-   registers. Generating the I/O copies without `-invert` therefore
-   preserves their edge sense.
-4. Reset selection uses `all_registers -async_pins` and flattened RTL
-   scopes under `soc.gen_cached_tier.gen_nic_mac_10g.nic_mac.u_cdc`
-   and, in split mode, `soc.gen_clock_resets`. Each MAC direction has
-   two release chains of two flops each, `soc.gen_soc_power_on.preset` has
-   two flops, and split mode adds `soc.gen_cpu_power_on.preset` (two flops)
-   plus four single-source CPU boundary reset pairs (`fabric_reset`,
-   `debug_reset`, `sysreset_reset`, `ndmreset_reset`) with four five-flop
-   chains each (`reset_a`, `reset_b`, `peer_a`, `peer_b`).
-   The SDC requires ten pins in common-clock mode (eight NIC plus two
-   power-on preset) and 92 pins in split mode (eight NIC, four power-on
-   preset, and 80 pair pins). The synchronous paths to the CPU reset
-   leaves stay timed. A partial match or hierarchy change stops synthesis.
-   The flow preserves hierarchy only on `coherence_home_engine`, outside
-   those scopes.
+1. OpenSTA 的 `get_cells -of_objects` 功能会将顶层端口端点扩展至其网络中所有连接的单元。默认的 `o_ddr_axi_arvalid` 扇区包含 `i_ddr_axi_rst`，因为 [`cpu_axi_master.sv`](../hw/rtl/cpu_top/cpu_axi_master.sv) 会在外部复位时使 ARVALID 状态生效。在合成设计中，该复位端口直接连接到两个组合单元，这两个单元没有寄存器时钟引脚，因此不会增加候选节点。而使用 `ASYNC_CPU_CLOCK=1` 时，内核参考则使用 `o_uart_rx_ready`，其两个起点是 `i_clk` 上的 SoC 寄存器。其他四个参考锥体均不包含顶级端口端点。因此，在任一支持的配置下，端口扩展都无法选择无关的寄存器。
+2. 将数据端点加载到单元中会导致宏的数据端口与其时钟之间失去关联。这一点仅对 `i_instr_mem_wrdata[0]` 起作用：它通过 [`soc_top.sv`](../hw/rtl/soc_top/soc_top.sv) 和 [`frost_sram_2rw.sv`](sram/frost_sram_2rw.sv) 到达数据内存的编程加载端口，而该端口的数据和时钟实际上分别是 `din0` 和 `clk0 = i_clk_div4`。该查询请求使用 `core_clk_div4`，拒绝使用 `clk1` 在 `core_clk` 上，指令内存锥体在 `i_clk_div4` 上的写入数据寄存器处停止。相同的输入也会到达 `i_clk_div4` 上的调试切片写入器 `mirror_word_q[0]`。其他五个参考端口则连接到普通寄存器。如果将来某个时钟仅指向 `din1`，在查询其域时可能会错误地选择 `clk0`，在重新使用此查找结果之前，需要进行数据引脚与时钟的校验。
+3. `is_register_clock` 和时钟成员资格无法区分锁存器门或反相时钟与上升沿寄存器时钟。目前所有六个参考时钟源都指向上升沿寄存器或由非反相源时钟供电的 SRAM 时钟引脚，没有锁存器或反相时钟的候选方案。具体来说，`i_jtag_tdi` 会到达 [`jtag_tap.sv`](../hw/rtl/cpu_and_mem/debug/jtag_tap.sv) 和 [`dtm_core.sv`](../hw/rtl/cpu_and_mem/debug/dtm_core.sv) 中的正边移位寄存器，传输会在 TAP 的下降沿指令更新和 TDO 寄存器之前停止。因此，在不需要 `-invert` 的情况下生成 I/O 副本，可以保留它们的边沿感知特性。
+4. 复位选择使用 `all_registers -async_pins`，并在 `soc.gen_cached_tier.gen_nic_mac_10g.nic_mac.u_cdc` 下使用扁平化的 RTL 范围，在分割模式下则使用 `soc.gen_clock_resets`。每个 MAC 方向都有两条复位链，每条链包含两个 flop。`soc.gen_soc_power_on.preset` 包含两个 flop，而分裂模式会额外增加 `soc.gen_cpu_power_on.preset`（两个 flop），再加上四对单源 CPU 边界复位对（`fabric_reset`、`debug_reset`、`sysreset_reset`、`ndmreset_reset`），每对复位对包含四个五 flop 的链（`reset_a`、`reset_b`、`peer_a`、`peer_b`）。综合要求在时钟模式下使用十个引脚（八个网络接口加上两个电源开启预设引脚），在分体模式下使用 92 个引脚（八个网络接口、四个电源开启预设引脚以及 80 对引脚）。通往 CPU 的复位信号需要保持同步。任何部分的匹配错误或层次结构的变化都会导致综合过程中断。该流程仅在 `coherence_home_engine` 上保持层次结构，在这些作用域之外则不会。
 
-Changes to these cones or synthesis hierarchy must revisit those
-assumptions. The fast SDC tests check all six reference ports against
-`platform_top` and `soc_top`, and check that the reset scope still contains
-the four conditional `cdc_reset_pair` instances.
+对这些综合或综合层次结构所做的更改必须重新审视那些假设。快速的 SDC 测试会检查所有六个参考端口是否等于 `platform_top` 和 `soc_top`，并且确认复位范围仍然包含四个条件性 `cdc_reset_pair` 实例。
 
-After clock tree synthesis, a copy's edges arrive with the tree's delay to
-its pin, and the paths through the ports are timed against the skew between
-that pin and the registers they reach. Against the clock at the port, every
-path to an output would lose the tree's whole delay, and the hold repair
-would add as much in buffers in front of every input. Before clock tree
-synthesis, while the clocks are ideal, a copy's edges are its clock's.
-OpenSTA's `-reference_pin` option to `set_input_delay` would say the same,
-but the OpenROAD build in the ORFS image crashes on any input delay that
-uses it. Clock tree synthesis takes the nets of the clock ports as its
-roots from `CTS_ARGS` in [`config.mk`](config.mk): from the SDC's clocks, it
-would take each copy for a second clock on its master's net and stop.
+在时钟树综合之后，时钟信号的路径会按照树的延迟到达各个引脚，而通过端口的路径则会根据该引脚与其所连接的寄存器之间的延迟来安排时序。在时钟的驱动下，通往输出的每条路径都会减少树的整体延迟，而保持修复操作则会在每个输入之前的缓冲区中增加相应的延迟。在时钟树综合之前，尽管时钟是理想的，但副本的边其实就是时钟的边。 OpenSTA 的 `-reference_pin` 选项转换为 `set_input_delay` 时，结果也是一样的，但是 ORFS 镜像中的 OpenROAD 构建版本在使用了该选项的任何输入延迟情况下都会崩溃。时钟树综合以时钟端口中的网络为根，从 [`config.mk`](config.mk) 中的 `CTS_ARGS` 开始：从 SDC 的时钟出发，它会在主节点的网络中选择每个时钟的副本，并停止综合过程。
 
-The register at a copy's pin is clocked by the copy. In the tables of worst
-slack by capture clock, in `summary.md` and the `paths` report, each copy
-has its own row for the paths that it captures: those to the output ports
-and to that register. The `paths` report's other tables count a copy's
-paths as its clock's. The input exceptions cover `i_power_on_rst`, NIC
-clock presence and PHY status. Successful execution can coexist with
-negative setup or hold margins, outstanding detailed router markers or
-unavailable metrics. Check the reports separately. The router count
-excludes standalone layout DRC and antenna checks.
+该寄存器的时钟由时钟源提供。在按捕获时钟排序的最差松弛表中，`summary.md` 和 `paths` 报告中，每个副本都有自己对应的行，记录了它捕获的路径：这些路径包括通往输出端口的路径以及通往该寄存器的路径。 `paths` 报告的其它表格将副本的路径视为其时钟的路径。输入异常包括 `i_power_on_rst`、NIC 时钟的存在以及 PHY 状态。成功的执行可以与负面的设置或保持边际、未解决的详细路由器标记或不可用的指标共存。请分别检查这些报告。路由器数量计算中不包括独立的布局 DRC 和天线检查。
 
-The data memory's macros clock their program-loading port with `i_clk_div4`
-and their core port with `i_clk`, and the instruction memory's macros their
-write port and their read port, as the X3's block RAMs do.
+数据内存的宏使用 `i_clk_div4` 来驱动其程序加载端口，使用 `i_clk` 来驱动其内核端口，指令内存的宏则使用其写入端口和读取端口，就像 X3 的块 RAM 一样。
 
-## Results with the SRAM macros
+## 使用 SRAM 宏得到的结果
 
-### Periodic full-flow runs
+<a id="periodic-full-flow-runs"></a>
 
-CI runs through floorplanning ([CI](#ci)). The following historical
-snapshot used the earlier 128 KiB data RAM and clock exceptions. It
-predates the current constraints and floorplan. The full run used
-`./asic/orfs.py run --num-cores 8 --memory-limit 48 --target finish`
-with the pinned `openroad/orfs:26Q3-705-gecb3cfdeb` image (`256 KiB` L2,
-`3.103 ns` default core clock period, `PLACE_DENSITY_LB_ADDON=0.10`, and
-`5.13 by 8.105 mm` die).
+### 周期性全流程运行
 
-| Metric | Commit `15de5364e` (2026-11-21) |
+CI 对平面规划（[CI](#ci)）进行了优化。以下历史快照使用的是早期的 128 KiB 数据 RAM 和时钟异常情况。它早于当前的约束条件和平面规划。完整的优化过程使用了 `./asic/orfs.py run --num-cores 8 --memory-limit 48 --target finish`，并固定了 `openroad/orfs:26Q3-705-gecb3cfdeb` 镜像（`256 KiB` L2、`3.103 ns` 默认内核时钟周期、`PLACE_DENSITY_LB_ADDON=0.10` 以及 `5.13 by 8.105 mm` 芯片）。
+
+| 度量标准 | 提交 `15de5364e` (2026-11-21) |
 | --- | ---: |
-| Die area (`5.13 by 8.105 mm`) | `41.58 mm^2` (`41,578,600 um^2`) |
-| Core area | `41.18 mm^2` (`41,176,200 um^2`) |
-| SRAM macros | `97` (`19.00 mm^2` / `19,004,500 um^2`) |
-| Standard cells, final | `1,635,946` (`3.00 mm^2` / `3,000,630 um^2`) |
-| Utilization (total / standard-cell) | `53.4%` / `13.5%` |
-| Nets / I/O pins | `1,776,453` / `4,499` |
-| Total power (internal / switching / leakage) | `4.05 W` (`3.58 W` / `0.40 W` / `0.065 W`) |
-| Worst IR drop (VDD / VSS) | `87.7 mV` / `76.4 mV` |
-| Flow errors | `0` |
-| Final GDS size | `1.74 GiB` (`1,864,028,834 B`) |
-| Elapsed wall time (`8` threads, `48 GiB` limit) | `10 h 54 min 42 s` |
+| 该区域（`5.13 by 8.105 mm`） | `41.58 mm^2` (`41,578,600 um^2`) |
+| 内核面积 | `41.18 mm^2` (`41,176,200 um^2`) |
+| SRAM 宏 | `97` (`19.00 mm^2` / `19,004,500 um^2`) |
+| 标准单元，最终版本 | `1,635,946` (`3.00 mm^2` / `3,000,630 um^2`) |
+| 利用率（总计/标准单元） | `53.4%` / `13.5%` |
+| 网络/输入/输出引脚 | `1,776,453` / `4,499` |
+| 总功率（内部/开关/泄漏） | `4.05 W` (`3.58 W` / `0.40 W` / `0.065 W`) |
+| 最严重的电流下降（VDD / VSS） | `87.7 mV` / `76.4 mV` |
+| 流量错误 | `0` |
+| 最终 GDS 尺寸 | `1.74 GiB` (`1,864,028,834 B`) |
+| 已使用的墙时间（`8` 个线程，`48 GiB` 限制） | `10 h 54 min 42 s` |
 
-The `1,635,946` final standard cells comprise `987,288` multi-input
-combinational cells, `247,024` sequential cells, `128,806` tap cells,
-`122,053` timing-repair buffers, `96,425` clock buffers, `51,121` inverters,
-and `3,229` clock inverters (excluding `4,358,359` fill cells). Worst VDD
-voltage is `1.012 V` on a `1.10 V` supply (average drop `0.495 mV` on VDD,
-`0.482 mV` on VSS).
+`1,635,946` 最终标准单元包括 `987,288` 多输入组合单元、`247,024` 时序单元、`128,806` 采样单元、`122,053` 时序修复缓冲器、`96,425` 时钟缓冲器、`51,121` 反相器，以及 `3,229` 时钟反相器（不包括 `4,358,359` 填充单元）。最差的 VDD 电压为 `1.012 V`，电源为 `1.10 V` 供电（VDD 上的平均电压降为 `0.495 mV`，VSS 上的平均电压降为 `0.482 mV`）。
 
-IR drop is report-only. No value fails the flow until a trial of a stronger
-power grid establishes a limit.
+IR 下降仅用于报告。在测试出更强的电网限制之前，任何数值都不会导致流程失败。
 
-### Earlier comparison runs
+### 之前的比较运行
 
-These measurements predate the larger ingress FIFO and current floorplan;
-their recorded die dimensions are retained below.
+这些测量数据早于更大的入列 FIFO 以及当前的架构设计，其记录的芯片尺寸如下所示。
 
-The 256 KiB L2 column uses the default `constraint.sdc` core clock and 16 threads,
-with `PLACE_DENSITY_LB_ADDON=0.20` from an earlier `config.mk` rather than
-the [Design](#design) table's 0.10.
-The 2 MiB L2 column uses the X3's L2 size, with the instruction memory and
-the MAC's frame and packet buffers mocked, at commit `3d8f3c7c5` without the
-L1D's bimodal insertion from commit `e19d6bf58`. The mocked-memory column
-uses commit `1a2378235`, before the caches became 4-way set-associative,
-with every memory over 4,096 bits mocked and I/O delays counted from the
-clock at its port.
+256 KiB L2 列使用默认的 `constraint.sdc` 内核时钟和 16 个线程，其中 `PLACE_DENSITY_LB_ADDON=0.20` 来自更早的 `config.mk`，而不是 [设计](#design) 表中的 0.10。 2 MiB 的 L2 列使用了 X3 的 L2 大小，指令内存以及 MAC 的帧和数据包缓冲区被模拟，在提交 `3d8f3c7c5` 时，没有使用 L1D 的双模式插入方式，这些插入方式来自提交 `e19d6bf58`。缓存列在提交为 `1a2378235` 时使用缓存，之后当缓存变为 4 路组相联结构时，所有超过 4,096 位的缓存都会被模拟，并且 I/O 延迟会从时钟的时钟源进行计算。
 
-| | Memories mocked | 2 MiB L2 | 256 KiB L2 |
+| | 记忆被嘲笑 | 2 百万字节 L2 | 256 KiB 二级缓存 |
 | --- | ---: | ---: | ---: |
-| Die | 1.89 by 1.89 mm, 3.58 mm^2 | 9.6 by 7.315 mm, 70.2 mm^2 | 5.13 by 6.105 mm, 31.3 mm^2 |
-| SRAM macros | | 119, 49.0 mm^2 | 78, 17.1 mm^2 |
-| Standard cells, final | 752,118, 1.46 mm^2 | 1,045,105, 1.78 mm^2 | 988,462, 1.83 mm^2 |
-| Hold buffers from clock tree synthesis | 11,347 | 22,495 | 642 |
-| Routed wire | 20.1 m | 68.6 m | 48.5 m |
-| Detailed-route DRC errors | 0 | 0 | 0 |
-| Worst IR drop on VDD | 49 mV | 193 mV | 88 mV |
+| Die | 1.89 乘 1.89 毫米，3.58 平方毫米 | 9.6 乘 7.315 毫米，面积 70.2 平方毫米 | 5.13 乘以 6.105 毫米，面积为 31.3 平方毫米 |
+| SRAM 宏 | | 119, 49.0 平方毫米 | 78, 17.1 平方毫米 |
+| 标准单元，最终版本 | 752,118，1.46 平方毫米 | 1,045,105，1.78 平方毫米 | 988,462，1.83 平方毫米 |
+| 从时钟树综合中保留缓冲器 | 11,347 | 22,495 | 642 |
+| 布线电缆 | 20.1 m | 68.6 m | 48.5 m |
+| 详细路由 DRC 错误 | 0 | 0 | 0 |
+| VDD 的最大电流下降 | 49 mV | 193 mV | 88 mV |
 
-The macros occupy 17.1 mm^2 of the 31.3 mm^2 die. The L2's eight data
-macros take 5.1 mm^2, the instruction memory's twelve take 3.5 mm^2, and
-the MAC's nine frame and packet macros take 1.55 mm^2. The logic fills the
-band between the top macros and the instruction memory's row and the room
-around the macros. The routed wire totals 48.5 m. Detailed routing
-has no DRC errors. The worst IR drop is 88 mV on VDD and 65 mV on VSS.
+这些宏占据了芯片总面积的 17.1 平方毫米，而芯片总面积为 31.3 平方毫米。L2 级别的八个数据宏占用了 5.1 平方毫米，指令内存的十二个宏占用了 3.5 平方毫米，而 MAC 级别的九个帧和数据包宏则占用了 1.55 平方毫米。逻辑电路填充在顶部宏与指令存储器行之间以及宏周围的空隙中。布线总长度为 48.5 米。详细的布线没有 DRC 错误。最严重的电压降为：在 VDD 上为 88 毫伏，在 VSS 上为 65 毫伏。
 
-## Finding the fmax
+## 寻找最大频率
 
-An aggressive target can help identify limiting register paths.
-`--clock-period` sets the core clock period in ns with at most four decimals.
-The [NIC FIFOs](#sram-macros) require `1.2412 < period < 31.03`. The
-quarter-rate clock and the I/O delays follow it.
-With a period shorter than the design reaches, ORFS's repair steps resize,
-buffer, clone, and swap pins on the failing paths until no move helps. For a
-register path whose launch and capture edges span f core periods, its slack
-gives a minimum period of P - slack / f. The fmax estimate is the smallest
-1 / (P - slack / f) across the reported register paths. The expression
-1 / (period - WNS) applies only when those paths have a full core cycle.
-OpenRAM reads launch on the falling edge and reach rising-edge registers
-with half a cycle, so f is 0.5 for those core paths. Setup and hold repair
-run at CTS and again after global routing.
+一个具有攻击性的目标可以帮助识别限制性的寄存器路径。`--clock-period` 以最多四位小数表示内核的时钟周期。[网络接口控制器 fifo](#sram-macros) 需要 `1.2412 < period < 31.03`。四分之一频率的时钟以及 I/O 延迟随后出现。与设计周期相比，ORFS 的修复步骤会重新调整、缓冲、克隆和交换故障路径上的引脚，直到无法再进行移动为止。对于那些启动和捕获边跨越多个内核周期的寄存器路径，其松弛时间则给出了一个最小周期，即 P - 松弛 / f。 fmax 估计值是所有已报告的寄存器路径中最小的 1 / (P - slack / f)。表达式 1 / (period - WNS)仅在这些路径具有完整内核周期时适用。 OpenRAM 在下降沿读取内核数据，并在上升沿访问寄存器数据，整个过程需要半个周期，因此对于这些内核路径，f 的值为 0.5。设置与保持修复操作在 CTS 模式下执行，全局路由完成后再次执行。
 
-The wrapper rejects periods outside the FIFO bounds. It marks runs
-below the limiting Liberty periods as **characterization only**
-in the log and both reports. The SoC data RAM requires 2.15 ns and the
-CPU's L2 requires 2.149 ns. Both run on `core_clk` unless the CPU has
-its own clock. Use `paths` to inspect one stage's setup paths.
+该时钟电路会拒绝超出 FIFO 范围的周期。它会将限制性的 Liberty 周期以下的周期在日志中标记为 **仅进行特征描述**，并在两种报告中都予以体现。SoC 数据 RAM 需要 2.15 纳秒，而 CPU 的 L2 需要 2.149 纳秒。除非 CPU 有自己的时钟，否则这两个周期都将被标记为 `core_clk`。使用 `paths` 来检查一个阶段的设置路径。
 
 ```bash
 ./asic/orfs.py run --target grt --num-cores 16 --clock-period 2.2
-./asic/orfs.py paths --stage place    # or floorplan, cts, grt, final
+./asic/orfs.py paths --stage place    # 或布局图，CTS，GRT，最终版本
 ```
 
-`paths` runs [`critical_paths.tcl`](critical_paths.tcl) in the ORFS image
-with the parasitics and clocks of the stage's own report, logs OpenROAD to
-`asic/build/logs/paths/`, and writes `asic/build/paths_<stage>.md`:
+`paths` 在 ORFS 镜像中运行 [`critical_paths.tcl`](critical_paths.tcl)，使用该阶段自身的时钟和寄生元件，并将 OpenROAD 的报告日志发送给 `asic/build/logs/paths/`，最后将结果写入 `asic/build/paths_<stage>.md`：
 
-| Table | Contents |
+| 表格 | 内容 |
 | --- | --- |
-| Capture clocks | Each clock's period (including generated frequency ratios), distinct endpoint pins, failing pins, signed worst setup margin and sum of negative margins |
-| Paths between core clock registers | The qualifying register path with the smallest setup margin for each core clock pair and launch edge, and its estimated fmax |
-| Core clock endpoints by block | The blocks whose registers have the worst core clock slack |
-| Core clock paths by start and end block | Each endpoint's worst path, grouped by the blocks of its startpoint and endpoint, with its cells and notes on ports, the quarter-rate clock, and mocked memories |
+| 捕获时钟 | 每个时钟的周期（包括生成的频率比）、不同的端点引脚、故障引脚、有符号的最差设置裕度以及负裕度的总和 |
+| 内核时钟寄存器之间的路径 | 具有最小设置裕度的内核时钟对和启动边缘的资格寄存器路径，以及其估计的 fmax |
+| 按块划分的内核时钟端点 | 那些内核时钟延迟最严重的内核 |
+| 按起始和结束块划分的内核时钟路径 | 每个端点的最坏路径，按其起点和终点的块进行分组，包括其单元以及关于端口、四分之一速率时钟和模拟存储器的说明 |
 
-An endpoint pin can appear in multiple path groups, for example for a
-local path and a bounded crossing. The tables use the worst result per
-capture clock and full pin, keeping different pins on one SRAM distinct.
-The block tables combine `core_clk` with `core_clk_io`. A block is the first
-four levels of the instance name, such as `cpu.hart.cpu_inst.u_tomasulo`.
-In split mode these tables describe the SoC. The capture table also
-includes `cpu_clk`. At floorplan the report uses ideal clocks and no
-wire parasitics.
+一个端点引脚可以出现在多个路径组中，例如用于本地路径和有限交叉点。表格根据每个时钟捕获的情况以及整个引脚的情况，使用最差结果，同时确保同一个 SRAM 中的不同引脚是独立的。块表格将 `core_clk` 与 `core_clk_io` 结合起来使用。 “块”指的是实例名称的前四级，例如 `cpu.hart.cpu_inst.u_tomasulo`。在分割模式下，这些表格描述了 SoC 的架构。捕获表格中还包括 `cpu_clk`。在布局图中，报告使用的是理想时钟，且不考虑线路寄生效应。
 
-For the frequency estimate, OpenSTA starts at register clock pins,
-including the registers on I/O copies, before ranking the paths. Each
-launch domain, edge, and capture domain is searched separately, with one
-path per group and endpoint. The report uses the first result ranked by
-setup margin. The clock on each pin disambiguates dual-clock SRAMs. The
-script reports empty edge combinations and rejects mismatched paths. The
-estimate assumes fixed delays on register setup paths. Operating frequency
-also depends on port paths, hold checks, FIFO bounds, SRAM minimum
-periods, and paths on a separate CPU clock.
+在频率估计方面，OpenSTA 从时钟引脚开始计算，包括 I/O 副本中的寄存器，然后再对路径进行排序。每个启动域、边缘和捕获域分别进行搜索，每组和每个端点对应一条路径。报告使用的是按照设置幅度排序后的第一个结果。每个引脚上的时钟时钟可以区分双时钟 SRAM。脚本会报告空边组合，并拒绝不匹配的路径。该估计假设寄存器设置路径的延迟是固定的。运行频率还取决于端口路径、保持检查、FIFO 限制、SRAM 的最小周期时间，以及单独的 CPU 时钟上的路径。
 
-In `reports/nangate45/frost/base/`, `<database>_paths.tsv` holds one worst
-path per endpoint per group. `<database>_register_paths.tsv` includes the
-launch and capture edge times without latency. The pin-by-pin JSON dump
-`<database>_worst_paths.json` selects the worst 100 paths across
-`core_clk` and `core_clk_io` combined. `<database>_worst_paths.rpt` shows up to five
-paths per group.
+在 `reports/nangate45/frost/base/` 中，`<database>_paths.tsv` 为每个端点每组记录一条最差的路径。`<database>_register_paths.tsv` 包含了没有延迟的启动和捕获边的时间。`<database>_worst_paths.json` 是逐针的 JSON 格式文件，它选择了 `core_clk` 和 `core_clk_io` 中最为糟糕的 100 条路径。`<database>_worst_paths.rpt` 显示了每组最多五条路径。
 
-For a fixed RTL configuration the wrapper converts the core period from
-ns to ps for ABC's `-D` argument. The pinned ABC script maps for delay
-without using that target. In a previous comparison, the 1.6 ns build's
-`1_synth.odb` matched the default build's byte for byte. The period steers
-the steps after synthesis, which resize gates in the floorplan, weight the
-global placement, and finish timing repair at clock tree synthesis.
+对于固定的 RTL 配置，封装器会将内核周期从纳秒转换为皮秒，用于 ABC 的 `-D` 参数。固定的 ABC 脚本在无需使用该目标的情况下进行延迟映射。在之前的比较中，1.6 纳秒版本的 `1_synth.odb` 与默认版本的字节级结果完全一致。综合之后，时钟会指导后续步骤的进行，包括调整布局图中的门的大小、计算全局布局的权重，以及完成时钟树的时序优化。
 
-### Results
+### 结果
 
-Retain revision-specific area and cell-count results separately from
-implementation-frequency studies, and evaluate mapping choices on a matching
-netlist with representative memory structures alongside each run's
-configuration.
+将特定修订版本的区域和单元数量结果与实现频率研究分开保存，并针对每次运行的配置，在具有代表性存储结构的匹配网表上评估映射选择。
 
 ## CI
 
-CI checks that the design synthesizes to Nangate45's standard cells and the
-SRAM macros and floorplans with them, with no via dropped from the power
-grid. On `main`, the workflow runs after the
-`CI` workflow finishes (whether `CI` passed or failed, but not when it was
-cancelled) on the `CI` run's commit, so it does not compete with `CI` for
-runners. On a pull request, adding the `run-asic` label runs the job in its
-own workflow, [`.github/workflows/asic.yml`](../.github/workflows/asic.yml):
-`./asic/orfs.py run --frost-image frost-dev:latest --target floorplan --memory-limit 75%`.
-The initial floorplan is the only stage timing row expected in a fresh
-CI summary. Neither `paths` nor a full run to GDS is scheduled here.
-Fast Python runs only when the main CI workflow selects its full gate.
-Adding `run-asic` does not require that job to pass. The separate MAC
-synthesis test is excluded from Fast Python. A pull request's
-run checks the commit that merges its head into `main`. The job's step
-summary shows `summary.md`, and its `asic-flow-results` artifact holds the
-logs, reports, and summary. A successful run requires nonempty synthesis
-and floorplan metrics, synthesis statistics, the flow log, elapsed times
-and summary. On failure the workflow keeps partial diagnostics.
-Recent passing run steps took up to 3 h 20 m,
-most of it in Yosys, which runs on one thread. A newer completed `CI` run on
-`main` does not cancel a run in progress: the run finishes and the most
-recently queued run waits behind it (GitHub keeps one pending run, so an
-older pending run is canceled). A pull request keeps one run, on purpose:
-adding the label again cancels the run in progress and starts a new one. To
-run the job again after a later push, remove the label and add it again, or
-start a manual run on the branch.
+CI 检查设计是否符合 Nangate45 的标准单元要求，以及与之配套的 SRAM 宏和平面布局图，确保电源网格中没有遗漏任何过孔。在 `main` 上，工作流程在 `CI` 工作流程完成之后运行（无论 `CI` 是否通过，或者是否被取消），在 `CI` 运行的提交中，因此它不会与 `CI` 争夺执行者。在拉取请求中，添加 `run-asic` 标签会在其自己的工作流程 [`.github/workflows/asic.yml`](../.github/workflows/asic.yml) 中运行任务：`./asic/orfs.py run --frost-image frost-dev:latest --target floorplan --memory-limit 75%`。最初的架构图是新的 CI 总结中唯一预期的阶段时间行。这里既没有安排 `paths` 的执行，也没有安排完整的 GDS 流程。只有当主要的 CI 工作流程选择其完整的门级时，Fast Python 才能执行。添加 `run-asic` 并不需要该作业通过。单独的 MAC 综合测试被排除在 Fast Python 之外。拉取请求的运行检查了将其头部分合并到 `main` 中的提交。该工作的步骤摘要显示为 `summary.md`，而其 `asic-flow-results` 阶段则包含相关日志、报告以及总结内容。成功的运行需要综合和布局指标、综合统计数据、流程日志、耗时以及总结。在失败的情况下，工作流会保留部分诊断信息。最近一次成功的运行步骤耗时最多达 3 小时 20 分钟，其中大部分时间都花在了 Yosys 上，而 Yosys 是单线程运行的。在 `main` 上较早完成的 `CI` 运行不会取消正在进行的运行：该运行会完成，而最近排队中的运行会等待（GitHub 会保留一个待处理的运行，因此较早的待处理运行会被取消）。拉取请求会保留一个运行过程：再次添加该标签会取消正在进行的运行过程，并启动一个新的运行过程。如果在之后推送了代码后仍需再次运行任务，则删除该标签后再重新添加，或者在分支上手动启动一次运行过程。
 
-Yosys's recent peaks, in date order, approach the container's RAM limit:
+Yosys 最近的峰值，按日期顺序排列，接近容器的 RAM 限制：
 
-| Commit | Result | Peak RAM (KiB) |
+| 提交 | 结果 | 峰值内存（千字节） |
 | --- | --- | ---: |
-| `db0428f7d` | Passed | 11,824,352 |
-| `aa49f0aeb` | Passed | 11,741,444 |
-| `31ac54a1d` | Passed | 11,862,748 |
-| `e9bd53603` | Passed | 11,956,032 |
-| `e7efd1594` | Stopped for lack of memory | 12,009,324 |
+| `db0428f7d` | 通过 | 11,824,352 |
+| `aa49f0aeb` | 通过 | 11,741,444 |
+| `31ac54a1d` | 通过 | 11,862,748 |
+| `e9bd53603` | 通过 | 11,956,032 |
+| `e7efd1594` | 因内存不足而停止 | 12,009,324 |
 
-The failed runner had no swap, while the last two passing runners had
-3 GiB. The job now creates and enables an 8 GiB swap file at
-`/mnt/frost-asic.swap` after freeing disk space; those passing jobs still
-had 91 GiB of disk free after the flow. This adds room for growth beyond
-the roughly 11.5 GiB RAM limit. Keeping `--memory-limit 75%` reserves about
-3.8 GiB of the measured runner's 15.3 GiB for its own processes; raising
-the limit would reduce that reserve for little growth margin. Swap setup
-must succeed before the flow runs, and its step shows the active swap,
-memory, and disk space.
+那个失败的运行程序没有交换空间，而最后两个正在运行的程序则有 3 GiB 的交换空间。现在，任务会在 `/mnt/frost-asic.swap` 处创建一个 8 GiB 的交换文件，并启用该文件，那些正在运行的任务在流程结束后仍然有 91 GiB 的磁盘空间可用。这为超过大约 11.5 GiB 的 RAM 限制提供了扩展空间。保留 `--memory-limit 75%` 占用了测量到的 15.3 GiB 内存中约 3.8 GiB 用于其自身的进程，提高该限制会减小这一预留空间，而增长幅度很小。在流程运行之前，交换设置必须成功完成，其图表显示了活跃的交换、内存和磁盘空间使用情况。
 
-Each step has a time limit of its own. The existing setup steps' limits
-remain at least three times their earlier measured maxima, and swap setup
-has a separate five-minute limit. Loading the Docker image has a 15-minute
-limit. The run step keeps its 265-minute limit.
-The longest of the recent passing steps, job `142624736508`, took
-200 m 25 s, leaving 64 m 35 s (about 32%) for swapping and other growth.
-This allowance has not been measured under heavier swapping. The job's
-330-minute limit is the sum of the steps' limits and four minutes for the
-runner's own setup and completion. The run step starts `orfs.py` with
-`exec`, so that the signals with which the runner stops a step at its time
-limit or on a cancellation reach it. The runner kills the step ten seconds
-after its first signal, which leaves the flow's container if Docker has not
-removed it by then: the next step removes every container with the label and
-fails if Docker cannot, the job then logs its disk and memory use, and the
-hosted machine is discarded after the job.
+每个步骤都有独立的时限。现有准备步骤的时限仍至少为先前实测最大值的三倍。配置交换空间另有 5 分钟，加载 Docker 镜像限时 15 分钟，运行步骤限时 265 分钟。近期通过的运行步骤中，耗时最长的是作业 `142624736508`，用时 200 分 25 秒，为内存换页等额外开销留出 64 分 35 秒（约 32%）。尚未在换页更频繁时测量这一余量。作业总时限为 330 分钟，包括各步骤的时限和运行器自身准备与收尾所需的 4 分钟。
 
-The rest of the flow, from placement to GDS, runs with `./asic/orfs.py run`
-outside CI ([The whole flow](#the-whole-flow)); periodic full-flow snapshots
-on `main` are recorded under
-[Periodic full-flow runs](#periodic-full-flow-runs).
+运行步骤使用 `exec` 启动 `orfs.py`，以便脚本收到运行器在步骤超时或取消时发出的终止信号。运行器会在发出第一个信号 10 秒后强制终止该步骤。如果 Docker 届时还未移除流程容器，下一步会删除所有带指定标签的容器。若 Docker 无法完成清理，该步骤会失败。随后作业记录磁盘和内存用量，作业结束后释放托管主机。
 
-## The whole flow
+流程的其余部分，从布局到 GDS，在 `./asic/orfs.py run` 外部进行，不依赖于 CI（[整个流程](#the-whole-flow)），在 `main` 上定期记录整个流程的快照，这些快照在 [周期性全流程运行](#periodic-full-flow-runs) 下被记录。
 
-`./asic/orfs.py run` takes the design from synthesis to GDS. These
-resource estimates come from earlier floorplans with fewer data RAM
-banks. The routing stages and the final report need more memory than
-synthesis.
+<a id="the-whole-flow"></a>
 
-| Stage | Peak memory |
+## 整个流程
+
+`./asic/orfs.py run` 将综合得到的设计转化为 GDS 格式。这些资源估算数据来自早期的设计，其数据 RAM banks 的数量较少。路由阶段以及最终报告所需的内存比综合阶段所需的更多。
+
+| 阶段 | 内存峰值 |
 | --- | ---: |
-| Synthesis | 10 to 11 GiB |
-| Floorplanning | 6 GiB |
-| Global placement | about 18 GiB |
-| Detailed placement, clock tree synthesis | about 16 GiB |
-| Global routing | 24 GiB |
-| Detailed routing | 28 GiB or more |
-| Final report | 35 GiB or more |
+| 综合 | 10 到 11 吉字节 |
+| 布局规划 | 6 GiB |
+| 全球布局 | 约 18 吉字节 |
+| 详细的布局，时钟树综合 | 约 16 吉字节 |
+| 全球路由 | 24 GiB |
+| 详细路由 | 28 GiB 或更多 |
+| 最终报告 | 35 GiB 或更多 |
 
-Detailed routing reached 28 GiB in the first 40% of its first iteration, and
-the final report 35 GiB in its IR drop analysis, where their measurements
-stopped; runs with 43 GiB and 51 GiB of RAM and swap together completed
-them. For planning, take the whole flow to need about 50 GiB of RAM, between
-the largest peak measured and the RAM and swap with which the final report
-completed; a machine with 64 GiB has room for it. The flow also needs about
-40 GiB of disk for `asic/build`. With four threads, runs without the repairs
-after global routing took about fifteen hours: synthesis with floorplanning
-about two and a half, placement about two, clock tree synthesis one to one
-and a half, global routing about two, detailed routing about five and a
-half, and the GDS with the final report about one and a half. The repairs
-add over two hours to global routing and raised its peak memory by about
-5 GiB. Those runs also reused global routing's pin access in detailed
-routing, which now does its own. Detailed routing keeps the threads busy for
-most of its time and runs faster with more of them; synthesis runs on one
-thread for most of its time.
+在第一次迭代的前 40%阶段，详细的路由信息达到了 28 GiB 的大小，而在最终的报告分析中，路由信息的大小达到了 35 GiB，该分析是针对 IR 降级的状况进行的，该系统拥有 43 GiB 的内存空间和 51 GiB 的 RAM 空间，同时交换分区也已完成配置。在规划过程中，整个流程大约需要 50 GiB 的 RAM，这一数值是测量到的最大峰值与最终报告完成时所使用的 RAM 和交换空间的总和，一台拥有 64 GiB 内存的机器有足够的空间满足需求。此外，该流程还需要大约 40 GiB 的磁盘空间用于存储 `asic/build` 数据。使用四个线程进行运行，经过全局布线后大约需要十五个小时才完成修复工作：综合工作大约需要两个半小时，布局规划大约需要两个小时，时钟树综合大约需要一个半小时，全局布线大约需要两个小时，详细布线大约需要五个半小时，而最终的 GDS 文件和报告则需要大约一个半小时。这些修复工作使整体路由时间增加了两个多小时，同时使峰值内存增加了约 5 GiB。这些运行还重新使用了全局路由的引脚访问功能，而详细的路由操作现在则由自身负责。综合使得线程在大部分时间内都处于忙碌状态，因此拥有更多线程时运行速度会更快，而综合则大多在一个线程上進行。
 
-Global routing's pin access step builds the detailed router's copy of the
-design, 6 GiB with the database, and keeps it while the global router adds
-its grid, nets, and routes, 16 GiB more, for the parasitics and the timing
-report that follow. Detailed routing holds the 2.8 GiB database, the global
-router's grid, nets, and routes, about 8 GiB, which `detail_route.tcl`
-rebuilds to check that global routing finished and keeps through the step,
-and its own copy of the design with its shapes, guides, and routes. The
-final report holds the database with its 4.1 million fill cells, the
-extracted parasitics, the IR drop analysis, and the layout images.
+在全局布线的引脚访问阶段，详细布线器会创建设计副本，连同数据库共占用 6 GiB。全局布线器添加网格、网络和布线路径时还需 16 GiB，同时保留上述副本供后续寄生参数提取和时序报告使用。详细布线阶段保留 2.8 GiB 的数据库、全局布线器约 8 GiB 的网格、网络和布线路径，以及包含几何形状、布线引导和路径的独立设计副本。`detail_route.tcl` 会重建全局布线数据，以确认全局布线已经完成，并将其保留到本步骤结束。最终报告阶段保留包含 410 万个填充单元的数据库、提取出的寄生参数、IR 压降分析结果和版图图像。
 
-Detailed routing does its own pin access, since the repairs after global
-routing add and move cells. Without those repairs, reusing global routing's
-saved access points (`-no_pin_access`) cut its CPU time from 24,280 to
-18,282 seconds with four threads and gave a byte-identical routed DEF.
+详细的路由过程会自行处理引脚的访问，因为全局路由后的修复操作会添加和移动单元。如果没有这些修复操作，重新使用全局路由保存的访问点（`-no_pin_access`）可以将 CPU 时间从 24,280 秒减少到 18,282 秒，并且还能得到字节数完全相同的路由后的 DEF。
 
-## The ORFS image
+<a id="the-orfs-image"></a>
 
-[`orfs.py`](orfs.py) pins the image by digest:
-`openroad/orfs:26Q3-705-gecb3cfdeb@sha256:6da005d1c3447799f7401215174196c75ba9ec7e28417624d0c20225f85d594c`.
-It is the ORFS 26Q4 quarterly release, commit `ecb3cfdeb`, which Docker Hub
-publishes under its `git describe` tag. It contains Yosys 0.68, OpenROAD
-`c487fc70`, and KLayout 0.30.12; the frost image's Yosys 0.70 reads the same
-sources. To update the image, recheck `detail_route.tcl`'s default
-arguments, the platform's power grid, the PDN warning that `check-pdn`
-matches and the netlist names that `place_synchronizers.tcl` matches, update
-`ORFS_IMAGE` and the guards in `tests/test_asic_flow.py` as needed, and run
-the whole flow.
+## ORFS 镜像
+
+[`orfs.py`](orfs.py) 通过标签 `openroad/orfs:26Q3-705-gecb3cfdeb@sha256:6da005d1c3447799f7401215174196c75ba9ec7e28417624d0c20225f85d594c` 来标记该镜像。这是 ORFS 26Q4 的季度版本，提交版本为 `ecb3cfdeb`，该版本由 Docker Hub 在其标签 `git describe` 下发布。该镜像包含 Yosys 0.68、OpenROAD `c487fc70` 以及 KLayout 0.30.12，Frost 镜像的 Yosys 0.70 同样使用了相同的源代码。要更新镜像，请重新检查 `detail_route.tcl` 的默认参数、平台的电网、`check-pdn` 匹配的 PDN 警告，以及 `place_synchronizers.tcl` 匹配的网表名称。根据需要更新 `ORFS_IMAGE` 以及 `tests/test_asic_flow.py` 中的防护条件，然后运行整个流程。

@@ -1,54 +1,20 @@
-# Debug slice writer
+# 调试切片编写器
 
-See the [RTL overview](../../README.md#debug) for DMI capture, abstract
-commands and resume acknowledgements.
+有关 DMI 捕获、抽象命令以及恢复确认的信息，请参阅 [RTL 概述](../../README.md#debug) 文档。
 
-`debug_slice_writer` drains the debug module's words and copies debugger
-stores from the low BRAM data memory into instruction memory. The loader
-owns every divided-clock edge with `i_instr_mem_en` asserted. There is no
-ready signal back to the loader. It can leave the port continuously busy,
-so progress is measured in free edges at the FIFO head.
+`debug_slice_writer` 会释放调试模块的存储内容，并将时钟存储从低 BRAM 数据存储器复制到指令存储器中。当 `i_instr_mem_en` 被激活时，所有按时钟划分的时钟边沿都归加载器所有。没有信号可以返回给加载器。这可能会导致端口持续繁忙，因此进度是通过 FIFO 头中空闲的边缘来衡量的。
 
-| Request | Action on the first free edge | Completion of the programming write |
+| 请求 | 在第一条空闲边缘上采取行动 | 编程任务的完成 |
 | --- | --- | --- |
-| Debug module write | Write both memories | Same edge |
-| Mirror | Address the data row | First free edge after the one-clock capture, at latest the third free edge including the read |
+| 调试模块写入 | 同时写入两种内存 | 同一边缘 |
+| 镜像 | 处理数据行 | 在一次时钟捕获之后的第一个空闲边，最迟在包含读取操作的第三个空闲边之后 |
 
-For a mirror starting at edge R, `MirrorRead` saves the selected half of
-the synchronous data row at R + 1, even if the loader uses that edge.
-`MirrorWrite` writes only the instruction copy and pops the FIFO once.
-With no contention or a strictly alternating loader the write is at R + 2.
-If the first write slot is busy, the writer holds its word until the first
-opening. It never has to restart the read. Two free clocks in a row are
-unnecessary.
+对于从边缘 R 开始的镜像，即使加载器使用该边缘，`MirrorRead` 也会保存 R + 1 位置所选的同步数据行的一半。`MirrorWrite` 仅写入指令副本，并一次弹出 FIFO。在没有争用或加载器严格交替使用的情况下，写入操作发生在 R + 2 位置。如果第一个写入时钟繁忙，写入器会保持当前状态，直到第一个时钟空闲为止。它无需重新开始读取操作。连续两个空闲的时钟是不必要的。
 
-The loader can change the same word between read and write. The writer
-merges the enabled bytes on the capture edge and every stalled write edge.
-It ignores changes to the other half of the row. This preserves later
-loader bytes without using the data RAM's output after a write, which is
-undefined on the ASIC. Ordinary data stores cannot be undone by a mirror
-because the mirror never writes data memory.
+加载器可以在读取和写入同一字时发生变化。写入器会在捕获边缘和每个停顿的写入边缘合并已启用的字节。它忽略行另一半的更改。这样可以保留后续的存储字节，而无需在写入后使用数据 RAM 的输出，这在 ASIC 上是未定义的。普通的存储内容无法被镜像操作撤销，因为镜像操作根本不会写入数据内存。
 
-The completion counter advances two divided-clock edges after the write
-to cover the instruction memory pipeline. Its Gray code crosses back to
-the request clock through two registers. The bounds above exclude that
-delay, FIFO crossing, earlier requests and cancellation by reset.
+在写入指令存储器流水线之后，完成计数器会前进两个时钟周期。它的格雷码通过两个寄存器回到请求时钟。上述范围不包括该延迟、FIFO 交叉、更早的请求以及由复位引起的取消操作。
 
-`i_rst_div4` must release on a divided-clock edge. `i_rst` can last one
-request clock if `i_rst_div4` is high when `i_rst` falls. The request side
-then leaves reset first, so the completion count and FIFO read pointer from
-before the reset can cross back to it. With `ASYNC_CPU_CLOCK=1`, `soc_top`
-synchronizes the request side's reset, and the divided side can leave reset
-first. In either order, `o_req_ready` and `o_all_done` stay low until two
-request-clock edges have sampled both resets low, when both synchronizers
-hold the cleared values.
+`i_rst_div4` 必须在时钟边沿处释放。`i_rst` 可以在一个请求时钟周期内持续存在，前提是当 `i_rst` 下降时 `i_rst_div4` 为高电平。此时，请求方会先释放复位信号， sehingga 在完成计数和 FIFO 读取指针可以从复位之前的状态恢复。通过 `ASYNC_CPU_CLOCK=1`，`soc_top` 可以同步请求端的复位操作，而被分割的端则可以优先进行复位。无论以何种顺序，只要 `o_req_ready` 和 `o_all_done` 保持低电平状态，直到两个请求时钟边沿都检测到两个复位端为低电平，此时两个同步器都会保持已清除的值。
 
-The external programming interface on `platform_top` and `frost` can run
-independently of debug traffic. The Xilinx board wrapper additionally
-asserts image-load reset on a programming write. The `debug_fence_test`
-bench uses the independent interface, holds the port busy during a JTAG
-program-buffer patch, then alternates loader writes to a different row
-with free slots. It checks both patched instructions after FENCE.I.
-`debug_slice_writer` unit tests check the exact write, pop and completion
-timing, byte updates to a held mirror and the restart after one-clock and
-long resets.
+`platform_top` 和 `frost` 上的外部编程接口可以独立于调试流量运行。Xilinx 板包装器在编程写入时还会触发镜像加载复位。 `debug_fence_test` 测试平台使用独立接口，在 JTAG 程序-缓冲区补丁过程中保持端口忙碌，然后交替将加载器写入不同的空闲行。它会在 FENCE.I 之后检查已补丁的两条指令。 `debug_slice_writer` 单元测试检查精确的写入、弹出和完成时间，对保留的镜像进行字节更新，以及在一次时钟复位和长时间复位后的重新启动。

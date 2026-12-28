@@ -462,6 +462,25 @@ def _find_stale_doc_sby_timeouts(
 ) -> list[str]:
     """Return mismatches where a doc states a per-task timeout differing from .sby."""
     mismatches: list[str] = []
+    # Normalize translated labels without changing task names or line numbers.
+    text = text.translate(str.maketrans("（），。", "(),."))
+    text = text.replace("覆盖 / BMC 时限", "Cover / BMC allowance")
+    text = re.sub(
+        r"每个任务的?(?:时限|限制时间)(?:均)?为",
+        "Each proof and cover task has a ",
+        text,
+    )
+    text = re.sub(
+        r"(?<=`) *(?:的任务超时时间为|所允许的|允许在?|的时限为|有) *(?=\d)",
+        " allows ",
+        text,
+    )
+    text = re.sub(r"(?<=\d) *分钟", " minutes", text)
+    text = re.sub(r"(?<=\d) *秒", " seconds", text)
+    text = re.sub(r"的(?:允许时间|限制时间|时限)", " limit", text)
+    text = re.sub(
+        r"(?m)^\|.*时限.*$", lambda m: m[0].replace("时限", "allowance"), text
+    )
     lines = text.splitlines()
 
     def resolve(tok: str, target_hint: str | None) -> list[tuple[str, str, int]]:
@@ -492,7 +511,9 @@ def _find_stale_doc_sby_timeouts(
                 (c for c, h in enumerate(headers) if "allowance" in h.lower()), None
             )
             ctx = "\n".join(lines[max(0, idx - 25) : idx])
-            ctx_targets = [t for t in by_target if re.search(rf"`{re.escape(t)}`", ctx)]
+            ctx_targets = [
+                t for t in re.findall(r"`([a-z0-9_]+)`", ctx) if t in by_target
+            ]
             target_hint = ctx_targets[-1] if ctx_targets else None
             row_idx = idx + 2
             while row_idx < len(lines) and lines[row_idx].startswith("|"):
@@ -739,6 +760,20 @@ def test_formal_doc_timeout_checker_catches_stale_figures() -> None:
         for h in hits
     ), hits
     assert any("zkt_scalar:mul_cover: doc=120s, sby=180s" in h for h in hits), hits
+
+    translated = (
+        "| `fp_forward_wake` | `delivery_bmc`（7,200 秒） |\n\n"
+        "任务 `coh_l1d_full_payload_bmc`\n95 分钟，深度为 40。\n\n"
+        "| 目标 / 任务前缀 | 证明耗时（秒） | 覆盖耗时（秒） | 证明 / 覆盖时限（秒） |\n"
+        "| --- | ---: | ---: | ---: |\n"
+        "| `zkt_scalar` `mul` | 39 | 41 | 180 / 120 |\n"
+    )
+    hits = _find_stale_doc_sby_timeouts(translated, "zh.md", by_target, by_task)
+    assert any("fp_forward_wake:delivery_bmc: doc=7200s" in h for h in hits), hits
+    assert any(
+        "coherence_l1d:coh_l1d_full_payload_bmc: doc=5700s" in h for h in hits
+    ), hits
+    assert any("zkt_scalar:mul_cover: doc=120s" in h for h in hits), hits
 
 
 def test_recorded_memory_peak_bytes_reads_top_level_and_observations() -> None:

@@ -1,42 +1,11 @@
-# BF16 comparison sources
+# BF16 对比来源
 
-These files freeze the changed execution and decode logic from
-`cfd615e66d16564be211f963f2ba7e5afd9bed5c` under `hw/rtl/cpu_and_mem/cpu/`.
-Each module starts at its declaration, uses a `baseline_` prefix for its
-name and the executor's lane instantiations, and keeps the original body.
-The decoder uses `baseline_rules::vector_fp_ok`. The five functions in
-`baseline_rules` are copied from that revision's `riscv_pkg.sv`. The rest of
-the package, including the selected binary16 setting, and unchanged units
-are common inputs to the two sides. The default binary16 setting is one.
+这些文件将 `cfd615e66d16564be211f963f2ba7e5afd9bed5c` 下的 `hw/rtl/cpu_and_mem/cpu/` 处的更改后的执行逻辑和解码逻辑冻结下来。每个模块从其声明处开始，其名称使用 `baseline_` 作为前缀，并且使用执行器的通道实例化，同时保留原始主体。解码器则使用 `baseline_rules::vector_fp_ok`。 `baseline_rules` 中的五个功能是从该版本的 `riscv_pkg.sv` 中复制过来的。该软件包的其他部分，包括选定的 binary16 设置以及未改变的单位，都是双方共有的输入项。默认的 binary16 设置值为 1。
 
-The lane snapshot computes FP16 multiply-adds in a separate `vec_fma`. The
-production lane computes them in the pipeline it shares with FP32 and FP64, so
-a comparison with FP16 arithmetic in flight spans both units. The target
-`fp16_fma_fold_equiv` compares them directly.
+通道的快照在单独的 `vec_fma` 中计算 FP16 乘法加法操作。生产通道则在其与 FP32 和 FP64 共享的流水线上进行这些计算，因此与 FP16 算术的直接比较涉及这两个单元。目标 `fp16_fma_fold_equiv` 则直接对这些结果进行比较。
 
-The induction tasks of `bf16_off_equiv` read `current_vec_fp_lane.sv` in place
-of the lane snapshot. It is the current lane without its BF16 additions, under
-the snapshot's module name, so its registers pair with the production lane's.
-It was derived from `hw/rtl/cpu_and_mem/cpu/vector/vec_fp_lane.sv` of
-`0fad8a4a6c27ac727e6f0eea8426e6ca46775e67` and incorporates the four-stage
-pipelined estimate changes (fixed unit depth 4, lane latency 6, pipelined
-ready/selector contract) and pad-free FP16/widening execution (`MetaDepth = 9`,
-depth-2 widening operand line, direct FP16 FMA launch at lane latency 9,
-widening FMA at lane latency 11, and widening `vfwcvt.f.f` at lane latency 4).
-Apart from the header comment and the module name,
-three edits separate the two: `unit_depth` has no arm for kind 7, the BF16
-converter and its signals are gone, and the result selection has no arm for
-kind 7.
+`bf16_off_equiv` 的感应任务读取 `current_vec_fp_lane.sv`，以替代通道快照。这是当前通道，没有进行 BF16 的添加操作，且位于快照的模块名称之下，因此其寄存器与生成的通道的寄存器相对应。它源自 `0fad8a4a6c27ac727e6f0eea8426e6ca46775e67` 的 `hw/rtl/cpu_and_mem/cpu/vector/vec_fp_lane.sv`，并包含了四阶段流水线估计变化（固定单元深度为 4，通道延迟为 6，流水线就绪/选择器契约），以及无填充的 FP16/扩展执行（`MetaDepth = 9`，深度为 2 的扩展操作数线，直接在通道延迟为 9 时启动 FP16 FMA 运算，在通道延迟为 11 时执行扩展 FMA 运算，以及在通道延迟为 4 时扩展 `vfwcvt.f.f`）。除了头部注释和模块名称外，还有三项修改使两者有所不同：`unit_depth` 没有针对类型 7 的臂部，BF16 转换器及其信号已消失，结果选择部分也没有针对类型 7 的臂部。
 
-The induction offers any instruction. The shared pipeline and the separate
-FP16 unit answer a widening operation at SEW=8 differently. Dispatch rejects
-that reserved form, but this harness offers it. The single reset-frame bounded
-check and directed cover tasks still read the frozen `baseline_vec_fp_lane.sv`
-snapshot; the directed covers do not exercise estimates, and a multi-cycle
-comparison against that frozen lane covering estimates would require a
-latency-aware reference.
+该验证框架提供了任何指令。共享的流水线和独立的 FP16 单元在 SEW=8 的情况下，对扩展操作的响应方式有所不同。分派系统会拒绝那种保留的形式，但此验证框架却允许使用它。复位后的单通道有界检查与定向覆盖任务仍然会读取冻结的 `baseline_vec_fp_lane.sv` 快照，定向覆盖任务不会进行估计，而针对该冻结通道的覆盖估计进行多周期比较则需要一个具有延迟意识的参考。
 
-Keep the snapshots fixed when editing production logic. A comparison with
-the half switch off uses that same switch on both sides. The comparison
-observes valid data, flags, byte writes, tags and control, including recovery.
-The connected retirement partitions separately observe trap and CSR state.
+在编辑生产逻辑时，保持快照的不变。与半关闭状态进行比较时，两侧的开关使用相同。比较过程中会观察有效数据、标签、字节写入、标签以及控制信息，包括恢复过程。连接的指令退休分区分别观察陷入状态和 CSR 状态。

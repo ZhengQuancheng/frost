@@ -1,1022 +1,335 @@
-# Ordered floating-point accumulation
+# 有序浮点累加
 
-`vec_ordered_add` adds a pair of raw FP16, FP32 or FP64 values with one
-rounding. FP16 uses three registers for magnitude sorting, alignment and
-addition, and combined normalization and rounding/packing. FP32 separates
-normalization into a fourth register. FP64 separates alignment from addition
-for five registers. A dependent operation may consume the output on the next
-edge, giving three, four or five clocks per step. Independent pairs can
-arrive each clock. Reset clears the valid pipeline.
-Magnitude ordering selects the significands, sign and maximum exponent.
-FP64 registers both directional exponent distances, each saturated to the
-alignment width, alongside the magnitude ordering. Its alignment stage chooses
-the registered distance, so subtraction precedes that choice. FP32 bounds both
-directional distances before selecting with an effective-exponent comparison
-and capturing the result in the first register. Equal effective exponents give
-zero distance regardless of the significands' order.
+`vec_ordered_add` 添加一对原始 FP16、FP32 或 FP64 值，并进行一次舍入操作。FP16 使用三个寄存器来进行数值排序、对齐以及加法操作，同时还结合了归一化和舍入/打包功能。FP32 则将归一化处理分散到第四个寄存器中。 FP64 将对齐操作与五个寄存器的加法操作分开处理。一个依赖操作的输出可能会在下一个时钟周期被使用，因此每个步骤可能需要三个、四个或五个时钟周期。独立的数据对则可以在每个时钟周期到达。复位操作可以清除有效的流水线状态。数值排序会确定被比较的数值、符号以及最大指数。FP64 寄存器同时记录方向指数距离，这些距离会饱和到对齐宽度范围内，同时也会进行数值排序。其对齐阶段会选择已记录的距离，因此在做出选择之前，会先执行减法运算。 FP32 在选择方向距离之前会先进行有效指数的比较，并将结果存储到第一个寄存器中。如果有效指数相等，则距离为零，无论被比较数的阶数如何。
 
-The arithmetic keeps a precision-wide significand plus guard, round and
-sticky bits. Opposite-sign cancellation with exponent distance zero or one
-has exact alignment. Larger distances permit at most one normalizing left
-shift, keeping the jammed bit below the guard. Normalization stops at the
-smallest normal exponent: a barrier bit, registered beside the sum, limits the
-leading-zero count. Rounding forms the incremented significand, the
-incremented exponent and both overflow verdicts beside the rounding decision,
-which selects among them. Addition of same-format finite operands cannot
-produce an inexact subnormal: both inputs are integer multiples of the least
-subnormal. Thus UF and DZ are always clear, while NV, OF and NX follow the
-RISC-V rules. Results use the canonical NaN; exact cancellation and signed
-zero honor the rounding mode.
+该算术运算保留了精度范围内的符号位、保护位、舍入位以及粘连位。当指数位的距离为零或一时，相反符号的抵消可以实现精确的对齐。较大的距离最多允许进行一次归一化左移操作，同时确保粘连位保持在保护位以下。规范化过程在最小的正指数处停止：一个位于数值旁边的屏障位，用于限制前零的数量。舍入操作决定了被增加的尾数、增加的指数以及两个溢出判断结果，而舍入决策则从中选择出一个结果。相同格式的操作数相加无法产生不精确的次低数值：两个输入都是最低次低数值的整数倍。因此，UF 和 DZ 始终为清晰状态，而 NV、OF 和 NX 则遵循 RISC-V 的规则。结果使用标准的 NaN 表示法，精确的抵消和带符号的零遵循舍入的模式。
 
-`vec_ordered_sum` is the integration boundary: request valid, source width,
-accumulator width, rounding mode, source and accumulator enter; result valid,
-result bits and flags leave. Widths remain fixed from the cycle before a
-request until its completion. A widening request also holds its operands and
-rounding mode that long. One `vec_f2f_widen` serves both source formats: the
-exact conversion passes through two register stages (`u_widen` plus
-`converted_q`/`signaling_q`), the add starts two cycles after
-the request, and the conversion's NV flag follows the result. This gives
-six or seven clocks through the widening unit before executor state
-overhead. Same-width operations bypass conversion. Min/max reductions use
-`vec_fp_lane` and, in four-lane builds, `vec_fp_fma_lite_lane`.
+`vec_ordered_sum` 是积分边界：请求有效时，源数据宽度、累加器宽度、舍入模式以及源数据和累加器都会进入，结果有效时，结果位和标志位会离开。从请求发生前的周期开始，宽度保持固定，直到请求完成。扩展请求也会保留其操作数和舍入模式这么长时间。一个 `vec_f2f_widen` 同时支持两种源格式：精确转换会经过两个寄存器阶段（`u_widen` 加上 `converted_q`/`signaling_q`），加法操作在请求之后两个周期开始，而转换的 NV 标志则会在结果之后出现。这会在执行器状态开销之前，让六到七个时钟通过扩展单元。相同宽度的操作可以绕过转换。最小值/最大值减少操作使用 `vec_fp_lane`，在四通道结构中则使用 `vec_fp_fma_lite_lane`。
 
-With `FROST_VEC_SUM_UNIT=0`, `vec_fp_exec` evaluates both sum
-forms in element order through `vec_ordered_sum`. This applies to native FP16,
-FP32 and FP64 sums and to widening sums. It forwards each rounded result
-directly to the next same-width step within the current source-register
-snapshot. A non-final reduction advances the source index on the edge that
-accepts the rounded result. At a register boundary it goes directly to the
-read sequence. Within a snapshot a serial reduction goes directly to operand
-extraction. The next source and continuation decision are registered while the
-current add is in flight, which needs at least two adder clocks. The adder has
-three, four or five clocks for native operations and six or seven when
-widening. Masked elements retain the previous accumulator and contribute no
-flags. Operand and result selection use the stable width and continuation
-state, and the adder's operand choices and width comparison are registered a
-cycle ahead. Result valid qualifies the next launch. Widening steps use the
-serial launch sequence. No reduction step moves ahead of its predecessor. A
-serial sum occupies the executor exclusively. It starts after older FP
-instructions complete their writes, and younger FP instructions wait for its
-single write, so no parallel lane runs beside it. The executor
-requests one-hot synthesis encoding for its control state, preserving its
-transition schedule. The VIQ stores FP overlap eligibility
-with each instruction, using
-the same classification as the standalone executor, so admission reads a stored
-bit. The current head's read and write masks are also registered. They
-advance with a queue pop, with a bypass for insertion into an empty queue or
-simultaneous replacement of its last entry, preserving the issue edge. The
-queue states that choice to `vec_fp_contexts`, which registers each owner's
-conflict with the head on the edges that change the head or allocate the
-owner, so admission reads two registered verdicts.
-The reduction finishes its owner with that write and supplies its
-complete accumulated flags at the same edge. The context releases only after
-the write drains, and keeps its final exception pulse visible before idle.
+在 `FROST_VEC_SUM_UNIT=0` 的情况下，`vec_fp_exec` 会按照元素顺序通过 `vec_ordered_sum` 计算两种求和形式。这适用于原生 FP16、FP32 和 FP64 的求和操作，以及扩展求和操作。每个舍入的结果会直接传递给当前源寄存器快照内的下一个相同宽度步骤。非最终归约会将源索引推进到接受舍入结果的边缘。在寄存器边界处，它会直接进入读取序列。在快照范围内，串行归约会直接进行操作数提取。下一个时钟源和继续操作在当前的加法操作进行中时被寄存，这至少需要两个加法时钟。加法器在进行本地操作时使用三个、四个或五个时钟，而在进行扩展操作时则使用六个或七个时钟。被屏蔽的元素保留之前的累加器，并且不会产生任何标志。操作数选择和结果选择都利用了稳定的宽度和连续状态，加法器的操作数选择和宽度比较会在一个周期之前被记录下来。结果的有效性决定了下一个操作的进行。扩展步骤遵循连续的执行顺序。没有任何缩减步骤会超过其前一个步骤的进度。串行求和操作独占执行器资源。它在较早的 FP 指令完成写入操作后开始执行，而较晚的 FP 指令则等待该串行求和操作的单次写入操作，因此不会有其他通道同时运行。执行器请求对其控制状态进行一热综合编码，同时保留其转换计划。VIQ 将每个指令的 FP 重叠资格信息存储起来，使用与独立执行器相同的分类方式，因此读取存储的位时可以进行准入判断。当前头部的读写掩码也被寄存了。它们通过队列的弹出来推进，可以通过旁路插入到空队列中，或者同时替换其最后一个条目，从而保留发射端的状态。该队列表明选择 `vec_fp_contexts`，该选择会记录每个所有者与边缘的冲突情况，这些边缘负责更改头部或分配所有者，因此读取时会得到两个已经寄存的裁决结果。该操作完成后的结果会同时写入内存，并完整地保留所有累积的标记。只有在写入操作完成后，上下文才会被释放，并且在空闲状态下，最后的异常状态标记仍然可见。
 
-With two or four lanes, `FROST_VEC_SUM_UNIT=1` routes FP16, FP32 and FP64 sums and
-the widening sums to `vec_fp_sum`. This is the default. After the last operand
-beat, a sum with an FP32 or FP64 result can accumulate beside a younger FP
-instruction. A same-width FP16 sum keeps exclusive FP context ownership. A
-second sum waits for the unit. An eligible same-width FP32 or FP64 sum of one
-register can take elements and its seed from a prepared producer. The sum's
-own result writes through the serial write port.
+具有两个或四个通道，`FROST_VEC_SUM_UNIT=1` 负责传送数据拍，并将 FP16、FP32 和 FP64 的求和以及扩展后的求和路由到 `vec_fp_sum`。这是默认设置。在最后一个操作数传输拍之后，以 FP32 或 FP64 结果进行的求和可以叠加在较晚的 FP 指令上。相同宽度的 FP16 求和则保持独立的 FP 上下文所有权。第二个求和操作等待该单元的处理。一个符合条件的相同宽度的 FP32 或 FP64 寄存器求和操作可以从准备好的生产者处获取元素及其种子值。该求和操作的结果会通过串行写入端口进行输出。
 
-The executor reserves the write when it captures the first beat. Each
-beat carries two or four source positions in index order. The last beat releases
-the source registers. The sum result itself is never forwarded.
+传输拍捕获到第一个传输拍时，执行器会保留写入权。每个传输拍按索引顺序携带两个或四个源位置。最后一个传输拍会释放源寄存器。结果本身则不会被转发。
 
-For `vfredosum` and `vfwredosum`, the unit skips inactive elements.
-A beat that finds the queue empty goes straight to the operand register.
-With active elements waiting, same-width additions start three, four or
-five clocks apart for FP16, FP32 or FP64, including across register
-boundaries. An empty beat can delay the next launch. A widening addition
-holds its element, running sum and rounding mode until its result returns.
-The next addition starts one clock later, giving seven clocks between
-FP16 to FP32 launches and eight between FP32 to FP64 launches.
+对于 `vfredosum` 和 `vfwredosum`，该单元会跳过不活跃的元素。如果传输拍发现队列为空，则直接传输到操作数寄存器。如果有活跃元素在等待，相同宽度的加法操作会在三个、四个或五个时钟周期内进行，适用于 FP16、FP32 或 FP64，甚至跨越寄存器边界进行。一个空的传输拍可能会延迟下一次传输。不断扩大的加法运算会保持其状态，直到其结果返回为止。下一次加法运算会在一个时钟后开始，因此从 FP16 转换为 FP32 需要七个时钟，而从 FP32 转换为 FP64 则需要八个时钟。
 
-For `vfredusum` and `vfwredusum`, the seed starts a FIFO of partial sums.
-The unit takes source positions 0 through `vl - 1` in order, one per clock
-when available. At open, the low `log2(LANES)` bits of `i_active` carry
-the last lane index, `(vl - 1) % LANES`. Later beat masks cannot turn a
-tail slot into a position or remove a masked position from the tree.
-Widening adds two clocks before a source enters the tree. Each clock the
-arriving position pairs with the oldest waiting partial, or waits if the
-FIFO is empty. Without an arrival, two waiting partials pair. A result
-returning on that clock joins the FIFO after the choice.
+对于 `vfredusum` 和 `vfwredusum`，种子会启动一个通道的累加和队列。该单元会按顺序获取源位置 0 到 `vl - 1`，每个时钟周期处理一个通道。在通道打开时，`i_active` 的低 `log2(LANES)` 位会携带最后一个通道的索引 `(vl - 1) % LANES`。后续的传输拍无法将尾部槽位转换为某个位置，也无法将被屏蔽的位置从树结构中移除。扩展操作会在源位置进入树结构之前增加两个时钟周期。每个到达的位置都会与最旧的等待部分位置进行配对，如果 FIFO 为空，则继续等待。没有到达时，两个等待的部分配对。该时钟上的结果在做出选择后加入 FIFO 队列。
 
-An inactive position occupies its usual place. A node adds two live inputs,
-copies a lone input bit for bit, or carries an empty slot. All three take
-the destination adder's three, four or five clocks. Only active conversions
-and actual additions supply flags. Thus masks, values and rounding modes
-cannot change the tree or its completion schedule. With `vl > 0` an empty
-mask copies even a signaling NaN seed unchanged with no flags. With `vl = 0`
-there is no write. A completed sum takes the serial write registers and
-flag port when no lane beat returns and no broadcast is in progress. Its
-write follows on the next edge and releases the sum's context.
+一个不活跃的位占据其通常的位置。一个节点添加两个活动输入，逐位复制一个输入位，或者保留一个空位。这三种情况都需要时钟时间为三、四或五个时钟周期。只有活跃的转换和实际的加法操作才会产生标志。因此，掩码、数值和舍入模式无法改变树结构或其完成时间表。使用 `vl > 0` 时，空的掩码会复制一个信号 NaN 种子，且不会受到任何标志的影响。使用 `vl = 0` 时，则不会进行任何写入操作。当没有传输拍返回且没有广播正在进行时，完成的 sum 会占用串行写入寄存器和标志端口。其写入操作会在下一个边缘进行，并释放 sum 的上下文。
 
-Once the sum has sent its last operand beat, its context holds only the
-destination registers. An eligible younger vector load can write a source-only
-register while the sum accumulates. A younger FP instruction can do so when the
-sum has an FP32 or FP64 result and the register checks pass. A same-width FP16
-sum holds exclusive FP context ownership through completion. Before operand
-capture finishes, the owner keeps all its reservations, including while it
-waits for the sum unit.
-Younger integer, group and crypto instructions wait until the FP executor is
-idle, or check the saved masks of an owner that shares its ports. A load's
-descriptor launches only once the issue queue is empty, so every older FP
-instruction then has an owner whose registers the load is checked against. With
-early loads a retired load may launch sooner, but it writes no register before
-every older instruction has issued and released the load's registers.
-With `SUM_UNIT=0`, FP16 sums use the exclusive serial `vec_ordered_sum` path
-(with `SUM_UNIT=1`, FP16 sums execute in `vec_fp_sum` while still keeping
-FP-context issue exclusivity). FP compares (`vmfeq`..`vmfge`)
-stream up to `LANES` elements per cycle into a snapshot of old `vd` and emit one final mask write
-if any element is active.
-With two or four lanes, `vfredmin.vs` and `vfredmax.vs` stream up to `LANES`
-elements per cycle across all miscellaneous lanes using a bounded
-partial-accumulator pool (`LANES + 1` entries) seeded with `vs1[0]`, collapse
-remaining partials, and emit one final write when `vstart < vl`. Masking every
-element preserves raw `vs1[0]` with zero flags. Both remain exclusive among FP
-contexts.
+一旦加载器发送了最后一个操作数传输拍，其上下文仅保留目标寄存器。一个合适的较晚向量加载可以在加载器累积数据的同时，写入仅包含源数据的寄存器。当一个加载器具有 FP32 或 FP64 的结果，并且寄存器检查通过时，较晚的浮点指令就可以执行这样的操作。相同宽度的 FP16 求和在完成过程中保持独占的 FP 上下文所有权。在操作数捕获完成之前，所有者会保留其所有预留资源，包括等待求和单元时的资源。较晚的整数字段、组和加密指令会等待 FP 执行器空闲，或者检查与其端口共享的拥有者的保存掩码。只有当发射队列为空时，加载的描述符才会被启动，因此每个较早的 FP 指令都有一个拥有者，加载操作会针对该拥有者的寄存器进行校验。在较早的加载操作中，已退休的加载操作可能会更早启动，但在每个较早的指令发出并释放了加载操作的寄存器之前，它不会写入任何寄存器。在 `SUM_UNIT=0` 模式下，FP16 的求和操作使用独占的串行 `vec_ordered_sum` 路径进行（而在 `SUM_UNIT=1` 模式下，FP16 的求和操作则在 `vec_fp_sum` 路径中进行，同时仍然保持 FP 上下文发射的独占性）。 FP compares (`vmfeq`..`vmfge`) 流中的最多 `LANES` 个元素，每个周期完成一次，并生成旧状态 `vd` 的快照。如果有任何元素处于活动状态，则执行最后一次掩码写入操作。具有两个或四个通道，`vfredmin.vs` 和 `vfredmax.vs` 在每个周期向 `LANES` 个元素传输数据，通过带有边界的局部累加器池（`LANES + 1` 条目）来实现，该池以 `vs1[0]` 为种子。在 `vstart < vl` 触发时，对剩余的局部数据进行合并，并进行一次最终的写入操作。隐藏所有元素会保留原始的 `vs1[0]` 状态，且所有标志均为零。这两种状态在浮点上下文之间仍然是互斥的。
 
-The [FP lane guide](../../../../../docs/vector_fp_lanes.md) lists the
-`VECTOR_FP_LANES` choices and defaults. The two full lanes handle every
-operation. The optional `vec_fp_fma_lite_lane` instances handle FMA and
-miscellaneous operations.
+[FP 通道指南](../../../../../docs/vector_fp_lanes.md) 列出了 `VECTOR_FP_LANES` 选项和默认选项。两个完整的通道负责处理所有操作。可选的 `vec_fp_fma_lite_lane` 实例则负责处理浮点乘法和各类其他操作。
 
-The numeric build option `FROST_VEC_FP_ROLLING` defaults to `1` at VLEN 256. Set it
-to `0` to disable read-ahead within one instruction. The production engine also
-requires split issue, predecoded overlap, registered hazards, two or four
-lanes, VLEN 256 and registered VRF data.
-An explicit `FROST_VEC_FP_ROLLING=1` requires a vector build at VLEN 256.
-The register file keeps its five reads and two writes. A nonempty stream
-must start at element zero. This applies to same-width
-streaming arithmetic (`vfadd`, `vfsub`, `vfmin`, `vfmax`, `vfsgnj`/`jn`/`jx`,
-`vfmul`, `vfrsub.vf` and all eight FMA forms `vfmadd` through `vfnmsac`),
-same-width `vfcvt` and `vfclass` at FP16, FP32 and FP64, widening arithmetic
-(`vfwadd`, `vfwsub`, `vfwadd.w`, `vfwsub.w`, `vfwmul` and `vfwmacc` through
-`vfwnmsac`) and widening `vfwcvt` at FP16 and FP32, and FP16 `vfwcvtbf16.f.f.v`
-and `vfwmaccbf16.{vv,vf}` when `Zvfbfmin`/`Zvfbfwma` is enabled and
-`Bf16Rolling` is `0` (including four lanes at VLEN 256), whenever
-overlap is allowed, the widest operand spans multiple registers and neither
-side uses forwarding. Four-lane builds also admit BF16 narrowing under
-these conditions. Operations outside FMA/misc (`vfdiv`, `vfsqrt`, `vfcvt`,
-`vfrec7`, `vfrsqrt7`, and BF16 conversions) dynamically step at `beat_width=2`
-on the two full lanes. Other narrowing conversions (`vfncvt.*`), non-streaming
-operations and iterative operations remain excluded. The executor keeps
-the entire mask and uses absolute element offsets. For multi-beat register
-groups, the penultimate beat saves the last beat and replaces the operand
-snapshot. For effective four-wide streams (`beat_width=4`) whose widest
-operand is FP64 (4-lane FP64 FMA/misc and FP32-to-FP64 widening
-FMA/add/sub/mul, giving `last_pair == 0`, one beat per 256-bit register),
-`roll_single` reads ahead by three words and
-extracts each arriving word directly. Conversions producing FP64 step at
-`beat_width=2` on the two full lanes and therefore take two beats per 256-bit
-register (`roll_short`). A masked beat can step without launching a lane.
-A one- or two-beat group that stalls when a word is due refills the first
-missing row and restarts read-ahead. A capture checks the arriving owner,
-word, route and used physical rows. If they mismatch, the remaining rows
-of the instruction use ordinary refills. See the
-[read-ahead schedule](../../../../../docs/vector_fp_forward.md#read-ahead-within-an-instruction)
-for the response and refill timing. Ordered sums keep their boundary reads.
+在 VLEN 256 的情况下，数字构建选项 `FROST_VEC_FP_ROLLING` 默认值为 `1`。将其设置为 `0` 可以禁用一条指令内的预读取功能。生产引擎还需要分割发射、预解码重叠、寄存危险标志、两个或四个通道、VLEN 256 以及寄存 VRF 数据。显式的 `FROST_VEC_FP_ROLLING=1` 需要在 VLEN 256 时进行向量构建。寄存器堆保持其五个读取操作和两个写入操作。非空流必须从元素零开始。这适用于相同宽度的流式算术运算（`vfadd`、`vfsub`、`vfmin`、`vfmax`、`vfsgnj`/`jn`/`jx`、`vfmul`、`vfrsub.vf` 以及所有八种 FMA 形式 `vfmadd` 至 `vfnmsac`）、在 FP16、FP32 和 FP64 下的相同宽度的 `vfcvt` 和 `vfclass`、扩展算术运算（`vfwadd`、`vfwsub`、`vfwadd.w`、`vfwsub.w`、`vfwmul` 和 `vfwmacc` 至 `vfwnmsac`）以及在 FP16 和 FP32 下的扩展 `vfwcvt`，在 `Zvfbfmin`/`Zvfbfwma` 被启用且 `Bf16Rolling` 为 `0` 的情况下，使用 `vfwcvtbf16.f.f.v` 和 `vfwmaccbf16.{vv,vf}` 的 FP16 操作数（在 VLEN 为 256 时包含四个通道），只要允许重叠，最宽的操作数会跨越多个寄存器，且双方都不使用转发功能。四通道架构在这些情况下也会允许 BF16 的缩小。在 FMA/杂项操作（`vfdiv`、`vfsqrt`、`vfcvt`、`vfrec7`、`vfrsqrt7` 以及 BF16 转换）之外，两个完整通道会在 `beat_width=2` 处动态切换。其他传输拍转换（`vfncvt.*`）、非流式操作以及迭代操作仍然被排除在外。执行器保留整个掩码，并使用绝对元素偏移量。对于多传输拍寄存器组，倒数第二个传输拍会保存最后一个传输拍，并替换操作数快照。对于有效的四通道传输（`beat_width=4`），其最宽的操作数为 FP64（4 通道的 FP64 FMA/杂项操作，以及 FP32 到 FP64 的扩展 FMA/add/sub/mul 操作），从而生成 `last_pair == 0`，每 256 位寄存器传输一个传输拍，`roll_single` 则提前读取三个字，并直接提取每个到达的字。在两条完整通道上，转换操作在 `beat_width=2` 处进行 FP64 步操作，因此每 256 位寄存器（`roll_short`）需要两个传输拍。经过掩蔽处理的传输拍可以在不启动通道的情况下进行步操作。当一个字需要传输时，一个或一个以上的传输拍组会停顿，然后回填缺失的第一行，并重新开始读取预取数据。回填会检查到达的所有者、字、路由以及已使用的物理行。如果这些信息不匹配，则指令中剩余的行将采用常规的回填方式进行处理。有关响应和回填时间的详细信息，请参阅 [提前读取计划](../../../../../docs/vector_fp_forward.md#read-ahead-within-an-instruction) 文档。有序的求和操作会保留其边界数据。
 
-Admission retains the complete register masks and waits for the producer's
-final step and context permission. Every configuration registers the strobe
-of a serial write in the format step that precedes it. The enabled
-configuration adds separate phase registers that qualify idle and broadcast
-writes. All of them preserve current-edge readiness and writeback. The queue
-compares memory masks for both a held and an advancing head before selecting
-on issue. Only the advancing path takes a simultaneous push into a singleton
-queue. Issuing the current head also discards its integer stream permission.
-See the [FP read and forwarding
-rules](../../../../../docs/vector_fp_forward.md) for the schedules and tests.
+进入状态后，系统会保留所有的寄存器掩码，并等待生产者完成最后的步骤并获得上下文许可。每个配置都会按照其之前所遵循的格式步骤，来设置串行写入的选通信号。启用后的配置增加了单独的相位寄存器，这些寄存器可以区分空闲写入和广播写入。所有这些寄存器都保留了当前边缘的就绪状态和写回操作。在发射之前，队列会比较持有头和推进头的内存掩码，然后做出选择。只有正在前进的进程才会同时被推入单例队列。发出当前头元素的同时，也会撤销其整数流权限。有关调度和测试的信息，请参见 [FP 读取和转发规则](../../../../../docs/vector_fp_forward.md)。
 
-Initial and subsequent streamed beats share the operand extraction logic,
-whose byte offsets for the next capture are registered on the edge before it.
-A stream launch reads each lane's readiness and the in-order return check from
-registers set a cycle ahead (`o_ready_next`); the lane controls change only
-before the read sequence. The end-of-instruction comparison of the element
-index with its limit and the merge and slide operand choice are also registered.
-Broadcasts register their remaining-data and
-last-word decisions with the starting position and each accepted advance.
-These decisions preserve the format, write and next-instruction admission
-edges while keeping progress comparisons out of completion and write enables.
-The stream proof checks the broadcast decisions against the byte positions and
-the end-of-instruction verdict against the index; simulation assertions
-compare every other registered verdict with the decision it replaces.
+初始传输拍和后续传输拍共享操作数提取逻辑，该逻辑中的字节偏移量在下一个捕获时会被记录在边缘上。流启动会读取每个通道的就绪状态，并且从寄存器中的顺序返回信息会在一个周期之前被读取（`o_ready_next`），通道的控制仅在读取序列之前发生变化。操作数索引与极限值的比较结果，以及合并和滑动操作数的选择也被记录下来。广播机制还会将剩余的数据和最后一个字的决策与起始位置以及每个接受的进展信息一起记录下来。这些决策保留了格式、写入操作以及下一条指令的入口边沿，同时避免了进度比较导致程序终止的情况，并启用了写入操作。该流证明通过对比字节位置和指令结束时的断言与索引值来检查广播决策，仿真断言则将所有其他已经寄存的断言与其所替代的决策进行比较。
 
-The cocotb `vec_ordered_add32/64` benches compare the dedicated adder and the
-reference `vec_fma` add operation with SoftFloat, including odd-LSB halfway ties, both alignment operand orders and
-both cancellation sign orders. `vec_fp_exec_v*` and `vec_fp_exec_reg_v*` check
-instruction semantics, masked and unmasked dependent launch intervals, and
-reset during ordered and unordered accumulation. The tests build the
-unordered tree from position, length, widths and register read schedule
-before evaluating it with SoftFloat. They check the operands, write cycle,
-result and flags. `vec_fp_exec_sum_v*` and `vec_fp_overlap_sum_v*` explicitly
-select the default sum unit. The overlap
-benches then also check hazards, operand forwarding, waits for the shared
-ports and reset beside a sum in progress. `formal/vec_ordered_add.sby`
-compares the arithmetic and valid schedule with the reference `vec_fma` add
-operation over all operand encodings and legal rounding modes within its stated
-bound. `formal/vec_fp_stream.sby` checks serial feedback with the separate unit disabled.
-`formal/vec_ordered_sum_equiv.sby` checks the shared conversion and its request
-timing against one nine-register `vec_f2f` per format.
-`formal/vec_fp_sum.sby` checks ordered operand order and holds, and compares
-two unordered units with independent masks. It follows source positions
-and partials to each node, including copies, and checks completion and flags.
-The four local four-lane tasks use a four-beat queue. The two-lane tasks
-also check the full queue in six parts for each mode.
-`formal/vec_fp_release.sby` proves that the executor reads no register for an
-instruction that has released its sources, also with read-ahead or shared
-ports, and checks within its bound that `vec_unit` lets no load write a
-register before an accepted FP instruction has read it.
+Cocotb 的 `vec_ordered_add32/64` 系列测试平台通过 SoftFloat 技术，对专用加法器与参考方案 `vec_fma` 的加法操作进行了对比分析，包括奇数 LSB 的半途平局情况，以及两种对齐操作数顺序和两种取消符号顺序的情况。 `vec_fp_exec_v*` 和 `vec_fp_exec_reg_v*` 用于检查指令语义、掩蔽与解掩蔽相关的启动间隔，并在有序与无序累积过程中进行复位操作。这些测试通过评估位置、长度、宽度以及寄存器读取调度顺序来构建无序树结构，之后再使用 SoftFloat 进行验证。他们检查操作数、写周期、结果和标志。`vec_fp_exec_sum_v*` 和 `vec_fp_overlap_sum_v*` 明确选择了默认的求和单元。然后，重叠的测试平台还会检查危险情况、操作数转发、对共享端口的等待以及正在进行的求和操作时的复位情况。 `formal/vec_ordered_add.sby` 比较了算术运算结果和有效的调度方式与参考值 `vec_fma` 的加法运算结果，这一过程涵盖了所有操作数编码方式以及合法的舍入模式，且都是在规定的范围内进行的。`formal/vec_fp_stream.sby` 则负责检查在单独单元被禁用时的串行反馈情况。 `formal/vec_ordered_sum_equiv.sby` 根据每种格式使用一个九寄存器 `vec_f2f` 来检查共享转换及其请求时机。`formal/vec_fp_sum.sby` 则负责检查操作数的顺序并保存结果，同时比较两个没有顺序且具有独立掩码的单位。它根据每个节点的源位置和部分数据进行传输拍操作，包括副本的处理，并检查传输的完成情况以及相关标志。四个通道的任务使用四个传输拍的队列。两个通道的任务则会在每种模式下，对完整的队列进行六部分的检查。 `formal/vec_fp_release.sby` 证明，执行器在加载了源地址的指令后，不会读取任何寄存器，即使使用预读取或共享端口也是如此。同时，执行器会在其限定的范围内检查，`vec_unit` 是否不允许在接受的浮点指令读取某个寄存器之前对该寄存器进行写入操作。
 
-Retired CSR effects stay pending through every queued and active FP owner,
-including the registered exception pulse after the last owner releases its
-writes. A younger independent FP instruction preserves the active effect
-bits. The pending status clears on the first edge that observes an idle
-executor with no new admission; register-write ownership still comes from
-the FP contexts, so a completed destination does not wait for unrelated work.
-`vec_fp_vmu_v*` checks an exceptional FMA, a flag-free broadcast and a second
-exceptional FMA in sequence with two live owners. `vec_csr_pending` composes
-the production retired queue and effect tracking with `vec_fp_contexts` and
-proves pending coverage through overlap, final flags, drain and reset.
+已退休的 CSR 效果会一直持续，适用于所有处于排队状态且处于活动状态的 FP 所有者，包括最后一位所有者释放其写入数据后的寄存例外情况。较晚的、独立的 FP 指令会保留活动的效果位。当第一个检测到空闲执行器且没有新的请求时，待定状态就会清除，寄存写入的所有权仍然来自 FP 上下文，因此已完成的目标不会等待无关的工作。 `vec_fp_vmu_v*` 检查了一个特殊的 FMA、一个无标志的广播，以及连续发生的第二个特殊 FMA，这两个 FMA 都有两个活跃的拥有者。`vec_csr_pending` 将已退休队列和效果跟踪组合在一起，而 `vec_fp_contexts` 则通过重叠、最终标志、清除和复位来证明待处理的覆盖率。
 
-# Vector memory identities
+# 向量内存恒等式
 
-`vec_vmu` has six sector slots for line-client IDs 2 through 7. With
-`ANY_FREE=1` the registered allocator prefers the following ID in rotation
-and skips busy IDs. If all six are occupied, it checks for a free slot
-each cycle. A store gather keeps its choice until the last capture, and
-a simultaneous hand-off needs a second free slot. The two-entry queue
-keeps request order. Responses select the saved destination, byte mask
-and context by ID, including when a later sector finishes first. Clearing
-`ANY_FREE` selects strict rotation.
+`vec_vmu` 有六个缓存行槽位，用于存储从 2 到 7 的线客户端 ID。当使用 `ANY_FREE=1` 时，经寄存的分区器会优先使用以下 ID 进行轮换，并跳过已被使用的 ID。如果所有六个槽位都被占用，则会在每个周期检查是否有空闲的槽位。存储会保留自己的选择，直到最后一次捕获时才会做出决策。同时进行的传输则需要第二个空闲的存储位置。双入口队列可以保持请求的顺序。响应会根据 ID 选择已保存的存储位置、字节掩码以及上下文，包括当某个扇区完成后，再处理下一个扇区的情况。清除 `ANY_FREE` 会选择严格的旋转方式。
 
-A retired contiguous load of exactly 16 or 32 bytes may start at the
-allocation stage (L). Its first element must be zero, its address must be
-16-byte aligned and the bytes must fit in one sector. These conditions
-fix the address and register range at acceptance. The unit expands the
-element mask in parallel. It skips an empty sector in L. From idle, with
-a nonempty mask, it offers the first request two cycles after acceptance.
-Loads outside this case still start at the address stage (A), as do stores
-and checked sector runs. Allocation, backpressure, context ordering and
-writeback are shared by both paths.
+已退休的连续加载，加载量恰好为 16 或 32 字节，可以在分配阶段（L）开始。其第一个元素必须为 0，地址必须是对齐的 16 字节，且这些字节必须能够容纳在一个扇区中。这些条件在接收时确定了地址和寄存器范围。该单元并行扩展元素掩码。它会跳过 L 中的空扇区。从空闲状态开始，在存储了非空掩码的情况下，它会在接受请求后的两个周期内响应第一个请求。在这种情况下，加载操作仍然从地址阶段开始，存储操作以及已检查的扇区运行也是如此。分配、背压、上下文排序和写回是两条路径都共有的特性。
 
-# Segment accesses to devices
+<a id="segment-accesses-to-devices"></a>
 
-The vector unit checks translation, permissions and alignment for the
-whole segment before issuing any field. It then accesses device registers
-one field at a time. An error response on a later field leaves earlier
-accesses in effect. Restarting at `vstart` repeats those accesses. So does
-continuing after a fault-only-first load shortens `vl`. Use segment instructions on
-device registers only when every register in the segment accepts the access.
+# 对设备的分段访问
 
-# Faster memory context turnaround
+向量单元在发出任何字段之前，会检查整个段的地址转换、权限和对齐情况。然后，它依次访问设备寄存器中的各个字段。如果在后面的某个字段上出现错误响应，之前访问的字段仍然有效。从 `vstart` 处重新开始访问，会重复这些访问操作。因此，在仅发生故障的加载之后继续加载，可以缩短 `vl` 的加载时间。只有当段中的每个寄存器都支持该访问时，才在设备寄存器中使用段指令。
 
-The numeric build option `FROST_VEC_FAST_TURN` defaults to `1`. When enabled
-it saves a cycle at two points when a memory instruction finishes:
+<a id="faster-memory-context-turnaround"></a>
 
-* A load frees its registers in the cycle of its last register write. With `0`
-  it frees them one cycle later. An instruction that waits for the
-  loaded data therefore issues one cycle sooner. When both contexts finish in
-  the same cycle, one of them completes a cycle after the other. A load that
-  has to wait for this no longer keeps its registers.
-* A context takes its next command in the cycle in which it reports its
-  completion. With `0` it takes the command one cycle later.
+# 更快的内存上下文切换
 
-The register file is written at the end of the cycle, so a reader in the next
-cycle sees the new data. Memory requests still leave in program order, and
-instructions that depend on each other still wait for each other. Independent
-instructions may complete in a different order than without the option. A
-command that must run alone still waits until the unit is idle.
+数值构建选项 `FROST_VEC_FAST_TURN` 默认设置为 `1`。当该选项启用时，会在内存指令完成时的两个时间点保存一个周期的数据：
 
-`vec_vmu` has a parameter of its own, `FAST_TURN`, which `vec_unit` sets. The
-cocotb runner and the FPGA build accept only an explicit `0` or `1`. The
-[test notes](../../../../../tests/README.md#vector-memory-context-turnaround)
-list the benches for both settings.
+* 在最后一个寄存器写入的循环结束时，加载操作会释放其寄存器。使用 `0` 时，则会在下一个循环后释放寄存器。因此，等待已加载数据的指令会提前一个循环发射数据。当两个上下文在同一循环内完成时，其中一个会在另一个完成之后一个循环后完成。需要等待加载操作的加载项不再保留其寄存器。
+* 一个上下文在报告其完成情况的周期中，会获取下一个命令。使用 `0` 时，它会获取一个周期后的命令。
 
-# Early retired loads
+寄存器堆的数据在周期结束时被写入，因此下一个周期中的读取器会看到新的数据。内存请求仍然按照程序顺序进行，而那些相互依赖的指令则继续等待对方完成。独立指令的执行顺序可能与没有该选项时不同。必须单独执行的命令仍然会等待，直到设备处于空闲状态。
 
-The numeric build option `FROST_VEC_EARLY_LOAD` defaults to `1`. With `0`, a
-retired load starts once all older vector arithmetic has issued and none of
-it still reserves the load's registers. With `1`, the load reads memory at
-once and delays only its register write:
+`vec_vmu` 有一个自己的参数 `FAST_TURN`，该参数由 `vec_unit` 设置。cocotb 运行程序和 FPGA 构建仅接受明确的 `0` 或 `1`。[测试笔记](../../../../../tests/README.md#vector-memory-context-turnaround) 列出了这两种设置的基准测试平台。
 
-* Each memory instruction counts the queued arithmetic that is older than it.
-  Older arithmetic issues past a waiting descriptor and does not wait for the
-  registers of a younger load. Younger arithmetic waits as before.
-* The load may enter `vec_vmu` beside an older load into the same registers.
-  Its data wait in the sector buffers until the older load has freed its
-  registers, all older arithmetic has issued and none of it reserves the
-  load's registers.
-* Stores, and loads that run at the ROB head, keep ordered admission.
+<a id="early-retired-loads"></a>
 
-`vec_vmu` has a parameter of its own, `EARLY_LOAD`, which `vec_unit` sets.
+# 已退休的加载量
 
-# Stride-8 word loads as spans
+数值构建选项 `FROST_VEC_EARLY_LOAD` 默认值为 `1`。当使用 `0` 时，只有在所有较早的向量算术操作完成且不再占用加载器的寄存器之后，才会开始加载操作。当使用 `1` 时，加载器会一次性读取内存，并仅延迟其寄存器写入操作：
 
-The numeric build option `FROST_VEC_STRIDE_SPAN` defaults to `1`. With `1`,
-a stride-8 word load that stays inside one page runs as one span. With
-`0` such a load runs at the ROB head, one checked 32-byte sector at a time.
-The cocotb runner and the FPGA build accept only an explicit `0` or `1`.
+* 每条内存指令都会计算其之前发射的、较早的算术操作。较早的算术操作会跳过等待描述符，而不会等待较晚的加载操作中的寄存器。较晚的算术操作则像之前一样等待。
+* 该加载可能会出现在 `vec_vmu` 位置，与较早的加载同时出现在相同的寄存器中。其数据会暂时存储在扇区缓冲区中，直到较早的加载释放了其寄存器，所有较早的算术操作已经完成，且没有任何操作占用该加载的寄存器。
+* 在 ROB 端运行的存储和加载操作，能够保持有序的访问顺序。
 
-A load becomes a span when all of these hold:
+`vec_vmu` 有一个自己的参数 `EARLY_LOAD`，由 `vec_unit` 来设置。
 
-- It is an unmasked `vlse32.v` with one field, a nonzero `vl` and a zero
-  `vstart`.
-- `rs2` holds 8 and the base address is a multiple of 4.
-- All its bytes, from the first element to the last, lie in one 4 KiB page
-  of cached DDR.
+<a id="stride-8-word-loads-as-spans"></a>
 
-`vec_head_mmu` prepares a strided word load while older vector work drains, as
-it does a unit-stride load, when it is unmasked, has one field, a nonzero `vl`
-and a zero `vstart`. It cannot wait for the stride, which is not known before
-`rs2` has been read. It registers the first and last byte address during decode
-and compares the stride later. A strided load that fails a condition waits for
-the backend to drain and then runs element by element or sector by sector, as
-with `0`. An empty load has no run: it publishes two invalid segments and no
-descriptor, as with `0`. A load whose page turns out to be uncached falls back
-to its run after the translation.
+# Stride-8 字的加载间隔
 
-A span needs one translation and no search for active elements. It records
-its sectors in the vector memory table and retires before its data arrive. A
-younger ordinary access — including cached DDR and plain uncached Normal
-memory such as low BRAM (where `is_mmio` is 0) — can proceed once its
-comparison with those sectors shows no overlap. LR, AMO, SC, accesses
-classified as MMIO (including Svpbmt NC and IO), and accesses whose address
-or range is not yet known keep the stronger ordering and wait for every
-older live row. The element run never publishes a range, so it holds every
-younger scalar access until it retires. `vec_vmu` requests up to one sector
-per cycle. Its four word selectors compact each sector into 16 consecutive
-bytes of the register group, as they do for a checked sector.
+数值构建选项 `FROST_VEC_STRIDE_SPAN` 默认设置为 `1`。使用 `1` 时，加载在单个页面内的 8 步字长数据会作为一个整体进行处理。使用 `0` 时，此类加载会在 ROB 头部进行，每次检查 32 字节的扇区。cocotb 运行程序和 FPGA 构建仅接受明确的 `0` 或 `1` 选项。
 
-Results, page faults and access faults found before memory is read match the
-element run. Two events differ, and both follow the rules for unit-stride
-spans:
+当所有条件都满足时，加载就变成了跨度：
 
-- A failed memory response arrives after retirement and raises the hart's
-  fatal error. The element run reports it as a load access fault, with the
-  first active element of the failing sector in `vstart`.
-- An interrupt or debug halt is taken before the span is armed or after it
-  retires. The element run can also stop between two sectors.
+- 这是一个未屏蔽的 `vlse32.v`，包含一个字段、一个非零的 `vl` 以及一个零的 `vstart`。
+- `rs2` 的值为 8，基础地址是 4 的倍数。
+- 其所有字节，从第一个元素到最后一个元素，都位于一个 4 KiB 的缓存 DDR 页面中。
 
-The [formal notes](../../../../../formal/README.md#stride-8-loads-as-spans)
-describe the proof of the head's decisions and its limits. The unit benches
-and `vec_stride_test` run with either value. CI builds only the default.
+`vec_head_mmu` 在较早的向量运算占用资源时，会准备一次单步加载操作，当它被启用时，则执行一次单位步长加载操作，它有一个字段：非零的 `vl` 值和零的 `vstart` 值。在读取到 `rs2` 的值之前，无法确定下一步的行动。因此，不能等待下一步的行动。在解码过程中，它会记录第一个和最后一个字节的地址，之后再进行比较。如果某个加载操作未能满足条件，那么系统会等待后端处理完毕，然后再逐个元素或逐个扇区进行加载操作，就像 `0` 那样。一个空的加载操作没有运行记录：它只会发布两个无效的段，并且没有描述符，就像 `0` 的情况一样。如果加载的页面被证明是未缓存的，那么在地址转换之后会回退到其运行记录。
 
-# Vector register file read port 4
+一个跨度只需要一次地址转换，无需搜索活跃元素。它会在向量内存表中记录其各个部分，并在数据到达之前退休。当较晚的普通访问——包括缓存的 DDR 和普通的未缓存内存，如低 BRAM（其中 `is_mmio` 为 0）——与那些扇区进行比较后没有发现重叠时，这种访问就可以继续进行。 LR、AMO、SC 被归类为 MMIO（包括 Svpbmt NC 和 IO），以及那些地址或范围尚不清楚的访问，保持较强的排序顺序，并等待每一个较早的活跃行。元素运行从不公布范围，因此它会保留每一个较晚的标量访问数据，直到退休为止。 `vec_vmu` 每个周期最多请求一个扇区。它的四个字选择器将每个扇区压缩为寄存器组中的 16 个连续字节，就像处理已检查的扇区一样。
 
-`vec_vrf_read_arbiter` registers the highest request on each edge without
-a read. In priority order the users are the VMU store gather, head memory
-service and off-head scalar extraction. A read keeps its owner through the
-next clock for synchronous capture, even if the request drops. A new read
-can extend ownership. The first edge without a read or a higher request
-grants a waiting reader for the next clock.
+在读取内存之前发现的结果、缺页异常和访问错误与元素运行情况一致。有两个事件有所不同，但两者都遵循单元步长跨度的规则：
 
-The three inputs cannot all compete indefinitely in `vec_unit`.
+- 在指令退休之后，收到了一个失败的内存响应，这引发了 hart 的致命错误。元素运行系统将其报告为加载访问故障，其中失败扇区的第一个活动元素位于 `vstart` 位置。
+- 在 Span 被激活之前或退休之后，可能会发生中断或调试暂停。元素运行也可以在两个扇区之间停止。
 
-- `vec_vmu` issues one command at a time. Each store read advances through
-  the registers of a sector. A legal contiguous vector store spans at most
-  eight registers, or 512 bytes at VLEN 512. Even with a partial first
-  sector this takes at most 17 sectors of 32 bytes, each with at most three
-  reads. The issue state must return to `VMU_IDLE` between commands, even
-  if responses overlap. That edge has neither a gather request nor a read
-  from the VMU.
-- `vec_head_mmu` waits for backend idle before admitting a masked or indexed
-  operation. Early preparation is restricted to unmasked unit-stride
-  operations and, with `FROST_VEC_STRIDE_SPAN=1`, unmasked single-field
-  strided word loads. It performs no port 4 read. Serial runs wait for the VMU to
-  finish before advancing to the next index or field.
-- `ov_port4_req` reserves early. The scalar extraction cannot read while
-  `vmu_busy_q`, `vhead_port_claim_q` or a source hazard blocks it, even
-  with a grant. Only older instructions can retire stores or reach the head
-  ahead of the extraction. Once it reaches the head, retirement stops until
-  it completes. Younger traffic cannot replenish those older operations.
+[形式验证笔记](../../../../../formal/README.md#stride-8-loads-as-spans) 描述了头部决策的验证及其限制条件。各个单元测试平台和 `vec_stride_test` 可以运行不同的值。CI 仅构建默认配置。
 
-These limits count competing reads. Elapsed time also depends on memory
-responses, operand readiness and completion acceptance. The standalone
-`vec_vrf_read_arbiter` test keeps all requests high for 1,024 artificial
-gather reads and checks release through the last capture. The
-`vec_unit_offhead_v*` tests run an eight-register store followed by a masked
-store and a scalar extraction at each supported VLEN.
+<a id="vector-register-file-read-port-4"></a>
 
-## Lane return ownership
+# 向量寄存器堆读取端口 4
 
-Each full lane shares conversion, miscellaneous, estimate and divide/square-root
-units across FP16, FP32 and FP64. The two reduced lanes implement only
-arithmetic and miscellaneous operations. A fixed result carries its accepted width
-through one of nine return-selection slots. The latency includes the input
-and output registers and counts from input sampling to return consumption.
+`vec_vrf_read_arbiter` 在每个时钟周期记录最高优先级请求，而无需进行读取操作。按照优先级顺序，这些请求包括 VMU 存储收集、内存服务以及非内存端的标量提取。即使某个请求被放弃，读取操作仍会保留其所有者信息，直到下一个时钟周期才能进行同步捕获。新的读取操作可以扩展所有权。第一个没有进行读取操作或请求优先级更高的边，会为下一个时钟周期的等待读取者提供机会。
 
-| Fixed-latency operation | Lane clocks |
+在 `vec_unit` 中，这三个输入不可能无限期地相互竞争。
+
+- `vec_vmu` 一次只发射一个命令。每次存储读取都会遍历一个扇区的寄存器。一个合法的连续向量存储最多包含八个寄存器，或者在 VLEN 为 512 时包含 512 字节的数据。即使只读取第一个扇区的一部分，也最多需要 17 个扇区，每个扇区包含 32 字节的数据，每个扇区最多进行三次读取。即使在响应之间存在重叠的情况下，发射状态也必须在命令之间返回到 `VMU_IDLE`。这个状态既没有收集请求，也没有从 VMU 中读取数据。
+- `vec_head_mmu` 在允许执行掩码或索引操作之前，会等待后端空闲。早期准备仅限于未掩码的单位步长操作，以及使用 `FROST_VEC_STRIDE_SPAN=1` 时未掩码的单字段步长字加载操作。它不执行端口 4 的读取操作。串行运行在等待 VMU 完成之前，会暂停，直到进入下一个索引或字段。
+- `ov_port4_req` 会提前保留数据。当 `vmu_busy_q`、`vhead_port_claim_q` 或源异常中断阻止了标量提取时，即使有授权，标量提取也无法读取数据。只有较早的指令才能退休存储操作或提前到达提取点。一旦到达提取点，退休操作就会停止，直到完成整个提取过程。较晚的流量无法补充那些较早的运算。
+
+这些限制考虑了竞争性的读取操作。耗时还取决于内存响应、操作数的准备情况以及完成操作的接受程度。独立的 `vec_vrf_read_arbiter` 测试在 1,024 次人工收集读取操作期间保持所有请求处于高状态，并检查最后一次捕获时的释放情况。 `vec_unit_offhead_v*` 测试首先执行一个八寄存器存储操作，随后在每个支持的 VLEN 位置进行掩码存储和标量提取操作。
+
+<a id="lane-return-ownership"></a>
+
+## 通道所有权
+
+每个完整的通道在 FP16、FP32 和 FP64 之间共享转换、杂项、估计以及除法/平方根单位。两个缩减的通道仅执行算术和杂项操作。固定结果通过一个包含九个返回选择槽位的机制来传递其接受的宽度。延迟包括从输入采样到数据返回所需的输入和输出寄存器，以及相关的时间计算。
+
+| 固定延迟操作 | 通道时钟 |
 | --- | ---: |
-| Miscellaneous | 4 |
-| Reciprocal and reciprocal-square-root estimate | 6 |
-| FP to integer | 8 |
-| Integer to FP | 10 |
-| Native FP16, FP32 or FP64 multiply-add | 9 |
-| Widening multiply-add | 11 |
-| Widening FP-to-FP conversion | 4 |
-| Narrowing FP-to-FP conversion | 11 |
-| BF16 conversion and BF16 multiply-accumulate | 9 |
+| 杂项 | 4 |
+| 互易估计与互易平方根估计 | 6 |
+| 浮点数转换为整数 | 8 |
+| 整数转换为浮点数 | 10 |
+| 原生 FP16、FP32 或 FP64 乘加 | 9 |
+| 扩展乘法加法 | 11 |
+| 扩大浮点运算间的转换 | 4 |
+| 缩小浮点运算间的转换范围 | 11 |
+| BF16 转换与 BF16 乘法累加 | 9 |
 
-Divide and square root report zero fixed latency to reserve the lane.
-`vec_fdivsqrt_multi` has
-separate radix-4 divide and square-root subtractors. Special cases take three
-unit clocks. Power-of-two divisors and power-of-four radicands take seven.
-An exact remainder can end iteration early if no radicand bits remain.
-FP16, FP32 and FP64 take at most 13, 20 and 34 unit clocks respectively,
-plus two lane clocks. With operands ready, each divider can start a full
-iteration every 14, 21 or 35 clocks. Beats of the same instruction with
-disjoint active masks can start on consecutive clocks.
+将通道和平方根计算的结果设置为零，以保留该通道。`vec_fdivsqrt_multi` 拥有独立的四进制除法和平方根计算单元。特殊情况的运算需要三个单位时钟时间。对于二的幂次除数和四的幂次被开方数，则需要七个单位时钟时间。如果没有操作数位剩余，则可以通过精确取余提前结束迭代。FP16、FP32 和 FP64 分别最多需要 13、20 和 34 个单位时钟周期，再加上 2 个通道时钟周期。当操作数准备好后，每个除法器可以在 14、21 或 35 个时钟周期内开始一次完整的迭代。具有相同传输拍且活动掩码不相同的指令传输可以在连续的时钟上开始。
 
-Each full lane has one saved result and one set of flags. A short younger
-beat can finish first and wait in its own lane. The oldest tag retires
-when all its answers are saved or arriving. Only its active lanes supply
-flags and release saved slots. A second tag can retire on the next clock
-without another result pulse. The scheduler tracks the reserved lanes and
-the oldest reservation separately. It releases one mask per clock in order
-as soon as all its dividers predict idle. This allows an entry to overlap
-the previous answer crossing the lane output register. Three tags can
-coexist for that clock, including the retiring head. A new instruction
-still waits for the owner to drain.
+每个完整的通道都保存着一个结果和一组标签。一个传输拍较晚的通道可以首先完成传输，并等待在自己的通道中。当所有答案都被保存或传输完成后，最老的通道就会退休。只有其处于活动状态的通道会提供标签，并释放已保存的存储空间。第二个标签可以在下一个时钟周期退休，而无需再产生结果脉冲。调度器分别跟踪被保留的通道和最旧的保留状态。每当所有预测器都预测到空闲状态时，调度器就会按顺序释放一个标签，每个时钟周期释放一个标签。这允许一个进入的通道与之前通过通道输出的答案重叠。该时钟可以存在三个标签，包括正在退出的头部。新的指令仍然需要等待原来的指令完成处理。
 
-The standalone lane accepts an already-wide operand on either input.
-In the executor, B
-requires conversion on a widening FMA and A can already be wide. A
-single invalid bit follows the converted operands through the seven
-shared arithmetic stages.
+该独立通道可以接受来自任一输入的已经足够宽的操作数。在执行器中，B 需要在一个扩展的 FMA 操作上进行转换，而 A 已经足够宽了。经过转换后的操作数会沿着七个共享的算术阶段继续传递，最终会有一个无效位出现。
 
-## Crypto groups
+<a id="crypto-groups"></a>
 
-`vec_ghash_shared` uses three 64-bit carry-less multipliers. It shares both
-the low (`u_ll`) and middle (`u_mid`) lanes with raw `vclmul` and `vclmulh`
-to retire two aligned 64-bit elements per cycle (`128` bits per beat, matching
-GHASH). At VLEN 256 and 512, `vec_crypto_exec` instantiates a second
-`vec_ghash_shared` (`g_ghash_hi.u_ghash_hi`) driven by the upper 128-bit half
-to retire 256 bits (two GHASH/GMUL element groups or four aligned 64-bit
-`vclmul`/`vclmulh` elements) per beat while preserving single-group / 2-lane
-operation at VLEN 128. GHASH and GMUL reverse the bits
-of each byte before and after the field operation. The raw operations skip
-both reversals and the polynomial fold. Separate valid bits track the two
-uses through the three product registers and the output register; when
-`REG_INPUT=1` (standalone default), an input preparation register precedes
-the multipliers, while `vec_crypto_exec` sets `REG_INPUT=0` on `vec_ghash_shared`
-and launches it directly from extraction so GHASH, GMUL and carry-less results
-return at stage three. The first AES stage registers the substitution,
-taking the top four forward S-box inputs from the key for KF1 and KF2.
-The second stage permutes bytes and produces the round or key schedule
-result. At VLEN 256 and 512, `vec_crypto_exec`
-instantiates a second `vec_aes_group` (`u_aes_hi`) driven by the upper 128-bit
-half (sharing the broadcast key on `.vs` forms) to retire 256 bits (two AES
-element groups) per beat while preserving single-group operation at VLEN 128.
-`vec_sha2_group` packs two independent
-128-bit SHA-256 element groups (`[127:0]` in `[31:0]` and `[255:128]` in
-`[63:32]` of each 64-bit word) inside the existing 256-bit SHA-512 datapath
-using lane-split rotations and carry-select addition. Each adder computes both
-upper sums in parallel with the lower sum. Only SHA-512 selects the upper sum
-with carry when the lower sum overflows. SHA-256 processes two independent
-groups per beat at VLEN 256 and 512, and one at VLEN 128.
+## 加密组
 
-The production VRF registers read data before that edge's writes. Two cycles
-later `vec_crypto_exec` selects the operand slices. AES, GHASH, carry-less
-multiply and SHA-2 launch directly from extraction. Both `vec_ghash_shared`
-and `vec_sha2_group` use `REG_INPUT=0`. AES returns `ar` at stage one.
-Two registers (`aes_mid_q` and `aes_align_q`) line it up with `gr`, `cr`
-and `sr` at stage three. The selected result passes through
-`s4_align_q` at stage four and a common write register. Non-split transfers
-write eight cycles after the read address. At VLEN 128, `split_align_q`
-carries the upper half of SHA-512 beside the 128-bit alignment register.
-With low and high read addresses at cycles 0 and 2, the two halves write
-at cycles 10 and 12. Each write is ten cycles after its own address.
-The low write is eight cycles after the high address.
+`vec_ghash_shared` 使用三个 64 位无进位乘法器。它与原始的 `vclmul` 和 `vclmulh` 共享低通道（`u_ll`）和中通道（`u_mid`），每个传输拍（`128` 位）可以退休两个对齐的 64 位元素，这与 GHASH 相匹配。在 VLEN 为 256 和 512 时，`vec_crypto_exec` 实例化了一个由上位 128 位部分驱动的第二个 `vec_ghash_shared`（`g_ghash_hi.u_ghash_hi`）。每个传输拍可以退休 256 位（两个 GHASH/GMUL 元素组，或者四个对齐的 64 位 `vclmul`/`vclmulh` 元素），同时保留在 VLEN 128 下的单组/2 通道操作。 GHASH 和 GMUL 在字段操作前后会反转每个字节的位。原始操作会跳过这两种反转操作以及多项式折叠操作。独立的有效位通过三个乘积寄存器及输出寄存器来跟踪这两种使用方式，当 `REG_INPUT=1` 为独立默认值时，输入准备寄存器会位于乘法器之前，而 `vec_crypto_exec` 会将 `REG_INPUT=0` 设置为 `vec_ghash_shared`，并直接从提取阶段开始执行，因此 GHASH、GMUL 以及无进位的结果都会在第三阶段返回。第一个 AES 阶段会记录替换操作，采用密钥中的前四个前向 S 盒输入，分别用于 KF1 和 KF2。第二阶段会对字节进行排列，并生成该轮或密钥调度的结果。在 VLEN 256 和 512 的情况下，`vec_crypto_exec` 会实例化第二个 `vec_aes_group`（`u_aes_hi`），后者由前 128 位半部分驱动（在 `.vs` 形式上共享广播密钥），每次传输拍传输 256 位数据（两个 AES 元素组），同时能在 VLEN 128 的情况下保持单组操作。 `vec_sha2_group` 通道内包含两个独立的 128 位 SHA-256 元素组（每个 64 位字中的 `[31:0]` 为 `[127:0]`，`[63:32]` 为 `[255:128]`），这些元素组通过通道分割旋转和进位选择加法方式被整合到现有的 256 位 SHA-512 数据路径中。每个加法器都会同时计算上界求和和下界求和。只有当传输拍的低位数值溢出时，SHA-512 才会选择带进位的高位数值。在 VLEN 为 256 和 512 的情况下，SHA-256 每传输拍处理两个独立的数值组，在 VLEN 为 128 的情况下，则只处理一个数值组。
 
-Consecutive addresses can name different slices of one register. The first
-response supplies the mask and, for AES `.vs`, the low key group. Masked
-carry-less multiplies keep their slots and suppress only the write. Dual-group
-AES, SHA-256 and GHASH/GMUL align to eight-element (256-bit) boundaries at
-VLEN 256 and 512 and gate the lower and upper 16-byte write-enable halves
-independently for odd four-element `vstart` or `vl`; 64-bit carry-less
-multiplies align to four-element (256-bit) boundaries at VLEN 256 and 512
-(two-element at VLEN 128) and gate each 8-byte lane independently via 4-bit
-`active`.
+生产型 VRF 寄存器在读取该边缘的操作数之前会先读取数据。两个周期后，`vec_crypto_exec` 会选择操作数片段。AES、GHASH、无进位乘法以及 SHA-2 运算可以直接从提取操作中开始执行。`vec_ghash_shared` 和 `vec_sha2_group` 都使用 `REG_INPUT=0`。AES 在第一阶段会返回 `ar`。在第三阶段，两个寄存器（`aes_mid_q` 和 `aes_align_q`）与 `gr`、`cr` 和 `sr` 对齐。选定的结果在第四阶段通过 `s4_align_q`，然后写入一个公共写寄存器。非分割传输会在读取地址后八个周期进行写入。在 VLEN 为 128 的情况下，`split_align_q` 在 128 位对齐寄存器旁边携带 SHA-512 的上半部分数据。低地址和高地址的读取分别发生在第 0 周期和第 2 周期，而数据的写入则分别发生在第 10 周期和第 12 周期。每次写入都发生在其对应地址之后的十个周期内。低地址的写入发生在高地址之后的八个周期内。
 
-The issue queue can replace the instruction on its last address (for non-split
-streams) or as its writes drain (including split SHA-512 at VLEN 128 when the
-next instruction is also split SHA-512). Both streams must be unmasked,
-nonempty, start at zero and match in LMUL and transfer size (with cross-width
-streaming allowed across SEW32 AES, SHA-256 and GHASH at VLEN 256 and 512).
-Aligned overlapping groups then visit the same slices at the
-same relative cycles, even if their lengths differ.
-The queue starts a dependency counter only for a streamable instruction.
-An empty body (`vstart >= vl`) leaves no pending write to delay a later stream.
-For dependent issues with a read-after-write or destructive write-after-write
-dependency, each producer sets its own minimum issue distance. AES needs
-two cycles, other non-split operations need four and split SHA-512 needs
-eight at VLEN 128. A younger AES write cannot shorten the wait for an
-older GHASH result. The queue checks the remaining distance independently
-for all outstanding crypto producers. Non-destructive forms
-(`vclmul`/`vclmulh` and `vaeskf1.vi`) do not consume their old destination, so
-only explicit sources conflict and pure WAW pairs issue without stall. The
-executor compares each read independently across all four 64-bit lanes (two
-128-bit halves for SEW32/SHA-512, four independent 64-bit lanes for carry-less
-multiplies at VLEN 256 and 512 via `bypass`, `bypass_l1`, `bypass_hi`, and
-`bypass_l3`). AES has two early taps, `ar` at distance two and
-`aes_mid_q` at three. All non-split operations can forward at distance
-four from stage three and five from `s4_align_q`. The write taps
-(`o_wdata`, `prev_q` and `older_q`) cover distances six through eight
-for non-split streams and eight through ten for split SHA-512. A registered
-one-hot select chooses the youngest matching writer for each word before
-the VRF response. A short key expansion can therefore replace the low half
-while the upper half still comes from an older write.
-A scalar key can name an interior register, so it waits
-for all writes to that register to drain.
+连续地址可以指向寄存器的不同部分。第一个响应提供了掩码，对于 AES `.vs` 来说，还提供了低密钥组。带掩码的无进位乘法操作会保留它们的位置，并且只抑制写入操作。双组 AES、SHA-256 以及 GHASH/GMUL 在 VLEN 为 256 和 512 时，能够对齐到八元素（256 位）的边界。对于奇数元素组成的 `vstart` 或 `vl`，系统能够独立地对上下各 16 字节的写入使能位进行门控操作。 64 位无进位乘法运算以 4 个元素（256 位）的边界为对齐点，在 VLEN 256 和 512 时进行运算（在 VLEN 128 时以 2 个元素为边界），并且每个 8 字节的通道通过 4 位 `active` 独立地进行门控操作。
 
-Only a crypto instruction eligible for streaming can release its source
-and active destination masks on the last read, moving destination ownership
-atomically into a `tail_wr_q` reservation slot through its final write
-(`tail_wr_q[2..9]` for non-split streams, `tail_wr_q[0..9]` for VLEN 128 split
-SHA-512). Other crypto instructions keep their source and destination
-reservations until the engine is idle.
+发射队列可以替代其最后一个地址上的指令（对于非分割流），或者在其写入量减少时替代该指令（包括在 VLEN 为 128 时，当下一个指令也采用分割 SHA-512 时）。这两种流都必须被解密，且流体内容不能为空。它们的起始位置必须为零，在 LMUL 和传输大小方面也必须保持一致（在 VLEN 为 256 和 512 的情况下，跨 SEW32 AES、SHA-256 和 GHASH 流的宽度是可以允许的）。那些处于同一相对位置的重叠群组，会访问相同的切片，即使它们的长度有所不同。该队列仅针对可发射的指令启动依赖计数器。空体（`vstart >= vl`）不会留下任何待写的内容，从而不会延迟后续的发射。对于具有“写后读”或“破坏性写后写”依赖关系的发射任务，每个发射器都会自行设定其最小发射间隔。在 VLEN 为 128 的情况下，AES 需要两个周期，其他非分割操作需要四个周期，而分割的 SHA-512 则需要八个周期。较早的 AES 写入操作无法缩短等待较晚的 GHASH 结果的等待时间。队列会独立地检查所有未完成的加密处理器的剩余等待时间。非破坏性形式（`vclmul`/`vclmulh` 和 `vaeskf1.vi`）不会占用其原来的目标位置，因此只有明确的源地址会发生冲突，而纯 WAW 对则不会停顿。执行器独立地比较所有四个 64 位通道中的每次读取结果（对于 SEW32/SHA-512，是两个 128 位的通道，对于在 VLEN 为 256 和 512 时的无进位乘法运算，则有四个独立的 64 位通道，这些通道通过 `bypass`、`bypass_l1`、`bypass_hi` 和 `bypass_l3` 进行数据传输）。AES 有两个早期抽头，`ar` 位于距离两个位置，而 `aes_mid_q` 位于三个位置。所有非分割操作都可以在距离第三阶段四步、距离 `s4_align_q` 第五阶段四步的位置进行转发。写入抽头（`o_wdata`、`prev_q` 和 `older_q`）适用于非分割流，覆盖距离六到八步的位置，而适用于分割的 SHA-512 算法，则覆盖距离八到十步的位置。一种已经寄存的 one-hot 选择方式会在 VRF 响应之前为每个字选择最年轻的匹配写入者。因此，简短的密钥扩展可以替代较低部分的写入，而较高部分的写入仍然来自较早的写入。标量键可以用来命名一个内部寄存器，因此它会等待对该寄存器的所有写入操作完成后再进行后续操作。
 
-## Integer fixed point, carry, borrow and extension
+只有符合流传输要求的加密指令才能在最后一次读取时释放其源地址和目标地址掩码，并通过最终的写入操作将目标地址的所有权原子性地转移到 `tail_wr_q` 预留槽位中（对于非分割流，使用 `tail_wr_q[2..9]`，对于 VLEN 为 128 的分割 SHA-512 流，使用 `tail_wr_q[0..9]`）。其他加密指令在引擎处于空闲状态之前，会保留其源地址和目的地址的预留信息。
 
-After setup, the executor reads one destination beat each cycle for
-saturating add/subtract, averaging add/subtract, scaling shifts, narrowing
-clips, fractional multiply, carry, borrow and extension. Each beat holds
-128 bits at VLEN 128 and 256 bits at VLEN 256 or 512. At VLEN 512 the two
-data beats write disjoint halves of a register. The executor retains the
-instruction until the last result drains. These instructions do not use
-the early stream handoff.
+## 整数定点、进位、借位与扩展
 
-For `vnclip[u]`, ports 0 and 2 read adjacent wide source registers at
-VLEN 128 and 256. At VLEN 512 port 0 supplies a whole wide register per
-beat. Ascending reads consume each source before a low-part overlapping
-destination can overwrite it. Shift stages preserve the guard bit and
-accumulate discarded low bits for all four `vxrm` modes. `vsmul` reuses the
-packed multiply lanes and bypasses the MAC forwarding ring. Only enabled
-bytes contribute to the saturation pulse, so prestart, masked and tail
-elements retain their old values and cannot set `vxsat`. The integer PMU
-counts a beat with any active element.
+在设置完成后，传输拍器每周期读取一个目标传输拍，用于执行饱和加法/减法、平均加法/减法、缩放移位、缩小剪辑、分数乘法、进位、借位和扩展操作。每个传输拍在 VLEN 为 128 时包含 128 位数据，在 VLEN 为 256 或 512 时包含 256 位或 512 位数据。在传输拍数为 512 时，两个数据传输拍会写入寄存器的两个不相交的部分。执行器会保留该指令，直到最后的结果被清空。这些指令不会使用早期的流转移机制。
 
-`vadc` and `vsbc` take carry or borrow from v0 as data. The mask-producing
-`vmadc` and `vmsbc` forms can also omit this input. All body elements
-participate. Each element starts with its own carry or inverted borrow.
-The mask forms update a snapshot of old vd and write once after the last
-source read. This preserves partial bytes across restart and tail boundaries,
-even if vd is v0 or the low register of a source group. CPU dispatch traps a
-nonzero `vstart` for these instructions, so only the standalone executor sees
-a restart.
+对于 `vnclip[u]` 端口，端口 0 和 2 可以读取位于 VLEN 128 和 256 地址处的相邻源寄存器。在 VLEN 512 的端口 0 处，每个传输拍都会提供一个完整的宽寄存器。在目标位置存在低优先级数据覆盖的情况下，上游数据的读取操作才会被执行。各个转发阶段会保留保护位，并为所有四种 `vxrm` 模式累积被丢弃的低位。`vsmul` 会重新使用已打包的乘法通道，并绕过 MAC 转发环。只有被传输的传输拍会贡献于饱和脉冲，因此预启动、掩蔽和尾部元素会保留其旧值，无法设置 `vxsat`。整数型 PMU 会计算任何处于活动状态的元素的传输拍。
 
-`vzext` and `vsext` consume one source register for every two, four or eight
-destination registers. Low destination beat bits select the source portion.
-Ascending reads consume the source before writing an overlapping high part
-of vd. Fully masked beats retain their write slot with zero byte enables.
-Only scalar insert still takes the single-element path.
+`vadc` 和 `vsbc` 将来自 v0 的进位或借位作为数据。生成掩码的 `vmadc` 和 `vmsbc` 也可以省略这一输入。所有主体元素都会参与运算。每个元素都从自己的进位或反转的借位开始。掩码形式会更新旧的 vd 状态，并在最后一次源数据读取后一次性写入。这能够在重启和尾部边界之间保留部分字节数据，即使 vd 为 v0 或源组的低寄存器也是如此。CPU 会为这些指令分派一个非零的 `vstart`，因此只有独立的执行器会看到重启的情况。
 
-The `vec_fixed_bench` application checks results and saturation with a
-scalar reference and reports cycles for each operation and element width.
-It also measures ordinary multiply, reduction and slide controls.
+`vzext` 和 `vsext` 每传输两个、四个或八个目标寄存器时，会消耗一个源寄存器。低位的传输拍位决定了源数据的部分。升序读取会在写入重叠的高位部分之前先传输源数据。完全屏蔽的传输拍则保持其写入位，且零字节的写入功能被启用。仅标量插入仍然采用单元素路径。
 
-## Integer multiply and reduction
+`vec_fixed_bench` 应用程序通过标量引用检查结果和饱和度，并报告每个操作以及元素宽度的周期。它还测量普通的乘法、减少和滑动控制操作。
 
-`vec_int_exec` sends up to four 64-bit multiply lanes (`128` bits/beat at VLEN
-128, `256` bits/beat at VLEN 256/512; widening up to two lanes = `128` dest
-bits/beat at VLEN 128, `256` dest bits/beat at VLEN 256/512) each cycle across
-register boundaries, a 128-bit (VLEN 128) or 256-bit (VLEN 256/512) reduction
-beat each cycle into the parameterized `vec_red_unit` tree, and (via
-`vec_mask_unit`) 64-bit mask-unit beats for `vmsbf.m`, `vmsof.m`, `vmsif.m`
-(64 mask bits/cycle) and `viota.m`/`vid.v` (`64/SEW` elements/cycle).
-Mask-unit operations snapshot `vs2`, `v0`, and (for scans) old `vd` once before
-their first writeback, preserving prestart, masked-off and tail bits/bytes.
-Vector slides (`vslideup`, `vslidedown`, `vslide1up`, `vslide1down`) stream one
-full `VLEN`-bit destination register per cycle across adjacent source register
-pairs through a two-stage registered coarse-then-fine byte barrel shifter
-(descending order for slide-up, ascending order for slide-down, keeping
-overlapping `vd == vs2` groups hazard-free and preserving undisturbed elements
-via byte enables). Scalar gathers (`vrgather.vx`, `vrgather.vi`) fetch the
-indexed element once and broadcast one full `VLEN`-bit register per cycle;
-vector gathers (`vrgather.vv`, `vrgatherei16.vv`) pipeline index extraction
-with source gather reads at one element per cycle (using a snapshotted single
-`vs2` register at `LMUL <= 1`), with constant operand-independent latency across
-slides and gathers. A slide delivers its destination group to the mask
-lookup in the extract stage. A scalar gather initializes the same group
-register before the first write and steps it at each nonfinal write slot,
-including a fully masked slot. Both operations use the registered index
-directly to select mask bytes.
+<a id="integer-multiply-and-reduction"></a>
 
-`vcompress.vm` captures `vs1` once and scans one `vs2`
-element per cycle into a `VLEN`-bit staging buffer, flushing each full or final
-partial destination register with exact non-zero byte enables.
-The VRF output register holds the incoming word while the executor holds
-the current word. The first beat uses that incoming word directly. A
-widening MAC fetches the next old destination at the halfway point of the
-narrow source word. The mask is captured on the first beat. Each product
-carries its destination register, slice, active bytes and any wide addend
-through the multiplier. A reduction starts from the scalar seed, completes
-wider SEWs early in the reduction tree (3/4/5/6 stages for SEW 64/32/16/8 at
-VLEN 128; 4/5/6/6 stages for SEW 64/32/16/8 at VLEN 256/512), and writes
-only the low element on the final return. The standalone
-executor skips whole input registers on a multiply restart. CPU dispatch
-traps nonzero `vstart` for standard multiplies, MACs and reductions.
-Packed dots accept an element restart and use the MAC reservations below.
+## 整数乘法与减法
 
-The vector issue queue records source and destination groups and stream
-eligibility at insertion. A registered check on the waiting head lets a
-nonempty stream starting at zero follow another such stream on the same
-edge as the older instruction's last read. Explicit sources, including
-the reduction seed and `v0` when masked, must be clear of earlier writes.
-When an instruction needs its old destination, that input must also be
-clear, except for in-place late-`z` MACs (`vmacc`, `vnmsac`, `vdot4*`, and
-`vwmacc*`; never `vmadd`/`vnmsub` or non-MAC widening products). A dedicated
-10-deep multiplier bypass ring forwards Stage-6 multiplier writes per byte into
-Stage-5 non-widening and Stage-6 widening accumulators across distances `1..10`,
-while every multiply beat refreshes `old_vd` directly from VRF port 2 so
-distances `>= 11` read committed VRF even across `VLEN=512` upper halves. Active
-overlap requires matching destination base and widening width, and draining
-non-multiplier writes (`tail_wr_non_mul`), explicit sources, and `v0` retain
-full interlocks.
+`vec_int_exec` 在每个周期中通过寄存器边界传输多达四个 64 位乘法通道（`128` 位/传输拍在 VLEN 128 时，`256` 位/传输拍在 VLEN 256/512 时，扩展至两个通道后，`128` 目标位/传输拍在 VLEN 128 时，`256` 目标位/传输拍在 VLEN 256/512 时) 每个周期将 128 位（VLEN 128）或 256 位（VLEN 256/512）的传输拍传输到参数化的 `vec_red_unit` 树中，并通过 `vec_mask_unit` 将 64 位掩码单元传输到 `vmsbf.m`、`vmsof.m`、`vmsif.m`（每周期 64 个掩码位）以及 `viota.m`/`vid.v`（每周期 `64/SEW` 个元素）。在首次写回之前，先对掩码单元操作快照 `vs2`、`v0` 以及（对于扫描而言）旧的 `vd` 进行写回操作，同时保留启动前、被掩蔽后的以及尾部位/字节信息。向量滑动指令（`vslideup`、`vslidedown`、`vslide1up`、`vslide1down`）每周期将一个完整的 `VLEN` 位目标寄存器通过两级寄存式粗调-细调字节桶形移位器传输一次，该移位器在滑动指令向上移动时采用降序方式，在滑动指令向下移动时采用升序方式，通过保持重叠的 `vd == vs2` 组，避免危险情况，并通过字节操作来保留未受干扰的元素。标量聚集（`vrgather.vx`、`vrgather.vi`）每次取指一个索引化的元素，并且每个周期广播一个完整的 `VLEN` 位寄存器，向量聚集（`vrgather.vv`、`vrgatherei16.vv`）通过流水线方式提取索引值，每个周期对一个元素进行读取（使用位于 `LMUL <= 1` 处的单个 `vs2` 寄存器进行快照操作），且不同聚集和滑动指令之间的操作数延迟是恒定的。一张滑动指令将目标组传递给提取阶段的掩码查找。标量收集在第一次写入之前初始化同一组寄存器，并在每个非最终写入位置进行写入，包括完全被掩码覆盖的位置。这两种操作都直接使用注册过的索引来选择掩码字节。
 
-From the last VRF address, a product takes ten cycles to write and a
-reduction takes at most nine (6..9 cycles depending on VLEN and SEW). The
-queue tracks all draining destinations for those intervals, even after another
-instruction takes over the read ports. Inside `vec_int_exec`, an incoming
-reduction holds in `PRE` if its first beat would catch a longer in-flight
-reduction at the accumulator or if its final write would reach writeback on or
-before an older draining product. This prevents writeback collisions and keeps
-writes to the same destination in program order. A MAC keeps its combined read
-and write
-reservation until another owner replaces it or it completes. Other streams
-release source-only registers after the last read. Draining destinations
-remain protected. Loads, store gathers and vector-to-scalar reads observe
-the outstanding destination reservations. Retired work survives a flush.
+`vcompress.vm` 冲刷 `vs1` 一次，并每周期扫描一个 `vs2` 元素，将其存入 `VLEN` 位的暂存缓冲区。每次冲刷时，都会用确切的非零字节来填充完整的或最终的局部目标寄存器。VRF 输出寄存器保存传入的字，而执行器则保存当前的字。第一个传输拍直接使用传入的字。一个扩展的 MAC 在窄源字的中间位置获取下一个目标地址。掩码在第一个传输拍被捕获。每个传输拍都携带其目标寄存器、切片、活动字节以及通过乘法器得到的任何宽加数。 Reduction 过程从标量种子开始，在 Reduction 树的早期阶段完成更宽的 SEW 计算（对于 VLEN 为 128 时，SEW 为 64/32/16/8 的 Reduction 树分别需要 3/4/5/6 阶段，对于 VLEN 为 256/512 时，SEW 为 64/32/16/8 的 Reduction 树分别需要 4/5/6/6 阶段），并且最终只将低阶元素写入返回结果中。在重新启动乘法操作时，独立的执行器会跳过所有输入寄存器。CPU 分派陷入非零的 `vstart`，用于标准乘法、MAC 运算以及 reductions 操作。这些被填充的点表示该元素可以重新开始处理，同时会使用下方的 MAC 地址进行预留。
 
-## Packed dots beside FP
+该向量发射队列在插入时记录了源组和目标组以及流的有效性。对等待头的寄存使得一个非空流可以从零开始，在与较早指令的最后读取位置相同的位置继续下一个这样的流。显式源，包括还原种子和被屏蔽的 `v0`，必须避免与之前的写入操作产生干扰。当一条指令需要其原来的目标地址时，该输入地址也必须被清除，除了就地晚 `z` 类型的 MAC 指令（`vmacc`、`vnmsac`、`vdot4*` 和 `vwmacc*`，绝不使用 `vmadd`/`vnmsub` 或非 MAC 扩展产物）。一个专门的、深度为 10 的传输拍旁路环将每字节的 Stage-6 传输拍写入到 Stage-5 非扩展寄存器和 Stage-6 扩展寄存器中，传输距离可达 `1..10`，同时，每个传输拍传输拍会直接从 VRF 端口 2 刷新 `old_vd`，因此 `>= 11` 的读取结果即使在 `VLEN=512` 的上半部分也能得到。主动重叠需要匹配目标基地宽度和加宽宽度，并清除非乘数写入数据（`tail_wr_non_mul`）、显式源数据，以及 `v0` 保留的全部互锁信息。
 
-The numeric build option `FROST_DOT_FP_PAIR` defaults to `1`, letting one FP
-instruction execute beside packed dots at VLEN 256 (set it to `0` to disable
-port sharing). The register file keeps its five reads and two writes, and the
-FP executor uses the ports in clocks the integer side leaves free. The cocotb
-runner and the FPGA build accept only an explicit `0` or `1`. On cores without
-the vector unit, packed dots or VLEN 256, the default cleanly gates port
-sharing off while an explicit `FROST_DOT_FP_PAIR=1` fails elaboration of
-`cpu_ooo`.
+从最后一个 VRF 地址开始，一个产品需要十个周期来写入数据，而减少操作最多需要九个周期（具体周期数取决于 VLEN 和 SEW）。队列会跟踪这些间隔内所有需要释放的地址，即使其他指令接管了读取端口也是如此。在 `vec_int_exec` 内部，如果传入的传输拍会在累加器上遇到一个较长的传输拍，或者其最后的写回会在较早的 draining 产品上或之前到达写回，那么传入的传输拍就会保留在 `PRE` 中。这样可以避免写回冲突，并确保对相同目标的写入按程序顺序进行。MAC 会保留其合并的读写预留资源，直到有另一个所有者替换它或该资源被完全释放。其他流在最后一次读取之后才会释放仅用于读取的寄存器。被释放的目标仍然受到保护。加载、存储向量以及向量到标量读取操作会观察那些未完成的存储任务。已退休的工作在冲刷后仍会继续存在。
 
-These unmasked forms share the ports when they start at zero and fill their
-register groups:
+<a id="packed-dots-beside-fp"></a>
 
-| Role | Instructions |
+## 浮点运算旁边的填充点
+
+数字构建选项 `FROST_DOT_FP_PAIR` 默认设置为 `1`，允许一条浮点指令在 VLEN 为 256 时与打包点一起执行（将其设置为 `0` 可以禁用端口共享）。寄存器堆保留其五个读取操作和两个写入操作，而浮点执行器则使用时钟侧空闲的端口。 Cocotb 运行程序以及 FPGA 构建方式仅接受 `0` 或 `1` 这种明确指定的参数。在没有向量单元的内核上，当使用打包点或 VLEN 256 时，默认的干净门策略会关闭端口共享功能，而当明确使用 `FROST_DOT_FP_PAIR=1` 时，`cpu_ooo` 的实现则会变得复杂。
+
+这些未被隐藏的形式在启动时共享端口，并填充它们的寄存器组：
+
+| 角色 | 指令 |
 | --- | --- |
-| Dot | `vdot4a.vx`, `vdot4aus.vx` at e32, m4 |
-| FP | `vfcvt.f.x.v`, `vfmacc.vv` at e32, m4 and `vfwmul.vf` at e16, m2 |
-| Group | `vand.vi`, `vsra.vi` at e8, m4 and `vmv.v.x` at e32, m4 |
+| 点 | `vdot4a.vx`、`vdot4aus.vx` 位于 e32、m4 处 |
+| FP | `vfcvt.f.x.v`、`vfmacc.vv` 位于 e32、m4 位置，`vfwmul.vf` 位于 e16、m2 位置 |
+| 组 | `vand.vi`、`vsra.vi` 位于 e8、m4 位置，`vmv.v.x` 位于 e32、m4 位置 |
 
-An FP instruction joins a running dot when it neither reads nor writes a
-register that the outstanding dots write, and writes none that they read.
-Until it has drained, the arithmetic queue issues only dots and group forms
-with no register in conflict with it. A group form reads through the same
-ports, so it also waits until the integer executor is idle and the FP
-instruction has sampled its last operand. All other arithmetic waits for the
-FP instruction to drain. Each decision for the queue head is registered, and
-a pop clears it. Loads and stores follow the same rules as without sharing:
-they start after all older arithmetic has issued, when no register is in
-conflict.
+当一条 FP 指令既无法读取也无法写入那些被当前发射的发射点所写入的寄存器，并且也没有写入它们所读取的寄存器时，该指令就会加入运行队列。在队列中的发射点只发射点，并且形成的组中没有与自身冲突的寄存器。队列读取相同的端口，因此也会等待，直到整数执行器空闲且浮点指令已经采样了最后一个操作数。所有其他算术操作也会等待浮点指令完成。队列头中的每个决策都会被记录，而一次弹出操作会清除该队列头。加载和存储遵循与无共享情况相同的规则：它们在所有较早的算术操作完成后开始，此时没有寄存器处于冲突状态。
 
-A 4-lane dot reads the VRF on every beat (`4` beats per e32, m4 instruction)
-and announces each read a clock ahead on `o_rd_slot_next`. When a paired FP
-instruction requests the read ports on `o_rd_req_next`, `vec_engine` asserts
-`i_pair_yield` to suppress `o_rd_slot_next` for that clock, grants FP on the
-next edge (`fp_rd_grant_q`), and asserts `i_pair_grant` to pause the integer
-multiplier read for that single clock (re-announcing the paused beat once it
-resumes). Read-ahead within an instruction is off for an FP instruction that
-shares the ports.
+4 个通道的点式传输系统，在每传输拍时读取 VRF 值（`4` 拍每 e32，m4 指令），并在 `o_rd_slot_next` 时刻宣布每次读取的结果。当一对 FP 指令请求读取 `o_rd_req_next` 和 `vec_engine` 上的端口时，会使 `i_pair_yield` 有效以抑制该时钟下的 `o_rd_slot_next`，并在下一个时钟边沿授予 FP 权限（`fp_rd_grant_q`），同时使 `i_pair_grant` 有效以暂停该时钟下的整数乘数器读取操作（在恢复后重新宣布暂停的传输拍）。对于共享端口的 FP 指令，指令内的预读功能是关闭的。
 
-The integer executor and the group pipeline also keep write port 0. A sharing
-FP instruction collects each result register in `vec_fp_pair_queue`, which
-writes it whole in a clock when neither of them writes. An instruction writes
-at most four registers and the queue holds four, so it never applies
-backpressure. Each granted register write removes one pending write. The
-FP context keeps the destination mask reserved until it retires.
-The arbiter uses the integer executor's read reservation and the two
-integer write enables directly. Matrix execution takes the ports only
-when both executors have drained and no pair is active. Its write enable
-therefore steers the physical port without feeding the FP queue grant.
+整数执行器和组流水线也保持写端口 0 的状态。共享的 FP 指令会将每个结果寄存器收集到 `vec_fp_pair_queue` 中，并在两个寄存器都不进行写入操作的时钟时刻将整个寄存器值写入。一条指令最多只能写入四个寄存器，而队列中也包含四个寄存器，因此永远不会产生背压。每个被授予的寄存器写入操作会移除一个待处理的写入操作。FP 上下文会保留目标掩码，直到其退休为止。仲裁器直接使用整数执行器的读取预留空间和两个整数写入功能。矩阵执行仅在两个执行器都已释放资源且没有任何对处于活动状态时才使用端口。因此，其写使能功能会直接控制物理端口，而不会将资源分配给 FP 队列。
 
-After the paired queue has requested port 0 for 32 consecutive clocks
-without a grant, `vec_unit` stops granting issue to dots and group forms.
-The grant is registered, so an instruction that received it one clock
-earlier can still issue. Each granted write or empty cycle clears the wait
-count. The limit does not apply to loads and stores.
+在配对队列连续 32 个时钟请求端口 0 但未获得许可后，`vec_unit` 停止向点和组形式发射信号。许可已被登记，因此一个在一个时钟前获得许可的指令仍然可以发射信号。每个获得的写入或空周期都会清除等待计数。该限制不适用于加载和存储操作。
 
-Register results, FP flags and `vxsat` match the exclusive schedule. The gain
-depends on the program. A dot followed by an independent FP instruction runs
-faster if that instruction arrives early. A joined instruction keeps the next
-FP instruction out until it has drained, while two FP instructions that run by
-themselves can overlap. A 4-lane e32, m4 dot accepts a join in 13 successive
-clocks (`ALONE = 15`, `JOINS = 13`). With read-ahead enabled, a multiply does
-not join in the last ten of them if an FP instruction is next in the queue. The
-table gives the clocks from the first FP issue to the next FP issue. The
-first two columns of times apply when the first FP instruction runs alone.
-After a join the next FP instruction waits for the first to drain. Dot reads
-can add one clock to the joined time. The table assumes a flag pulse for
-conversion and multiply-accumulate and exact results for widening multiply.
+注册结果、FP 标志以及 `vxsat` 与独占调度相匹配。性能提升取决于具体的程序。如果紧随一个独立的 FP 指令之后有一个点指令，那么该指令的执行速度会更快，因为该指令会提前执行。一个连接的指令会阻止下一个浮点指令的执行，直到前一个指令完成为止，而两个独立运行的浮点指令则可以相互重叠。一个 4 通道的 e32、m4 点结构可以在 13 个时钟周期内接受连接操作（`ALONE = 15`、`JOINS = 13`）。在启用预取功能的情况下，如果队列中下一个指令是浮点运算指令，则乘法器不会在队列的最后十个发射中参与运算。表格显示了从第一个浮点发射到下一个浮点发射之间的时钟时间。前两列的时间适用于第一个浮点指令单独运行的情况。在加入之后，下一个 FP 指令会等待第一个指令完成。点读取操作可以将时钟周期增加一个时钟周期。该表格假设有用于转换的标志脉冲，以及用于扩展乘法的乘法-累加和精确结果操作。
 
-| First instruction | Dependent | Independent | Joined |
+| 第一条指令 | 依赖 | 独立 | 加入 |
 | --- | ---: | ---: | ---: |
 | `vfcvt.f.x.v` | 39 | 29 | 42 |
 | `vfmacc.vv` | 30 | 21 | 33 |
 | `vfwmul.vf` | 35 | 24 | 37 |
-| `vfcvt.f.x.v`, read-ahead enabled | 30 | 20 | 42 |
-| `vfmacc.vv`, read-ahead enabled | 22 | 13 | 33 |
-| `vfwmul.vf`, read-ahead enabled | 24 | 13 | 37 |
+| `vfcvt.f.x.v`，支持预读功能 | 30 | 20 | 42 |
+| `vfmacc.vv`，支持预读功能 | 22 | 13 | 33 |
+| `vfwmul.vf`，支持预读功能 | 24 | 13 | 37 |
 
-A joined instruction does not read ahead, so enabling both options makes it more
-expensive for an instruction that would otherwise read ahead to join. For a
-multiply, a join in the last ten clocks would always delay the next FP
-instruction by more than waiting for the dot does, so the multiply waits. A load
-or another dot issues sooner behind a join. The queue does not show a waiting
-load, so the multiply still joins unless it sees an FP instruction next.
-Late-join suppression still excludes conversions, so `vfcvt.f.x.v` keeps every
-join even when unpaired same-width and widening conversions read ahead.
+合并的指令不会向前读取数据，因此启用这两个选项会使原本会向前读取数据的指令的成本增加。对于乘法操作，在前十个时钟周期内进行的连接操作总是会使下一个浮点指令的延迟时间超过等待点操作所需的延迟时间，因此乘法操作会等待。而加载操作或另一个点操作则会在连接操作之后更快地发射。该队列并未显示有等待的加载情况，因此多路加载仍然会进行，除非它看到下一个 FP 指令。延迟加入的抑制仍然会排除转换操作，因此即使进行未配对的相同宽度和扩展转换操作，`vfcvt.f.x.v` 仍然会保留所有加载结果。
 
-Conversions can join in all thirteen clocks. Read-ahead reduces unpaired e32,
-m4 conversion spacing from 39 to 30 clocks for a dependent follower and from
-29 to 20 clocks for an independent follower. Joined conversion spacing is 42
-clocks with either setting. A dot-read conflict can add one clock.
+这些转换可以参与到所有十三个时钟中。提前读取可以将未配对的 e32、m4 转换间隔从 39 个时钟减少到 30 个时钟，对于依赖型跟随者来说，而对于独立跟随者来说，则可以将该间隔从 29 个时钟减少到 20 个时钟。无论是哪种设置，连接后的转换间隔都是 42 个时钟。时钟冲突可能会增加一个时钟的时间。
 
-`vec_dot_fp_pair` tests shared register-file ports. `vec_dot_fp_serial`
-uses exclusive ports and `vec_dot_fp_pair_sum` adds a separate sum unit to
-the shared ports. All three disable FP read-ahead and BF16.
-`vec_dot_fp_all` enables sharing, ordinary FP read-ahead and BF16 together.
-CI runs the pair and all-options tests and the `vec_fp_exclusive` proof. The
-[formal notes](../../../../../formal/README.md#packed-dots-beside-fp) list the
-proofs and their limits.
+`vec_dot_fp_pair` 测试共享的寄存器堆端口。`vec_dot_fp_serial` 使用独占端口，而 `vec_dot_fp_pair_sum` 则在共享端口上添加了一个单独的总和单元。这三种配置都会禁用浮点数的预读取功能以及 BF16 功能。`vec_dot_fp_all` 则同时启用共享、普通的浮点预读取功能以及 BF16 功能。CI 会执行这些组合配置以及全选项配置下的测试，而 `vec_fp_exclusive` 则用于验证这些配置的正确性。 [形式验证笔记](../../../../../formal/README.md#packed-dots-beside-fp) 列表列出了证明及其限制条件。
 
-## Optional bfloat16 operations
+## 可选的 bfloat16 操作
 
-These numeric compilation switches apply to the entire RTL build. The minima
-can be used independently. F and the half-width transfers they need are always present.
+这些数字编译选项适用于整个 RTL 构建。最小值可以独立使用。F 以及它们所需的半宽传输总是存在的。
 
-| Switch | Default | Effect |
+| 交换机 | 默认值 | 效果 |
 | --- | --- | --- |
-| `FROST_ZFBFMIN` | 1 | `fcvt.s.bf16` and `fcvt.bf16.s` through the scalar FP engine |
-| `FROST_VECTOR_ZVFBFMIN` | 1 | `vfwcvtbf16.f.f.v` and `vfncvtbf16.f.f.w` with VECTOR |
-| `FROST_VECTOR_ZVFBFWMA` | 1 | `vfwmaccbf16.vv` and `vfwmaccbf16.vf` with both minima |
-| `FROST_VECTOR_BF16_ROLLING` | follows `FROST_VECTOR_ZVFBFMIN` | Look ahead one group with Zvfbfmin on two-lane VLEN 256 builds only |
-| `FROST_VECTOR_ZVFH` | 1 | Vector binary16 arithmetic, independent of BF16 and Zvfhmin |
+| `FROST_ZFBFMIN` | 1 | `fcvt.s.bf16` 和 `fcvt.bf16.s` 通过标量浮点运算引擎 |
+| `FROST_VECTOR_ZVFBFMIN` | 1 | `vfwcvtbf16.f.f.v` 和 `vfncvtbf16.f.f.w` 使用向量 |
+| `FROST_VECTOR_ZVFBFWMA` | 1 | `vfwmaccbf16.vv` 和 `vfwmaccbf16.vf` 的极小值 |
+| `FROST_VECTOR_BF16_ROLLING` | 遵循 `FROST_VECTOR_ZVFBFMIN` | 在双通道、VLEN 256 架构中，使用 Zvfbfmin 技术，观察下一个组的情况 |
+| `FROST_VECTOR_ZVFH` | 1 | 向量二进制 16 算术，与 BF16 和 Zvfhmin 无关 |
 
-Elaboration of `cpu_ooo` fails if a switch is not `0` or `1`, if
-`FROST_VECTOR_BF16_ROLLING=1` is requested outside `VECTOR=1` with `VLEN=256`,
-or if a vector build enables a switch without its prerequisites in the table.
-When `VECTOR=0`, vector BF16 instructions trap in decode and dispatch and only
-scalar `FROST_ZFBFMIN` takes effect.
+如果某个开关不是 `0` 或 `1`，或者 `FROST_VECTOR_BF16_ROLLING=1` 在 `VECTOR=1` 之外被请求，同时 `VLEN=256` 也被要求，或者某个向量构建启用了某个开关，但表中的前提条件不满足，那么 `cpu_ooo` 的详细说明就会失败。当 `VECTOR=0` 时，向量 BF16 指令会在解码和分派过程中陷入错误，此时只有标量 `FROST_ZFBFMIN` 会生效。
 
-Use e16 with mf4, mf2, m1, m2 or m4. Both MACs accumulate into old FP32
-vd with a single rounding. Neither narrow source may overlap vd. A conversion
-can narrow in place or widen from the high end of an integral destination
-group with a nonfractional source. Masked operations reserve v0 exclusively
-for the mask. Each vector form checks frm and vstart even with no active
-elements. A restart below VLMAX is legal. Successful retirement clears
-vstart. Only active elements write bytes or contribute flags.
+在 mf4、mf2、m1、m2 或 m4 中使用 e16。两种 MAC 值会合并到旧的 FP32 向量中，并进行单次舍入。任何窄源都不会与向量重叠。转换可以在整数目标组的低端进行缩小，或者从非分数源进行扩大。掩码操作将 v0 专门保留给掩码使用。每个向量形式都会检查 frm 和 vstart，即使没有活跃的元素也是如此。在 VLMAX 以下进行重启是合法的。成功的指令退休会清除 vstart。只有活跃的元素才会写入字节或贡献标志。
 
-All configured FMA lanes expand raw multiplicands at the direct FP32 FMA input. The executor retains
-16-bit source strides. A separate converter on the two full lanes rounds from
-the original input for both the stored result and tininess (BF16 conversions
-step at `beat_width=2`). Both paths return nine clocks after lane acceptance.
-The dedicated `Bf16Rolling` path applies to registered two-lane VLEN 256
-streams starting at zero with more than eight elements. With four lanes
-at VLEN 256, `Bf16Rolling` is disabled. The general `FROST_VEC_FP_ROLLING`
-path covers both BF16 conversions and the MACs when enabled. Narrowing
-consumes four pairs from each FP32 source register. The source advances
-every group and the BF16 destination advances every second group. The
-executor checks both addresses against these strides before installing
-the data. A missing read token falls back to the ordinary register read
-sequence. Restarts, shorter streams and other configurations use the ordinary
-sequence throughout.
+所有已配置的 FMA 通道都在直接 FP32 FMA 输入处对原始乘数进行扩展。执行器保留 16 位源数据步长。两个完整通道上的独立转换器对原始输入数据进行舍入处理，以得到存储结果以及精度调整（BF16 转换以 `beat_width=2` 为步长）。在通道接受后，两条路径都会返回九个时钟。专用的 `Bf16Rolling` 路径适用于经寄存的双通道 VLEN 256 流，这些流从零开始，且包含超过八个元素。在 VLEN 256 的情况下，有四条通道时，`Bf16Rolling` 会被禁用。通用路径 `FROST_VEC_FP_ROLLING` 涵盖了 BF16 转换以及启用时的 MAC 操作。缩小过程中，每个 FP32 源寄存器会消耗四对资源。源寄存器每处理一组数据，而 BF16 目标寄存器则每两组数据处理一次。执行器在安装数据之前，会先检查这两个地址是否未命中这些策略。如果读取令牌缺失，则会回退到普通的寄存器读取序列。重新启动、较短的流以及其他配置则始终使用普通的序列。
 
-`fpga/common/bf16.py` supplies verification profiles and guards device-tree
-publication. Every BF16 profile publishes its enabled tokens in both ISA
-properties. BF16 read-ahead needs VLEN 256 and does not change the list.
-These extensions use the existing FP and vector CSRs and have no separate
-misa bit.
+`fpga/common/bf16.py` 提供验证配置文件并保护设备树发布。每个 BF16 配置文件都会在 ISA 属性中发布其启用的令牌。BF16 预取需要 VLEN 256，并且不会改变列表。这些扩展使用现有的 FP 和向量 CSRs，没有单独的 misa 位。
 
-## Integrated Matrix Extension switches and `vtype` state
+<a id="integrated-matrix-extension-switches-and-vtype-state"></a>
 
-Four numeric compilation switches control the Integrated Matrix Extension
-(`Zvvm` 0.9.0) across the RTL build. Each switch accepts only the literal `0`
-or `1`. The three datapaths default to `1` when the vector unit is present
-and VLEN is 128 or 256. They default to `0` in scalar builds and at VLEN 512.
-The state switch adds the upper fields independently. Any enabled datapath
-also needs those fields, even with the state switch at zero.
+## 集成矩阵扩展交换机与 `vtype` 状态
 
-| Switch | Default | Effect |
+四个数字编译选项用于控制 RTL 构建中的集成矩阵扩展（`Zvvm` 0.9.0）。每个选项只能接受字面值 `0` 或 `1`。当存在向量单元且 VLEN 为 128 或 256 时，这三个数据路径默认设置为 `1`。在标量架构中，当 VLEN 为 512 时，默认设置为 `0`。状态切换会独立地添加上层字段。任何启用的数据路径也需要这些字段，即使状态切换处于零状态也是如此。
+
+| 交换机 | 默认值 | 效果 |
 | --- | --- | --- |
-| `FROST_VECTOR_ZVVM_STATE` | 0 | Requests the upper `vtype` fields (`lambda`, `bs`, `altfmt_A`, `altfmt_B`) even with all datapaths disabled |
-| `FROST_VECTOR_ZVVM_TILE` | By geometry | Tile load and store instructions (`Zvvmtls` and `Zvvmttls`) through the vector memory path |
-| `FROST_VECTOR_ZVVM_INT` | By geometry | Enables integer matrix multiply-accumulate (`Zvvi16i32mm`, `Zvvi8i32mm`, `Zvvi4i32mm`: `vwmmacc.vv`, `vqmmacc.vv`, `v8wmmacc.vv`) on `vec_matrix_exec` |
-| `FROST_VECTOR_ZVVM_BF16` | By geometry | Enables BF16-to-FP32 matrix multiply-accumulate (`Zvvbf16fp32mm`: `vfwmmacc.vv`) on `vec_matrix_exec` and `vec_matrix_bf16_pair` |
+| `FROST_VECTOR_ZVVM_STATE` | 0 | 请求在禁用所有数据路径的情况下，上层 `vtype` 字段（`lambda`、`bs`、`altfmt_A`、`altfmt_B`）仍能被访问。 |
+| `FROST_VECTOR_ZVVM_TILE` | 通过几何学 | 向量存储和加载指令（`Zvvmtls` 和 `Zvvmttls`）通过向量内存路径 |
+| `FROST_VECTOR_ZVVM_INT` | 通过几何学 | 使整数矩阵乘累加运算（`Zvvi16i32mm`、`Zvvi8i32mm`、`Zvvi4i32mm`：`vwmmacc.vv`、`vqmmacc.vv`、`v8wmmacc.vv`）能够在 `vec_matrix_exec` 上执行 |
+| `FROST_VECTOR_ZVVM_BF16` | 通过几何学 | 在 `vec_matrix_exec` 和 `vec_matrix_bf16_pair` 上启用 BF16 到 FP32 的矩阵乘累加（`Zvvbf16fp32mm`：`vfwmmacc.vv`） |
 
-Elaboration of `cpu_ooo` fails if a switch is neither `0` nor `1`, if any
-switch is `1` with `VECTOR=0` or a `VLEN` other than `128` or `256`, or if a
-datapath switch is `1` while its `riscv_pkg::ZvvmLanded` bit is `0`. Set
-all four switches to `0` to restore ordinary vector state and reject all
-eight instruction forms. Set only STATE to `1` in that configuration to
-exercise the fields alone. The selection is independent of packed dots,
-scalar and vector BF16 and the number of FP lanes. VLEN 128 uses two
-lanes. Both two and four lanes support Zvvm at VLEN 256. Neither lane
-count enables it at VLEN 512. `misa` has no separate matrix bit. See
-[Linux discovery](../../../../../linux/README.md#integrated-matrix-extension)
-for the device tree names and the execution probe.
+如果某个开关既不是 `0` 也不是 `1`，或者有任何一个开关是 `1` 且 `VECTOR=0` 为 `128` 或 `256` 以外的 `VLEN`，或者某个数据路径开关是 `1` 而其 `riscv_pkg::ZvvmLanded` 位是 `0`，则 `cpu_ooo` 的详细说明将失败。将所有四个开关设置为 `0`，以恢复普通向量状态并拒绝所有八种指令形式。在该配置中，仅将 STATE 设置为 `1`，以单独测试各个字段。该选择与打包点、标量及向量 BF16 以及浮点运算通道的数量无关。VLEN 128 使用两个通道。无论是两个通道还是四个通道，在 VLEN 为 256 时都支持 Zvvm 功能。而在 VLEN 为 512 时，任何通道数都无法实现该功能。`misa` 没有独立的矩阵位。有关设备树名称和执行探测的信息，请参考 [Linux 发现](../../../../../linux/README.md#integrated-matrix-extension)。
 
-With matrix state enabled, `vsetvl` accepts bits `62:57` of `rs2`,
-while bit `63` and bits `56:8` (including bit `8`) set `vill`. `csr_file`
-stores `bs` (`vtype[59]`), `altfmt_A` (`vtype[58]`), and `altfmt_B`
-(`vtype[57]`): reset and `vill` clear them, legal `vsetvl` loads them, and
-legal `vsetvli`/`vsetivli` keep them. `vtype[62:60]` decodes the single
-supported `lambda` per legal SEW (`4`, `2`, `1`, `1` for SEW `8`, `16`, `32`,
-`64`, encoded as `3`, `2`, `1`, `1`, or `0` when `vill` is set). `csr_file`
-exports `{altfmt_B, altfmt_A}` on `o_vec_altfmt`. `vec_vtype_tracker` tracks
-only `{vill, vtype[7:0]}`. `fpga/common/zvvm.py` and `verif/models/zvvm_ref.py`
-provide the shared settings, option oracle, and bit-exact reference.
+在矩阵状态启用的情况下，`vsetvl` 接受 `rs2` 中的 `62:57` 位，而 `63` 位以及 `56:8` 位（包括 `8` 位）会设置 `vill`。`csr_file` 存储 `bs`（`vtype[59]`）、`altfmt_A`（`vtype[58]`）和 `altfmt_B`（`vtype[57]`）：复位时 `vill` 会清除它们，合法的 `vsetvl` 会加载它们，而合法的 `vsetvli`/`vsetivli` 会保留它们。 `vtype[62:60]` 解码每个合法的 SEW 所支持的单个 `lambda` 值（`4`、`2`、`1`、`1` 对应 SEW 的 `8`、`16`、`32`、`64`，当 `vill` 被设置时，这些值会被编码为 `3`、`2`、`1`、`1` 或 `0`）。`csr_file` 在 `o_vec_altfmt` 上导出 `{altfmt_B, altfmt_A}`。`vec_vtype_tracker` 仅跟踪 `{vill, vtype[7:0]}`。 `fpga/common/zvvm.py` 和 `verif/models/zvvm_ref.py` 提供了共享设置、选项 oracle 以及位精确参考。
 
-### Tile load and store datapath (`Zvvmtls` and `Zvvmttls`)
+### Tile 加载和存储数据路径（`Zvvmtls` 和 `Zvvmttls`）
 
-With tile transfers enabled, `instr_decoder` accepts `vmtl.v`, `vmts.v`,
-`vmttl.v`, and `vmtts.v` as `VLOAD`/`VSTORE` operations. The vector head
-coordinates the memory tracker and register file. Cached transfers use
-`vec_vmu`. Uncached beats use the head's own port. `vec_head_mmu` checks tile
-legality (`riscv_pkg::vector_tile_illegal`), captures `rs1` and unsigned `rs2`
-(testing raw 64-bit `rs2` for zero before scaling to bytes, substituting the
-natural leading dimension `linesize = lambda * LMUL` for order-preserving tiles
-or `M = (VLEN / SEW) / lambda` for transposing tiles), and classifies each
-non-empty tile.
+在传输拍功能启用的情况下，`instr_decoder` 将 `vmtl.v`、`vmts.v`、`vmttl.v` 和 `vmtts.v` 视为 `VLOAD`/`VSTORE` 操作。向量负责协调内存跟踪器和寄存器堆。缓存传输使用 `vec_vmu`，非缓存传输则使用向量自身的端口。 `vec_head_mmu` 用于检查 tile 的合法性（`riscv_pkg::vector_tile_illegal`），捕获 `rs1` 和无符号的 `rs2`（在转换为字节之前，先检查原始的 64 位 `rs2` 是否为零，对于保持顺序的 tile，使用自然的前导维度 `linesize = lambda * LMUL`，而对于需要转置的 tile，则使用 `M = (VLEN / SEW) / lambda`），并对每个非空的 tile 进行分类。
 
-- Unmasked, `vstart = 0`, non-wrapping cached-DDR
-  transfers whose memory-to-register mapping is an exact linear bijection
-  (order-preserving with `LMUL = 1, LD = lambda`; transposing with `lambda = 1,
-  LMUL = 1` and any `LD`; or transposing with `lambda = 1, LMUL > 1, LD = M,
-  VL = VLMAX`, including full `8x8` and `4x4` 32-bit tiles) execute as a single
-  contiguous `vec_vmu` span. On an uncached page or failed span check,
-  the next state redirects the unpublished tile to `HM_TILE_RESTART`.
-  This adds one cycle on fallback. The head issues no partial descriptor
-  or fault before retrying element by element. A late bus response error on an
-  already-retired linear tile span raises the hart's fatal error, matching the
-  policy for unit-stride spans.
-- All other active tiles, including masked or restarted transfers, enter `HM_TILE_RESTART` and run in ascending
-  sequential index `i` using a single shared 64-bit walk adder while mapping
-  each element directly to its register-flat coordinate `{e_hi, line, e_lo}`
-  with no staging transpose buffer. Translation, permission, PMA, alignment,
-  and checked element bus errors report exact `vstart = i`; tail, prestart, and
-  masked-off bytes remain undisturbed. Stride-8 span and sector shortcuts are
-  disabled for tiles. With tile transfers disabled, all tile registers and
-  their `always_ff` are omitted via `gen_zvvm_tile`.
+- 非掩蔽的 `vstart = 0` 类型传输，其缓存的 DDR 数据传输不会超出内存到寄存器的映射范围，这种映射是一个精确的线性双射关系（在 `LMUL = 1, LD = lambda` 的情况下保持顺序不变，在 `lambda = 1, LMUL = 1` 和任何 `LD` 的情况下可以交换顺序，在 `lambda = 1, LMUL > 1, LD = M, VL = VLMAX` 的情况下可以交换顺序，包括完整的 `8x8` 和 `4x4` 32 位块）。这种传输以单个连续的 `vec_vmu` 跨度形式执行。在未缓存的页面或 span 检查失败的情况下，下一个状态会将未发射的 tiles 重定向到 `HM_TILE_RESTART`。这会在回退过程中增加一个周期。在逐个重试元素的过程中，头部不会发出任何部分描述符或错误信号。在已退休的线性 tiles 上出现的延迟的 bus 响应错误，引发了 hart 的致命错误，这与单位步长的 tiles 的处理方式一致。
+- 所有其他处于活动状态的 tiles，包括被屏蔽或重新启动的传输，都会进入 `HM_TILE_RESTART` 状态，并以递增的序列索引 `i` 运行。在运行过程中，会使用一个共享的 64 位加法器来处理每个元素，并将每个元素直接映射到其寄存器平面坐标 `{e_hi, line, e_lo}` 上，无需使用临时转置缓冲区。地址转换、许可、PMA、对齐以及检查到的元素总线错误均显示确切的 `vstart = i` 值，尾部、预启动和掩蔽后的字节则保持未受影响状态。对于瓦片而言，已禁用 8 步跨度及扇区快捷方式。在禁用瓦片传输的情况下，所有瓦片寄存器及其 `always_ff` 值均通过 `gen_zvvm_tile` 被省略。
 
-### Integer matrix multiply-accumulate
+### 整数矩阵乘累加
 
-With integer products enabled, unmasked
-(`vm = 1`) integer matrix multiply-accumulate instructions (`vwmmacc.vv`,
-`vqmmacc.vv`, `v8wmmacc.vv`) decode as `VARITH_M`, check `vtype`, alignment,
-overlap, and `vstart == 0` at dispatch, check `vl % LMUL == 0` and capture
-`o_vec_altfmt` at the ROB head (sole completion owner, no scalar reservation
-station), and execute after retirement in `vec_matrix_exec` using existing VRF
-read ports `0..2` (`vs2` B, `vs1` A, `vd + j` C) and write port `0`. All four
-signedness combinations (`altfmt_A`, `altfmt_B` in `{0, 1}` for
-signed/unsigned) are supported across `LMUL` 1, 2, 4, and 8 at `VLEN` 128
-(`M = 4`) and 256 (`M = 8`). Tail columns `j >= vl / LMUL` remain undisturbed,
-and `vl = 0` consumes no operands and writes no VRF bytes. The synchronous
-read ports still sample their default addresses in the empty state.
+当整数运算功能被启用时，未隐藏的整数矩阵乘法累加指令（`vm = 1`）可以正常使用，这些指令包括 `vwmmacc.vv` 和 `vqmmacc.vv`，在分派过程中，将 `v8wmmacc.vv` 解码为 `VARITH_M`，然后检查 `vtype`、对齐情况、是否重叠，以及 `vstart == 0` 的值，在预留站检查 `vl % LMUL == 0`，并在 ROB 头部捕获 `o_vec_altfmt`（唯一的完成所有者，没有标量预留站），并在指令退休后在 `vec_matrix_exec` 中执行，使用现有的 VRF 读取端口 `0..2`（`vs2` B, `vs1` A, `vd + j` C）和写入端口 `0`。在 `LMUL` 1、2、4 和 8 的情况下，以及 `VLEN` 128（`M = 4`）和 256（`M = 8`）的情况下，所有四种有符号/无符号操作数组合（`altfmt_A`、`altfmt_B` 在 `{0, 1}` 中用于有符号/无符号操作）都得到了支持。尾部列 `j >= vl / LMUL` 保持不变，`vl = 0` 不消耗任何操作数，也不写入任何 VRF 字节。同步读取端口在空闲状态下仍然会采样其默认地址。
 
-At issue the matrix operation waits for all older execution owners to drain,
-including a paired dot and FP instruction. The arithmetic queue reserves both
-input groups and all `VLEN / 32` accumulators, even at LMUL 1. These masks
-block conflicting early loads, store gathers and scalar reads until the last
-write. The matrix executor owns the auxiliary ports exclusively and never
-accepts a streaming successor. An interrupt or debug entry discards
-unretired operations. Retired work keeps its original configuration and
-finishes before a dependent context save.
+在发射过程中，需要等待所有较早的执行者完成操作，其中包括一个配对的点和一个浮点指令。算术队列会预留输入组和所有的 `VLEN / 32` 累加器，即使在 LMUL 1 的情况下也是如此。这些掩码会阻止冲突的加载操作、存储收集以及标量读取，直到最后一次写入操作完成。矩阵执行器独家拥有辅助端口，且从不接受流继承操作。中断或调试入口会丢弃未恢复的操作。已退休的工作保持其原始配置，并在依赖上下文保存之前完成。
 
-Each row pair has four DSP results. `vec_matrix_int_reduce` splits packed
-products and corrects borrows before forming the two 32-bit dot sums.
-The executor registers the pair sums and the dot sums separately.
+每一对行包含四个 DSP 计算结果。`vec_matrix_int_reduce` 在形成两个 32 位点积之前，会分离打包后的乘积并进行借位修正。执行器会分别将这两对点积的结果进行存储。
 
-### Handoffs between matrix and vector work
+### 矩阵与向量之间的转换
 
-| Shared resource | Invariant | Directed sequence |
+| 共享资源 | 不变性 | 有向序列 |
 |---|---|---|
-| Register reads | Matrix issue requires an idle engine, including both FP contexts and any paired dot. While busy, the matrix unit selects ports 0 through 2. FP read-ahead cannot install the next group across this boundary. | Narrow two FP32 registers into each BF16 input, multiply, then narrow two result columns. |
-| Writeback and flags | Only the matrix owner writes arithmetic port 0 during its grant. An integer beat replaces a column. Two BF16 beats write disjoint halves. FP flags and saturation retain their respective CSR reservations through their last pulses. | Divide exact and inexact lanes, consume the result in BF16, then add. Run saturating addition between two integer products. |
-| Operand lifetime | Keep both inputs and every accumulator reserved to drain, even after the last input read. Port 1 can write unrelated loads. A subsequent scalar read or store of C must see the final bytes. | Reload A and B and store the last column immediately after a product. |
-| Multipliers | The vector and matrix multipliers are separate. They share the auxiliary register ports. A streaming dot or packed fixed-point operation cannot join the matrix owner. | Feed a multiply into a matrix product, reuse its last column in a vector multiply-add, then feed a dot back into the next product. |
-| Element groups | AES, GHASH and SHA forwarding applies only within the crypto stream. A matrix grant starts after that stream drains and does not release operands to a forwarding tap. | Queue dependent AES, GHASH and SHA groups between products. Check the two- and four-cycle handoffs. |
-| Scalar results | The second ALU holds up to two scalar results on CDB input 7. Matrix head service competes for broadcast via input 6. Matrix execution writes the VRF after retirement. | Produce tile base and stride in adjacent integer operations under multiply pressure. Check the scalar results and the entire stored tile. |
+| 寄存器读取 | 发射需要一台空闲的引擎，包括 FP 上下文以及任何配对的点。当引擎处于忙碌状态时，矩阵单元会选择端口 0 到 2。FP 预读无法将下一个组安装在这个边界之外。 | 将每个 FP32 寄存器缩减为两个 BF16 输入，进行乘法运算，然后再将两个结果列也进行缩减。 |
+| 写回和标志 | 只有矩阵所有者在其授权期间可以写入传输拍 0。一个整数传输拍可以替换一列。两个 BF16 传输拍可以分别写入两个不相关的部分。FP 标志和饱和状态在最后的脉冲期间仍保留其各自的 CSR 预留。 | 将精确和不精确的通道分开，在 BF16 模式下计算结果，然后再进行相加。在两个整数乘积之间进行饱和加法操作。 |
+| 操作数生命周期 | 保留两个输入和所有存储内容，即使在最后一次输入读取之后也要继续存储。端口 1 可以写入无关的加载内容。后续的标量读取或存储操作必须能够看到最后的存储内容。 | 重新加载 A 和 B，并在产品之后立即存储最后一列。 |
+| 乘法器 | 向量和矩阵乘法器是分开的。它们共享辅助寄存器端口。流式点运算或打包定点运算无法与矩阵运算器结合使用。 | 将乘法结果输入到矩阵乘积中，在向量乘法-加法中复用其最后一列，然后将点积重新输入到下一个乘积中。 |
+| 元素组 | AES、GHASH 和 SHA 的转发仅适用于加密流内部。矩阵授权在加密流耗尽后开始，并且不会将操作数释放到转发接口中。 | 产品之间的队列依赖型 AES、GHASH 和 SHA 组。检查两周期和四周期的交接过程。 |
+| 标量结果 | 第二个算术逻辑单元在 CDB 输入 7 上可以存储最多两个标量结果。矩阵头服务通过输入 6 进行竞争式广播。矩阵执行在指令退休后写入 VRF。 | 在乘法压力下，生成相邻整数运算中的瓦片基础和步长。检查标量结果以及整个存储的瓦片。 |
 
-The dual-unit simulation checks issue, ownership, byte enables, return
-spacing and a full register dump. The CPU simulation checks tile
-addresses and values through real scalar dispatch and retirement.
+该双单元仿真会检查发射、所有权、字节使能、返回间隔以及完整的寄存器转储。CPU 仿真则通过真实的标量分派和指令退休来检查地址和数值。
 
-### BF16 matrix multiply-accumulate
+### BF16 矩阵乘累加
 
-With BF16 products enabled, unmasked (`vm = 1`) `vfwmmacc.vv`
-(`Zvvbf16fp32mm`, independent of `Zfbfmin`/`Zvfbfmin`/`Zvfbfwma`) decodes as
-`VARITH_M`, requires `mstatus.FS != Off`, `mstatus.VS != Off`, valid dynamic
-`frm`, and `altfmt_A == altfmt_B == 1` at the ROB head (otherwise raising an
-illegal-instruction exception), and executes under `(G=1, psm=0, RTO)`: each
-`LMUL` step `s = 0 .. LMUL - 1` computes `S, s_fl = rnd_RTO_FP32(a0 * b0 + a1 * b1)`
-in `vec_matrix_bf16_pair` (shared-B unsigned DSP pairing, 17 guard bits,
-zero-loses exponent swap, and separate alignment-loss tracking) followed by
-`C_next, a_fl = rnd_frm_FP32(C + S)` in `vec_ordered_add` (`EXP=8, FRAC=23`).
+在启用 BF16 产品的情况下，未屏蔽的 `vm = 1`、`vfwmmacc.vv`（`Zvvbf16fp32mm`，与 `Zfbfmin`/`Zvfbfmin`/`Zvfbfwma` 无关）会被解码为 `VARITH_M`，需要 `mstatus.FS != Off`、`mstatus.VS != Off`，以及有效的动态 `frm` 和 `altfmt_A == altfmt_B == 1` 在 ROB 头部（否则会引发非法指令异常），并在 `(G=1, psm=0, RTO)` 下执行：每个 `LMUL` 步骤中，`s = 0 .. LMUL - 1` 在 `vec_matrix_bf16_pair` 中计算 `S, s_fl = rnd_RTO_FP32(a0 * b0 + a1 * b1)`（共享-B 无符号 DSP 配对，17 个保护位，零会导致指数交换，以及独立的对齐损失跟踪），随后是 `C_next, a_fl = rnd_frm_FP32(C + S)` 在 `vec_ordered_add` 中（`EXP=8, FRAC=23`）。
 
-The BF16 execution parameters are independent of block size (`bs`).
+BF16 执行参数与块大小（`bs`）无关。
 
-| SEW | W | lambda | G | psm | rnd |
+| SEW | W | lambda 函数 | G | psm | 随机数生成器 |
 | --- | --- | --- | --- | --- | --- |
 | 32 | 2 | 1 | 1 | 0 | rto |
 
-| BF16 corner case | `S` / `C` result | `fflags` |
+| BF16 特殊情况 | `S` / `C` 结果 | `fflags` |
 | --- | --- | --- |
-| Absolute value of the finite two-product sum `>= 2^128` (RTO overflow) | `±0x7F7FFFFF` (`±MAXF`) | `OF \| NX` |
-| Zero finite two-product sum (`a0*b0 + a1*b1 == 0`, including `-0 + -0`) | `S = +0.0` (`C = -0.0` preserved only under `RDN`) | `0` |
-| Subnormal `S` | Exact when `inexact == 0`; bit-0 jammed when `inexact == 1` | `0` if exact, `UF \| NX` if inexact |
-| `sNaN`, `0 * inf`, or `inf - inf` (including after `C` is already `NaN`) | Canonical `qNaN` (`0x7FC00000`); no early exit | `NV` |
-| Flag-free `vfwmmacc.vv` or `vl = 0` | `o_flags_valid` stays `0` (`mstatus.FS` untouched) | `0` |
+| 有限二元乘积和 `>= 2^128` 的绝对值（RTO 溢出） | `±0x7F7FFFFF` (`±MAXF`) | `OF \| NX` |
+| 零有限二乘和（`a0*b0 + a1*b1 == 0`，包括 `-0 + -0`） | `S = +0.0`（仅在 `RDN` 下保留 `C = -0.0`） | `0` |
+| 次正常 `S` | `inexact == 0` 的确切时间，当 `inexact == 1` 时，第 0 位发生错误 | 如果完全匹配，则输出 `0`，如果不完全匹配，则输出 `UF \| NX` |
+| `sNaN`、`0 * inf` 或 `inf - inf`（包括在 `C` 已经是 `NaN` 之后） | 规范化的 `qNaN` (`0x7FC00000`)，不允许提前退出 | `NV` |
+| 无标志的 `vfwmmacc.vv` 或 `vl = 0` | `o_flags_valid` 保持为 `0`（`mstatus.FS` 保持不变） | `0` |
 
-`vec_matrix_exec` processes BF16 at one half-column per cycle (`M/2` lanes,
-disjoint half-register byte enables `o_wbe`, C read at `t6`, `vec_ordered_add`
-`t8..t11`, write at `t12`, nonzero flag pulse at `t13`, `o_idle` at `t14`,
-`CBf16Interval = 7`). A pass takes at least seven issue slots. With two
-passes and one active column, slots 0 and 1 carry the first pass and
-slots 7 and 8 carry the next. All four `(FROST_VECTOR_ZVVM_INT, FROST_VECTOR_ZVVM_BF16)`
-combinations elaborate cleanly at `VLEN` 128 and 256; when both are `0`,
-`vec_matrix_exec` is absent and all four compute instructions trap. Tile transfers
-remain independently selectable.
+`vec_matrix_exec` 以每个周期半列发射 BF16 数据（`M/2` 通道，不连续的半寄存器字节启用 `o_wbe`)，C 在 `t6` 处读取数据，`vec_ordered_add` 和 `t8..t11` 在 `t12` 处写入数据，非零标志脉冲在 `t13` 处产生，`o_idle` 在 `t14` 处处理数据，`CBf16Interval = 7` 负责写入数据。一次处理至少需要七个发射通道。通过两次传递和一列活动的列，槽位 0 和 1 传递第一次传递的数据，槽位 7 和 8 传递下一次传递的数据。所有四种 `(FROST_VECTOR_ZVVM_INT, FROST_VECTOR_ZVVM_BF16)` 组合在 `VLEN` 128 和 256 时都能清晰地执行，当两者都是 `0` 时，`vec_matrix_exec` 不存在，所有四种计算指令都会陷入。 tile 传输仍然可以独立选择。
 
-### Simulated matrix throughput
+<a id="simulated-matrix-throughput"></a>
 
-[vec_matrix_bench](../../../../../sw/apps/vec_matrix_bench) multiplies M
-× K by K × 8. Entries give **useful multiply-adds per simulated cycle**
-with total cycles in parentheses. Each call clears accumulators, reads
-both panels, computes and stores M × 8 words, and drains the stores.
-Packing, warming and checks are outside the timer. Every output is
-compared with a scalar sum computed before packing. Small integer BF16
-inputs make both accumulation orders exact. Count M × K × 8 products
-even when a loop reloads operands.
+### 模拟矩阵吞吐量
 
-The choice of kernel depends on where the inputs and output are cached.
-With VLEN 256, L1D-warmed inputs, vector-written output and 4 KiB
-padding, the 32 × 128 int8 tile takes 1,600 cycles against 1,623 for
-packed dots. Setting the output with scalar stores changes those counts
-to 1,731 and 1,653. With vector-written output and K = 512 the counts
-are 5,632 and 5,423.
+[vec_matrix_bench](../../../../../sw/apps/vec_matrix_bench) 将 M × K 乘以 K × 8。存储结果会得到 **每模拟周期有用的乘法加法操作次数**，其中包含了总循环次数（以括号形式表示）。每次调用都会清除累加器，读取两个面板的数据，计算并存储 M × 8 个字的数据，然后释放存储的内容。打包、预热和校验等操作不在计时器的范围内。每个操作数都会与在打包之前计算出的标量总和进行比较。对于较小的整数 BF16 输入，两种累加方式都能达到精确的结果。即使进行循环重新加载操作数，也能计算出 M × K × 8 个乘积。
 
-With equal input storage the tile led at all four spacings in every
-reported int4 and BF16 row. Compare int4 tiles with unpack + dot.
-Widened int4 uses twice as many bytes. The BF16 `.vf` loop also matches
-the tile's input size. For eight rows the additional `.vv` loop
-replicates the inputs. The ordinary integer vector comparison below uses
-compact inputs.
+向量选择取决于输入和输出的缓存位置。当 VLEN 为 256、使用 L1D 预热输入、采用向量方式写入输出，并且使用 4 KiB 的填充时，32 × 128 的 int8 存储块需要 1,600 个周期来完成操作，而使用打包点数的情况则需要 1,623 个周期。如果使用标量存储来设置输出，那么所需周期分别变为 1,731 和 1,653 个。使用向量编写的输出，且 K 为 512 时，计数分别为 5,632 和 5,423。
 
-Each input pair has 4, 8, 12 or 20 KiB of padding before page alignment.
-Compare unrounded counts at matching placements. A difference below 2%
-of the slower time is a tie there. The result column names a winner only
-when its lead reaches 2% at all four placements. For short int8 streams
-(K = 128), small changes in execution order and placement can change the
-result. We report **no stable winner** for these streams even when one
-side leads in this sample.
+在所有报告的 int4 和 BF16 行中，所有四种间距的瓦片都表现出相同的输入存储效果。将 int4 瓦片与未打包的+点结构进行比较。扩展的 int4 结构使用的字节数是原来的两倍。BF16 的 `.vf` 循环也符合瓦片的输入大小。对于八行数据，额外的 `.vv` 循环能够复制输入数据。下面的普通整数向量比较使用了紧凑的输入格式。
 
-For DDR, and warm rows where any schedule has more than 1% spread
-relative to its minimum, brackets show the observed range and
-parentheses the median of the four counts. The rate uses that median.
-Other spacings can fall outside these ranges. In those rows, **Varies**
-includes close results that fail the four-placement win rule. Other warm
-rows give the 4 KiB count. All warm rows use the 80-cycle model. Unless
-marked otherwise, vector stores prepared the output.
+每对输入数据在页面对齐前都会额外添加 4、8、12 或 20 KiB 的填充数据。比较不同位置下的数据数量，如果两者之间的差异低于较慢情况下的 2%，则视为平局。只有当某组数据的领先优势在四个位置上的差异达到 2%时，结果列才会明确指出胜者。对于短整型 8 比特流（K = 128），执行顺序和位置的小变化都可能改变结果。即使在一个示例中某一方处于优势，我们仍然将这些流标记为 **没有稳定的胜者**。
 
-With vector-written output the 32 × 512 int8 stream has gaps below 2% at
-DDR80. Packed dots lead at all four DDR160 placements. These comparisons
-cover only the sampled addresses and initialization.
+对于 DDR，以及那些任何计划与最低值相比偏差超过 1%的温暖行，括号内显示的是观测到的范围，而四个计数值的中值则被置于圆括号内。该比率使用的是这个中值。其他偏差可能超出这些范围。在那些行中，**变化** 包含了不符合四重放置获胜规则的接近结果。其他“温暖”的行则给出了 4 KiB 的计数。所有“温暖”的行都使用了 80 周期模型。除非另有说明，向量存储了输出结果。
 
-**Int8**
+在向量编写的输出中，32 × 512 int8 流在 DDR80 下的空白率低于 2%。在所有四种 DDR160 布局下，打包的点都表现良好。这些比较仅涵盖采样地址和初始化部分。
 
-| VLEN | M × K | Inputs | Tile | Packed dot | Result |
+**8 位整数**
+
+| VLEN | M × K | 输入 | 瓦片 | 密集点 | 结果 |
 | ---: | ---: | --- | ---: | ---: | --- |
-| 256 | 32 × 128 | L1D | 20.48 (1,600) | 20.19 (1,623) | Tie |
-| 256 | 32 × 128 | L1D, output from scalar stores | 18.93 (1,731) | 19.82 (1,653) | Dots |
-| 256 | 32 × 128 | L2 | 20.49 (1,599) | 19.17 (1,709) | Tiles |
-| 256 | 32 × 128 | DDR80 | 15.63 (2,096) [2,093–2,096] | 14.53 (2,255) [2,184–2,326] | No stable winner |
-| 256 | 32 × 128 | DDR160 | 10.32 (3,176) [3,173–3,176] | 10.86 (3,018) [3,008–3,130] | No stable winner |
-| 256 | 32 × 512 | L1D | 23.27 (5,632) | 24.17 (5,423) | Dots |
-| 256 | 32 × 512 | L2 | 23.28 (5,631) | 23.01 (5,697) | Tie |
-| 256 | 32 × 512 | DDR80 | 18.85 (6,953) [6,953–6,953] | 18.89 (6,940) [6,915–6,940] | Varies |
-| 256 | 32 × 512 | DDR160 | 12.00 (10,921) [10,921–10,921] | 12.63 (10,376) [10,358–10,507] | Dots |
-| 256 | 8 × 128 | L1D | 16.00 (512) | 11.38 (720) | Tiles |
-| 256 | 8 × 128 | L2 | 15.97 (513) | 9.98 (821) | Tiles |
-| 256 | 8 × 128 | DDR80 | 8.73 (938) [938–938] | 7.98 (1,027) [1,019–1,027] | No stable winner |
-| 256 | 8 × 128 | DDR160 | 5.29 (1,549) [1,549–1,549] | 5.93 (1,382) [1,382–1,382] | No stable winner |
-| 128 | 32 × 128 | L1D | 9.17 (3,575) | 11.70 (2,800) | Dots |
+| 256 | 32 × 128 | L1D | 20.48 (1,600) | 20.19 (1,623) | 绑定 |
+| 256 | 32 × 128 | L1D，来自标量存储的输出 | 18.93 (1,731) | 19.82 (1,653) | 点 |
+| 256 | 32 × 128 | L2 | 20.49 (1,599) | 19.17 (1,709) | 瓦片 |
+| 256 | 32 × 128 | DDR80 | 15.63 (2,096) [2,093–2,096] | 14.53 (2,255) [2,184–2,326] | 没有稳定的胜者 |
+| 256 | 32 × 128 | DDR160 | 10.32 (3,176) [3,173–3,176] | 10.86 (3,018) [3,008–3,130] | 没有稳定的胜者 |
+| 256 | 32 × 512 | L1D | 23.27 (5,632) | 24.17 (5,423) | 点 |
+| 256 | 32 × 512 | L2 | 23.28 (5,631) | 23.01 (5,697) | 绑定 |
+| 256 | 32 × 512 | DDR80 | 18.85 (6,953) [6,953–6,953] | 18.89 (6,940) [6,915–6,940] | 变化 |
+| 256 | 32 × 512 | DDR160 | 12.00 (10,921) [10,921–10,921] | 12.63 (10,376) [10,358–10,507] | 点 |
+| 256 | 8 × 128 | L1D | 16.00 (512) | 11.38 (720) | 瓦片 |
+| 256 | 8 × 128 | L2 | 15.97 (513) | 9.98 (821) | 瓦片 |
+| 256 | 8 × 128 | DDR80 | 8.73 (938) [938–938] | 7.98 (1,027) [1,019–1,027] | 没有稳定的胜者 |
+| 256 | 8 × 128 | DDR160 | 5.29 (1,549) [1,549–1,549] | 5.93 (1,382) [1,382–1,382] | 没有稳定的胜者 |
+| 128 | 32 × 128 | L1D | 9.17 (3,575) | 11.70 (2,800) | 点 |
 
 **Int4**
 
-| VLEN | M × K | Inputs | Tile | Unpack + dot | Widened dot |
+| VLEN | M × K | 输入 | 瓦片 | 解包 + 点 | 扩展点 |
 | ---: | ---: | --- | ---: | ---: | ---: |
 | 256 | 32 × 128 | L1D | 23.76 (1,379) | 16.92 (1,937) | 20.24 (1,619) |
 | 256 | 32 × 128 | L2 | 23.54 (1,392) | 16.21 (2,022) | 18.68 (1,754) |
@@ -1034,7 +347,7 @@ cover only the sampled addresses and initialization.
 
 **BF16**
 
-| VLEN | M × K | Inputs | Tile | Widening `.vf` | Widening `.vv` |
+| VLEN | M × K | 输入 | 瓦片 | 扩大 `.vf` | 扩大 `.vv` |
 | ---: | ---: | --- | ---: | ---: | ---: |
 | 256 | 32 × 128 | L1D | 6.15 (5,327) | 2.40 (13,662) | — |
 | 256 | 32 × 128 | L2 | 6.16 (5,322) | 2.40 (13,672) | — |
@@ -1050,226 +363,114 @@ cover only the sampled addresses and initialization.
 | 256 | 8 × 128 | DDR160 | 3.25 (2,517) [2,517–2,517] | 1.00 (8,164) [8,164–8,164] | 0.51 (16,042.5) [15,922–16,163] |
 | 128 | 32 × 128 | L1D | 2.85 (11,509) | 0.66 (49,444) | — |
 
-#### Input and output storage
+#### 输入和输出存储
 
-Both compact int4 factors hold signed nibbles. The dot kernel moves each
-nibble to the upper half of a signed byte and shifts the accumulated sum
-right by eight before storing. Widened dots start with sign-extended
-bytes in memory. Compact layouts take (M + 8) × K × bits / 8 bytes.
-Output C takes 32M bytes. The following sizes exclude padding.
+这两种紧凑的 int4 因子都包含有符号的字节。点核将每个字节移动到有符号字节的上半部分，并将累积的总和向右移位 8 位后再进行存储。扩展的点以有符号字节开始。紧凑的布局为(M + 8) × K × 位/8 字节。输出文件 C 占用 32M 字节。以下尺寸不包括填充部分。
 
-| M × K | Int4 | Int8 or widened int4 | BF16 | Output |
+| M × K | Int4 | Int8 或扩展的 Int4 | BF16 | 输出 |
 | --- | ---: | ---: | ---: | ---: |
 | 32 × 128 | 2,560 | 5,120 | 10,240 | 1,024 |
 | 32 × 512 | 10,240 | 20,480 | 40,960 | 1,024 |
 | 8 × 128 | 1,024 | 2,048 | 4,096 | 256 |
 
-The small BF16 `.vv` case uses 32,768 bytes, eight copies of each
-factor. The BF16 pair datapath is internal to Zvvm. There is no separate
-pair instruction to time. These products exclude block scales,
-conversion and inference. Q4_0 weights with Q8_0 activations would
-require splitting each activation for the four-bit matrix instruction.
+小型的 BF16 `.vv` 结构占用 32,768 字节，每个因子有八个副本。BF16 的成对数据路径位于 Zvvm 内部。没有单独的成对指令用于计时。这些产品不包括块缩放、转换和推理操作。使用 Q8_0 激活函数的 Q4_0 权重需要为每個激活函数进行四位矩阵指令的拆分。
 
-#### Ordinary vector arithmetic
+#### 普通的向量运算
 
-Each row compares the fastest ordinary vector schedule measured for that
-shape and preparation with tiles and compact packed dots. All three use
-identical logical matrices, the same hardware, 4 KiB padding and the
-80-cycle model. The ordinary vector program has its own binary and data
-layout, so these are individual measurements. Packing matches the
-instructions. Each schedule stores 32-bit results and passes the same
-scalar check.
+每一行都会比较该形状和准备方式下，使用瓦片和紧凑打包点所得到的最快的普通向量调度方案。这三种方案都使用相同的逻辑矩阵、相同的硬件、4 KiB 的填充方式，以及 80 周期模型。普通的向量程序具有自己的二进制格式和数据布局，因此这些是独立的度量标准。打包与指令相匹配。每个调度存储 32 位结果，并执行相同的标量检查。
 
-The number in each schedule name gives the output group size per column.
-`word` extends signed bytes to 32 bits and uses `vmacc.vx`. `widen`
-extends to 16 bits and uses `vwmacc.vx`. The byte loops and the `nib`
-loops try m1, m2, m4 and m8 wherever the height permits. The m4 and m8
-byte loops split the columns into groups of four and two respectively
-and load the corresponding A rows again for each group. The m8 `nib`
-loop handles four columns per group. The `nib` loops unpack signed
-nibbles in the timed region and accumulate into signed 16-bit lanes.
-With K ≤ 512, a single product is between −56 and 64. Starting at −1
-keeps every partial sum in range, including a row of 512 products of 64.
-Sign extension and a final addition restore the exact sum.
+每个调度名称中的数字表示每列的输出组大小。`word` 将有符号字节扩展到 32 位，并使用 `vmacc.vx`。`widen` 扩展到 16 位，并使用 `vwmacc.vx`。字节循环，而 `nib` 循环会在高度允许的情况下尝试 m1、m2、m4 和 m8。 m4 和 m8 字节循环将列分别分为四列和两列，然后再次加载相应的 A 行数据。m8 的 `nib` 循环负责处理每组的四列数据。`nib` 循环则负责将定时区域内的有符号半字数据解包，并累积到 16 位的有符号数据通道中。当 K ≤ 512 时，单个乘积的值介于 -56 到 64 之间。从 -1 开始，可以确保每个部分乘积都在该范围内，包括一行包含 512 个乘积，每个乘积的值为 64。符号扩展和最后的加法运算可以恢复正确的总和。
 
-| VLEN | M × K | Format | Inputs | Best RVV | Tile | Packed dot |
+| VLEN | M × K | 格式 | 输入 | 最佳 RVV | 瓦片 | 密集点 |
 | ---: | ---: | --- | --- | ---: | ---: | ---: |
 | 256 | 8 × 128 | Int4 | DDR80 | `nib1` 1.68 (4,879) | 11.24 (729) | 6.88 (1,190) |
 | 256 | 8 × 128 | Int4 | L1D | `nib1` 1.79 (4,574) | 17.50 (468) | 8.62 (950) |
 | 256 | 8 × 128 | Int4 | L2 | `nib1` 1.78 (4,600) | 17.25 (475) | 8.16 (1,004) |
-| 256 | 8 × 128 | Int8 | DDR80 | `word1` 1.44 (5,690) | 8.73 (938) | 7.98 (1,027) |
-| 256 | 8 × 128 | Int8 | L1D | `widen1` 1.56 (5,252) | 16.00 (512) | 11.38 (720) |
-| 256 | 8 × 128 | Int8 | L2 | `word1` 1.53 (5,364) | 15.97 (513) | 9.98 (821) |
+| 256 | 8 × 128 | 8 位整数 | DDR80 | `word1` 1.44 (5,690) | 8.73 (938) | 7.98 (1,027) |
+| 256 | 8 × 128 | 8 位整数 | L1D | `widen1` 1.56 (5,252) | 16.00 (512) | 11.38 (720) |
+| 256 | 8 × 128 | 8 位整数 | L2 | `word1` 1.53 (5,364) | 15.97 (513) | 9.98 (821) |
 | 256 | 32 × 128 | Int4 | DDR80 | `nib4` 6.60 (4,967) | 20.39 (1,607) | 14.76 (2,220) |
 | 256 | 32 × 128 | Int4 | L1D | `nib4` 7.01 (4,674) | 23.76 (1,379) | 16.92 (1,937) |
 | 256 | 32 × 128 | Int4 | L2 | `nib4` 6.97 (4,699) | 23.54 (1,392) | 16.21 (2,022) |
-| 256 | 32 × 128 | Int8 | DDR80 | `widen4` 3.32 (9,873) | 15.63 (2,096) | 15.00 (2,184) |
-| 256 | 32 × 128 | Int8 | L1D | `widen4` 3.41 (9,601) | 20.48 (1,600) | 20.19 (1,623) |
-| 256 | 32 × 128 | Int8 | L1D, output from scalar stores | `widen4` 3.39 (9,665) | 18.93 (1,731) | 19.82 (1,653) |
-| 256 | 32 × 128 | Int8 | L2 | `widen4` 3.41 (9,610) | 20.49 (1,599) | 19.17 (1,709) |
+| 256 | 32 × 128 | 8 位整数 | DDR80 | `widen4` 3.32 (9,873) | 15.63 (2,096) | 15.00 (2,184) |
+| 256 | 32 × 128 | 8 位整数 | L1D | `widen4` 3.41 (9,601) | 20.48 (1,600) | 20.19 (1,623) |
+| 256 | 32 × 128 | 8 位整数 | L1D，来自标量存储的输出 | `widen4` 3.39 (9,665) | 18.93 (1,731) | 19.82 (1,653) |
+| 256 | 32 × 128 | 8 位整数 | L2 | `widen4` 3.41 (9,610) | 20.49 (1,599) | 19.17 (1,709) |
 | 256 | 32 × 512 | Int4 | DDR80 | `nib4` 7.50 (17,467) | 25.13 (5,216) | 18.19 (7,205) |
 | 256 | 32 × 512 | Int4 | L1D | `nib4` 7.46 (17,577) | 26.53 (4,941) | 18.80 (6,972) |
 | 256 | 32 × 512 | Int4 | L2 | `nib4` 7.67 (17,087) | 26.51 (4,944) | 18.67 (7,019) |
-| 256 | 32 × 512 | Int8 | DDR80 | `widen4` 3.45 (37,938) | 18.85 (6,953) | 18.89 (6,940) |
-| 256 | 32 × 512 | Int8 | L1D | `widen4` 3.51 (37,307) | 23.27 (5,632) | 24.17 (5,423) |
-| 256 | 32 × 512 | Int8 | L2 | `widen4` 3.51 (37,316) | 23.28 (5,631) | 23.01 (5,697) |
+| 256 | 32 × 512 | 8 位整数 | DDR80 | `widen4` 3.45 (37,938) | 18.85 (6,953) | 18.89 (6,940) |
+| 256 | 32 × 512 | 8 位整数 | L1D | `widen4` 3.51 (37,307) | 23.27 (5,632) | 24.17 (5,423) |
+| 256 | 32 × 512 | 8 位整数 | L2 | `widen4` 3.51 (37,316) | 23.28 (5,631) | 23.01 (5,697) |
 | 128 | 32 × 128 | Int4 | L1D | `nib8` 4.19 (7,815) | 11.25 (2,913) | 9.04 (3,624) |
-| 128 | 32 × 128 | Int8 | L1D | `widen4` 1.74 (18,877) | 9.17 (3,575) | 11.70 (2,800) |
+| 128 | 32 × 128 | 8 位整数 | L1D | `widen4` 1.74 (18,877) | 9.17 (3,575) | 11.70 (2,800) |
 
-#### Input placement and output preparation
+#### 输入放置与输出准备
 
-A dry run on zero data exercises all kernel paths with the cycle event
-disabled. For L2 a vector sweep warms the panels and the next 1,024
-bytes for speculative reads. L1D adds two scalar sweeps over the inputs,
-up to cache capacity. Only scalar loads can hit L1D directly. The vector
-memory unit (VMU) uses the coherent line client. DDR80 and DDR160 start
-with untouched copies at fixed model latencies of 80 and 160 cycles.
-Later accesses in the same call can hit cache.
+在零数据条件下进行干运行时，所有内核路径都在禁用循环事件的情况下进行测试。对于 L2 缓存，使用向量扫描来预热缓存面板，接下来的 1,024 字节用于推测性读取。L1D 在输入数据上执行两次标量扫描，直到缓存容量达到上限。只有标量加载可以直接命中 L1D。向量内存单元（VMU）使用连贯的缓存行客户端。DDR80 和 DDR160 的起始状态为未受干扰的副本，其固定的模型延迟分别为 80 和 160 个周期。后续在同一调用中的访问可以命中缓存。
 
-The main sweep initializes C before each call. Vector stores write the
-complement of the reference and vector loads check it. A separate
-control repeats the warm 32 × 128 int8 calls after the sweep, using
-scalar stores to initialize C to the same words. If scalar code has
-cached C, the VMU must reclaim the lines. Scalar reads alone can affect
-the comparison. With VLEN 256, L1D-warmed 32 × 128 int8 inputs and 4 KiB
-padding, reading each sector of the vector-written output with scalar
-code just before timing gave 1,731 cycles for tiles and 1,677 for dots.
-This control changes the code leading into the timed call as well as
-cache state.
+在每次调用之前，主扫描会初始化 C。向量存储会写入引用值的补数，而向量加载则会检查该值。在扫描结束后，会再次执行 32 × 128 个 int8 的调用，使用标量存储将 C 初始化为相同的字值。如果标量代码的 C 部分已缓存，则 VMU 必须回收这些缓存行。仅标量读取就可能影响比较结果。当 VLEN 为 256 时，使用 L1D 缓存的 32×128 位整型 8 位输入数据，并采用 4 KiB 的填充方式，使用标量代码在时序之前读取向量写入的输出数据。结果显示，对于 tile 来说需要 1,731 个周期，对于 dot 来说需要 1,677 个周期。这种控制方式改变了进入定时调用的代码以及缓存状态。
 
-Order also matters. In a separate VLEN 256 check at 4 KiB padding the
-eight-row int8 tile, widened int4 dots and int8 dots ran first in that
-order and then in reverse in another run. The two int8 calls at DDR160
-took 1,419 and 1,382 cycles in the first run and 1,426 and 1,428 in the
-second, listing tiles first each time.
+顺序也很重要。在另一个 4 KiB 填充的 VLEN 256 检查中，八行 int8 tile 的宽、int4 点的宽度以及 int8 点的宽度是按照这样的顺序来排列的，然后再反过来排列。在 DDR160 处进行的两次 int8 调用，第一次分别耗时 1,419 和 1,382 个周期，第二次分别耗时 1,426 和 1,428 个周期。每次调用时都会先列出相关的 tiles。
 
-In the sixteen standard runs no timed call fetched code from DDR. No
-warm call issued or received a DDR read of an operand line. The table
-counts DDR read requests and returns during the warm calls, summed
-across the four placements. Some earlier requests returned inside a
-timed call. Padding belongs to a panel allocation. Gaps follow the
-reference answers before page alignment. L1D misses are event counts and
-can occur even after warming.
+在十六次标准运行中，没有进行过取指操作来从 DDR 中取指代码。也没有进行过温调用，也没有收到 DDR 对操作数行的读取请求。表格统计了在温调用过程中发出的 DDR 读取请求，这些请求在四个位置中进行了累计。一些早期的请求是在取指操作中返回的。填充属于面板分配的一部分。在页面对齐之前，会按照参考答案来设置间隙。L1D 的缺失是指事件计数，这种情况即使在优化之后也可能发生。
 
-| VLEN / latency | Warm calls | Padding reads | Padding returns | Gap reads | Gap returns | L1D misses |
+| VLEN / 延迟 | 热情的拜访 | 填充读取 | 填充返回 | 间隙读取 | 缺口回报 | L1D 未命中 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | 256 / 80 | 184 | 0 | 0 | 0 | 1 | 2818 |
 | 256 / 160 | 184 | 8 | 8 | 0 | 4 | 2840 |
 | 128 / 80 | 28 | 0 | 0 | 0 | 0 | 4 |
 | 128 / 160 | 28 | 0 | 0 | 0 | 0 | 4 |
 
-For example, at 4 KiB padding the eight-row BF16 `.vv` loop took 5,158
-cycles after scalar warming and 5,031 after vector warming. The filter
-forced 1,024 probes in the first case and skipped 1,023 in the second.
+例如，在 4 KiB 的填充情况下，八行 BF16 的 `.vv` 循环在标量预热后需要 5,158 个周期，而在向量预热后需要 5,031 个周期。在第一种情况下，过滤器强制进行了 1,024 次探测，而在第二种情况下则跳过了 1,023 次探测。
 
-#### What limits each loop
+#### 每个循环的限制因素
 
-The int4, int8 and BF16 tile loops use `v8wmmacc.vv`, `vqmmacc.vv` and
-`vfwmmacc.vv`. With VLEN 256 and 32 rows two eight-row tiles share each
-m4 group of B. Each tile holds results in eight registers. At a row
-change the loop starts the next input loads, stores the first result and
-starts a new tile with the second result still live. The small
-single-tile case spends a larger fraction of time starting loads and
-draining stores.
+int4、int8 和 BF16 的 tile 循环分别使用 `v8wmmacc.vv`、`vqmmacc.vv` 和 `vfwmmacc.vv`。当 VLEN 为 256 且包含 32 行时，两个八行的 tile 会共享 B 的每一个 m4 组。每个 tile 可以存储八个寄存器中的结果。在行切换时，循环会开始对下一个输入进行加载，存储第一个结果，并启动一个新的处理单元，同时第二个结果仍然处于活动状态。在小型单处理单元的情况下，加载和存储操作所花费的时间比例更大。
 
-The byte dots use `vdot4a.vx` at m2 for 16 rows (eight at VLEN 128),
-leaving two m8 banks for A. The eight-row case at VLEN 256 uses m1. Both
-interleave scalar loads of column pairs with dots. The m2 loop starts
-refilling the other bank after four dots. At a row change it starts
-storing columns 0–3 before finishing 4–7. Dense int4 also needs scalar
-and vector instructions to unpack nibbles in two m4 banks.
+这些字节点使用 `vdot4a.vx` 在 m2 位置，用于 16 行（在 VLEN 128 时为 8 行），另外为 A 保留了两个 m8 存储体。在 VLEN 256 时，采用 8 行的情况会使用 m1。这两种方式都会将列对的标量加载值与点进行交错存储。m2 循环在四个点之后开始回填另一个存储体。在行变换时，它会在完成 4–7 列的处理之前，先开始存储 0–3 列。密集的 int4 操作也需要标量操作和向量操作来分解两个 m4 banks 中的 nibbles。
 
-Compact BF16 uses `vfwmaccbf16.vf` at m2 to update four columns at a
-time. The loop loads the next A group during the current updates. The
-small `.vf` case uses mf2. Replicating inputs for `vfwmaccbf16.vv` at m4
-raises VMU and DDR traffic.
+Compact BF16 在 m2 处使用 `vfwmaccbf16.vf` 来同时更新四列数据。循环会在当前更新过程中加载下一个 A 组数据。小型的 `.vf` 情况则使用 mf2。在 m4 处对 `vfwmaccbf16.vv` 进行复制输入会增加 VMU 和 DDR 的流量。
 
-At VLEN 256 a dot beat updates eight words with four byte products each.
-Single-beat m1 dots start at least two cycles apart, limiting them to 16
-products per cycle. An m2 dot can use both cycles. Each integer matrix
-beat updates one column, with 32 products per active cycle. Int4 makes
-two passes over the nibbles in each register. BF16 updates half a column
-for eight products per beat. Active-cycle peaks halve at VLEN 128.
+在传输拍长为 256 的情况下，一个传输拍可以更新八个字，每个字通过四个字节的乘积来计算。单个传输拍的 m1 点更新至少需要两个周期，这意味着每个周期只能更新 16 个乘积。而 m2 点则可以利用两个周期来完成更新。每个整数矩阵传输拍可以更新一列，每个活跃周期可以计算 32 个乘积。 Int4 对每个寄存器的半字节进行两次传输拍。BF16 会更新每传输拍八个产品的半列数据。在 VLEN 为 128 时，活跃周期峰值会减半。
 
-`vec_matrix_exec` reads B and A through two registered stages on ports 0
-and 1. Port 2 reads the accumulator and write port 0 updates it. Integer
-read, write and earliest reread are at t4, t7 and t8. The BF16
-equivalents are t6, t12 and t13. For N columns, consecutive passes
-require max(N, 4) integer or max(2N, 7) BF16 slots. The last pass needs
-no padding.
+`vec_matrix_exec` 通过端口 0 和 1 上的两个寄存阶段读取 B 和 A。端口 2 读取累加器，并更新端口 0 的写入数据。整数读取、写入以及最早的重新读取分别发生在 t4、t7 和 t8 时刻。BF16 的等效位置分别是 t6、t12 和 t13。对于 N 列数据，连续的多轮传输最多需要 max(N, 4)个整数型槽位，或者 max(2N, 7)个 BF16 型槽位。最后一轮传输不需要填充。
 
-In `vec_unit`, `pop_mx_exec` requires an idle arithmetic engine and no
-conflicting load. The `non_grp_rw_mask_q` and `non_grp_wr_mask_q` masks
-reserve sources and destination until the engine is idle. Loads into
-other registers can overlap. At VLEN 256, the shortest interval between
-full m4 tiles includes one acceptance cycle, two preparation cycles, 32
-or 64 active beats and a drain of seven integer or thirteen BF16 cycles.
+在 `vec_unit` 中，`pop_mx_exec` 需要一个空闲的算术引擎，并且没有冲突的加载操作。`non_grp_rw_mask_q` 和 `non_grp_wr_mask_q` 的掩码则分别保留源地址和目标地址，直到引擎空闲为止。其他寄存器的加载操作可以重叠。在传输拍数为 256 的情况下，完整的 m4 瓦片之间最短的间隔包括一个接受周期、两个准备周期、32 或 64 个传输拍，以及 7 个整数周期或 13 个 BF16 周期。
 
-#### Measured issue costs
+#### 测算的发射成本
 
-The following counts are for 32 × 128 inputs at VLEN 256, warmed in L1D,
-with vector-written output and 4 KiB padding. The load column counts
-register writes from the VMU while the matrix unit was busy, followed by
-all register writes from the VMU. The interval is the shortest measured
-gap between issues.
+以下计数适用于 32 × 128 个输入，在 VLEN 为 256 的情况下，加载后处于 L1D 状态，输出采用向量方式写入，并且使用 4 KiB 的填充。加载列统计了矩阵单元处于忙碌状态时从 VMU 进行的寄存器写入次数，随后是 VMU 进行的所有寄存器写入次数。发射间隔是指发射之间最短的测量间隔。
 
-| Format | Cycles | Issues | Interval | Active cycles | Overlapping / total loads |
+| 格式 | 周期数 | 问题 | 间隔 | 活跃周期 | 重叠/总加载量 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Int4 | 1,379 | 16 | 74 | 1,024 | 88 / 96 |
-| Int8 | 1,600 | 32 | 42 | 1,024 | 180 / 192 |
+| 8 位整数 | 1,600 | 32 | 42 | 1,024 | 180 / 192 |
 | BF16 | 5,327 | 64 | 80 | 4,096 | 376 / 384 |
 
-The int8 tile spends 88 cycles before the first issue, 1,024 cycles on
-useful products, 320 on acceptance, preparation and drain, and 89 after
-the last nominal interval. Of 31 issue gaps, 28 are at the 42-cycle
-minimum. The rest cost 79 extra cycles. Packed dots have 1,024 useful
-beats, with 467 of 511 gaps at the two-cycle minimum.
+int8 tile 在第一次发射前花费了 88 个周期，在产生有用结果时花费了 1,024 个周期，在接收、准备和释放过程中花费了 320 个周期，在最后一个标准间隔之后花费了 89 个周期。在 31 个发射间隔中，有 28 个间隔的持续时间最短，仅为 42 个周期。其余的间隔则额外花费了 79 个周期。填充的点有 1,024 个有用的传输拍，其中 511 个间隙中有 467 个处于两拍的最小间隔。
 
-At VLEN 128 four 4 × 4 integer tiles share operands. On the warm 32 ×
-128 product with 4 KiB padding, 117 of 127 int8 gaps are at the 26-cycle
-minimum. The BF16 loop reuses each m8 group of A across two sets of four
-columns. It reaches its 80-cycle minimum in 64 of 127 gaps.
+在 VLEN 为 128 的情况下，四个 4×4 的整数块共享操作数。在具有 4 KiB 填充的 32×128 乘积结构中，127 个 int8 间隙中有 117 个处于 26-cycle 的最小值。BF16 循环将每个 m8 组的数据重新分配给两组四列。在 127 个间隙中，有 64 个间隙达到了 80-cycle 的最小值。
 
-#### Estimates with the same memory path
+#### 使用相同内存路径的估算
 
-Each column changes one thing for the VLEN 256, L1D-warmed 32 × 128 case
-above. Entries are estimated cycles saved. The last column also gives
-estimated useful products per cycle in parentheses. The savings cannot
-be added together.
+在上述 VLEN 256、L1D 预热 32×128 的情况下，每一列都表示某一方面的变化。其中，条目表示节省的循环次数。最后一列还给出了每循环节省的可用产品数量，数值后面有括号。这些节省的循环次数不能简单相加。
 
-| Format | Earlier loads (within blocks + around stores) | Shorter pass | Less setup | Overlap drains | 2× arithmetic |
+| 格式 | 早期的加载（在块内 + 在存储周围） | 较短的通道 | 无需太多设置 | 重叠排水 | 2×算术 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Int4 | 0 + 0 | 0 | 26 | 91 | 416 (34.03) |
-| Int8 | 0 + 42 | 0 | 56 | 192 | 368 (26.60) |
+| 8 位整数 | 0 + 42 | 0 | 56 | 192 | 368 (26.60) |
 | BF16 | 0 + 0 | 0 | 122 | 793 | 1,952 (9.71) |
 
-For each issue gap, let R be the cycles from issue until the last
-required input register of the next instruction is ready. Let I be the
-minimum issue interval. Earlier loads could save max(0, R − I) per gap,
-assuming earlier delivery is possible and all other delays stay fixed.
-With DDR80 and the same padding, this gives 289 cycles within blocks and
-53 around stores for int8. Store order can change these gaps.
+对于每个发射间隔，令 R 表示从发射到下一个指令所需的最后一个输入寄存器准备好所需的时间周期。令 I 为最小发射间隔。假设能够提前交付，并且所有其他延迟保持不变，那么之前的加载可以节省 max(0, R − I)的时间。使用 DDR80 且采用相同的填充方式，这样在存储块内可以实现 289 个周期，而在存储 int8 数据时，可以实现 53 个存储周期。存储的顺序可以改变这些间隔。
 
-Shorter accumulator spacing alone saves zero. Full passes already
-satisfy both spacing rules. The other columns remove two preparation
-cycles, start independent work during the previous drain, or halve the
-number of active beats. For an interval reduction d, replay each gap
-with R fixed relative to issue. The saving is max(I, R) − max(I − d, R).
-Keep startup, the last drain and gaps crossing stores or a row change
-fixed. Closer requests can increase contention, so these estimates are
-optimistic.
+仅缩短累加器的间距就毫无意义。完整的传输拍已经满足了两种间距要求。其他列则可以减少两个准备周期，在之前的传输过程中开始独立工作，或者将活跃传输拍的数量减半。对于间隔缩减 d，发射每个间隙时，将 R 相对于发射进行固定。节省的量是 max(I, R) − max(I − d, R)。保持启动状态、最后一次消耗以及跨越存储的间隙或行变化不变。更近的请求可能会增加竞争，因此这些估计是乐观的。
 
-Doubling multipliers alone leaves the schedule unchanged. The last
-column assumes that reductions keep up. Int4 can use both halves of the
-same A and B registers. Int8 needs the next operand pair buffered. BF16
-would need a full column of ordered additions each cycle.
+仅对乘法器进行加倍操作并不会改变调度结果。最后一列假设减少操作是同步进行的。Int4 可以使用同一个 A 和 B 寄存器的两个部分。Int8 则需要将下一个操作数对缓冲起来。BF16 则需要在每个周期中进行一整列的顺序加法操作。
 
-#### Reproduction
+#### 繁殖
 
-CI skips these two benchmarks. Run them manually. Use fixed DDR latency,
-zero jitter, no reordering and no randomized DDR profile. This runs all
-sixteen placement cases and the ordinary vector comparison at both
-widths. The default padding is 4 KiB.
+CI 会跳过这两个基准测试。需要手动运行它们。使用固定的 DDR 延迟、零抖动、不进行重新排序以及不使用随机化的 DDR 配置。这将对两种宽度下的所有十六种布局情况进行测试，并且会进行常规的向量比较。默认的填充大小为 4 KiB。
 
 ```sh
 export FROST_COCOTB_MEM_CONFIG=ddr
@@ -1286,66 +487,29 @@ for v in 256 128; do
 done
 ```
 
-Read cycles from the program output. The issue and traffic counts use
-additional simulation observations of arithmetic grants, memory
-responses and register writes between the event-9 counter boundaries.
-The separate output-read and order checks require edits to the
-preparation sequence.
+从程序输出中读取循环次数。发射和流量统计使用了额外的仿真观测数据，这些数据涉及算术授权、内存响应以及事件 9 计数器边界之间的寄存器写入。单独的输出读取和顺序检查需要对准备序列进行编辑。
 
-## Packed byte dot products
+<a id="packed-byte-dot-products"></a>
 
-The vector build enables the packed 4x8-bit dot products by default.
-`Zvdot4a8i` (formerly `Zvqdotq`) uses the `vdot4a*` mnemonics in
-[draft 0.7](https://github.com/riscv/riscv-isa-manual/blob/df736009d09ccf8f7dfebf8eabefa7de9261efdf/src/unpriv/vector-dot.adoc),
-with the same encodings as the earlier `vqdot*` mnemonics. Define
-`FROST_VECTOR_DOT4=0` when compiling the RTL to make all seven encodings
-illegal. A build with `VECTOR=0` also rejects them.
-The draft is unratified. Its OP-V decode in `riscv_pkg::vector_dot4`
-uses opcode `0x57`, funct3 `010` (vv) or `110` (vx) and either mask
-setting. It has no `misa` bit. A generated vector device tree lists both names
-for software that checks either spelling. `FROST_VECTOR_DOT4=0` and the boot
-packer's `--no-zvdot4a8i` each omit both.
+## 打包字节点积
 
-| funct6 | OPMVV | OPMVX | Byte signs in vs2 and vs1/rs1 |
+该向量构建默认实现了打包的 4x8 位点积运算。`Zvdot4a8i`（以前称为 `Zvqdotq`）在 [版本 0.7](https://github.com/riscv/riscv-isa-manual/blob/df736009d09ccf8f7dfebf8eabefa7de9261efdf/src/unpriv/vector-dot.adoc) 中使用 `vdot4a*` 的助记符，其编码与早期的 `vqdot*` 助记符相同。在编译 RTL 时定义 `FROST_VECTOR_DOT4=0`，以使所有七种编码都变得无效。使用 `VECTOR=0` 的构建方式也会拒绝这些编码。该草案尚未获得批准。其 OP-V 解码在 `riscv_pkg::vector_dot4` 中，使用操作码 `0x57`，函数 3 `010`（vv）或 `110`（vx）以及某种掩码设置。该草案没有 `misa` 位。生成的向量设备树中列出了用于检查两种拼写的软件的名称。`FROST_VECTOR_DOT4=0` 以及引导打包器的 `--no-zvdot4a8i` 则省略了这两种名称。
+
+| funct6 | OPMVV | OPMVX | Byte 在 vs2 和 vs1/rs1 中注册 |
 | --- | --- | --- | --- |
-| 101000 | `vdot4au.vv` | `vdot4au.vx` | unsigned, unsigned |
-| 101010 | `vdot4asu.vv` | `vdot4asu.vx` | signed, unsigned |
-| 101100 | `vdot4a.vv` | `vdot4a.vx` | signed, signed |
-| 101110 | reserved | `vdot4aus.vx` | unsigned, signed |
+| 101000 | `vdot4au.vv` | `vdot4au.vx` | 无符号的，不带符号的 |
+| 101010 | `vdot4asu.vv` | `vdot4asu.vx` | 有符号的、无符号的 |
+| 101100 | `vdot4a.vv` | `vdot4a.vx` | 有符号的，带符号的 |
+| 101110 | 保留 | `vdot4aus.vx` | 无符号的，有符号的 |
 
-The earlier mnemonics are `vqdotu`, `vqdotsu` and `vqdot` for the first
-three rows and `vqdotus.vx` for the last. For unsigned by signed vector
-operands, exchange the sources of `vdot4asu.vv`. Each active e32 element
-adds four corresponding byte products to its old value modulo 2^32. The
-scalar forms broadcast the low word of rs1. The operation leaves `vxsat`
-unchanged. FROST preserves masked, tail and prestart elements under all
-policy settings. A legal e32 group uses mf2, m1, m2, m4 or m8 and ordinary
-same-width overlap rules. The bytes are packed inside 32-bit elements, so
-every other SEW traps. A masked instruction with v0 as a vector source or
-destination traps, as does every encoding while `mstatus.VS` is Off.
-Configuration clamps `vl`. A restart at or above VLMAX traps. A restart in
-the tail leaves the destination unchanged. A successful instruction clears
-`vstart` even when the body is empty.
+前面的记忆法分别是 `vqdotu`、`vqdotsu` 和 `vqdot` 用于前三行，而 `vqdotus.vx` 用于最后一行。对于无符号和有符号向量操作数，需要交换 `vdot4asu.vv` 的源值。每个活动的 e32 元素会将其对应的四个字节乘积与它的旧值进行按 2^32 取模的运算。标量形式会广播 rs1 的低字位。该操作使 `vxsat` 保持不变。FROST 在所有策略设置下都能保留被屏蔽的元素、尾部元素以及预启动元素。合法的 e32 组使用 mf2、m1、m2、m4 或 m8，并遵循普通的相同宽度重叠规则。这些字节被打包在 32 位元素中，因此每隔一个就会陷入 SEW 的陷入状态。当 v0 作为向量源或目标时，会触发陷入状态，而当 `mstatus.VS` 处于关闭状态时，任何编码方式都会引发陷入状态。配置会限制 `vl` 的值。在达到或超过 VLMAX 时，也会触发陷入状态。在尾部重新启动后，目标位置保持不变。即使主体为空，成功执行的指令也会清除 `vstart`。
 
-The lane registers the two signedness controls with the operands.
-Each of the four 64-bit multiply lanes (`2` at VLEN 128) reuses eight signed
-9×9 multipliers. Two registered
-addition levels form four 17-bit pairs and two 18-bit sums alongside
-the last multiplier stage and product assembly. The existing e32
-accumulators add the sign- or zero-extended sums to the old destination
-with the same six-cycle lane latency.
+通道将两个符号性控制操作数进行寄存。四个 64 位乘法通道（`2` 在 VLEN 128 处）各自使用八个有符号的 9×9 乘法器。两个寄存后的加法级形成四个 17 位对和两个 18 位和，此外还有最后一个乘法阶段和乘积组装。现有的 e32 累加器会将带符号或零扩展后的结果添加到旧的目标地址中，且通道的延迟为六周期。
 
-## Integer division
+## 整数除法
 
-`vec_div_lane` implements radix-4 restoring division with leading-zero
-quotient-length skipping and early exits over the 64-bit extended operand
-interface driven by a four-lane pool in `vec_int_exec`:
+`vec_div_lane` 实现了以 4 为基数的恢复除法，包括跳过以零开头的商长度以及通过 64 位扩展操作数接口实现的早期退出功能，该接口由 `vec_int_exec` 中的四通道池驱动：
 
-- Divide by zero, `|a| < |b|`, `|b| == 1` (including `INT_MIN / -1` at every
-  SEW), and `|a| == |b|` finish in two cycles (`ST_PREP`).
-- Power-of-two divisors (`|b| = 2^k`, `k >= 1`) reuse the 128-bit alignment
-  shifter and mask with `|b| - 1` to finish in three cycles (`ST_ALIGN`).
-- General divisions run `floor((clz(|b|) - clz(|a|)) / 2) + 1` radix-4 steps
-  (`1..32`, producing two quotient bits per cycle via three parallel 67-bit
-  trial subtractions) followed by a registered sign stage (`ST_SIGN`), giving
-  worst-case lane latencies of 8/12/20/36 cycles for SEW 8/16/32/64.
+- 除以零的情况，`|a| < |b|`、`|b| == 1`（包括每个 SEW 中的 `INT_MIN / -1`），以及 `|a| == |b|` 在两个周期后结束（`ST_PREP`）。
+- 双幂次除数（`|b| = 2^k`、`k >= 1`）通过复用 128 位对齐位移器，并使用 `|b| - 1` 进行掩码处理，从而在三个周期内完成操作（`ST_ALIGN`）。
+- 通用通道运行 `floor((clz(|b|) - clz(|a|)) / 2) + 1` 个 radix-4 步骤（`1..32`，通过三个并行的 67 位试减法，每个周期产生两个商位），随后是一个已经寄存的符号处理阶段（`ST_SIGN`），使得 SEW 8/16/32/64 型号在最坏情况下的通道延迟为 8/12/20/36 个周期。

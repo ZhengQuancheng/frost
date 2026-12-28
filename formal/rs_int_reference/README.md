@@ -1,10 +1,3 @@
-# Integer station reference
+# 整数站参考
 
-`reservation_station.reference.sv` is an unchanged copy from commit
-`c623d50f2d5009fdfe91ee871d4303d720a713c3` (Git blob
-`4e000551acbc6d848589558b4f70b239dbd9639c`). Both copies use the same
-package, selectors and memory implementations. The comparison covers
-changes to tag matching, issue selection, the second-port hint and lane
-validity. It holds the admission inputs at their original defaults and
-compares the admitted lanes with the reference's valid lanes. A fast
-test verifies the reference bytes without requiring repository history.
+`reservation_station.reference.sv` 是从提交 `c623d50f2d5009fdfe91ee871d4303d720a713c3` 中复制出来的未更改的副本（Git blob `4e000551acbc6d848589558b4f70b239dbd9639c`）。这两个副本使用相同的包、选择器以及内存实现。比较的内容包括标签匹配、发射选择、第二端口提示以及通道有效性的更改。它将通道的输入保持在原始默认状态，并将通过的通道与参考通道中的有效通道进行比较。这种快速测试无需依赖存储库的历史记录即可验证参考字节数据。

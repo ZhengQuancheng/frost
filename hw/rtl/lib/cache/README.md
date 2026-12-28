@@ -1,2928 +1,607 @@
-# Cache library
+# 缓存库
 
-The CPU cache hierarchy has a private S/M L1D and L1I above a shared L2
-home. The home orders acquisitions by sector, probes the L1D, merges dirty
-replies through L2 and orders DMA against CPU accesses. Page-table walks
-use the same home. FENCE.I drains committed stores, invalidates L1I and waits
-for instruction-copy writes before flushing fetch buffers and refetching.
-Refills obtain dirty private data through home probes.
+CPU 的私有 S/M L1D 和 L1I 位于共享 L2 归属节点之上。归属节点按扇区确定获取请求的顺序，向 L1D 发出探测，通过 L2 合并返回的脏数据，并协调 DMA 和 CPU 访问的先后顺序。页表遍历也经过同一个归属节点。FENCE.I 先排空已提交的存储操作、使 L1I 失效并等待指令副本写入完成，然后清空取指缓冲区并重新取指。回填时通过归属节点发出的探测获取私有缓存中的脏数据。
 
-The library also contains a generic nonblocking line cache, line arbiters,
-size adapters, an AXI bridge and a behavioral memory model. Component
-benches compose these modules independently of the CPU hierarchy.
+该库还提供通用的非阻塞行缓存、缓存行仲裁器、宽度适配器、AXI 桥和行为级存储器模型。组件测试平台可以独立于 CPU 缓存层次组合使用这些模块。
 
-| File | Role |
+| 文件 | 角色 |
 |------|------|
-| `coherent_hart_cache.sv` | CPU private L1D and L1I, instruction and walker bridges, and maintenance arbitration |
-| `coherence_cmo_agent.sv` | Sends a Zicbom operation to each home line in a 64-byte block and signals completion after the final release |
-| `coherence_l1d.sv` | MSI data cache with probes, tagged reads and eight ordered store records |
-| `coherence_l1d_page_filter.sv` | Counting page filter that answers snapshots and victim recalls for absent pages without an array lookup |
-| `coherence_home.sv` | Shared L2 home with sector ordering, dirty-data merge, configurable fills, lookup-only Prefetch service and streaming DMA placement |
-| `coherence_dma_ingress.sv` | Independent request lifetimes, read responses at grant and write responses after release, for the SoC's DMA port and a hart's line client |
-| `frost_cache.sv` | Generic line cache, used by the CPU L1I and the component hierarchy benches |
-| `frost_hart_cache.sv` | Private caches in the line-cache component hierarchy: the L1D and the L1I, the walker port's coherence sequencer, the probe injection register that the walker and DMA probes share into the L1D, and `fence.i` sequencing |
-| `frost_cluster_cache.sv` | Shared level in the line-cache component hierarchy: the L1D, walker, L1I, and DMA ports and the stream prefetcher over the arbiter tree, the DMA coherence sequencer, the line-size adapter, and the L2 |
-| `frost_cache_hierarchy.sv` | Component hierarchy for the line-cache unit benches |
-| `line_size_adapter.sv` | Places each L1-line request in its sector of a wider L2 line and returns that sector of the response; an outstanding-transaction table holds each request's sector by id |
-| `line_port_arbiter.sv` | N:1 tagged arbiter: fixed priority by port index, optional starvation bound, port index prefixed to ids |
-| `dma_coherence_sequencer.sv` | Takes each DMA request through the L1D, and each DMA write through the load queue as well, before it reaches the L2 |
-| `walker_coherence_sequencer.sv` | Probes the L1D before each page-table walk read reaches the L2; one read in flight |
-| `l2_stream_prefetcher.sv` | Reads ahead of ascending L2 line streams. The component hierarchy has one table and the coherent agent has two. Only confirmed vector streams can cross pages |
-| `coherence_prefetch_agent.sv` | The coherent home's source 3: two stream tables, for the hart's data requests and its instruction refills, choose lines that Prefetch requests read into the L2 through four request endpoints |
-| `coherence_prefetch_pause.sv` | Holds new prefetch requests while DMA is offered or outstanding and for seven idle cycles after |
-| `line_port_axi_bridge.sv` | Line port to single-beat AXI4 master; line ids become AXI ids, and each response carries the error bit of its RRESP or BRESP. The NIC's DMA master is one |
-| [`axi_behavioral_memory.sv`](../../../sim/axi_behavioral_memory.sv) | Simulation-only DDR model: concurrent transactions, latency and jitter settings, optional out-of-order completion, and injected error responses |
-| `cache_perf_pkg.sv` | Per-cache access, hit, miss, writeback, refill and identified-prefetch pulses. L1D tracks hit-path hits, hit-under-miss, outstanding misses, two stall classes and would-skip, skipped and forced probes. L2 tracks write misses that fetch their line and writes that wait for a read of their line. |
-| `*_test_harness.sv` | cocotb tops: line-cache hierarchy + bridge + memory (with a bench-paced hold on the bridge), arbiter + bridge + memory, and coherence endpoint, cluster, prefetch and reader harnesses |
+| `coherent_hart_cache.sv` | CPU 的私有 L1D 和 L1I 缓存、指令缓存与数据缓存之间的桥梁，以及维护仲裁机制 |
+| `coherence_cmo_agent.sv` | 以 64 字节的块形式向每个归属节点发送 Zicbom 操作，并在最终释放后表示操作已完成 |
+| `coherence_l1d.sv` | 带有探测、标记读取和八个有序存储记录的 MSI 数据缓存 |
+| `coherence_l1d_page_filter.sv` | 统计那些能够回答待替换行中缺失页面的快照和待替换行记录的页面过滤器，而无需进行数组查找 |
+| `coherence_home.sv` | 具有扇区排序、脏数据合并、可配置的填充、仅查找功能的预取服务以及流式 DMA 放置的共享 L2 归属节点 |
+| `coherence_dma_ingress.sv` | 独立的请求生命周期：在授予时读取响应，在释放后写入响应，适用于 SoC 的 DMA 端口和 hart 的线路客户端 |
+| `frost_cache.sv` | 通用缓存行缓存，由 CPU L1I 和组件层次结构测试工具使用 |
+| `frost_hart_cache.sv` | 缓存行中的私有缓存：L1D 和 L1I、 页表遍历器 端口的一致性序列器、探测注入寄存器（探测器和 DMA 探测器共享的寄存器，用于注入 L1D 中），以及 `fence.i` 序列器 |
+| `frost_cluster_cache.sv` | 缓存行-缓存组件层次结构中的共享层：L1D、 页表遍历器、L1I 以及 DMA 端口，以及通过仲裁树、DMA 一致性序列器、缓存行大小适配器以及 L2 的流预取器 |
+| `frost_cache_hierarchy.sv` | 缓存行-缓存单元组件层次结构 |
+| `line_size_adapter.sv` | 将每个 L1 缓存行请求放入更宽的 L2 缓存行的相应扇区中，并返回该扇区对应的响应，一个事务表通过 ID 来保存每个请求的相应扇区 |
+| `line_port_arbiter.sv` | N:1 标记式仲裁器：按端口索引固定优先级，可选 starvation 限制，端口索引以 ID 开头 |
+| `dma_coherence_sequencer.sv` | 将每个 DMA 请求通过 L1D 处理，同时每个 DMA 写入操作也通过加载队列进行处理，然后再将其传递到 L2 |
+| `walker_coherence_sequencer.sv` | 在每次页表读取访问 L2 之前，先对 L1D 进行探测，这是一种在读取过程中进行的探测 |
+| `l2_stream_prefetcher.sv` | 读取位于上升的 L2 缓存行流之前的缓存行。组件层次结构有一个表，而连贯代理有两个表。只有已确认的向量流才能跨越页面。 |
+| `coherence_prefetch_agent.sv` | 归属节点的源 3：两个流表，用于 hart 的数据请求及其指令回填，选择那些 Prefetch 请求从 L2 到四个请求端点的缓存行 |
+| `coherence_prefetch_pause.sv` | 在提供 DMA 服务或存在未处理的请求时，会保留新的预取请求，并且在这些情况下，这些请求会持续保留七个空闲周期。 |
+| `line_port_axi_bridge.sv` | 将传输拍传输到单传输拍的 AXI4 主设备，线路 ID 变为 AXI ID，每个响应都携带其 RRESP 或 BRESP 的错误位。网卡的 DMA 主设备是一个 |
+| [`axi_behavioral_memory.sv`](../../../sim/axi_behavioral_memory.sv) | 仅仿真版的 DDR 模型：并发事务、延迟和抖动设置、可选的乱序完成机制，以及注入的错误响应 |
+| `cache_perf_pkg.sv` | 缓存访问、命中、未命中、写回、重新填充以及已识别的预取脉冲。L1D 跟踪命中路径中的命中、未命中的命中、未完成的未命中、两种停顿类别以及将跳过、已跳过的探测。L2 跟踪取指其行的未命中，以及等待其行被读取的写入操作。 |
+| `*_test_harness.sv` | cocotb 顶级结构：缓存行层级 + 桥接 + 内存（由测试平台进行同步控制），仲裁器 + 桥接 + 内存，以及一致性端点、集群、预取和读取机制 |
 
-## Line protocol
+## 线路协议
 
-In the line-port hierarchy, each port between the CPU-side adapters and the
-AXI bridge carries one line per transaction with a transaction id. Lines are
-32 bytes from the CPU-side adapters down to the line-size adapter and
-64 bytes from there to
-the bridge (`LINE_BYTES` below):
+在线路端口层次结构中，CPU 侧适配器与 AXI 桥之间的每个端口，每笔事务都会传输一条线路，并附带事务 ID。从 CPU 侧适配器到线路尺寸适配器，每一条线路占用 32 字节，从那里到 AXI 桥，每一条线路占用 64 字节（如下所示为 `LINE_BYTES`）：
 
 ```
 request:  valid  ready  write  addr[ADDR_WIDTH]  wdata[8*LINE_BYTES]  wstrb[LINE_BYTES]  id[ID_BITS]  maintenance
 response: valid  id[ID_BITS]  rdata[8*LINE_BYTES]  error
 ```
 
-- A request fires on a cycle with `req_valid && req_ready`, and the slave
-  captures the payload then. Slaves act only on the fire, so a master may
-  change or withdraw a request that has not fired. `addr` is a full byte
-  address, used line-aligned.
-- A slave's ready may depend on the presented request. The bridge, for
-  example, accepts a read while a write's channels are still busy.
-- `resp_valid` is a one-cycle pulse at least one cycle after the fire,
-  carrying the request's id. `rdata` is the line for a read and don't-care
-  for a write; a write's response is its completion acknowledgement.
-- There is no response backpressure. A master issues only what it can sink,
-  so every response has somewhere to go.
-- A master may have any number of requests in flight, each with an id unique
-  among its own in-flight requests. A slave may respond in any order.
-- A cache applies requests to the same line in acceptance order: a write
-  accepted before a read of the line is visible to the read, and a read
-  accepted before a write never sees it. Each cache is the ordering point for
-  its level and never relies on the level below to order a read against a
-  write. The AXI bridge gives no such order (it can issue a read while an
-  earlier write still waits), so same-line ordering is the hierarchy's job.
-- Writes carry byte strobes. A write that sets every strobe of the cache's
-  line allocates without fetching it. In the hierarchy no write does: an
-  L1D eviction covers half an L2 line, so an L2 that lacks the line fetches
-  it and merges the written half (see The L2 line size). Such a write would
-  install even while a probe withholds the line's fills (see Probes), so a
-  cache with `NUM_PROBE > 0` must not receive one on its upstream port. In
-  the component hierarchy that is the L1D, so callers driving its upstream port
-  must not issue full-line writes (limiting writes to partial beats, such as
-  8-byte stores).
-- `maintenance` exists on cache and arbiter ports, not on the hierarchy's
-  upstream ports or the bridge. It marks `fence.i` writeback traffic, which
-  lower levels leave out of every performance event. It never changes how a
-  request is handled.
+- 在周期为 `req_valid && req_ready` 时触发了一个请求，此时从设备捕获了有效载荷。从设备仅对触发的请求进行响应，因此主设备可以更改或撤销尚未触发的请求。`addr` 是一个完整的字节地址，采用行对齐方式使用。
+- 从设备的准备状态可能取决于所提出的请求。例如，桥接设备在写入通道仍然繁忙时，会接受读取请求。
+- `resp_valid` 是一个单周期脉冲，在火灾发生至少一个周期后发出，携带请求的唯一标识。`rdata` 是用于读取的线路，对于写入操作则视为无关紧要，写入操作的响应则是其完成确认。
+- 没有背压机制。主节点只发射它能够处理的数据，因此每个响应都有去处。
+- 主设备可以同时处理任意数量的请求，每个请求都有一个在其自身正在处理的请求中唯一的 ID。从设备则可以按照任意顺序进行响应。
+- 缓存对接受顺序中的同一缓存行应用请求：在读取该缓存行之前接受的写入操作，在读取时仍然可见，而在写入之前接受的读取操作则永远无法看到该缓存行。每个缓存都是其级别的排序依据，并且从不依赖下级缓存来排序对写入操作的读取操作。 AXI 桥不发出这样的命令（它可以在先前的写入操作仍在等待时发出读取命令），因此，相同的行排序是由层次结构来处理的。
+- 写入携带字节 strobe。对缓存的每一缓存行进行逐出操作的同时进行写入操作。在层次结构中，没有任何写入操作会这样做：L1D 逐出操作会覆盖半个 L2 缓存行，因此，如果 L2 缓存行缺失该缓存行，则对其进行取指操作，并将写入的缓存行合并进来（参见 L2 缓存行大小）。这样的写入即使在探测器保留缓存行填充信息的情况下也会发生（参见探测器），因此具有 `NUM_PROBE > 0` 标记的缓存在其上游端口上不得接收此类写入。在存储层次结构中，即 L1D 中，驱动其上游端口的调用者不得进行全缓存行写入（将写入限制为部分传输拍，例如 8 字节的存储操作）。
+- `maintenance` 存在于缓存和仲裁端口上，而不存在于层次结构的上游端口或桥接器上。它标记了 `fence.i` 的写回流量，这些流量被较低层次的所有性能事件所忽略。它不会改变请求的处理方式。
 
-Masters do use this freedom: the arbiters re-select among their ports every
-cycle, and the walker withdraws a read when its walk is discarded. A new slave
-must take no action on a request until it fires.
+大师确实使用这种自由：仲裁者每周期会在他们的端口中进行重新选择，而行走者则在其行走操作被丢弃时撤回读取操作。新的奴隶在发出请求之前必须保持不动，直到其启动行动。
 
-## Coherent endpoint library
+## 一致性终点库
 
-`coherence.f` supplies the channel endpoints and their programmable harness.
-`cache.f` supplies the coherent controllers and line-cache components.
-The CPU filelists include their ownership and issue-control dependencies.
-The endpoints provide transport and ownership bookkeeping for the home
-and hart controllers.
+`coherence.f` 提供了通道端点及其可编程验证框架。`cache.f` 提供了一致性控制器和缓存行组件。CPU 文件列表包含了它们的所有权和发射控制依赖关系。这些端点为归属节点和 hart 控制器提供传输和所有权记录管理功能。
 
-`coherence_pkg` defines opcodes, request identity, and home identity ranges.
-`FROST_COHERENCE_TYPES(P)` in `coherence_types.svh` declares packed payloads
-with physical address width P, from 32 through 56 bits. Fields appear in the
-following order, most significant first. Each channel also has one-bit valid
-and ready signals. A transfer occurs when both are asserted. Senders hold valid
-and every payload bit during a stall. Addresses name aligned 32-byte sectors.
+`coherence_pkg` 定义了操作码、请求标识以及归属节点标识范围。`FROST_COHERENCE_TYPES(P)` 在 `coherence_types.svh` 中声明了具有物理地址宽度 P 的打包负载，范围从 32 位到 56 位。字段按以下顺序排列，从最重要的开始。每个通道还包含一个有效和就绪信号。当两者都被断言时，就会发生传输。发送方在停顿期间保持有效状态，并且每个有效载荷位都保持有效。地址指的是对齐为 32 字节的扇区。
 
-| Channel | Direction | Packed fields and widths | Payload bits |
+| 通道 | 方向 | 填充字段与宽度 | 载荷位 |
 | --- | --- | --- | --- |
-| D | Requester to home | opcode 4, q 9, addr P, offset 5, size 3, mask 32, aq 1, non_alloc 1, maintenance 1, wdata 256 | P + 312 |
-| P | Home to hart | opcode 2, tid 6, epoch 1, addr P, requester 2, reason 2, check_q 9, offset 5, size 3 | P + 30 |
-| R | Hart to home | opcode 2, tid 6, epoch 1, hart 1, addr P, state 2, clear 1, data_valid 1, data 256, absorbed 1, put_id 1, put_epoch 1, sc_valid 1, error 1 | P + 275 |
-| W | Hart to home | hart 1, put_id 1, epoch 1, addr P, data 256, maintenance 1 | P + 260 |
-| WA | Home to hart | hart 1, put_id 1, epoch 1, addr P, absorbed 1, tid 6, error 1 | P + 11 |
-| G | Home to requester | opcode 3, q 9, tid 6, addr P, data 256, error 1 | P + 275 |
-| C | Requester to home | q 9, tid 6, addr P, status 2, write_done 1 | P + 18 |
-| U | Home to requester | q 9, tid 6, addr P | P + 15 |
+| D | 向归属节点请求 | 操作码 4，Q 位 9，地址 P，偏移量 5，大小 3，掩码 32，AQ 位 1，non_alloc 位 1，维护位 1，(wdata)位 256 | P + 312 |
+| P | 归属节点到 hart | 操作码 2，线程 ID6，代次 1，地址 P，请求者 2，原因 2，check_q 9，偏移量 5，大小 3 | P + 30 |
+| R | 从 hart 到归属节点 | opcode 2, tid 6, 代次 1, hart 1, addr P, 状态 2, 清除 1, data_valid 1, 数据 256, 已吸收 1, put_id 1, put_epoch 1, sc_valid 1, 错误 1 | P + 275 |
+| W | 从 hart 到归属节点 | hart 1, put_id 1, 代次 1, addr P, 数据 256, 维护 1 | P + 260 |
+| WA | 归属节点到 hart | hart 1, put_id 1, 代次 1, addr P, 吸收 1, tid 6, 错误 1 | P + 11 |
+| G | 归属节点 | 操作码 3，Q 位值 9，TID 位值 6，地址 P，数据 256，错误位值 1 | P + 275 |
+| C | 向归属节点请求 | q 9, tid 6, addr P, status 2, write_done 1 | P + 18 |
+| U | 归属节点 | Q9，时间 6，地址 P | P + 15 |
 
-Request identity q contains src 2, port_class 2, id 4, and epoch 1. Sources
-0 and 1 name harts, 2 names DMA, and 3 names prefetch. Classes 0, 1, 2, and 3
-name data, instruction fetch, page-table walk, and agent traffic. Hart data
-IDs are 0 through 7, and fetch and walk IDs are 0 and 1. A hart uses class 3
-for its line client and its Zicbom requester. IDs 0 through `HartLineIds - 1` belong to the line client (two for the
-misaligned-access engine and six for the vector memory unit). They send
-DMARead and DMAWrite requests. The home probes the hart's L1D, merges dirty
-data and applies the write mask. The next ID, `CmoId`, sends CleanBlock,
-FlushBlock and InvalBlock. A line client's request
-keeps same-sector ordering until its U, as hart requests do. DMA IDs are opaque
-four-bit values; prefetch IDs are 0 through 3, one for each request endpoint
-of the prefetch agent. Admission limits are the ingress's credits for DMA,
-eight in the cluster, and the agent's endpoints for prefetch:
-`L2_PREFETCH_INFLIGHT` data identities, three by default, and one instruction
-identity. Admission arbitration is external to the endpoint slots.
+请求标识 q 包含 src 2、port_class 2、id 4 以及代次 1。源 0 和源 1 分别对应 hart，源 2 对应 DMA，源 3 对应预取。类别 0、1、2 和 3 分别对应数据、指令取指、页表遍历以及代理通信。Hart 的数据 ID 为 0 到 7，而取指和遍历的 ID 为 0 和 1。 hart 使用类 3 作为其线路客户端和 Zicbom 请求器。ID 0 到 `HartLineIds - 1` 属于线路客户端（两个用于错位访问引擎，六个用于向量内存单元）。它们发送 DMARead 和 DMAWrite 请求。归属节点探测 hart 的 L1D，合并脏数据并应用写掩码。下一个 ID `CmoId` 发送 CleanBlock、FlushBlock 和 InvalBlock。缓存行客户端的请求保持相同扇区的顺序，直到其 U，就像 hart 的请求一样。 DMA ID 是不透明的四位数值，预取 ID 为 0 到 3，每个预取代理的请求端点对应一个 ID。准入限制指的是进入节点的 DMA 学分，集群中有八个，而代理的端点则包含 `L2_PREFETCH_INFLIGHT` 数据身份，默认情况下为三个，以及一个指令身份。准入仲裁是在端点槽位之外进行的。
 
-Home tid is six bits. For H harts, `completion_count(H)` is `12*H+12`: twelve
-identities per hart, eight DMA credits and four prefetch identities. Line-client
-requests share the main partition with the hart's other requests and DMA;
-when every main slot is live a request waits on D, and the live slots finish
-without new D admission. The
-last four slots take only prefetch requests, as many as the prefetch
-identities, so a prefetch never takes a hart or DMA slot.
-`fill_base(H)` equals this count, `put_base(H,F)` adds F fill controls, and
-`home_count(H,F)` adds two PutM controls per hart. H is 1 or 2. Home identities
-must fit 64 values. Elaboration rejects invalid geometry and identity
-parameters, including values that would truncate to another identity. A completion endpoint's TID is in the completion range;
-fill and PutM controls have separate lifetimes. The epoch denotes cluster
-reset. Every endpoint resets together, and its epoch input is stable during
-operation. No coherent packet may survive reset. External response debt must
-be drained or discarded before identities are reused.
+归属节点的标识由六位比特组成。对于 hart 设备，`completion_count(H)` 等同于 `12*H+12`：每个 hart 有十二个身份标识，八个 DMA 信用，以及四个预取身份标识。 Line-client 请求与 hart 的其他请求和 DMA 共享主分区，当每个主插槽都处于活动状态時，请求会等待 D 的响应，而处于活动状态的插槽在沒有新的 D 请求的情况下就会结束。最后四个插槽只接受预取请求，数量与预取标识的数量相同，因此预取操作永远不会占用 hart 或 DMA 插槽。`fill_base(H)` 等于这个数量，`put_base(H,F)` 加上 F 个填充控制项，而 `home_count(H,F)` 则加上每个 hart 的两个 PutM 控制项。H 的值为 1 或 2。归属节点的标识必须能够容纳 64 个值。复位功能会拒绝无效的几何形状和身份参数，包括那些会导致身份截断的值。完成端点的 TID 属于完成代次范围内，填充和 PutM 控制具有独立的生命周期。代次表示集群的复位。每个端点都会一起复位，其代次输入在运行过程中是稳定的。没有任何连贯的数据包能够在复位后存活下来。在重新使用身份之前，必须清除或丢弃外部响应债务。
 
-The request and PutM endpoints, line bridges, channel arbiters, the L1D, the
-home's completion table and endpoints, the arrays and the DMA ingress apply
-reset at their flops, and their combinational outputs have no reset term. An
-output can be live in the first reset cycle, when every receiver on the same
-reset ignores it. The arrays' tag and replacement writes, the home's memory
-request and the DMA ingress's request readiness keep a reset term, because those
-RAMs have no reset, the AXI bridge can keep running through a CPU reset, and a
-DMA requester has its own reset.
+复位、归属节点、缓存行、缓存行桥接器、通道仲裁器、L1D、归属节点的完成表及端点、数组以及 DMA 入口在其触发器处应用复位，它们的组合输出中没有复位项。在第一次复位周期中，输出就可以生效了，此时同一次复位下的所有接收器都会忽略该输出。这些数组的标签和替换写入操作、归属节点的内存请求以及 DMA 输入请求的准备状态都包含一个复位周期，因为这些 RAM 没有复位功能。AXI 桥可以在 CPU 复位的情况下继续运行，而 DMA 请求者也有自己的复位机制。
 
-| Encoding | Values |
+| 编码 | 价值 |
 | --- | --- |
-| D opcode | 0 GetS, 1 GetM, 2 LoadReserved, 3 Atomic, 4 StoreConditional, 5 ReadOnceIF, 6 ReadOncePTW, 7 DMARead, 8 DMAWrite, 9 Prefetch, 10 GetMZero, 11 CleanBlock, 12 FlushBlock, 13 InvalBlock |
-| P opcode | 0 ProbeRead, 1 ProbeInvalidate, 2 CheckSC, 3 ProbeSnapshot |
-| R opcode | 0 ProbeAck, 1 ProbeData, 2 CheckAck |
-| G opcode | 0 GrantS, 1 GrantE, 2 GrantM, 3 GrantData, 4 GrantAck, 5 GrantFail, 6 GrantMZero |
-| C status | 0 Consumed, 1 Killed, 2 Error |
-| MESI state | 0 Invalid, 1 Exclusive, 2 Shared, 3 Modified |
-| Probe reason | 0 Read, 1 Write, 2 Replace, 3 Check |
-
-Unlisted values are reserved. W, WA, C, and U implicitly mean PutM, PutAck,
-Done, and Release. Size is log2 bytes. Offset and mask select bytes within a
-sector. Hart write operands stay local; DMA writes use D.wdata and D.mask.
-ProbeData and data-bearing grants carry a complete sector. Error overrides
-permission installation. GrantFail grants no permission. GetMZero and
-GrantMZero carry a cbo.zero block or a block that store records cover
-completely (see Line-scope cbo.zero and Full-line stores). These encodings
-describe messages; the endpoint library does not implement MESI transitions.
-
-`coherence_request_endpoint` reserves one request identity, a grant register,
-and completion storage at local request acceptance. SOURCE, PORT_CLASS, and
-SLOT select that identity. Separate instances provide independent D, IF, and
-PTW credits. The local caller reserves installation storage before
-presenting a request. The L1D's endpoint 0 also reserves a dirty-victim slot
-through installation; a nonzero endpoint's grant installs only while a slot is free. The endpoint holds D through acceptance and
-captures a matching G by q and address. The local grant consumer then sends
-Done. The endpoint keeps its identity through C and the matching U, including
-killed reads. GetM, Atomic, and StoreConditional reject killed completion and
-require write_done for a successful operation that grants permission.
-
-`LOCAL_PHASE_UPDATES` selects separate phase occupancy registers. Each
-handshake updates its departing and arriving phases. The default selects
-an encoded phase register. The L1D selects local phase updates for every
-endpoint when stream requests are enabled. Both forms have the same
-handshake boundaries and payload lifetime. The endpoint equivalence harness
-compares both forms against an independent encoded reference after reset,
-including ready signals, phase occupancy and payloads on invalid cycles.
-
-`coherence_home_endpoint` reserves one TID at D acceptance. Its programmable
-service sees `o_work` and supplies `i_result`, a complete G payload held until
-`o_result_ready`. That transfer is the G transfer. The service reserves the
-result source before admitting D. The completion record stores metadata;
-Grant data stays in the service's reserved source until the requester's grant
-register captures it. The dispatcher prevents duplicate live q values across
-records. A record accepts C only after G and emits U only after C and every
-registered absorbed-PutAck dependency. It becomes available on U consumption.
-The caller owns the line lock and destination pin through that edge.
-The pending mask is empty in Idle and SendU. Reset clears the mask, and each
-accepted absorption or cancellation updates its keyed bit.
-Completion identity and address comparisons use parallel three-bit groups.
-Hart completion payloads select with local endpoint phase indications, which
-are the endpoints' channel valid signals.
-
-The home service registers an absorbed R through `i_absorb` after preserving
-its dirty image in a reserved sink. This port records cancellation metadata;
-it does not store R.data. `i_cancel_valid` denotes the successful consumption
-of an absorbed WA. It is an event, with the WA payload on `i_cancel`.
-Matching includes hart, put_id, epoch, address, and TID. The record remembers cancellation before or on the absorption
-notification edge. The service registers all absorptions before or on the G
-transfer edge. Repeated absorption of one slot
-within a completion is rejected. A failed WA leaves its dependency pending.
-
-`coherence_put_endpoint` freezes one full sector until WA. HART and SLOT
-select one of two slots per hart. An ordinary W transfer wins a simultaneous
-absorption claim. An absorbed slot keeps W presented, and the home must mask
-ordinary selection until the absorbed WA handshake cancels it. The L1D stops presenting an absorbed slot when register
-stages separate it from the home (see Hart and home links). WA ready
-certifies removal of that exact slot on the edge. The endpoint compares
-address bytes in parallel with slot identity and phase, including the
-absorbing transaction ID when required. The home uses the handshake to
-select its DMA merge mask. `o_cancel_valid` reports successful cancellation.
-Another slot may keep the shared W port valid.
-Ordinary WA is accepted only after W. Error WA preserves the frozen bytes
-and asserts fatal until reset. The home holds an ordinary PutM's line lock
-through successful WA consumption.
-
-Error C and every completion of an error grant require `i_error_disposed` at
-both endpoints, including killed reads. The service asserts it
-only for an error whose ownership is safely disposed. Dirty data and failed
-retired stores require fatal handling with ownership held through cluster
-reset. Error grants cannot complete as Consumed. A killed read can discard
-its grant without installing permission.
-
-`coherence_channel` is a one-entry registered queue with no fall-through or
-simultaneous refill. Separate instances hold P and R independently of demand
-and PutM slots. Probe service, grant production, completion delivery, and
-release delivery require independent service resources. Debug halt and WFI
-must not stop those resources in an integration.
-
-### Hart and home links
-
-`coherence_link` carries one channel between the hart and the cluster memory
-through `STAGES` register stages; at `STAGES = 0` it is wires for every kind.
-cpu_top's `MEMORY_LINK_STAGES` sets the count. Payload registers have no reset
-and load every cycle, except the one-entry credit kind's last register; valid,
-credit and sequence bits reset with the tile, so no message survives reset.
-
-- Always (`KIND = 0`): a pipe with no ready. The receiver must take every
-  message it presents, except after a fatal stop, when it may drop it. R, G,
-  U and WA use it: the home's prober waits in ProbeWait from its P handshake;
-  a request endpoint or line bridge waits in WaitG from its D handshake and in
-  WaitU from its C handshake; a put slot is Accepted from its W handshake, or
-  Present and absorbed with the absorbing tid, before its WA can arrive.
-- Credit (`KIND = 1`): the sender's ready is a credit count, and the message
-  waits in a receiver buffer of `CREDITS` entries (default `2*STAGES+1`, which
-  sustains one message per cycle). The sender's handshake happens when the
-  link takes the message, before the receiver sees it; the credits appear
-  on the cycle after reset, so the link is not ready in reset. D and C use it, as do
-  the coherent DMA request and the home's memory request. P uses one credit:
-  the probe waits in the last stage register, and the L1D serves one probe at
-  a time.
-- Mirror (`KIND = 2`): the sender presents its offer as without the link; the
-  receiver sees a copy `STAGES` cycles old, tagged with a sequence bit that
-  toggles on each completed sender handshake, and its acceptance returns
-  through `STAGES` registers as the sender's ready. A copy of an offer already
-  accepted is masked. W uses it, so a put stays Present, and a probe can still
-  absorb it, until the home has really taken it. The home takes no W of a
-  sector while a probe of that sector is outstanding (from the P handshake to
-  the R consumption) and issues no probe of a sector while it holds a put of
-  it (from W to WA), so no probe reaches the L1D between the home's acceptance
-  and the put endpoint's handshake.
-- With stages, the L1D does not present a put slot once a probe has absorbed
-  it (`WITHDRAW_ABSORBED_W`). The last delayed copy of the absorbed offer
-  reaches the home before the absorbing reply does, while the home still
-  masks the sector; without this rule a copy could arrive after the home's
-  mask ends at the absorbed WA.
-
-A home message emitted after another one's handshake still arrives after it:
-G, U and WA take exactly `STAGES` cycles and P at least that many, and the
-home probes a sector only after the earlier G, U and WA of that sector. A
-probe can now arrive after a G, U or WA of a different sector emitted later.
-Without stages the same order arises when the L1D holds off P (busy with an
-earlier probe or local work) while its endpoints take G, U and WA, which they
-do independently of probe service; a grant that installs and evicts the
-probed sector meets the probe through absorption, as without stages.
-
-## Coherent one-hart cache path
-
-`coherent_hart_cache` contains the L1D, read-only L1I, instruction and walker
-bridges, and maintenance arbitration. `coherence_home` contains the shared
-L2 controller and `coherence_home_array`, whose tag, data-read and masked-update
-ports have independent service. The L1D's `coherence_array` admits one
-controller lookup and can retire one masked update alongside it. Its data
-array has a block RAM bank per way, with rows indexed by set. The final
-tag-read cycle selects the private way. A lookup that owns the banks reads
-the set's row in each way. The banks' output registers supply the second
-cycle of the read latency, and a way multiplexer passes the
-selected way's row to the response. With `HIT_PORT`, the array also has a
-hit port: a copy of the tags, written with them, and the banks' read address
-when no controller lookup owns the address. A request
-taken with `o_hp_ready` reads the copy and every bank's row of its set on one
-edge; `o_hp_hit` and the hit way's dword on `o_hp_dword` show two cycles later,
-and `o_hp_data` registers `o_hp_dword` a cycle after that, all as of that edge.
-The port waits while the controller owns the address, during a write to its
-set and until the reset sweep ends.
-
-`WRITE_OVERLAP` defaults on in the L1D with multiple request endpoints and
-`GRANT_LAUNCH`. The standalone array defaults to serial operation. Only the
-hit-port configuration with one tag cycle, two data read cycles and one
-write cycle supports overlap. The reset sweep always drains first.
-
-* On edge t, `i_update_valid && o_update_ready` writes both tag copies,
-  replacement metadata and enabled data bytes together. An update offer
-  blocks new hit-port reads of its set, including residency hints, and
-  waits for older reads of that set in either pipeline stage. A refused
-  port request samples a different, unused data row on a write. An update
-  discards the hint check for its set. Other sets keep their hit-port
-  opportunities and per-way touch priority.
-* At t+1, `o_req_ready` allows a controller lookup of another set. The
-  entire written set, including the victim, stays locked on both ports
-  through the commit edge. A second update waits for the token to retire.
-* `o_update_done` marks t+2 for a masked block RAM write and t+1 for a
-  tag-only update. The L1D retains the update image, permission, way and
-  grant identity while the successor uses the lookup address. The saved
-  reader, head, twin and writeback actions belong to the retiring operation.
-  Only commit can pop that head or mark a successful grant installed.
-  A waiting completion channel cannot delay the write or reserve a lookup.
-
-Victim selection uses the tag request's matching replacement response.
-With `BIMODAL_INSERT && WAYS > 1` (the L1D),
-the array keeps one NRU reference bit per way in independent single-bit RAMs:
-hits set the accessed way's bit to 1; victim selection picks the lowest
-eligible invalid way, else the lowest eligible way with NRU bit 0 (falling
-back to the lowest eligible way when all eligible ways are 1); an insertion
-sets the filled way's bit to 1 on an upgrade hit, `i_update_touch`, or 1 time
-in 128 from an LFSR advanced only by accepted insertions (and 0 otherwise); a
-miss fill into a full set whose NRU bits are all 1 clears the other ways to 0.
-Way 0 is the victim of an all-ones set, so an explicit promotion
-(`i_update_touch`) of way 0 also clears the other ways if their bits are all 1.
-Promoting a higher way that was the last with bit 0 leaves every bit at 1: the
-next miss replaces way 0 and clears the other ways then, so the set keeps its
-history until that miss.
-The controller decides this clear from its own copy of the set's bits: the row
-the lookup read, plus the hit-port touches to the same set after tag selection,
-up to the edge before insertion. Those touches count toward the clear without
-changing the chosen victim. As far as that copy holds the set's history, an
-explicitly promoted line survives the next miss when every way is eligible and
-no access to the set comes in between. The copy omits a hit-port touch that
-writes its bit on the lookup's read edge, on the tag-selection edge or on the
-insertion edge, where it follows the per-way write priority below. After a
-promotion of way 0, such a touch can leave every bit at 1, and the next miss
-then replaces the promoted line. With write overlap, the array holds the write
-until same-set hit-port reads drain, so no touch lands on the insertion edge.
-Without `BIMODAL_INSERT` (or with one way), the array keeps tree pseudo-LRU state with
-one RAM per tree bit, and a touch writes only the bits on its way's path. A
-controller hit writes from the registered way during data service or the
-reply, before another request or update can enter. A hit-port hit writes its
-way's NRU bit in its third cycle unless the controller writes that same way's
-NRU RAM in that cycle (touches to distinct ways proceed concurrently, and the
-controller suppresses no-op `1 -> 1` NRU writes on hits and promoted or upgrade
-insertions when the tracked NRU bit is already 1 so they leave the port free
-for hit-port touches). In
-tree pseudo-LRU configurations (`!(BIMODAL_INSERT && WAYS > 1)`), any
-controller replacement write in that cycle drops the hit-port touch. A
-lookup marked `i_req_no_touch` leaves replacement state unchanged on a hit.
-The L1D marks stream-hint lookups and shadow lookups this way. The hit path
-updates the line's age for a shadow lookup, and a look-ahead store's
-permission lookup touches its line on a hit. `i_update_touch` makes one
-insertion promote its filled line. The L1D sets it for a fill with a read
-attached to its endpoint or another miss of its set not yet installed. This
-moves the fill off its set's next-victim position in the controller's
-recorded history when all ways are eligible. Promotion stays with the fill
-through victim capture and installation, even if the CPU reuses an attached
-read ID after its early answer. Any other fill keeps bimodal insertion.
-The insertion sampler
-retains the production reset seed and advances once per accepted insertion,
-including upgrade and explicit-touch insertions. Idle clocks and ordinary hit
-updates leave it unchanged, so equal insertion sequences use equal samples
-across different request spacing.
-An insertion update uses the most recent lookup's set and selected way;
-the controller completes that update before issuing another lookup.
-The L1D asserts this pairing for each grant installation.
-The response-valid bit registers beside the response, on the tag-result edge
-for a reply without data or on the data-capture edge for a reply with data.
-Response data is meaningful only with `o_resp_data_valid`. A tag-only or
-skipped read keeps the prior response data without reading the data array.
-A lookup marked `i_req_tags_only` reads no data and replies after the tag
-read, so it leaves the banks to the hit port.
-An ordinary buffered store or a lookahead store sets `i_req_no_bank` when
-checking ownership.
-The array registers bank ownership at acceptance. The lookup leaves the data
-address available to the hit port and returns no valid row. A miss still
-spends the ordinary data-read cycles before its reply. The scratch register
-can then hold another set's row. The installed store supplies its own bytes
-and mask, and a lookahead lookup uses only the tag state. A visit or a request
-for hit, Modified or victim data retains the banks. DMA, cache-block operations
-and the L2 stream prefetcher reach the L1D through home probes, which retain
-their existing ownership.
-A lookup marked `i_req_data_if_hit` needs data only on a hit, and one
-marked `i_req_data_if_victim_modified` only when it misses and its selected
-victim is Modified and owes bytes to the home. A maintenance visit always
-waits for its data.
-Otherwise such a lookup replies without data in the first data-read cycle,
-from the registered tag result, and its data read goes unused; a reply held
-past that cycle keeps its contents until consumed. The L1D marks CPU read
-lookups with the first flag, so a read miss is known after the tag read,
-and grant installation lookups with the second, so only an installation
-that freezes a Modified victim waits for the data read.
-The L1D uses 32-byte sectors; the L2 supports 32-byte or 64-byte lines.
-
-Reset clears every set's tags, coherence states and replacement bits in both
-coherent arrays, then drains the metadata writes before accepting requests.
-Data RAM is not cleared. In simulation, `SIM_FAST_MAINT=1` clears that metadata
-in one cycle after an observed reset. Its write drain covers the data RAM
-input pipeline before requests resume. Hardware uses the per-set sweep with
-`SIM_FAST_MAINT=0`.
-
-The L1D has I, S and M states. Reads use S or M. Eight ordered committed
-store records hold the accepted writes to 32-byte sectors. The L1D
-acknowledges each accepted plain write. With the write buffer enabled, the
-SQ gets a separate acknowledgement from the buffer and the L1D receives
-buffer drains. A write combines only with the newest unsealed record for
-the same sector. Byte masks select the most recent value of each byte.
-A record holds at most 32 contributors and seals at that limit or when
-selected as the head for installation. A simultaneous
-contributor is included before sealing. A, B, A stores occupy separate records.
-The buffer decodes the next free record and the youngest matching record
-from the address and pointers before the write strobe selects the record. A zero write always allocates and aligns its
-lower record to the 64-byte block.
-Launch credit reserves an arriving scalar without comparing its address or
-borrowing a simultaneous installation. The buffer computes space with and
-without an arriving write in parallel with the full-buffer merge check.
-
-When the head store misses, an overlapping load can wait behind that miss
-and every older store. Keeping scattered writes upstream lets the store
-queue and write buffer forward their bytes. From the first sampled head
-miss until 1,024 consecutive cycles without one, the buffer normally limits
-new launch credit to four records. Reset restores unrestricted credit.
-
-Streams can still use all eight records. A combining claim or a run of
-stores permits deeper credit. With no arriving write, a fully masked
-youngest record also qualifies. Each new store allocation records whether
-it followed the previous record in the same 64-byte line or the next one
-within a 4 KiB page. The six-bit line step wraps within a page, so a jump
-from the last line to the first of that page also qualifies. Crossing into
-another page ends the run. These decisions use registered history, so
-already granted writes and pending `cbo.zero` twins still arrive in order.
-
-The lookahead scheduler samples physical record conflicts before selecting
-by age. Queue changes invalidate that sample except for a write that combines
-into the youngest record with full-line stores enabled. Physical slot
-comparisons account for wrap at the head.
-The scheduler finds the oldest eligible record and the oldest eligible record
-in another home row in parallel. The winning one-hot mask selects the address
-and encodes the index independently.
-
-Only the head installs. A Modified hit uses a tag-only lookup and the array's
-byte enables. At the end of a masked store hit, a plain store selected
-as the immediate successor can reuse the Modified way of either of the
-last two store hits in the same uninterrupted run. The full physical
-sector address must match. The successor takes its own sealed bytes and
-mask from the promoted head and skips the two cycles waiting for tags.
-It waits for the same write acceptance and completion as a tag hit.
-An intervening probe, fill, miss or return to Idle ends the run.
-Registered read demand gives a waiting data read a
-turn between store selections, including permission misses. While the read
-selector's current pick (`rd_pick`) is a load in hit-path stage 1 or stage 2,
-that pick does not assert read demand for the store turn even if another read
-waits; once the selector picks a read outside stages 1 and 2 (such as a load
-that missed past stage 2 or an atomic read), demand asserts normally. Because
-`coherence_read_select` picks by round-robin distance without prioritizing
-known misses, a waiting read can stay masked while fresh hitting loads keep
-taking the pick, and in speculative out-of-order issue an unretired load slot
-can hold a request outside stages 1 and 2 without stalling retirement. To bound
-that masking in the standalone controller as well, `read_masked_stores_q` counts
-store continuations and Idle store turns taken while `rd_candidate` is masked by
-`read_path_active` under `store_read_turn_q`. On the eighth masked store
-selection it asserts `read_masked_defer_q` into `path_store_defer`, so
-`coherence_read_select` skips hit-path stage 1 and stage 2 slots and surfaces
-the waiting read until the store buffer empties, a non-yielded `ReadOp` lookup
-completes, or no non-deferred waiter remains. `p_store_read_service_bound` resets its
-store-selection counter whenever `read_service_waiting` drops and
-`p_store_yields_read` narrows the same way. Eligible demand load grants share that
-turn. A speculative grant that answers an attached demand load clears the turn
-only when the head store already holds a waiting grant and either another load
-grant is eligible or no read candidate waits; store lookups, look-ahead lookups
-and store grant pops set the turn, while an unattached speculative grant leaves
-it intact. When a waiting store grant competes with an eligible demand load
-grant (including a speculative endpoint that already has an attached demand
-load), the registered `demand_load_grant_hold_q` flag includes grants
-accepted into endpoints on the preceding edge, even on a probe reply.
-The same decision sees a demand attaching to a prefetch and credit returned
-by a successful PutM acknowledgement or the end of a reservation on that
-edge. After one demand turn, `grant_store_turn_q` gives the head the next
-turn through any gaps in write-back credit. The registered
-`store_grant_head_waiting` tracks the next head and grants entering and
-leaving each endpoint together. When the head grant is open, lower nonzero
-endpoints cannot pass it in selection or bypass. This also applies when the
-only competitor is an unattached prefetch.
-Lookahead lookups and store grant installations also
-yield to waiting reads. Probes and atomic operations have priority. A selected
-array operation completes before probe capture; queued bytes and held grants
-are excluded from probe replies.
-
-Each of the eight records exports its sector and eight word bits. A bit
-is set if any of its four bytes is enabled. The buffer updates the bits
-from the next byte mask on allocation and combining, so the extra state
-costs 64 bits and needs no extra RAM read ports. An aligned local load waits
-for any matching record that covers a word it reads when local completion
-cannot answer it (for example, while a store record installs or on a cache
-miss); local L0/forwarding hits can complete without waiting for an
-installing store to another word. An atomic owner uses all eight bits of the
-first hold while the store records are empty.
-The first hold captures store and atomic addresses on their ownership edges
-and restores the stored sector address when atomic ownership releases.
-Sector data, byte masks and tags sit in distributed RAM read at the head and at
-the selected acquisition index while the youngest record's mask, sector address
-and contributor count stay in single-entry registers for fast combining.
-Per-(read slot, store record) sector matches register on read and store-record
-allocation so store-buffer blocking reduces to a two-level AND-OR over record
-validity, leaving `coherence_read_select` with only the atomic holder and two
-write-back slots.
-The L1D's readiness reserves room for the next cycle's registered write,
-accounting for an arriving write and a simultaneous maintenance request.
-A simultaneous pop supplies no speculative credit. With the post-commit
-write buffer, this readiness controls buffer drains and the SQ uses the
-buffer's own credit. The LQ gets its L0 invalidation at drain launch for a
-buffered cached write, or at the SQ's launch for a direct cached write.
-Fences and publication drains wait for buffered writes and L1D record
-installation. A resident Modified atomic needs
-endpoint 0 and its own sector free; home SC and AMO acquisitions and
-maintenance wait for every request endpoint to release. LR uses the
-committed-store drain and its endpoint and sector checks.
-
-There are eight unmerged CPU read slots, two frozen PutM slots and `MISSES`
-request endpoints, set by `L1D_NUM_MSHR` and eight on X3. Endpoint 0 carries
-the head store's GetM, LR, AMO and SC acquisitions, and ordinary loads when it
-is the only endpoint; the others carry ordinary load misses and optional
-speculative GetS requests. With at least three endpoints, nonzero endpoints can
-carry store acquisitions (`GetM` or `GetMZero`): lookahead stores borrow a
-nonzero endpoint, and with at least four endpoints a head store whose endpoint
-0 is still releasing an installed request (`C` to `U`) can also borrow one when
-no waiting load miss holds the allocation turn. Up to three nonzero
-endpoints are lent to stores when `MISSES >= 5` (two when `MISSES == 4`, one
-when `MISSES == 3`), leaving at least one load endpoint available. Each lent
-endpoint can hold an uninstalled store acquisition alongside the head store's.
-While a borrowed store is live, load misses come ahead of
-lookahead: a load miss does not yield its allocation to lookahead, and
-lookahead does not start while a registered flag records a waiting load miss.
-The flag follows the read slots a cycle late, so a lookahead can still start
-in the first cycle a load miss waits for an endpoint. Otherwise a loop that
-loads each sector before storing to it keeps its load misses ahead of its own
-stores, as with one lent endpoint, and a store stream without load misses
-still lends every endpoint it may. If the rest of the system eventually
-serves every D, G, C and U message and every writeback, and arbitrates
-fairly, every continuously eligible load miss acquires an endpoint and
-every borrowed store installs. A holder of the same 18 sector index bits
-(address bits 22 through 5) makes a read ineligible, even if the tags differ.
-A source that keeps replacing such stores can delay the read indefinitely.
-For a live load in the hart, only a finite set of older stores can drain
-ahead of it. Younger stores cannot retire past the load.
-Lookahead can wait for as long as load misses keep waiting while
-borrowed stores are live, but a store it does not reach acquires when it
-becomes the head. `coherence_l1d_progress` checks bounded progress for a finite
-scalar burst under channel deadlines, including a lookahead turn after load
-priority clears. Arbitrary traffic under eventual service remains outside
-that bounded check.
-There are at most four live store acquisitions with five or more endpoints
-(three with four, two with three), including installed requests awaiting `U`.
-A reader ordered behind a lookahead store can keep that store's
-home fill occupied until the store completes, so the head store's acquisition
-needs another fill. `cpu_top` requires one home fill for the head store and
-one for each endpoint that can be lent to a store, or
-`1 + coherence_pkg::borrowed_store_limit(L1D_NUM_MSHR)` in all (two with three
-L1D endpoints, three with four, four with five or more). The cluster test
-harness also exercises smaller homes. It caps `STORE_BORROW_LIMIT` at
-`HOME_FILLS - 1` to leave the head one fill in those configurations.
-A granted borrowed acquisition also keeps its home completion until the head
-store completes, and so does every request ordered behind it, such as a DMA
-read of the same block, so no count of borrowed stores bounds the completions
-they hold. Instead each identity of the hart's demand link keeps one of the
-home's demand completions: the D fast path admits the line client's and DMA's
-requests only while they hold fewer than the rest (`coherence_d_fast_path`
-`OTHER_COMPLETIONS`). The home's duplicate check holds each identity in one
-completion at most, so a hart demand, the head store's among them, finds a
-free completion when it is presented, and so does a held selection of the
-other sources; no request waits at the home's D port for one. While the line
-client and DMA hold all of theirs, one whose offer waits claims the next to
-free, in turn, so neither can keep the other out. The full-size
-home has 24 completions: four for prefetches (one per prefetch identity), 13
-kept for the hart's link (eight L1D, two fetch, two walker and the Zicbom
-requester) and seven shared by the line client and DMA. The cluster test
-harness keeps one for each L1D endpoint and its Zicbom requester and rejects a
-home that leaves none for the other sources. The fast path's proof checks the
-count against its own model of the home's releases; it does not show that the
-count equals the real home's completion table, or that the whole system makes
-progress, and the formal compositions with reduced homes run without the
-reserve. In simulation, the cluster test harness asserts that the count equals
-the home's live completions of the line client and DMA, and the harness and
-the cluster memory assert that a request presented on the home's D port finds
-a free completion. The home admits hart D requests from source 0
-only (it rejects source 1; sources 2 and 3 carry DMA and prefetch requests),
-so this covers one hart; a home shared by two harts is outside its interface.
-Each endpoint owns its grant and completion metadata through U; a popped queue
-record can be reused independently.
-
-Lookahead prefers another home row over the head's sibling sector. Before
-lending the endpoint to a sibling, it lets an unacquired, unchecked independent
-row with no owner conflict finish gathering within the existing gather or pair
-window. The sibling fallback remains available when no such row is gathering.
-Only the oldest queued record of a sector may acquire, and no live endpoint
-or frozen PutM may hold that sector. A younger different row cannot acquire in the same
-home set as an older queued or live store. `HOME_CACHE_BYTES`, `HOME_WAYS` and
-`HOME_LINE_BYTES` match the connected home. A lookahead Modified hit waits
-for a fresh lookup at the head. A miss classification proceeds directly to
-endpoint capture without an intervening private installation.
-
-Store-head eligibility is checked before priority. A registered store-owner mask
-follows the head on installation and includes accepted acquisitions.
-A registered head address follows empty insertion and head promotion.
-Grant selection reads each endpoint's grant phase flop. Nonzero grant
-candidates share free writeback
-credit; endpoint zero uses its reserved credit. `coherence_grant_select` applies that shared credit after
-choosing the first nonzero candidate. For binary inputs, its outputs match a priority scan over
-all credit-qualified candidates. The same selection qualifies the endpoint
-failure bit. Owner, failure and error fields and the packet use the nonzero
-priority decision before shared credit qualification. Endpoint zero's selection
-takes the packet ahead of it. An idle decision reads endpoint zero's fields,
-and a packet without a selection goes unread.
-Acquisition retry and store continuation use grant availability for each
-outcome of the store turn. Closing the turn allows only eligible loads.
-Opening it allows the head store and excludes nonzero loads if a head
-grant is waiting. A credited endpoint-zero load is eligible in either
-case. The packet selector retains priority over the eligible endpoints.
-A younger store grant waits
-in its endpoint while the head and eligible reads continue. Endpoint 0
-reserves a free dirty-victim slot through installation. A nonzero endpoint
-requires a free slot when its grant is selected. Endpoint 0 does not take the
-last free slot from a waiting load grant, a nonzero endpoint in its grant phase
-that carries a load. `coherence_miss_credit` computes this permission and the
-Load, LR and AMO retry credits from that indication, endpoint ownership,
-writeback occupancy and drain state. LR and AMO retries read their credits from
-a flop per read slot, and their lookups recheck the credit before acquiring.
-An LR also rechecks when reserving the slot in Acquire. If a load grant
-arrived on the LR's lookup edge and needs the last slot, the LR returns to
-Idle to let that grant install first. Each frozen slot retains its own
-victim address and data through WA. A later eviction from the same physical
-way can use the other slot while the first PutM is still outstanding.
-A head store that misses while every writeback slot is live or reserved
-waits in Acquire for endpoint 0's permission, which an acknowledgement returns,
-so a lookahead lookup does not take the controller ahead of it and the head
-does not look up again; a probe, a selectable grant or a waiting read ends the
-wait, and the head then looks up again once the permission returns. When a slot
-is free but a waiting load grant holds it, the head returns to Idle and the
-grant installs first. A store error stops the hart without read completion or
-error disposal.
-
-A successful ordinary-load grant on a nonzero endpoint can answer on its
-Idle acceptance edge when every valid read slot already has an endpoint owner,
-no other ordinary demand grant is queued, and the response register is free.
-Queued demand grants use the captured answer path to preserve their service
-order; a queued store or prefetch grant does not prevent the early answer.
-Each endpoint selects its returned dword from its held request offset before
-grant arbitration. The accepted grant records that its load has answered, so
-later installation cannot answer it again. Otherwise, a nonzero endpoint's
-demand grant answers its load from the captured grant in its first lookup
-cycle, before installation. The answered slot can hold a later read while the
-line installs. That read becomes selectable when installation completes. For a
-nonzero endpoint, the same lookup cycle answers every attached ordinary load
-from its own dword of the grant, including on a speculative grant. On endpoint
-0 the update handshake records whether a read is due. The selected slot
-captures its data on write completion. A load
-endpoint's Done, and the waits of LR and other loads on it, follow installation.
-
-With `GRANT_LAUNCH` (the default), a grant that Idle accepts while the array is
-ready starts its installation lookup in that Idle cycle, as a probe does, so
-its first lookup cycle is LookupWait. The array address in Idle comes from the
-probe input under probe priority and from the selected grant otherwise; only a
-launch requests from Idle. The endpoint's own load leaves on the response
-register in the answering cycle when no other response is ready and the
-register is free, and its slot ends there; attached loads answer through their
-ready flags. An acceptance-edge answer does not change the installation or
-endpoint release protocol. Backpressure retains the ordinary captured-grant
-answer path.
-
-During the first wait cycle of an eligible store or load fill, the L1D
-can accept one independent nonzero load grant and start its tag read.
-The L1D samples the selected grant on the write edge if no new G arrives
-and checks writeback credit again at t+1. The endpoint holds the grant
-through the preceding commit. The new grant answers from the captured
-packet in LookupWait.
-
-An ordinary load or a ready store head can instead take the turn at t+1
-and use its registered address at t+2. A concurrent store push or deferred
-twin allocation cancels the sampled load. Reads already attached, retrying
-or served by the hit port stay on their normal paths. The next result
-always follows commit. A queued probe, atomic work, maintenance, an owed
-twin, a read credit or a conflicting set can prevent early dispatch. When
-the next record has acquired permission, a popping head leaves grant
-arbitration to Idle so the new head keeps its turn. Store continuation
-and the existing writeback credit rules still apply. Turning off
-`WRITE_OVERLAP` restores the serial schedule, including the Idle grant
-launch when enabled.
-
-With stream look-ahead enabled, a successful demand installation
-with a reader waiting on that endpoint gives an eligible ordinary read one
-service turn before another load grant. The circular read selector chooses
-the read but keeps its pointer, so a read that misses on this turn keeps its
-place for the next ordinary selection.
-The credit is consumed at the first probe-free grant-deferral opportunity,
-read lookup start or grant acceptance. An empty opportunity lasts one edge.
-Probe ownership preserves unused credit, and its following local turn bypasses
-deferral. Atomic work and maintenance cancel the credit. While a grant is
-selectable, a credited read may hit or attach to a live endpoint; its miss
-waits to start an acquisition.
-
-No two live endpoints hold the same sector. A load miss on a sector held by
-an endpoint attaches to it. A nonzero endpoint's grant answers an attached
-ordinary load. An attached LR or a load attached to endpoint 0 waits for
-installation, and a read that attaches after installation, when the installed
-sector has been replaced, waits for release. Each waiting read then looks up
-again.
-
-With multiple endpoints, an active atomic blocks new load and lookahead
-acquisitions. Waiting AMO, SC and maintenance requests reach the miss
-decision through the registered drain flag. A miss selected as the request
-appears can still acquire on the next edge. Its endpoint drains before the
-home atomic issues. In the hart an AMO issues at the ROB head after older
-loads finish and holds younger loads from allocation. A discarded read can
-still occupy a slot. A pending SC can overlap a younger disjoint load,
-including one in its cache line. For overlapping bytes the store queue
-blocks the load and never forwards the conditional data.
-With one endpoint, a load or LR can look up a line while an SC
-waits for a write-back slot. If a slot frees during the lookup, the SC still
-gets endpoint 0 first. A read that misses retries after the SC's release.
-With no borrowed store live, contending eligible load misses and lookahead
-acquisitions alternate successful allocations. Once a borrowed store is
-live, a waiting read goes first. A load miss does not yield, and lookahead
-takes only Idle turns that no read wants. Permission lookups precede
-endpoint-allocation arbitration.
-A lookahead miss that yields its allocation remains eligible for another lookup.
-Read hits do not clear the allocation turn. They permit
-store borrowing when no eligible load miss waits. Miss demand qualifies ordinary
-loads separately from AMO selection, so it is independent of the atomic guard.
-It applies the same ownership, waiting, retry and address-blocking conditions.
-With no borrowed store live, a read miss can finish a lookup
-before yielding endpoint allocation to lookahead; when it yields, the circular
-read pointer is restored to that read's slot so it keeps the next ordinary
-selection. A lookahead Modified hit
-consumes no endpoint and yields its allocation turn. A yielded read miss reserves
-lookahead service ahead of head-store hits. The reservation ends after lookahead
-service, endpoint allocation, record promotion or removal, or an atomic or
-maintenance drain request. Each acquired
-store record contributes to the outstanding-miss count until installation.
-The L1D registers read ownership from acquisition, installation and release
-events. `coherence_read_owners` computes the same mask from parallel endpoint
-contributions as a checking reference. Endpoint zero excludes stores and SC;
-nonzero endpoints exclude stores, hints and installed requests. Duplicate
-endpoint slot indices combine by OR. The binary mask matches an indexed
-endpoint scan. A read's wait for another acquisition of its line, the flag for
-a free load endpoint and the flags for waiting LR and AMO reads register from
-the same kind of events.
-SC acceptance and local atomic admission do not read the SQ's write decode:
-the CPU presents an atomic only after its committed stores drain, so no store
-arrives beside them.
-
-An ordinary load's lookup also serves the other ordinary loads of its sector
-that are unanswered, unowned and not waiting, and that held their reads on
-the cycle before the response: a hit answers each from its own dword of the
-row, and an attachment attaches each to the same endpoint. When a demand load
-miss enters `Acquire` on a nonzero endpoint (`!grant_retry_q`), those merged
-same-sector loads attach to the newly acquired endpoint on the acceptance edge
-as well (`acquire_merge_attach`), so they do not spend another controller
-lookup after the endpoint goes live. In addition, while the controller is busy
-(`phase_q != Idle`), hit-path stage 1 checks a newly arriving unblocked
-ordinary load (`path_req_q`) against the pending nonzero non-store endpoints
-that have not yet received or accepted a grant (for speculative endpoints, once
-at least one demand lookup has attached) and against a demand load acquiring
-the same sector on that cycle; on a match (`path_attach`), stage 1 suppresses
-the array hit-port offer and attaches the slot directly to that endpoint so its
-grant answers it without a controller lookup. Like a merge, the early
-attachment leaves out the slot of the read under service: once the hit path has
-answered a shadow lookup's read, that slot can take a new read before the
-lookup ends, and the read under lookup never waits. The sector and
-hold comparisons register on that cycle, while the lookup's address holds. A
-store record, the atomic or a frozen write-back that holds the sector index,
-as in read selection, excludes every merge. A store that arrives on the
-sampled cycle or later reaches only reads allocated before it, which need not
-see it. A merge takes no slot that the hit path holds in stages 2 to 4: the
-sampled comparison leaves out the slots it will hold on the response cycle,
-so the hit path answers those slots itself. A shadow lookup's row answers
-nothing. When both lookups miss and the read attaches to an older
-endpoint, the merged loads attach with it. A direct GetS already owns its
-slot when the shadow reply arrives, so that reply makes no attachment.
-The attached loads that a grant answers are outside the hit path (lookup
-and acquire merges exclude hit-path slots, and stage-1 early attachments
-suppress the hit-port offer).
-
-A fatal stop reaches the L1D controller through one flop and takes effect on
-the cycle after it rises, so no selection or capture enable starts at the
-fatal logic. The CPU's retirement stop takes effect on the cycle after the
-failure. An endpoint accepts every acquisition while idle, so the
-controller reads the endpoint's idle state for acceptance. The lookup address,
-selected read slot and grant payload have no reset and capture on every Idle
-cycle, because nothing reads them until a selection leaves Idle. The lookup
-address is prepared for both values of the store head's readiness, which
-selects between them last; in that readiness, the gather hold, endpoint 0's
-write-back credit and the head's write-back address comparison join the terms
-read directly from registers in one final step. In each
-prepared address the read address joins last: the priority conditions above a
-read are prepared separately, so read eligibility controls that selection
-without passing through the non-read address priority chain. Read eligibility
-and SC readiness both take the grant selection last. The phase and the
-operation that the Idle selection assigns are prepared the same way, from
-every source except the store head's readiness and the read selector's found
-output, which select last. A ready head on its turn takes the store operation,
-and a found read the read operation: a credited read turn ahead of the head,
-an ordinary read turn only without a ready head. Both late signals enter one
-final selection at the operation register's input, and their Lookup phase is
-the controller's last assignment to the phase.
-
-On Xilinx, the controller computes the store miss, multi-endpoint read miss
-and Acquire hold decisions in parallel with the other phase transitions.
-Each can contribute only Acquire or Idle. Idle encodes zero, so these
-decisions combine with the separately prepared Idle selection and the
-remaining transitions by bitwise OR before the final phase selector.
-
-Each read slot's kind registers on its allocation edge, so selection reads the
-slot's kind without selecting from the buffered payload. Each slot has a local
-data-source selection for the hit path, array row, grant and local atomic
-image. Controller answers take priority over the hit path, which takes priority
-over a failed-read clear.
-
-Ready read slots share one response register in circular slot order. Each
-selection advances the pointer past that slot. When the response register can
-accept and no buffered ready read is waiting, a stage-3 hit-path hit, a fill
-answer or a controller hit loads the response register directly and retires its
-slot in `coherence_read_flags` on the same edge, bypassing `rd_data_q` and
-`rd_ready_q`; otherwise it stages into `rd_data_q` and `rd_ready_q` (via stage
-4 for a hit-path hit) and drains in circular slot order. Once a slot is
-continuously ready, at most seven other buffered selections and one
-response already in the output register can precede its transfer.
-A bypass into an empty register leaves the circular pointer unchanged.
-With backpressure, the bypassed ID can be consumed, reused and selected
-again before the waiter. While any ready slot waits, no new bypass can
-enter the register. Each buffered selection moves the pointer past its
-winner, so no ID can pass the waiter twice from the buffer. Backpressure
-can extend the wait in cycles.
-Grant answers, merged answers and read-hit answers use this same order.
-
-Read status uses per-slot masks for allocation, response transfer, lookup
-results, merges and grant completion. Completion and miss sets dominate allocation
-clears. Allocation sets dominate response clears of valid bits. A failed
-read completes on the cycle after its grant, from registers that hold its slot
-and error bit, and its waiters' waits end on the same cycle. Each valid bit
-is the OR of its allocation and the old valid bit after response clearing.
-The allocation mask is decoded in parallel with the response. For miss,
-ready and error bits, the allocation pulse selects between outcomes computed
-with and without allocation.
-Lookup history and wait flags also compute their updates with and without
-allocation. Allocation clears lookup history and, with multiple request
-endpoints, the wait flag. These clears take priority over lookup and wait
-attachment updates on the same edge. The attachment endpoint and release flag
-capture independently of this clear.
-
-`coherence_read_stream` tracks four independent ascending streams (with tree
-pseudo-LRU replacement and round-robin emission) from CPU permission lookups.
-Three adjacent ordinary load misses confirm a stream. Before confirmation, an
-adjacent miss advances the seed and an adjacent hit leaves it unchanged. Demand
-hits and misses on the next sector advance a confirmed stream; a nonadjacent
-miss allocates a free stream or replaces the pseudo-LRU victim.
-Repeated accesses and retry lookups do not advance a stream. Look-ahead stays
-within eight sectors and within the current 4 KiB physical page.
-`STREAM_PREFETCH` defaults to zero in the generic L1D. The hart's cached
-window is the Normal DDR PMA region, and the hart enables look-ahead when
-both ends of that window are page aligned.
-
-At most four of the highest-numbered load endpoints carry speculative GetS
-requests when at least six endpoints are configured (two with four or five
-endpoints, one with three; smaller caches disable look-ahead).
-Demand may use every load endpoint. Eligible foreground work precedes hint
-selection. Registered hints check live acquisitions, every valid store record,
-a waiting `cbo.zero` twin and
-frozen dirty writebacks, with conflicts rechecked before acquisition.
-The recheck reads a registered comparison, and any offered probe excludes the
-hint. A store that arrives on the acquisition edge or the edge before it is
-not compared. It waits for the endpoint like any store that arrives while the
-endpoint is live.
-Nonzero endpoints receive GetS payloads with zero write masks for demand
-loads and speculative hints. A borrowed endpoint receives GetM or GetMZero
-with the store record's byte mask, for a look-ahead store or an eligible
-head store. Demand size and offset follow the selected load. Endpoint zero
-serves head store, LR, AMO and SC acquisitions, and loads when it is the
-only endpoint.
-Only the speculative endpoint pool uses the conditional hint acceptance
-guard. Endpoint zero and the demand-only endpoints use demand admission.
-The hint and selected lookup have separate comparisons against live ownership.
-The registered lookup comparison qualifies the tag decision and endpoint
-acceptance. Only the prefetch can start an acquisition or a writeback while it
-runs, so that comparison covers live ownership at acceptance.
-A speculative tag decision checks the page and look-ahead window. The selected
-address and demand frontier stay fixed through acquisition, which checks
-cancellation at endpoint acceptance.
-A resident hint needs no acquisition and leaves the sector's replacement
-state unchanged. Accepted speculative identity lasts through U, including
-when a CPU load attaches to the endpoint.
-
-Speculative grants install Shared data through the ordinary victim and
-probe service. They own no read ID. In its first lookup cycle a speculative
-grant answers the ordinary loads attached to its endpoint; an attached LR
-repeats permission lookup after installation. A clean speculative read error
-is disposed through C and U; an attached demand then retries and determines
-its own result. Dirty
-writeback errors are fatal. Registered admitted LR or AMO work, selected
-atomics, SC, local maintenance, reset and fatal stop cancel unaccepted hints.
-A hint offered to its endpoint on the cycle a fatal stop rises is accepted,
-because the stop takes effect on the next cycle.
-One hint may be accepted on the LR or AMO admission edge. Its endpoint owns
-the request through D, G, C and U, including channel backpressure. LR may attach to a speculative
-fill; home AMO and SC acquisitions and local maintenance use the endpoint
-drain rules.
-
-An L1D grant belongs to a live request endpoint. Its endpoint compares the
-grant's full address in parallel byte groups before qualifying acceptance
-with the request identity and opcode. A partial final byte is included.
-SC acceptance requires
-endpoint 0 to be idle and excludes a selected grant. Grant processing and
-SC acceptance are mutually exclusive. Probe capture and service own local arbitration through R
-acceptance. A probe page filter answer owns it only in its Lookup cycle.
-Invalidation admission starts on P capture and keeps the captured
-address until the CPU accepts admission. Ready grants, writes and maintenance request one local selection
-edge after R acceptance. An eligible read requests a turn after three completed
-probe replies. A filter answer that R accepts after its Lookup cycle while another
-probe waits on P gives the same turn, so a held P and a slow R cannot pass over
-ready local work. A stopped controller gives no turn. Grants and atomic writes take priority within that turn. A waiting data read
-can use the turn between hit-store installations. A selected local operation
-completes its array service before P is accepted. A local Modified atomic holds
-service from lookup through write installation and a registered release edge.
-This includes SC result consumption and retirement. Resource retries and home
-permission waits release the probe port. A withdrawn local offer releases its
-turn after one edge.
-The array uses the highest matching valid way for hit state and modified-only
-data service, including a matching way in the replacement exclusion mask.
-A miss has no modified hit. Skip-on-hit suppresses hit data even for a
-modified-only request; a maintenance visit always reads its selected row.
-Read-slot address, size and tag writes pass through a one-record buffer. The
-buffer captures the payload and a slot mask each cycle. Reset clears the slot
-mask through its data input. The mask identifies the allocated slot and is zero
-without an allocation. It qualifies forwarding and writes to the slot storage.
-The forwarding mux makes each allocation visible on the allocation edge. Each
-slot keeps its allocated payload until reset or another allocation to that
-slot.
-Allocation marks an empty slot valid. Controller read eligibility compares
-each physical slot with pending, atomic and frozen
-writeback sectors on 18 sector index bits. An alias waits for its holder like
-a match, and holders do not wait for reads. The comparisons use the stored slot addresses and the
-buffered allocation's address, and the slot mask selects between their
-results. Availability and load-miss demand prepare waiting status and retry
-credits before applying ownership and address exclusion. Each slot prepares
-its stored-address and buffered-write candidates; groups of three reduce
-candidate presence and load-miss demand. Circular priority selects a qualified
-slot and its address.
-Sector comparisons use six three-bit equality groups followed by two halves
-and a balanced holder reduction. Circular priority prepares the winner for
-both outcomes of the shared buffered-address exclusion. Each slot compares
-its circular precedence with the other slots in groups of three. The index
-and address use balanced one-hot reductions; the buffered-address exclusion
-selects between the prepared results. Native LUTs preserve these bounded
-reductions and the selector's module boundary.
-The acquisition endpoint similarly prepares both grant-presence outcomes
-before selecting its update. An owed zero twin and a credited read turn hold
-that endpoint, and a returning twin lookup leaves it unchanged. Twin address
-selection stays ahead of grant selection.
-Loads also have a hit path beside the controller. In the cycle after a load
-arrives, the L1D offers it to the array's hit port from registers, unless a
-probe is in service, an owner holds its slot, or a holder blocks the read.
-On the first offer, an aligned ordinary load can pass buffered stores
-to disjoint words in its sector. The L1D samples the word conflicts on
-arrival and keeps the sector hold if a store push or zero-twin allocation
-could change them on the same edge. Atomic owners, frozen writebacks
-and pending zero twins still block the sector. Attachments, misses, merges
-and controller retries keep their sector checks through the masked write.
-A bank refusal during a non-read controller lookup keeps the offer for another
-attempt if no new load arrives. A refusal during a read lookup falls back to
-the controller, so delayed hit-path retries do not add shadow lookups to
-multi-stream read selection. A new load replaces a retained offer; the older load
-remains in the read queue. An allocated store, a pending zero twin or a
-writeback holding its sector blocks the retained offer, which then falls back
-to the controller.
-A hit on an immediately accepted offer bypasses `o_hp_dword` straight to the
-read output register three cycles after arrival when it can accept and no
-buffered ready read waits, retiring the slot directly; otherwise it advances to
-stage 4 (`o_hp_data`) and completes the slot four cycles after arrival, leaving
-like any other ready read. Retained offers start that pipeline when the hit
-port accepts them. Both stage-3 hits and stage-4 slots are excluded from read
-selection. A buffered store miss (while a 6-bit confidence counter stays in
-32..63: reset and reloaded to 63 on stage-3 hits, decremented by 1 on stage-3
-misses while a store miss is pending down to a floor at 31), four or more
-occupied store records, or a live store miss with at least two buffered store records
-(as of the previous cycle) also leaves out the load at stage 1, including a
-retained offer, and the stage-2 slot, leaving the controller available for
-store lookups and grants instead of taking shadow lookups ahead of the store
-work. Read eligibility also feeds the registered read priority. A dropped offer
-or an unselected stage-3 miss returns the load to ordinary read selection.
-A controller read selected while the hit path holds it gets a shadow
-lookup. It reads tags only, leaves replacement state alone and answers
-nothing if either lookup hits.
-
-When Idle selects the same load as the hit port, the two tag reads have
-no intervening array write. With multiple endpoints the controller can
-select a free load endpoint in Lookup and admit GetS on the stage-3 miss.
-D then presents four clocks after an idle load arrives, two clocks sooner.
-The shadow reply still counts the miss. It cannot acquire again or attach
-the read to itself. A conflicting live endpoint, buffered or incoming store,
-probe, drain, atomic, maintenance request or grant retry keeps the normal
-path. An adjacent read offer, a new allocation in Lookup or an older hit-port
-answer also keeps the original merge opportunity. An earlier hit-port miss
-never authorizes a later request.
-Hit-path hits train the stream detector through two entries on its second
-input, which it compares apart from the controller's load reports and takes
-in cycles without one; a hit only advances a confirmed stream, and one that
-finds both entries full is dropped.
-There are no E grants, silent upgrades or sharer hints.
-The L1D has eight read slots and `L1D_NUM_MSHR` request endpoints.
-The home has `L2_NUM_MSHR` fills and `L2_NUM_WB` victim write slots.
-The CPU permits 1 to 16 fills with one or two L1D endpoints, and 2 to 16
-with three or more. Each fill has three read waiter seats, a count no parameter
-sets. `L2_PREFETCH`, `L2_PREFETCH_DISTANCE`, `L2_PREFETCH_INFLIGHT`,
-`L2_VECTOR_PREFETCH_INFLIGHT` and `L2_VECTOR_CROSS_PAGE` configure the home's
-prefetcher (see The home's prefetcher).
-
-L1D performance events count scalar CPU requests. CPU reads count at their
-first permission lookup; a read that the hit path answers counts as an access
-and a hit when it is answered, and its shadow lookup adds nothing. A merged
-load without an earlier lookup counts as an access at its merge: a hit when
-the row answers it, a miss when it attaches. Its events wait for a cycle
-without another access event. The serializer captures merge identities and
-the outstanding count together. It tracks how many deferred hits resolved
-under a miss at that lookup and emits those hits first among deferred hits.
-When hits from two lookups are pending, a counter read can include a newer
-hit under a miss while an older hit with no miss outstanding still waits.
-A later miss or completion leaves their classification unchanged. The
-outstanding count continues to sample each cycle independently. Slot reuse
-preserves captured events, and reset clears both captured and owed events.
-The first write in a record counts at its first permission lookup, or at its
-reused Modified write when consecutive store reuse skips that lookup (unless
-a lookahead already counted the record). Each additional write combined by
-the L1D counts as an access and a buffer hit
-on acceptance, even before permission arrives. With the post-commit
-write buffer, the L1D sees drain writes. Stores that merge into a single
-drain contribute one write to this accounting. Cached SC
-counts its first definitive classification: a Modified hit, including a failed
-reservation, is a hit; a home acquisition is a permission miss. A first store
-to S requires permission and counts as a miss. AMOs on Modified sectors count
-as hits; other AMOs count as permission misses. Repeated lookups, probes,
-speculative lookups and maintenance do not add demand events. Outstanding misses include unresolved
-read misses, acquired store records, the head store waiting to acquire after
-a miss, and a home SC until its result is presented. A failed SC waiting
-for endpoint release has already resolved. L2 events
-count shared demand lookups, the L1D's speculative GetS lookups, prefetch
-lookups and non-maintenance PutM lookups. Private writeback events include
-speculative fills that evict dirty sectors. Its fill count, prefetch fills
-included, is at most `L2_NUM_MSHR`. The home counts a conflict when work in
-progress blocks the requested line or the selected way of an otherwise
-eligible fill. A maintenance hit uses the requested line as its selected way.
-A PutM holding a victim can therefore count both a conflict and a slot-full
-stall on the same demand retry. A hit that can proceed beside a PutM to the
-other sector counts neither. Prefetch and maintenance follow the same
-conflict rule. Demand slot-full stalls exclude both. A clean that retries
-solely because no writeback slot is free counts neither stall. A DMA write
-miss contributes a write-fill event. Probe data merges add no demand.
-Events are registered at their source and use the cache-counter ABI.
-
-The refill pulses count line reads rather than lookup misses. The L1I
-counts allocations that fetch data from below, including the fetch
-provider's next-line requests. The home counts each memory read at its
-acceptance handshake, even if the read later fails or service stops before
-acceptance. It classifies the read by the request that allocated the fill;
-a demand joining a prefetch fill does not change its class. Zero fills send
-no read. The coherent L1D leaves both refill fields zero. These events feed
-the alternate HPM selectors described in the
-[counter guide](../../cpu_and_mem/cpu/cpu_ooo/perf/README.md).
-
-The generic `frost_cache` interface has no prefetch tag. Every allocation
-that fetches a line contributes to `fill`, including stream-prefetch reads
-in the generic cluster's L2 with `L2_PREFETCH`; `fill_prefetch` stays zero.
-The SoC's L2 HPM events come from the coherence home, which distinguishes
-prefetch requests from demand.
-
-The hart uses source 0 and classes 0, 1 and 2 for data, instruction and walker
-requests. The data class has one request identity per L1D endpoint, IDs 0
-to `L1D_NUM_MSHR - 1`. The instruction and walker classes each use IDs 0
-and 1 for two bridge slots. Each IF slot saves its L1I MSHR ID separately
-from its coherent identity. IF and PTW data and errors register at G, after the
-home has merged dirty probe data. Each slot completes C and U independently
-of its reader response and accepts another request only after U. The IF and PTW
-slots share `coherent_hart_cache`'s D and C arbiters with the L1D endpoints and
-the Zicbom requester (the D arbiter passes through when idle and latches on
-backpressure; the C arbiter is staged), and each class returns at most one
-response per cycle.
-Their G readiness uses the registered phase and full q match. The home admits
-at most one live request per q and returns that request's address in G.
-An assertion checks the address of every accepted grant.
-`coherence_line_bridge` defaults to a response after U for other users.
-
-Source 2 and class 3 identify
-DMA, whose four-bit ingress ID occupies q.id. `coherence_dma_ingress` has
-`SLOTS` admission credits, eight in the cluster, and holds each opaque ID
-until its slot frees. It presents requests in acceptance order without waiting for earlier
-grants or releases. Each slot independently owns its request, grant, completion,
-release and external response. G matches a slot by q alone: every live slot's q holds the
-ingress's source, class and epoch 0 with a distinct ID. U also matches the
-granted tid. An assertion checks that a matched G or U carries its slot's
-address and a G its grant opcode. A slot offers C from the cycle after its G, and a fair
-arbiter captures the selected slot's C metadata and holds its presentation. A
-read's G carries its final data, so the read becomes eligible to respond on the
-cycle after its G and pulses its registered response from two cycles after G; a
-write responds on the cycle after its U. One response goes out per cycle, the U's slot first,
-so no response comes later than the cycle after its U. A slot and its opaque ID
-return at the later of the response edge and the U.
-Different sectors can complete out of order. The AXI bridge buffers read lines
-by ID and presents AXI read beats and write responses in burst order.
-
-Fatal stop immediately lowers the ingress's request ready and prevents it
-from starting another D offer. A D already waiting for ready keeps its valid
-and payload until acceptance or reset. The cluster arbiter can already hold
-that packet, and the home can take it on the first stop edge. In that case
-the ingress advances the head to Sent on the same edge. The remaining
-queued requests wait for reset.
-
-Stop leaves G, C, U and the response register active for existing slots.
-A read grant supplies the final data and error status. A write becomes
-eligible on release. The ingress still sends each eligible response once
-with its original ID, even if stop coincides with selection or the pulse
-itself. Reset cancels any work still outstanding.
-
-Channel arbiters capture the payload with the selected input and hold both
-through a stalled presentation.
-The home's probe, tag, update and PutAck arbiters use their captured
-selection for validity. Each selected source holds its offer through acceptance.
-An idle engine that receives `i_work_valid` without an error offers its tag
-lookup on that dispatch cycle and holds the offer in `Lookup` until the tag
-arbiter accepts it. With `PARALLEL_READ`, an engine lookup that needs data
-requests a parallel read of its set's ways (`i_req_spec`), while a prefetch,
-`DMAWrite`, or Zicbom (`CleanBlock`, `FlushBlock`, `InvalBlock`) lookup reads
-tags alone on both the tag-arbiter path and the `FAST_TAG_LAUNCH` direct-launch
-path; a resident decision that needs data takes the parallel read
-(`o_take_spec` / `i_resp_keep`) and skips the row-read port. A hit service with
-no probe (`GetS`, `LoadReserved`, `GetM`, `GetMZero`) offers a quick result in
-the cycle its row data arrives and enters `Result` holding the same payload. Its data valid is one flop, the array's registered
-data valid for its token (`o_read_valid_onehot`), and its phase alone selects
-the arriving sector for the result, so the arrival reaches only its offer.
-Every offering engine's result is taken on its offer cycle: an engine's ready
-is its offer, its registered slot match (`o_result_match`, set for every
-offering engine, which the completions check against the slot table) and the
-home's run flop. The completions take each engine's offer and result directly
-(`RESULT_BY_ENGINE`): result buffer e belongs to engine e and loads its
-engine's offer while it holds no ready result, and each slot's result state
-reads the offers and the engines' registered matches, never a decode of a
-result's tid or a choice among the offers. The home presents the lowest
-offering engine's result, which an idle grant register loads on its offer's
-edge (a ready buffer's grant goes first), so a quick hit's grant loads on its
-arrival edge; the other offers wait ready in their buffers, which the grant
-register serves in rotation. Each engine registers its result handshake
-(`result_taken_q`) and leaves `Result` on the next cycle, offering nothing
-meanwhile, so the handshake loads one flop per engine rather than the
-engine's phase and write-data enables. An idle grant register loads on every
-cycle (a ready buffer's grant, else the presented result) and is selected
-when a buffer is ready or an engine offers.
-A stop reaches the home through one flop. A home failure stops the home on
-the edge that sets its fatal indication, and the fatal stop input takes effect
-on the cycle after it rises. The stop suppresses probe and PutAck validity and
-further array requests. Internal home and engine state changes are qualified
-by that stop alone, because reset clears every register they update.
-Read arbitration selects pending read offers with its held one-hot mask in
-four-port groups, then combines the group results.
-Home stop clears its unaccepted selection. Accepted reads keep their tokens
-through physical completion. A local fatal transition cancels an unaccepted
-read.
-
-The home admits twenty-four requests with distinct identities: twenty
-hart and DMA requests, and four prefetches in four slots kept for them, so
-neither kind waits for the other's capacity. Eight engines
-share their image storage with the result credits. An engine hands its image
-to completion ownership before G. A ninth result buffer, the forward buffer,
-holds a fill's forwarded result, and its sector waits in a register of the
-home. An idle grant register captures an accepted
-result directly when no older result awaits selection; otherwise it takes the
-next waiting result in rotation over the nine result buffers, whose stored
-tid names the slot. The grant register presents G while it holds a grant. G
-acceptance returns that image credit; the identity and physical way pin last
-through U. Each request waits for
-earlier requests to the same 32-byte sector: for a hart request's U, and for a
-DMA request's result. A DMA requester keeps no copy, and its result follows its
-probe service and array update, so its G, C and U order nothing after it. A
-prefetch changes nothing a client sees, so it neither waits for nor orders
-other requests.
-
-With `FAST_D` the home has a second D port, which takes the hart cache's
-demands on the cycle they are presented (`coherence_d_fast_path`). Its
-readiness, `o_fast_ready`, reads registers only: the home is running, a main
-slot is free, no work is selected or eligible and, with `FAST_TAG_LAUNCH`, an
-engine buffer is free. A demand presented while it is set takes the lowest free
-main slot on that edge without the D port's checks, which the requester's
-contract replaces: a legal hart demand, never `DMAWrite`, whose identity no live
-slot holds (simulation checks each one). A free slot's order state
-(predecessors, CMO dependence, no-fill mark) is cleared on every cycle, so the
-demand takes none on its admission edge, and on the next cycle the completions
-capture its order and its CMO dependence from the registered request. With `FAST_TAG_LAUNCH` the demand is also
-selected on its admission edge. A comparison of fifteen block-address bits
-with each live, unhanded main slot, registered on that edge in groups of five,
-holds for every earlier request that orders it; any group cancels the dispatch
-and the selection on the next cycle, and the demand then waits in the table
-with its exact order (without `FAST_TAG_LAUNCH` the group keeps the slot out of
-the table's eligibility for that cycle). No work is dispatched on the cycle
-after a fast admission but the demand itself, so the no-fill marks it sets on
-live prefetches of its block, also on that cycle, precede every prefetch
-dispatch. Write data and byte masks follow every header by one cycle
-(`D_DATA_LATE`).
-
-The coherent L2 hashes its set index with `coherence_l2_index.svh`. For
-`S = log2(sets)`, `W = log2(ways)` and `O = log2(line bytes)`, index bit `i`
-is address bit `O+i` XOR address bit `O+2*S+W-1-i`; a bit beyond the physical
-address width contributes zero. Bits above the whole cache capacity change
-the upper set bits, spreading streams separated by a cache-sized stride.
-Addresses within one aligned capacity-sized region retain their set relationships.
-The tag remains the full physical address above `O+S`. XORing the same mask into a stored
-set recovers the physical index for queries, victims, probes and writebacks.
-Capacity, associativity and line sizes are unchanged.
-
-The home, array ports and hazards, completion pins, and L1D store-ordering
-checks use this same mapping. L1D's own tag and data arrays retain their
-original index. The prefetch agent, directory and probe engines carry
-physical line or sector addresses; they need no address translation.
-
-`coherence_home_array` has separate tag-decision, data-read and masked-update
-ports. Each request carries a response token, and the read data's valid is
-also registered per token (`o_read_valid_onehot`). With `ULTRA` and without
-`FROST_SRAM_MACROS`, and with `TAG_READ_LATENCY + 2 <= DATA_READ_LATENCY`,
-the data array has a bank per way, indexed by set, and a
-lookup with `i_req_spec` reads every way of its set on its acceptance cycle
-while no data write of that set is in the write pipeline or on offer.
-An unresolved parallel-read stage blocks data writes to its set until the
-response keeps the selected way (`i_resp_keep`), drops the read, or the stage
-expires.
-An open parallel read can be kept only before stage `DATA_READ_LATENCY`.
-`o_resp_spec` is restricted to open stages `0` through `DATA_READ_LATENCY - 1`;
-an open read at output stage `DATA_READ_LATENCY` has no successor, produces no
-valid data, and drops. Reaching stage `DATA_READ_LATENCY` open requires a
-stalled Reply. The home drives response ready with `run`, which stays low after
-a stop until reset clears the read pipeline. A clocked assertion checks that
-the home never keeps an open read at the output stage.
-The home control proofs check the keep invariant with `p_keep_before_final`
-in the composed home, where a stop holds until reset.
-In `ULTRA` builds without `FROST_SRAM_MACROS`, way selection reads the tag
-RAM's fabric output register on the final tag-read cycle and presents the
-response on the following cycle. Block-RAM and SRAM-macro builds use a single
-`{way, set}` data array read after the decision and a registered `Select` cycle.
-Replacement state changes when the consumer claims a tag decision. An
-available miss response selects an unpinned way. Way claims enter through the
-tag response port. Put and writeback address hazards are checked at response
-acceptance. Tag updates exclude an unresolved lookup of the same physical
-packed row. A pending tag update blocks further lookups to that row until the
-update is accepted. Data hazards cover the read sample and the write input
-registers through completion. Contending reads and writes alternate service
-while prior operations drain. Masked updates preserve sibling sectors.
-The capture proofs leave RAM outputs free, so the array's byte proofs cover
-row and bank addresses by checking the returned bytes.
-
-The D channel's `non_alloc` hint steers streaming DMA misses to way 0.
-A single held pin makes the miss retry. If a hit pins way 0 in the same
-hashed set after the request's first tag decision, the completion slot
-remembers that event until Release. Subsequent dispatches of that request
-use normal replacement, so alternating hits cannot keep an otherwise
-available way idle indefinitely. An attempt already in flight keeps its
-placement policy. The single-way configuration has no alternative way.
-
-Hits always use their resident way. All attempts respect completion pins,
-active fills, puts and victim conflicts. Streaming DMA reads and writes
-probe private caches and merge dirty bytes just like allocating requests.
-Misses still fetch and install cache lines.
-
-`L2_NUM_MSHR` fill controls own memory-read IDs 0 to `L2_NUM_MSHR - 1`. A
-fill has three read waiter seats. A demand fill's primary request, the
-request whose decision allocated it, takes the first; a prefetch's fill
-starts with none. Parked requests release their engine and
-image credit. A request waiting for a way or resource retries from completion
-metadata. A reader admitted behind a management request to the same home
-line waits for predecessor release before taking a waiter seat. This lets
-the earlier fill give up its way so the management request can recall it.
-
-A primary GetS, LoadReserved, GetM or GetMZero, whose hit service would read
-the row and send no probe, is granted from the fill's line (Zicbom CMOs also
-return GrantAck through the forward buffer; see Zicbom write-back). Once the fill holds its
-line and its victim handling has let the install begin, the fill offers the
-primary's sector; fills that may forward take turns. The selector forms its
-blockers in groups of three ready/preferred pairs before reducing the groups.
-Each fill records its primary's identity at allocation, so the forward's
-result comes from the fill's registers. The completion table accepts the
-forward while its forward buffer is free: the primary's slot leaves its seat
-and takes its result, its completion pin on the fill's way and the forward
-buffer on one edge, and its G follows as any buffered result's.
-The fill blocks its whole line until the install completes, so a
-PutM, a probe or a replacement of the line waits for the install, and the
-G can precede it. Every other primary, and every waiter, takes the path
-below.
-
-A successful fill wakes its waiters on the cycle after the array
-accepts its installation update, and admits no waiters from then on. The
-wake leaves out a primary that waits for its forward; that primary keeps its
-seat, and the fill its line, until the forward is accepted. A waiter
-whose tag decision precedes the installation's completion finds the fill
-blocking its line and retries without parking. Waiters reenter array and probe
-service in sector order and sample the current resident bytes.
-A successful fill's way pin lasts until its install completes and its final
-waiter, or its forwarded primary, has taken a completion pin. A failed fill
-wakes every seat, its primary included, with the error, transfers its error
-to completion metadata and releases its control before the waiters dispatch
-in sector order.
-
-Fill waiter ranks are independent of the available-seat count. A balanced
-prefix network counts up to three eligible entries before each candidate. Each
-fill stores its occupied seat count beside the seat mask. Allocation, joining
-readers, handoff, a forward and error cleanup update both on the same edge.
-Seat joins, retirements and error cleanup keep their priority over allocation.
-The mask prepares the allocation and non-allocation outcomes before selecting
-between them. Whether a decision is a reader that can join a fill is the
-decision's last term to settle, so each fill's added seats and their count, its
-mask and the parked set are formed for both values of that term (a fill that is
-ready to join reserves the joining seat in one selection and not in the other),
-and the term selects last. A fill's image takes the memory response or the zero
-fill's clear, through its data input. The clear is registered: it takes effect
-on the edge after the zero fill's allocation, while the fill waits in
-FillMemory or FillRecall and neither installs nor forwards, so the allocation
-decision reaches one flop per fill rather than the image bits. A joining engine
-uses one seat before the queued waiters. Ready work precedes other eligible
-work. Both classes compute their circular priorities independently before
-selecting a one-hot position and an encoded winner. Parking capture and the
-selected-slot mask read the one-hot position directly. The prefetch slots share
-one place in that rotation, after the other slots; it offers a prefetch slot
-chosen in rotation among them on the previous cycle, leaving out the slot being
-dispatched. Work selection captures a one-hot slot mask beside the slot index;
-waiter eligibility and the prefetch offer exclude that registered mask without
-decoding the index. Work selection also captures the selected slot's next
-parking state in groups of two slots beside its slot index. Each group combines
-its park inputs with qualifiers computed independently of those inputs. The
-parking table also combines each park event with precomputed priority and hold
-terms. Dispatch reduces the registered groups four at a time before its final
-selection and stop gate. While a selection is held, the groups follow its
-slot's parking updates and only that slot's group may be set. Idle group values
-are unobserved. A selection captured with a simultaneous fill park is canceled
-before allocating an engine or image credit. The tag decision carries its
-captured query address through conflict and replacement checks. Engine address
-pins exclude only valid victim lines. The write-back comparison also uses
-an invalid way's stored tag. A miss that selects the way retries while a
-write-back of the line named by that tag awaits B. A successful B releases the
-write-back, and a failed B is fatal. Physical way pins and fill claims also
-govern an invalid way's reuse.
-
-Two ordinary PutM controls have frozen payload storage and independent array
-service. The completion table reports all live non-prefetch matches for the
-selected 32-byte sector (`o_put_busy`). Only issued matches (`o_put_issued`)
-hold W. Dispatch or forwarding starts that protection and retry or Release
-ends it. A queued request can wait for a predecessor that needs to drain W.
-A PutM accepted before or alongside dispatch blocks the later tag decision
-through WA. A retry that parks behind a fill still observes the fill's block
-and victim locks. Probes already in service retain their absorption path.
-
-Round-robin arbitration rotates tag decisions, row reads, masked
-updates, probes and acknowledgements; results are taken as they are offered. Once the RAM samples a row,
-a masked update can proceed while its read result travels to the engine.
-An unresolved parallel read holds every way of its set.
-Resident data reads overlap
-probes. Dirty probe bytes override the resident snapshot regardless of arrival
-order; DMA byte enables apply after that merge. The final service edge
-combines every completed input before the masked update or result becomes
-eligible; a write-ack handshake that completes the service selects last
-among the inputs of the DMA merge's enable. Error replies preserve dirty ownership. Probe replies have
-separate ownership from CPU reads, pending stores and PutM presentation.
-A pending probe reply prevents local grant selection until R acceptance,
-except for a probe page filter answer. After its Lookup cycle, Idle can select
-local work while R waits, unless another probe waits on P.
-Grant application requires the private request endpoint to accept the grant.
-ReadOnceIF, ReadOncePTW and DMARead use ProbeSnapshot. It returns the
-installed sector and grants the reader no data-cache permission. A resident
-M sector keeps M. Its first snapshot supplies all 32 bytes and marks the
-tag home-current. The home persists those bytes in L2 before GrantData.
-A repeat snapshot of that version acknowledges M without reading private
-data. Each local data installation clears the bit. A displaced M sector
-needs a PutM only if its installed bytes are owed to the home. A matching
-frozen PutM supplies its full image and keeps its identity through WA.
-Keeping M saves a later successful SC a permission request.
-When the array is ready, a snapshot of newer resident bytes takes
-two data-read clocks and one tag-update clock to mark the sector
-home-current.
-A home replacement or `cbo.clean` that recalls a resident M sector
-uses the same two data-read clocks and one tag-update clock to
-downgrade it to S.
-A store fill that displaces an M victim whose bytes are owed to the
-home takes two clocks to read them and one to freeze them for PutM
-when the writeback slot is ready.
-A ProbeRead of M merges dirty bytes and leaves S. ProbeInvalidate leaves I
-after the CPU cut. CheckSC returns the selected reservation result.
-An ordinary probe starts its tag request on P capture when the array is ready,
-unless the probe page filter's defer mode moves a snapshot or read probe's
-request to Lookup.
-Its reply forms on the edge that applies its state update, or on the lookup
-edge when no state changes, once the required cut is done. A state-only array
-update needs no data-write wait. A held R preserves its payload and prevents
-another P capture.
-The reply's set condition is prepared from the lookup, update and reply phases
-before R readiness clears its valid bit. A simultaneous new reply takes priority
-over acceptance; reset clears the valid bit in its own flop.
-CheckSC samples the reservation after capture.
-Probe lookups read private data only for an M hit. A clean read probe leaves
-the tag and bytes untouched. The first snapshot of an M version, a downgrade
-from M and an invalidation of a resident copy update only the tag.
-
-### Probe page filter
-
-`coherence_l1d_page_filter` lets the L1D answer a ProbeSnapshot, or a
-ProbeRead that recalls a victim (reason Replace, which a `cbo.clean` recall
-also uses), for an absent 4 KiB page without an array lookup. Up to 256 buckets, one
-per set for smaller L1Ds, each count the valid tags of the pages that hash
-to them. The hash folds the page number by XOR,
-so each aligned block of as many pages as buckets takes every bucket once,
-though not in page order (with 256 buckets, pages 255 and 256 take buckets
-255 and 1). The counts follow the array's
-tag write port. A shadow holds each way's validity and bucket, one block RAM
-per way. The tag write reads its set. The next stage takes the replaced
-way's entry, forwarded when the previous edge wrote that way, writes the new
-entry, increments the new bucket and decrements the old. Increments and
-decrements accumulate in two arrays modulo `2**PROBE_FILTER_COUNT_BITS`
-(eight bits by default, which count one fully resident page's 128 sectors
-exactly), so a count is their difference. An increment that would reach the
-modulus sets the bucket's sticky saturation bit, which clears only on reset
-or when no tag is valid, no tag write is in flight and nothing is live. A
-bucket is clear when its count is zero, it has not saturated, no registered
-tag write to it is in flight, and no request endpoint, store record or
-write-back slot holds a sector of a page in it. The L1D asks only from Idle,
-which never updates a tag, so no write on the tag port shares the answer's
-cycle.
-
-The filter's answer reaches only flip-flop inputs. The P ready signal,
-the capture condition and the hit path see no new logic. Defer mode is a register that
-the previous snapshot or read probe's answer sets. A snapshot or victim
-recall captured in defer mode whose bucket is clear is answered by the
-filter. R is valid on the next cycle with ProbeAck, Invalid and no data.
-The controller makes no array request, and the probe never holds off the
-hit path. In defer mode a snapshot or read probe does not launch its lookup at
-capture, so one whose bucket is not clear launches from Lookup a cycle later,
-as a probe captured while the array is busy does. Atomics, an LR
-reservation, maintenance, an owed `cbo.zero` twin and a cut in progress keep
-every probe on the full path. ProbeInvalidate always takes it, with the CPU
-cut that clears L0 entries and reservations. CheckSC takes the full path
-and checks the reservation without starting a cut. Only ordinary Lookup
-requests are suppressed on a fast reply. Idle launches and all three
-write successors still use the array request handshake. A stalled fast
-reply holds every R bit and blocks new probes and write overlap. Independent
-local work can resume after its Lookup cycle. If a stop freezes Lookup,
-the request stays canceled until the controller advances, even if R has
-already accepted the answer.
-
-`PROBE_FILTER` selects the mode, by default from the `FROST_L1D_PROBE_FILTER`
-macro (2). Mode 0 removes the filter. Mode 1 counts what the filter would
-answer without changing any reply or timing. Mode 2 answers. An L1D with one
-set builds no filter. `o_probe_filter_events` pulses `would_skip` for a
-captured probe the filter clears, `skipped` for one it answers and `forced`
-for a captured snapshot or read probe that takes the lookup.
-`coherent_hart_cache` passes them out as `o_l1d_probe_filter_events`, which
-no hardware performance counter selects yet. Simulation prints the totals at
-the end of a run.
-
-Every M sector has a resident L2 merge destination, or a fill that blocks
-its line until the destination is installed. Clean S and L0 copies
-may outlive an L2 replacement. Replacement recalls every victim sector
-without a directory hint, merges dirty replies, and freezes the complete
-victim image before reusing its row. A valid victim reserves one of the
-`L2_NUM_WB` (four by default) writeback slots before its first recall. Detached
-writes use memory IDs `16` through `16 + L2_NUM_WB - 1` (16 through 19 by default).
-The physical address stays locked until
-a successful memory B response. A failed fill cannot expose the detached
-victim tag. Grants pin their destination through C and U. An absorbed PutM
-keeps its exact slot and epoch until WA cancellation. A completion with no
-pending cancellations becomes eligible for U on the following cycle. A fair
-arbiter holds each U presentation through acceptance. An ordinary PutM
-owns its control through WA. DMA reads collect dirty private data; DMA
-writes merge only their selected bytes after invalidation.
-An L2-resident DMA read with no dirty probe data returns the resident image
-without a data-array write. Fills and dirty replies reach the array before
-the home grants the read.
-A resident DMA write reads the L2 tag and writes its byte enables without
-reading the data array. A dirty probe supplies the complete private sector
-before those byte enables apply. The update preserves bytes outside its mask
-and every byte in the sibling sector. A miss reads the victim and fills the
-requested row before applying the write. GrantAck has zero data.
-
-The home arbitrates held probe packets from engines and fill controls.
-The fatal stop qualifies probe service. The L1D checks probe validity, opcode,
-probe and reply occupancy, the local turn and the registered stop condition
-in parallel with the Idle decode. An eligible invalidation in Idle asserts the
-cut hold on the capture cycle. A resident cut holds it until CutDone.
-While the hold is up, the CPU gives no cached store L0 update permission
-([load queue](../../cpu_and_mem/cpu/tomasulo/load_queue/README.md#cached-stores)),
-so no store makes an L0 entry of the line valid between the cut's L0
-query and its invalidation.
-
-The CPU cut stops local load launches at invalidation-probe capture.
-It does not retire an outstanding GetS. After release a load may attach
-to a miss allocated before the cut if the sector still waits for its grant.
-For example, a GetS held on D during a DMA invalidation enters the home
-after the DMA write has taken its place in the sector order. Both reads
-use the bytes from that ordered grant.
-
-The same attachment is possible at the cache ports during a FlushBlock.
-The home finishes the flush, including the backing write response, before
-granting a GetS ordered behind it. In the issuing hart older loads have
-retired before `cbo.flush` drains and the store queue holds younger loads
-of that block until completion. A discarded read can remain in the table.
-
-The capture address marks matching response owners before
-that edge, preventing an L0 fill or LR reservation from a crossing response.
-An unrelated LR keeps its reservation eligibility.
-Invalidation covers L1D, L0, live read slots, reservations
-and returned-load observations held until retirement. Delayed invalidated
-LR responses cannot establish a reservation, and stale responses cannot
-refill L0. Matching loads that cannot try a local result, or loads blocked
-by a selected atomic, are parked until a holder changes so that unrelated
-rows can issue. Cut admission and replay marking run in parallel with the
-probe's array lookup and state update. The probe reply
-waits for both operations. An admission answer is clean when the CPU holds
-nothing for the line: no L0 entry at its dword indices, no cached load or
-reservation on it, and no live or pending observation of it. A clean cut
-skips the CPU invalidation and its wait: its global issue gate ends at the
-clean answer, since nothing needs replay marking, and its reply still waits
-for the array lookup, the state update and any write-back absorption.
-Otherwise the global issue gate ends after replay marking is effective. In
-both cases the matching-sector gate lasts through reply acceptance.
-
-The atomic guard arms when idle on a candidate whose tag is the valid ROB
-head, unless an entry vetoes it in that cycle. An active guard retires on its
-commit and releases once retired or faulted with the home idle. The guard
-registers those inputs as they arrive, at the end of the ROB head's commit,
-trap and xRET logic, and forms its active and retired outputs from the
-registered values on the next cycle, which equals registering its next state.
-The atomic guard captures the candidate tag while idle and holds it while
-active. Only an active context qualifies the tag.
-
-Cached SC and AMO requests on resident Modified sectors complete locally.
-The L1D checks registered lookup results after older stores have installed,
-with endpoint 0 idle and no same-sector acquisition or frozen writeback.
-It holds the service engine through the read, tagged write, array installation
-and registered release. Probes, grant installation, replacement and maintenance
-wait during that interval. The saved sector image supplies the masked write.
-A local atomic allocates no home identity and sends no C or U.
-A Modified hit blocked by a same-sector endpoint or frozen writeback repeats
-its lookup until that conflict clears. SC retries take priority over reads
-between those lookups, which can delay unrelated array service.
-The atomic address, size and tag are captured at SC acceptance or AMO
-classification. A local AMO also captures its read slot. The owned context
-holds through installation and release.
-
-The CPU arms a tagged ROB-head context before cache presentation. The active,
-unretired context identifies a valid ROB head. Interrupt and debug entry
-cannot cancel that context. Protection ends after both retirement and release.
-A fault in the selected instruction releases the context only after cache
-ownership ends. A completed single step prevents the following atomic from
-acquiring ownership.
-
-Local SC checks its exact physical reservation address and W/D size before
-success. Failure returns one result without a write. Success holds pending-write
-ownership through result delivery, retirement and the tagged SQ write. An
-interrupt or debug drain cannot stall the protected owner's retirement. The
-reservation stays valid through the registered SC write-done pulse and clears
-on the next rising edge when the load queue samples that pulse. The CPU's older-store drain, AMO
-load dependencies and invalidation replay rules order every aq/rl encoding.
-
-All other atomics acquire through the home after draining the endpoints.
-SC checks its reservation after home resource entitlement; a passing CheckSC
-uses a self-ProbeRead to collect dirty data without cancelling its reservation.
-The home lock spans the SC's tagged SQ write or the AMO read/compute/write.
-C reports the completed write. U releases home ownership; CPU protection
-also waits for retirement.
-Clean faults dispose C/U before precise exception entry. Dirty errors hold
-ownership and raise the cluster fatal indication until reset.
-
-Walker reads use ReadOnce.PTW and instruction refills use ReadOnce.IF.
-The home probes the L1D and merges dirty resident or absorbed PutM data into
-its response. FENCE.I and SFENCE.VMA drain older committed stores through
-L1D installation, invalidate L1I and reset the fetch generation. Dirty L1D
-lines can remain resident. L1I drains both MSHRs and pending refill and response
-stages before its invalidation sweep. A pre-fence fill cannot install after
-that sweep. A bridge that already answered its reader can finish C/U after
-fence completion without returning another response. Fence completion also
-waits for instruction-copy writes outside the home through `i_imem_sync_done`.
-FENCE, Device publication and serializer drains include pending committed
-stores and the selected SC write. They do not require all dirty L2
-bytes to reach external memory.
-
-The `coherent_hart_cache` formal target composes its maintenance controller,
-IF/PTW bridges, the walker and the home service engine. Small private-cache
-models represent eight ordered combining records, delayed installation, dirty eviction,
-PutM absorption and two instruction fills that drain during invalidation.
-The driver accepts one, two or four scalar stores before checking maintenance.
-A separate 240-cycle schedule supplies 67 scalar stores and holds installation
-until four of the eight records are occupied (the single-sector model combines
-32 stores per record, so filling all eight records would require 194 stores and
-exceed the 240-cycle maintenance budget; full eight-record occupancy is covered
-directly by `coherence_store_buffer` and `coherence_l1d`). Its final scalar supplies distinct PTE
-bits. The schedule checks store drain, fence completion and the final value
-returned to instruction and page-table consumers.
-Modified hits merge locally; acquisitions merge with captured grant data.
-An independent byte-mask reference checks the installed image. Stores wait
-for pending writeback completion before acquisition or installation. A resident
-sector can be evicted while another store remains buffered. The home contract
-has one entry per IF slot and a third shared by other classes. It preserves
-full identities and same-sector ordering through U while the service engine
-processes requests serially. The proof tracks a stored PTE version
-through the home and the returned IF/PTW data, response IDs, discarded walks
-and access-fault classification. Component targets check array storage,
-endpoint ownership and arbitrary-byte merges.
-Covers exercise discarded responses, two outstanding instruction fills,
-fence completion with an answered IF transaction awaiting U, reused MSHR IDs,
-installation before U, local store hits, partial-store reacquisition, and
-IF/DMA/NIC contention with delayed completions. Store/writeback covers check
-post-fence visibility after ordinary PutM acknowledgement and probe absorption.
-
-### The home's prefetcher
-
-`coherence_prefetch_agent` is the home's source 3, one of four inputs to the
-cluster's D and C arbiters alongside the hart cache, the DMA ingress and the
-hart's line client. Two `l2_stream_prefetcher` tables read a registered copy
-of the home's D acceptance, which adds no load to D readiness. The four data
-streams train on hart 0's class 0 GetS and GetM requests and selected class 3
-DMARead requests, including L2 hits. The two instruction streams train on
-hart 0's ReadOnce.IF refills.
-
-Only the VMU's cached read IDs 2 through 7 can train from class 3. The
-misaligned-access engine uses IDs 0 and 1, and external DMA uses source 2.
-Vector writes do not train the table. Device and uncached transfers bypass
-the line client. To limit redundant lookups on hot streams, the agent samples
-eight accepted VMU reads after reset or a registered memory read event
-(`fill` or `fill_prefetch`). A new event restarts sampling, so prefetch
-refills keep a cold stream advancing even when demands hit. A read accepted
-during a restart uses the previous count. After eight samples an exact
-successor can still advance a confirmed vector entry without creating a
-stream or making new predictions. This keeps the page history through a
-run of hits near a boundary. A sampled advance resumes prediction. Scalar
-and instruction observations have no sample limit.
-
-Two consecutive L2 lines confirm a stream. A second sector of the same
-line counts as a sample but cannot advance the stream. A vector advance
-makes the entry a vector stream. A scalar observation of the current or
-next line clears vector ownership and page history, as does replacement.
-The table requests up to `L2_PREFETCH_DISTANCE` (8) lines ahead, each line
-once while the entry holds the stream.
-
-With `L2_VECTOR_CROSS_PAGE=1`, a vector stream can read into the next
-physical 4 KiB page after two consecutive page transitions. Each transition
-requires a vector read of the last line followed by one of the first line
-of the next page in that stream. The agent checks the cached DDR range
-`[DdrBase, DdrLimit)` before tracking a vector read. The table requires
-room for the entire next page and can speculate at most eight lines into
-it. A prediction grants no permission to a later load. Scalar, instruction
-and component streams always stop at the page boundary.
-
-The home must report room to load a scalar or instruction prediction.
-This registered hint requires more than `PREFETCH_RESERVE` free fills
-and, when the home has multiple write-back slots, at least two free
-slots on the previous cycle. It can defer hits and cold misses too.
-Loaded offers keep their addresses and identities, and the home checks
-allocation at lookup. A lower count of prefetches declined for
-write-back pressure can therefore reflect fewer offers reaching the home.
-A vector candidate checks `L2_VECTOR_PREFETCH_INFLIGHT` (6). The agent
-counts occupied non-maintenance fills plus predictions in the request
-registers and endpoints still awaiting a grant. A fill and its lookup
-can briefly count together. A demand refill and the next seven cycles
-limit the vector candidate to the ordinary data budget and require room.
-
-In a quiet interval, one returned memory read can start the next vector
-lookup while the home installs the line. The agent spaces vector lookups
-by at least `VECTOR_INTERVAL` cycles (15). A return can advance one
-lookup for `RETURN_WINDOW` cycles (8), at most one interval. This keeps
-a burst from spending its lookahead on lines that would find the fill
-slots full. A lookup never guarantees a fill. The home applies its own
-reserve at the allocation decision. A request identity can return well
-before its fill finishes, so six fills can overlap without increasing
-the number of completions. Setting the vector budget to zero selects the
-ordinary room check without pacing.
-
-The instruction table enables `IGNORE_BACKWARD`. A refill up to
-`2 * L2_PREFETCH_DISTANCE - 1` lines behind an entry's last line in the
-same page leaves the entries in place. Refills farther behind can replace
-an entry and train a stream.
-
-Each request goes out through the `coherence_request_endpoint` of its
-identity {3, 3, id}. The data table owns the first `L2_PREFETCH_INFLIGHT`
-identities, 0 to 2 by default, and the instruction table the identity
-after them, 3 by default; each table takes the lowest free identity of its
-own. Held
-arbiters merge the endpoints' D and C offers. An identity stays occupied
-from its D through G, C and U, and returns to its table at U. A predicted
-line that a live identity already holds is dropped and its table id
-returns at once, and the instruction table yields to a data request for
-the same line, so no two live identities hold one line. While a DMA request
-is offered or outstanding, and for seven idle cycles after the last one
-drains, `coherence_prefetch_pause` holds new requests; admitted ones go on.
-Fatal stop blocks training and admission, and occupied identities keep
-their protocol state.
-
-A Prefetch is a line-aligned D with no data, and the home answers it with
-GrantAck after one lookup. A resident line stays as it is: the prefetch takes
-no way pin and sends no probe, read or update; the hit updates replacement
-state as any hit does. An absent line gets a fill only if more than
-`PREFETCH_RESERVE` fills are free (a quarter of `L2_NUM_MSHR` in the
-cluster), at least two ways of the set are available, a valid victim finds
-two free write-back slots, and no hart or DMA request for the block was live
-before the prefetch's dispatch to an engine. A prefetch therefore never takes
-a reserved fill, the last available way or the last write-back slot. In
-every other case, a fill of the block in flight or a blocked block included,
-it completes having done nothing. It never retries, joins a fill or waits for
-one, and it takes no place in the sector order. Its fill starts with no seat
-and does not wait for the identity, which may be released first; demand
-readers that arrive meanwhile take its seats and wake at the install. Prefetch requests use
-normal allocating replacement; the DMA non-allocating way-0 policy does not
-apply to them.
-
-The four prefetch completion slots hold source-3 requests alone. Their
-grants share the result buffers and the grant register with hart grants,
-but the agent takes every G and U for source 3 when it is presented, so the
-cluster returns their readiness for source 3 unconditionally and those slots
-capture their G without it. An error
-response to a prefetch fill frees the fill without an install; the prefetch
-itself completes without an error, demand readers seated on the fill wake
-with the error, and a later demand miss reads the line again.
-
-An engine serving a prefetch protects no victim, and a prefetch slot never
-makes a PutM wait: the completion table's put check leaves the prefetch
-slots out, so the agent's live identities hold no PutM back however long
-they stay. While a PutM is neither accepted nor absorbed, its Modified
-sector keeps a resident L2 merge destination, so a Prefetch of that line
-allocates no fill and creates no owner that blocks W acceptance. Repeated
-Prefetches of the sector therefore cannot keep the PutM from being accepted
-or absorbed. A prefetch fill of another line can take the line as its
-victim; replacement then holds the victim through its recall, which absorbs
-the pending PutM before the row is reused.
-
-The unit benches `coherence_home_completions`, `coherence_home_completions_fast_tag`, `coherence_home`, `coherence_home_fast_tag`, `coherence_home_rowread`, `coherence_home_equal`, `coherence_cluster`, `coherence_cluster_fast_tag`
-and `coherent_cut` cover controller ownership, inclusion, cuts, atomics,
-probe service and the DMA sector handoff, parallel way reads beside set writes
-and back-to-back lookups, UltraRAM row reads after the decision
-(`PARALLEL_READ=0`), direct D selection and direct tag launch into an idle array
-(`FAST_TAG_LAUNCH=1`, default `1` through `HOME_FAST_TAG_LAUNCH` in the platform hierarchy and `0` in standalone home and cluster harnesses), the fast D port in both
-modes (the cluster and prefetch harnesses use `coherence_d_fast_path`), and a primary granted from its
-fill's line before the install completes. Their prefetch cases cover the slot
-partition, the no-fill flag, prefetch fills that install, take a demand seat
-or fail, the fill reserve, the last available way and the last write-back
-slot, PutM beside live prefetches, and a demand that replaces lines held only
-by prefetches. `coherence_prefetch` and `coherence_prefetch_equal` run the
-agent against the home at both line sizes. `coherence_cluster_misses` repeats the cluster cases with three
-L1D request endpoints, including several loads in flight.
-`coherence_l1d_stream_*` checks look-ahead capacity, occupied response IDs,
-resident hints, error disposal, cancellation and atomic drain. With eight
-endpoints it fills all eight store records, starts four store acquisitions
-and services four independent read misses before the head grant. It also sweeps
-PutM acknowledgements across a load or LR lookup and checks that a waiting
-SC acquires its own sector before the read miss retries.
-`coherence_stream_dirty` checks frozen dirty ownership and writeback errors.
-`coherent_stream_order` composes speculative fills with the LQ and ROB to
-check clean invalidation, stale observations and same-address load replay.
-`coherence_cluster_stream` enables look-ahead in the shared cluster cases.
-`coherence_readers` controls grants and releases around the real L1I, fetch
-provider and PTW. It checks overlapping fills, invalidation, discarded fetches
-and walks, errors, reset, fatal stop and reuse of reader IDs before U.
-Its L1I eviction test checks that five successful reads of distinct same-set
-lines evict the target. When the first two refills fail, the target still
-hits after five reads and is evicted on the sixth.
-The whole-SoC program configurations use this hierarchy.
-`coherence_store_buffer` checks the four-record limit, its expiry and reset,
-combining credit, and eight-record full, partial and zero streams during a
-head miss. `coherence_l1d_store_stream` checks ordered store installation,
-combining, independent grants, duplicate-sector exclusion and read turns.
-It checks both overlapping and disjoint loads while a miss holds four
-scattered records. It buffers a successful load grant and an endpoint-zero
-LR error while a `cbo.zero` lower sector installs, and checks that neither
-completes until the owed twin has installed. A completed load grant supplies
-read service between resident stores while another read waits. A head store
-that misses while both write-back slots
-are live acquires on endpoint 0 as soon as one acknowledgement arrives, ahead of
-a younger store that lookahead could otherwise have acquired first. A probe, a
-read demand or a load grant that becomes selectable ends that wait, and a head
-store whose miss finds the free slot held for a waiting load grant returns to
-Idle without waiting.
-`coherence_store_pressure`
-holds both dirty victim slots and delays endpoint releases while ordinary loads
-and probing DMA requests use the production home.
-A second case in this target and its `_link1` variant returns the two held
-writeback acknowledgements on separate DMA grants. It checks that the demand
-miss and ordered stores, including a borrowed store, drain within 320 cycles
-of the first acknowledgement. It then flushes the stores and checks every
-dword in backing memory across the CPU and DMA blocks.
-G and U route by message source identity, splitting source 0 between
-`coherent_hart_cache` and the hart's line client on `port_class == 3 && id <
-HartLineIds`, and routing inside `coherent_hart_cache` by `port_class`. Fair C
-arbiters select among the hart cache, DMA ingress, prefetch agent and
-line-client inputs in the cluster, and among the L1D, instruction, walker and
-Zicbom inputs in `coherent_hart_cache`. Each
-arbiter holds its selection during backpressure and acknowledges only that input.
-Every C source, including each DMA ingress slot, holds its offer until
-acceptance, so these arbiters present their captured selection as C validity.
-The hart's D arbiter (`coherent_hart_cache`) uses `HOLD_VALID=1` and
-`BYPASS_IDLE=1` so an idle arbiter passes a picked hart demand straight through
-on arrival and latches it only on backpressure. In the cluster
-(`coherence_d_fast_path` in `frost_cluster_memory`), that demand reaches the
-home's fast D port on the same cycle while the cluster's registered D arbiter
-holds no selection and the home reports fast room; otherwise it takes that
-arbiter, with the DMA ingress, prefetch agent and line client, whose register
-feeds the home's D port. The arbiter presents its held selection as D validity
-(every D source holds its offer until acceptance). Its payload register loads
-the hart's packet while the hart offers with the rotation's priority, else the
-other sources' pick, which reads none of the hart's signals; while the fast
-port takes such a priority offer, the arbiter latches nothing on that edge (the
-other sources offer again on the next cycle), so the fast port's ready reaches
-only the held selection. Neither port's readiness depends on the hart's live
-packet: the fast port's ready reads home registers only, and the main port's
-ready reads the cluster's registered payload with them.
-
-The `coherence_array_equiv` target checks that the serial array matches,
-output for output on every cycle, a reference array with one data RAM of
-`{way, set}` rows and a replacement RAM written whole, also with hit-port
-reads beside the lookups. The `coherence_array` target checks the hit port's
-tags and bytes against the values written before its read edge, and that the
-port never reads the banks beside a data-reading lookup or a write to its
-set. CI runs the array and controller proofs in `coherence_l1d_overlap`
-to check write completion, physical row exclusion, hit-port draining and
-read ownership. Selecting the target explicitly also checks symbolic
-byte preservation. Two load endpoints return consecutive grants with
-responses held, covering a second tag read during retirement and a same-set
-conflict.
-The `coherence_array_progress` target compares the controllers of two
-arrays with independent load inputs. The `coherence_store_bank` target
-tracks scratch rows through the L1D to masked writes, frozen victims, probe
-replies and load answers.
-
-The `coherence_store_buffer` target proves scalar and byte conservation by
-induction. A 48-cycle saturation case holds an older record while 33 writes
-target one younger byte, then checks the split at 32 contributors and ordered
-drain of all records.
-
-The zero-control BMC also uses three buffer-state facts proved separately
-with free data, reset and handshake inputs: the next pointer is the head plus the count modulo four,
-and occupancy and valid flags agree while no invalid occupancy change has
-occurred since reset. The observer records such a change and disables the
-last two facts afterwards; it constrains no input. The matching component
-cover reaches four occupied records with these facts active. These checks
-are enabled only by `STORE_BUFFER_STATE_LEMMAS` in the formal tasks.
-
-Formal targets `coherence_home_completions`, `coherence_control`, `coherence_array`,
-`coherence_home`, `coherence_prefetch_agent`, `coherence_prefetch_pause`, `coherence_l1d` and `coherent_cpu` check endpoint service,
-representative byte values, bounded controller transitions and CPU ownership.
-The `coherence_l1d` target also runs the L1D with three request endpoints and
-checks that no two live endpoints hold one sector, that no load endpoint is
-live beside a granted home atomic, that the hit path holds valid unanswered
-load slots and answers each at most once, also against grant answers and
-merges, that a lookup of a slot whose hit it holds is a shadow that agrees
-with it, that a local atomic excludes its sector and endpoint
-0 while blocking service, and that a load grant installs with a free WB
-slot. Its eight-endpoint stream tasks check speculative ownership and
-separation from demand response masks, and cover two accepted hints, demand
-attachment and simultaneous LR/AMO admission. Three-endpoint grant-turn covers
-witness used, empty and cancelled opportunities and a held probe reply followed
-by local service. `coherence_read_stream` proves the three-miss confirmation
-rule, cancellation and page-bounded cursor, including simultaneous demand
-advance and hint consumption and advances from its second hit input.
-Separate conflict proofs check both selector values with arbitrary controller
-state. They match the control configurations: one and three endpoints without
-look-ahead, and eight endpoints with look-ahead. Each control task uses its
-matching guarded conflict identity as a lemma. The one-endpoint zero-line,
-full-line and withdrawn-put control tasks and the zero stream line task also
-assume the store buffer's helper lemmas, which relate its occupancy count,
-pointers and valid flags and the single-register copies of the youngest
-record's sector and contributor count to the records; three induction tasks
-prove them on the same models with no assumption. The consumer guards, acquisition window and protocol checks are
-separate assertions.
-Separate bounded tasks check ordered head payload, grant-byte merging
-and array, probe and hit-path bytes in each 64-bit word through 40 cycles with concurrent
-endpoints.
-The `coherence_store_boundary` target composes the SQ, request router, L1D and
-load queue for bounded checks through 80 to 140 cycles. Its four-record cases
-check completion identities and the handoff of accepted stores and protected
-reads. Covers require a younger store grant before the head grant. An
-intervening-load case checks the value between two stores to one address.
-The `coherence_store_home` target connects the L1D and home with delayed memory
-responses. It checks a watched byte through two stores and a probing DMA read
-for sibling sectors, different rows and conflicting home sets. The conflicting
-case preloads the younger row in the home. Its pressure case holds two dirty
-victims and endpoint releases while a load grant and probing DMA request wait.
-The DMA consumer checks demand, grant, completion and release identities.
-Bounded progress assertions require both consumers to finish under the specified
-memory-response schedule.
-Detached victim validity, address and a watched byte are checked by induction
-through B. Cover tasks reach allocation, a delayed B, a blocked refetch,
-successful disposal and a failed B with preserved dirty ownership.
-The controller bounds assume legal channel peers, cut admission within four
-cycles and invalidation acknowledgement within five cycles. They do not bound
-external memory response latency.
-
-### Line-scope cbo.zero
-
-`cbo.zero` zeroes a naturally aligned 64-byte block covering two L1D
-sectors. A cached block sends one write to the L1D, which allocates two
-sector records. With a 64-byte home line, an eligible pair acquires both
-sectors with a single `GetMZero`. When the pair cannot acquire together,
-its records use ordinary acquisitions as needed. With 32-byte home lines
-each sector can acquire its own line with `GetMZero`. A `GetMZero` home
-miss installs dirty zeros without a memory read. An uncached BRAM block
-uses eight 8-byte beats.
-
-**Store queue.** The cached zero uses one SQ completion slot. With the
-write buffer enabled, the SQ is acknowledged on absorption and the buffer
-owns the block until the L1D acknowledges the twin allocation. Without
-the buffer, the SQ receives that L1D acknowledgement directly. Launching
-the write to the L1D invalidates all eight L0 dwords by block index,
-suppresses same-cycle hits and in-flight fills of the block, and clears
-an LR reservation on either sector. The pending entry matches younger
-loads of the whole block without forwarding.
-
-**Store records.** The zero write allocates the lower sector's record, with
-every byte zero and masked, sealed, and marked zero. On the next cycle with a
-free record it allocates the upper sector's record the same way, marked as
-the twin of the lower one, and only then sends the write's done. Between the
-two allocations SQ launch readiness is low, so no store falls between the
-twin and the lower record, and the lower record cannot be selected for
-installation. Sealing keeps every later store out of both records, so each
-holds only the block's zeros. The twin carries no contributor of its own.
-Each record holds its sector against local loads until it installs. The
-twin has no write of its own, so the L1D pulses `o_twin_push` with the twin's
-address as its allocation edge; the CPU counts it as a store push, and the
-load queue's registered same-sector matches see the twin as they see every
-record, one cycle after its push.
-
-**Acquisition.** With 64-byte L2 lines the lower record acquires with
-`GetMZero` when its own twin follows it and no live request endpoint, frozen
-PutM or older record holds the upper sector; otherwise it acquires with `GetM` and
-the twin is an ordinary store record. The next record is its own twin when it
-is a twin whose registered upper flag is set: the flag names the record before
-it as the lower sector of the same 64-byte block and is always clear at the
-head, so a younger lower record in a full eight-record buffer, whose next index
-is the head, does not mistake an older head twin for its waiting twin. Each
-condition is a registered sample, and none can appear while the controller
-serves the record, because only the controller starts acquisitions and freezes
-victims. With 32-byte L2 lines
-each sector is a whole line, so every zero record acquires with `GetMZero` on
-its own. With 64-byte L2 lines a twin never acquires through look-ahead. A lower record may acquire
-through look-ahead under the same conditions, so cold blocks overlap their
-home transactions as ordinary stores do; the older-record condition keeps a
-look-ahead `GetMZero` from holding a sector that an older record still needs.
-The endpoint keeps both sectors reserved until release, even after the twin
-installation frees the records. If the upper sector is evicted while Done
-waits for arbitration, a load miss waits on the store endpoint and looks up
-again after release. A store miss cannot borrow an endpoint or issue a
-look-ahead request for that sector, and prefetches exclude it too. A hit on
-the installed twin still uses the local copy. This exclusion does not depend
-on a bound on Done arbitration.
-
-**Home.** With 64-byte lines a `GetMZero` holds both sectors of its line. It
-waits for every earlier request to either sector, and every later request to
-either sector waits for its U. A `GetMZero` at the lower address leaves an
-upper-sector PutM free to proceed. If an older store evicts that dirty
-sector, a DMA read queued behind the zero cannot hold W. The PutM drains,
-the L1D installs the twin and sends Done, and the DMA read can issue after
-Release to collect the newly installed bytes. With 32-byte lines each
-sector has its own order and grant.
-
-The home otherwise handles a `GetMZero` like a `GetM` except on a miss.
-A `GetMZero` that allocates a fill starts it with its memory read done and
-clears its image on the next edge, so no read is sent. The fill recalls and writes back
-a valid victim as any fill does, installs the line Modified, because only the
-L2 holds the zeros of the upper sector, and forwards the lower sector to its
-primary. Its grant, and a hit's, is `GrantMZero` with 64-byte lines and
-`GrantM` with 32-byte lines. The home's prefetcher does not train on
-`GetMZero`, which never reads memory.
-
-A fully masked store grant or twin with no live read slots captures its dirty
-victim in the write-back slot and installs the replacement on the same edge
-when the array is ready. The victim and replacement images are already held
-separately. The store or twin classification is captured before `Freeze`;
-read occupancy and write-back readiness are checked in `Freeze` itself.
-Other traffic retains the separate installation edge. If the array is busy,
-installation waits in `Update`; completion still waits for the array to finish
-writing. The simultaneous victim transfer invalidates the lookahead owner
-sample until its conflicts are sampled again.
-
-**Installation.** A `GrantMZero` grants Modified permission for both sectors.
-The L1D installs the lower record from the grant, then installs the twin as
-Modified zeros over its whole sector (`TwinOp`), in its resident way or in a
-replaced one, and only then sends the endpoint's Done. The twin installs
-before any other local work, once a write-back slot is free for its victim
-and no frozen PutM holds its sector, as for any store; probes keep their
-priority meanwhile, and a grant for another endpoint stays in that endpoint
-until the twin has installed, since the L1D accepts a grant only on a cycle
-that also starts its `GrantOp`. The twin's fill-promotion check excludes
-the endpoint that owns the twin. A queued grant on another endpoint still
-counts as an uninstalled miss of the twin's set if the sets match.
-A twin whose lower record received
-`GrantM`, or installed on a Modified hit, is an ordinary sealed store record.
-
-**Invariant: each byte of the block is performed once.** The lower sector's
-zeros are performed at the lower record's installation and the upper
-sector's at the twin's, both inside the `GetMZero`'s hold on the line:
-
-- With 64-byte home lines, from endpoint acceptance of `GetMZero(X)` through
-  its Done handshake, the L1D accepts no request for `X + 32`. This includes
-  retries of flushed loads
-  that remain live in the L1D. Its own same-block twin holds the upper sector
-  until installation; an older head twin in a full buffer supplies no such hold.
-- From the `GetMZero`'s dispatch to its U, the home serves no other request
-  to either sector and pins the line's way, so no DMA access, PTW or IF read,
-  probe or replacement observes the L2's zero image or the L1D's sectors
-  before both installations. The L2's zeros become visible only as values the
-  L1D's Modified sectors already hold.
-- The twin installs exactly once. A `GrantMZero` owes the twin that follows
-  the granted lower record; that twin holds only the block's upper zeros, has
-  no endpoint, and is installed by `TwinOp` alone: head store selection and
-  look-ahead skip it while it is owed.
-- A DMA write to the upper sector that the home orders after the `GetMZero`
-  probes the L1D's Modified zeros and merges over them; one ordered before it
-  is complete before the `GetMZero`'s decision. Neither can be overwritten by
-  a later installation of zeros, so the order 0, D, 0 cannot occur.
-
-**Ordering.** Records install in program order at the head, and the twin
-installs before any younger record. Older stores to the block are older
-records, which install first, or combine into older records. Younger stores
-follow the twin, and each younger load waits for its sector record to install.
-Fences, FENCE.I and SFENCE.VMA wait
-for the records to install. A look-ahead `GetMZero` grants permission early
-but writes nothing visible before its records reach the head, as for a
-look-ahead `GetM`. The L1I keeps instruction copies until FENCE.I, as for any
-store.
-
-### Full-line stores
-
-A store stream that writes every byte of a 64-byte block acquires the block
-as a cbo.zero block does: with `GetMZero`, so a home miss fills the line
-without reading memory, and the L1D installs the stores' bytes in both
-sectors before the home releases the line. `FULL_LINE=0` removes the path.
-
-**Full pair.** Two adjacent store records form a full pair when the older one
-holds the block's lower sector with every byte masked and the next one holds
-the same block's upper sector with every byte masked, neither is a zero
-record, and the upper record has not acquired. Each record keeps a registered
-full flag and an upper flag (it holds the upper sector of the block whose
-lower sector the record before it holds; the flag clears when that record
-pops). When the lower record misses, at the head or through look-ahead, it
-acquires with `GetMZero` under the conditions of a lower zero record (no live
-request endpoint, frozen PutM or older record holds the upper sector). On the
-acquisition edge the upper record seals and becomes the lower record's data
-twin, which the twin installation treats as it treats a zero twin: the lower
-record installs from the `GrantMZero` with every byte its own, and `TwinOp`
-installs the twin's bytes over its whole sector before the endpoint's Done.
-With 32-byte home lines every fully masked record acquires with `GetMZero`
-on its own. A pair that is not complete when the lower record's lookup
-classifies it acquires with `GetM` and fills like any other record.
-
-**Gather window.** Idle selects and seals the head as soon as it is ready,
-so without a hold a record would hold one write when it acquires. A plain
-buffer drain sets `i_write_more` when it leaves another dword in the entry
-or a following plain entry is waiting. On the direct path the SQ sets the
-hint when another unsent plain store waits behind it. The L1D keeps a gather
-window open from such a write until the next write, or for three cycles
-without one, and a pair window for twelve cycles after any write. During
-the gather window Idle holds a lone unsealed head unless it is a zero
-record or a full upper sector. During the pair window Idle normally holds
-a full lower head whose upper record is the youngest, unsealed and
-partially written.
-
-Two consecutive full dword writes to offsets 32 and 40, each with
-`i_next_same` set, let Idle begin the lower lookup on the next cycle.
-The last two dwords can then combine into the upper record during the
-lookup. A gap or a partial write can leave bytes uncovered. LookupWait
-checks both masks and ownership of the upper sector before selecting
-`GetMZero`. A miss with an incomplete pair uses `GetM`.
-
-A store continuation stops before a gathering pair even during that burst,
-and look-ahead skips it throughout the pair window (even at full occupancy
-while between store-queue combining claims), and skips the upper
-record of an unacquired full lower record. A hold needs a recent write into a record that can still grow,
-and it ends when the stream moves to another block, a record seals at 32
-contributors, or the writes stop. A hold of the head lasts only while at most
-two records exist, so store credit stays available; a continuation that stops
-before a growing next record holds with up to three, and look-ahead's pair
-wait can hold at full occupancy (eight records) while the pair window stays
-open for the combining credit below to serve the remaining writes of the upper
-sector.
-
-**Combining credit.** Four blocks fill all eight records, so the fourth
-block's upper record could otherwise take only its first write. On the
-buffered path `i_next_same` remains set between drains when the last drain
-left another dword in that entry. On the direct path the SQ registers
-whether its next committed cached plain store matches the last plain
-cached write's sector. Under that claim the store buffer grants credit
-at eight records when the youngest
-record is unsealed, not full, below 30 contributors and not a zero record,
-and at seven records for a write that brings the claim with it. Nothing
-seals the youngest of eight records before that write: Idle and continuation
-seal the head or the record after it, a pair seals only a full upper record,
-and the contributor limit is excluded. With full-line stores a write that
-combines into the youngest record keeps the look-ahead sample.
-
-**Invariant.** As for cbo.zero, each byte of the block is performed once,
-inside the `GetMZero`'s hold on the line, and every byte the L1D installs
-under it comes from a store record: the zero image that a zero fill leaves in
-the L2 is never observed, because the L1D holds both sectors Modified with the
-stores' bytes before the home's U, and DMA, the other hart and L2 replacement
-reach them through probes. Records still install in program order at the head,
-and the two records of a pair are adjacent program-order stores to one block
-with no other store between them. Local loads wait for each record's
-installation as for any record; SC, AMO, LR and maintenance wait for the
-records to drain, which the window cannot delay once writes stop.
-
-### Zicbom write-back
-
-`cbo.clean`, `cbo.flush` and `cbo.inval` act on a naturally aligned 64-byte
-block, one or two home lines, with DRAM behind the memory controller as the
-point of coherence: a clean or flush completes only after the memory write of
-a dirty line has received B, so a later read of the line by any master,
-coherent or not, sees it.
-
-**Requester.** The store queue hands one block at a time to
-`coherence_cmo_agent` in `coherent_hart_cache`, after every older store has
-installed in the L1D (its existing drain condition). The requester sends one
-`CleanBlock`, `FlushBlock` or `InvalBlock` per home line with the identity
-`{hart source, class 3, id 8}` (`CmoId`). It takes the home's `GrantAck`
-and completes the transaction. After the final release it pulses done and
-the store queue can free the entry. Younger stores wait behind it, and younger
-loads of its block wait for it to free. The L1D holds no CMO state: the home reaches every
-L1D copy with probes, as it does for DMA.
-
-For a DDR operand translated through an NC or IO alias, the requester sends
-the real physical block to the home. A flush or invalidate probes each
-32-byte sector at that address, even on an L2 miss. A matching LR reservation
-or L0 copy makes the CPU report the sector held. The L1D waits for the CPU
-to invalidate it before replying to the home. The later store-queue
-invalidation pulse uses the operand's bus address. By that cycle the home
-has already removed the DDR copies and cleared any matching reservation.
-
-**Home.** A CMO holds its home line in the completion table, including
-both sectors when the home line is 64 bytes. Both hits and misses allocate a
-fill control for the target line and a write-back slot. The request parks on
-its primary seat. The fill reads no memory and installs nothing. It
-recalls each sector of its home line, with `ProbeRead` for a clean (Modified copies merge
-their bytes and stay Shared) and `ProbeInvalidate` for a flush or an inval
-(every copy leaves, through the CPU cut: L0 dwords, LR reservations, live
-read slots and returned-load observations), absorbing a pending PutM as a
-victim recall does. A resident line's row and the merged replies form the
-line's image in the write-back slot. At `FillDetach` a dirty image (an L2
-Modified line or merged probe data) freezes the slot and goes to memory for a
-clean or a flush; an inval frees the slot and discards it. A resident line's
-tag is then invalidated. The fill waits in `FillCmo` for the slot's B, then
-offers `GrantAck` through the forward buffer in `FillCmoGrant` and frees when
-the completion table takes it. A line the L2 lacks has no Modified copy, so
-its recall brings no data and the fill writes nothing. A CMO's fill holds only its
-primary seat. Readers of its home line wait for its U. A failed memory
-write stops the home with the line's address.
-
-A CMO that cannot allocate a fill retries. Between attempts it lets a
-matching PutM drain through the ordinary write-back control. This frees a
-private write-back slot even if every fill retains a DMA reader behind a
-load grant waiting to install. The CMO retries against the updated data.
-If the CMO acquires the line first, its recall can absorb the put.
-
-After a clean the L2 holds no copy and the L1D at most a Shared one, so no
-cache writes the block again until a later store; after a flush or an inval
-no copy remains.
-
-## The line cache
-
-The following sections describe the generic line-cache components.
-`frost_cache_hierarchy` connects three `frost_cache` instances for unit
-benches. Their default sizes and storage are:
-
-| Instance | Size | Line | Ways x sets | Tags | Data | Miss slots | Waiter seats per miss slot | Writeback slots | Probe slots |
+| D 操作码 | 0 获取 S，1 获取 M，2 加载预留数据，3 原子操作，4 条件存储，5 单次读取 IF，6 单次读取 PTW，7 直接内存访问读取，8 直接内存访问写入，9 预取，10 获取 M 零值，11 清理块，12 刷新块，13 无效块 |
+| P 操作码 | 0 探针读取，1 探针无效，2 检查 SC，3 探针快照 |
+| R 指令码 | 0 探测响应，1 探测数据，2 检查响应 |
+| G 操作码 | 0 个 GrantS，1 个 GrantE，2 个 GrantM，3 个 GrantData，4 个 GrantAck，5 个 GrantFail，6 个 GrantMZero |
+| C 状态 | 0 消耗，1 死亡，2 错误 |
+| MESI 状态 | 0 无效，1 独占，2 共享，3 已修改 |
+| 探测原因 | 0 阅读，1 写入，2 替换，3 检查 |
+
+未列出的值被保留。W、WA、C 和 U 分别表示 PutM、PutAck、Done 和 Release。大小以 log2 字节为单位。偏移量和掩码用于选择扇区内的字节。hart 写操作数是本地进行的，DMA 写操作则使用 D.wdata 和 D.mask。ProbeData 和携带数据的授权操作则涉及整个扇区。错误覆盖权限安装。GrantFail 不授予任何权限。GetMZero 和 GrantMZero 包含 cbo.zero 块或存储记录完全覆盖的块（参见线范围 cbo.zero 和全线存储）。这些编码方式用于描述消息，端点库并未实现 MESI 转换。
+
+`coherence_request_endpoint` 在本地请求接收处预留了一个请求标识、一个授权寄存表以及完成存储。SOURCE、PORT_CLASS 和 SLOT 负责选择该标识。不同的实例提供独立的 D、IF 和 PTW 权限。本地调用者在提出请求之前需要预留安装存储。 L1D 的端点 0 在安装过程中也会预留一个“脏待替换行”的插槽，只有当某个插槽空闲时，非零端点的授权才会被安装。该端点在接收待替换行后，会捕获与 q 和地址匹配的 G。之后，本地授权处理器会发送“完成”信号。该端点通过 C 和匹配的 U 保持其身份，包括已完成的读取操作。GetM、Atomic 和 StoreConditional 会拒绝已完成的读取操作，并且需要 write_done 才能成功执行操作并获得权限。
+
+`LOCAL_PHASE_UPDATES` 选择独立的相位占用寄存器。每次握手都会更新其出发和到达的相位。默认情况下，选择编码后的相位寄存器。当启用流请求时，L1D 为每个端点选择本地相位更新。两种验证框架具有相同的握手边界和有效载荷生命周期。端点等价验证框架在复位后，将这两种验证框架与独立的编码参考进行比较，包括准备信号、相位占用情况以及无效周期中的有效载荷。
+
+`coherence_home_endpoint` 在 D 接受端预留了一个 TID。它的可编程服务会处理 `o_work` 并提供 `i_result`，一个完整的 G 负载，直到 `o_result_ready` 才被释放。这种传输就是 G 传输。该服务在接纳 D 之前会预留结果来源。存储记录存储元数据，授权数据保留在服务预留的源中，直到请求者的授权寄存器捕获它。调度器防止不同记录中出现重复的实时 q 值。该记录仅在接收到 C 之后才接受 C，并且在接收到 C 之后以及每个已经寄存的 absorbed-PutAck 依赖关系之后才发出 U。它会在使用 U 时变得可用。调用者通过该边缘拥有线路锁和目的地引脚。在 Idle 和 SendU 状态下， pending mask 为空。复位会清除掩码，而每个被接受的吸收或取消操作都会更新其键位。完成标识和地址比较使用并行三位组进行。hart 的完成载荷是根据本地端点相位指示来选择的，这些相位指示就是端点的通道有效信号。
+
+归属节点在保留脏镜像后，通过 `i_absorb` 寄存了一个被吸收的 R。该端口记录取消元数据，它不存储 R.data。`i_cancel_valid` 表示成功消耗了一个被吸收的 WA。这是一个事件，WA 的有效载荷位于 `i_cancel` 上。该记录包含 hart、put_id、代次、地址以及 TID 等信息。该记录记录了在吸收通知边之前或之时进行的取消操作。服务在 G 传输边之前或之时寄存所有吸收操作。在一个完成过程中，重复吸收同一个时隙的行为会被拒绝。失败的 WA 会使其依赖项处于待处理状态。
+
+`coherence_put_endpoint` 会冻结一个完整的扇区，直到进行 WA 操作。hart 和 SLOT 可以选择每个 hart 的两个槽位中的一个。普通的 W 传输会赢得同时吸收请求。被吸收的槽位会保持 W 的呈现状态，而归属节点必须屏蔽普通的选择，直到被吸收的 WA 握手操作取消这一状态。当寄存器阶段将 L1D 与归属节点分离时，L1D 不再占用该归属节点。WA 准备确认将该归属节点上的该特定插槽移除。该端点并行比较地址字节与插槽标识和相位，必要时还包括被吸收的事务 ID。归属节点通过握手过程来选择其 DMA 合并掩码。`o_cancel_valid` 表示成功取消了事务。另一个插槽可以保持共享的 W 端口有效。复位后才会接受普通 WA。错误 WA 会保留冻结的字节，并断言致命错误，直到复位为止。归属节点在成功执行 WA 操作后，会持有普通 PutM 的线锁。
+
+错误 C 以及每个错误恢复操作都需要在两个端点处进行 `i_error_disposed` 操作，包括已删除的读取数据。该服务仅在对所有权已安全处置的错误情况下才会进行此类操作。包含脏数据或已已退休的存储设备需要采用致命的处理方式，且所有权需要在集群复位后才能恢复。错误授予无法按预期完成。被杀死的读取操作可以在不安装权限的情况下丢弃其授予的内容。
+
+`coherence_channel` 是一个单入口的寄存队列，没有溢出或同时回填的情况。不同的实例分别独立地持有 P 和 R 资源，与需求以及 PutM 槽位无关。探测服务、授予生产、完成交付以及释放交付都需要独立的服务资源。在集成过程中，调试暂停和 WFI 绝不能中断这些资源。
+
+<a id="hart-and-home-links"></a>
+
+### hart 与归属节点的连接
+
+`coherence_link` 通过 `STAGES` 寄存器级来携带 hart 与集群内存之间的一个通道信息，在 `STAGES = 0` 处，它负责传输所有类型的信息。cpu_top 的 `MEMORY_LINK_STAGES` 则用于设置计数。负载寄存器在每次循环时都会进行加载操作，但最后一寄存器的加载操作除外，有效位、信用位和序列位会随着 tile 的复位而复位，因此复位后不会有任何消息保留下来。
+
+- 始终（`KIND = 0`）：一个没有就绪状态的流水线。接收器必须处理它接收到的每一个消息，除非遇到致命的停止情况，此时接收器可能会丢弃该消息。 R、G、U 和 WA 都会使用它：归属节点的探测器在 P 握手过程中会等待在 ProbeWait 阶段，请求端点或线路桥接器在 D 握手过程中会等待在 WaitG 阶段，在 C 握手过程中会等待在 WaitU 阶段，PUT 插槽在 W 握手过程中会被接受，或者呈现出来，并与吸收标题一起被吸收，直到其 WA 到达。
+- 信用值（`KIND = 1`）：发送方的准备状态是一个信用计数，消息会在接收方的缓冲区中等待，该缓冲区可容纳 `CREDITS` 个条目（默认值为 `2*STAGES+1`，每个周期可存储一条消息）。发送方的握手发生在链路在接收方看到消息之前就接收了消息的时候，信用信息会在复位后出现在循环中，因此链路在复位时并不处于就绪状态。D 和 C 使用这种机制，连贯的 DMA 请求以及归属节点的内存请求也是如此。 P 使用一个探测点：探测点在最后一个阶段寄存器中等待，而 L1D 一次只处理一个探测点。
+- 镜像（`KIND = 2`）：发送方将其提议呈现为无链接状态，接收方会看到一份已循环了 `STAGES` 个周期的副本，该副本上标记有一个序列位，该位在每次发送方完成握手时会被切换。接收方通过 `STAGES` 寄存器确认接受，表示发送方已准备好接收。已接受的报价副本被屏蔽了。W 使用了它，因此一个看跌期权仍然有效，而且探测仍然可以吸收它，直到归属节点真正接手它。在探测该归属节点期间（从 P 握手到 R 消耗时间），归属节点不会发射任何信号，而在持有该归属节点的信号期间（从 W 到 WA），归属节点也不会发射任何探测信号。因此，在归属节点接受信号到持有信号结束之间的时间内，没有任何探测信号能够到达 L1D。
+- 在探测阶段，一旦探测装置吸收了该探测结果（`WITHDRAW_ABSORBED_W`），L1D 就不会再提供放置槽位。被吸收的报价的最终延迟副本在归属节点接收到之前就到达了归属节点，而归属节点仍然在屏蔽该扇区，如果没有这一规则，副本可能会在归属节点的屏蔽结束后才到达被吸收的 WA。
+
+在另一个节点的握手之后发出的归属节点消息仍然会到达：G、U 和 WA 分别需要恰好 `STAGES` 个周期，P 则需要至少那么多周期。归属节点仅在那个节点的 G、U 和 WA 之后才对那个区域进行探测。现在，探测可以在后来发出的不同区域的 G、U 或 WA 之后到达。如果没有阶段，当 L1D 暂停 P 操作（因为忙于之前的探测或本地工作）时，其端点会独立地执行 G、U 和 WA 操作，安装并驱逐被探测扇区的授权通过吸收的方式与探测操作相关联，就像没有阶段一样。
+
+<a id="coherent-one-hart-cache-path"></a>
+
+## 连贯的单一 hart 缓存路径
+
+`coherent_hart_cache` 包含 L1D、只读的 L1I、指令和寻址桥接结构，以及维护仲裁功能。`coherence_home` 包含共享的 L2 控制器，而 `coherence_home_array` 的标签、数据读取和掩码更新端口具有独立的服务功能。 L1D 的 `coherence_array` 标签允许进行一次控制器查找，并可以伴随进行一次掩码更新而退休。其数据数组中，每条路径都有一个块 RAM 存储库，行索引由集合决定。最后的标签读取周期会选择私有的路径。负责这些存储库的查找操作会读取每条路径中的集合行数据。这些存储体的输出寄存器为读取操作的第二周期提供数据，并且一个多路复用器将所选行的数据传递给响应。通过 `HIT_PORT`，该数组还包含一个命中端口：存储了标签的副本，以及当没有控制器查找占用该地址时，存储体的读取地址。以 `o_hp_ready` 接收的请求会读取该副本以及每个 banks 的某一行数据，`o_hp_hit` 和 `o_hp_dword` 中的命中信息会显示两个周期后的数据，`o_hp_data` 则会在再一个周期后记录 `o_hp_dword` 的数据，所有数据都是针对那个边缘而言的。该端口在控制器拥有地址期间等待，在向其设置写入数据时以及直到复位扫描结束时都保持等待状态。
+
+在 L1D 中，`WRITE_OVERLAP` 默认用于具有多个请求端点的场景，而 `GRANT_LAUNCH` 则默认采用串行操作。只有具有一个标签周期、两个数据读取周期和一个写入周期的命中端口配置才支持重叠操作。复位操作始终会先完成对资源的清空操作。
+
+* 在边缘 t 上，`i_update_valid && o_update_ready` 同时写入两个标签副本、替换元数据以及启用数据字节。更新请求会阻塞对其集合的新命中端口读取操作，包括居住提示信息，并等待该集合在任一流水线阶段中的较早读取操作。一个被拒绝的端口请求会在写入过程中引用另一行未使用的数据。更新操作会取消对该行的提示检查。其他集合则继续保留它们的命中端口机会以及每条路径的触摸优先级。
+* 在 t+1 时刻，`o_req_ready` 允许控制器查找另一组数据。整个已写入的数据集，包括待替换行，在提交阶段仍然被锁定在这两个端口上。第二次更新需要等待令牌退休。
+* `o_update_done` 表示 t+2 时刻的标签更新操作，用于写入掩码块 RAM 数据，而 t+1 时刻则用于仅更新标签。L1D 保留更新后的数据、权限、路径以及授权信息，而后续操作则使用查找地址。保存的读取器、头部、双副本以及写回操作都属于即将结束的操作。只有提交才能弹出那个头部或标记已成功安装。等待完成的通道无法延迟写入或预留查找。
+
+待替换行使用标签请求的匹配替换响应来进行待替换行的选择。在 `BIMODAL_INSERT && WAYS > 1` 模式下（即 L1D 模式），该数组在独立的单比特 RAM 中为每个通道保留一个 NRU 参考位：当数据命中时，将访问通道的位设置为 1，待替换行则选择最低符合条件的无效通道，或者选择最低符合条件的 NRU 位为 0 的通道（如果所有符合条件的通道的 NRU 位都为 1，则选择最低符合条件的通道）。在升级命中时，插入操作会将已填充方式的位设置为 1，即 `i_update_touch`，或者从 LFSR 中仅通过已接受的插入操作来设置该位 1 次，其余情况则设置为 0，而未命中时，将某个已填充的方式设置为 1，此时 NRU 位全部为 1，则其他方式会被设置为 0。方式 0 是“全 1 集合”的待替换行，因此，对方式 0 进行显式提升（`i_update_touch`）也可以清除其他方式，前提是这些方式的位都为 1。在最后一次未命中时，采用一种更高的方式处理：将每个位都设置为 1。下一次未命中时，会替换掉位 0，并清除其他位。这样，集合就会保留其历史记录，直到那次未命中为止。控制器根据自己保存的标签集合 bits 来决定是否需要清除待替换行。这包括查找时读取的行，以及在标签选择后与同一标签集合相关的命中端口操作，直到插入前的边缘位置。这些操作都会计入清除的计数中，而选定的待替换行不会受到影响。就那个副本保存了该集合的历史信息而言，当所有路径都符合条件且没有新的访问该集合的操作发生时，下一次未命中操作之后，仍然会保留一条被显式提升的线路。该副本未包含一种命中端口操作，该操作会在查找的读取边缘、标签选择边缘或插入边缘写入其位，同时遵循每条路径的写入优先级。在路径 0 被提升后，这样的操作可能会使每个位都保持为 1，而下一个未命中操作则会替换被提升的线路。在写重叠的情况下，数组会一直保留写入数据，直到相同集合的命中端口读取操作完成，因此不会有任何数据触碰到插入边缘。如果没有使用 `BIMODAL_INSERT`（或者只使用单向机制），数组会保持树状伪 LRU 状态，每棵树使用一个 RAM 来存储数据，并且数据只会写入其路径上的相关位。在数据服务或回复过程中，控制器会先写入已经寄存的路径，然后再处理其他请求或更新。在第三个周期中，Hit-Port 会写入其 NRU 位，除非控制器在该周期中同时写入同一位所在的 NRU RAM。不同的写入操作会同时发生，而控制器会抑制那些无操作的 `1 -> 1` NRU 写入操作。当被跟踪的 NRU 位已经为 1 时，控制器会允许这些写入操作继续进行，从而让端口保持空闲，以便后续的 Hit-Port 写入操作能够顺利进行。在树形伪 LRU 配置中（`!(BIMODAL_INSERT && WAYS > 1)`），该周期内的任何控制器替换写入操作都会使命中端口状态变为无效。标记为 `i_req_no_touch` 的查找操作在命中时不会改变替换状态。L1D 以这种方式标记流提示查找和影子查找操作。命中路径会更新缓存行的老化值，用于阴影查找，而预取存储的权限查找则会在缓存行未命中时对其产生影响。`i_update_touch` 会进行一次插入操作，从而提升其已填充的缓存行。L1D 会基于其端点的读取操作，或者基于尚未安装的未命中情况，来决定是否进行填充操作。当所有方式都符合条件时，此操作会将待替换行从其所在集合的下一个待替换行位置移出。在待替换行被捕获和安装的过程中，该待替换行仍会保留在系统中，即使 CPU 在提前响应后重新使用了同一个读取 ID。其他待替换行则保持双模式插入方式。复位采样器保留生产复位种子，并在每个被接受的插入操作中进行一次更新，包括升级和明确触发的插入操作。空闲的时钟和普通的命中更新不会对其产生影响，因此相同的插入序列在不同的请求间隔中会使用相同的样本。插入更新使用最新的查找结果和选定的方式，控制器在发出下一次查找之前完成该更新。L1D 为每个授权安装都确认了这一配对关系。在标签结果边上的响应标签旁边，对于没有数据的回复，或者在带有数据的回复的数据捕获边上的响应标签旁边，都有响应有效位寄存器。响应数据只有在 `o_resp_data_valid` 的情况下才有意义。仅读取标签或跳过读取时，会保留之前的响应数据，而无需读取数据数组。标记为 `i_req_tags_only` 的查找不会读取任何数据，而是在读取标签之后进行响应，因此它将存储位置留给命中端口。普通的缓冲存储或前瞻存储在检查所有权时会将 `i_req_no_bank` 设置为该值。数组寄存器的存储位置在接收时确定所有权。查找操作使数据地址可供命中端口使用，但并未返回有效的行数据。未命中的情况则会在其响应之前继续经历常规的数据读取周期。此时，临时寄存器可以存储另一组行数据。存储系统提供自己的字节和标签，而预取查找仅使用标签状态。对待替换行、已修改行或待替换行的访问或请求会保留这些数据。 DMA、缓存块操作以及 L2 流预取器通过归属节点探测到达 L1D，这些探测会保留它们现有的所有权。标记为 `i_req_data_if_hit` 的查找仅在命中时需要数据，而标记为 `i_req_data_if_victim_modified` 的查找仅在未命中且其选定的待替换行被修改且欠归属节点字节数时才会需要数据。维护访问总是会等待其数据。否则，这样的查询在第一个数据读取周期就会没有数据地返回结果，此时读取的数据就会被浪费，而延迟到那个周期之后的回复则会保留其内容，直到被使用为止。 L1D 通过第一个标签标记 CPU 的读取查找，因此当未命中时，会在标签读取之后得知，而第二个标签则用于标记安装查找，因此只有那些会冻结已修改的待替换行的情况才会等待数据读取。L1D 使用 32 字节的缓存行，L2 则支持 32 字节或 64 字节的缓存行。
+
+复位会清除两个一致性阵列中每个设置的标签、一致性状态以及替换位，然后在接受请求之前清空元数据写入内容。数据 RAM 不会被清除。在仿真中，`SIM_FAST_MAINT=1` 在观察到复位后在一个周期内清除该元数据。在请求恢复之前，其写入操作会覆盖数据 RAM 的流水线。硬件使用 `SIM_FAST_MAINT=0` 来进行每次扫描。
+
+L1D 具有 I、S 和 M 三种状态。读取操作使用 S 或 M 状态。八个有序的已提交存储记录保存了对 32 字节扇区的写入操作。L1D 会确认每一个被接受的普通写入操作。在写缓冲区启用的情况下，SQ 会从缓冲区获得单独的确认，而 L1D 则接收来自缓冲区的数据。写入操作仅适用于同一扇区中最新未被密封的记录。字节掩码用于选择每个字节的最新值。一条记录最多可包含 32 个贡献者，存储也会达到这个限制，或者当该记录被选中作为安装负责人时才会被封存。在封存之前，会先记录一个同时贡献者。A、B、A 这三个存储分别占用独立的记录。缓冲区会解码下一个空闲记录，以及地址和指针指示的最年轻的匹配记录。在写入脉冲选择该记录之前，零写入操作总是会将其下方的记录分配并对齐到 64 字节的块中。 Launch 信用系统会预留一个待到达的标量，而无需比较其地址或借用同时进行的安装。该缓冲区可以并行计算有或没有待到达的写入操作时的空间，同时还会进行全缓冲区合并检查。
+
+当存储未命中时，加载可以等待在该未命中的存储之后，以及所有较早的存储之后。将分散的写入操作放在上游，可以让存储队列和写入缓冲区继续处理它们的数据。从第一次未命中的采样开始，直到连续 1,024 个周期都没有未命中情况为止，缓冲区通常将新的启动权限限制为四个记录。复位则恢复无限制的权限。
+
+存储仍然可以使用全部八条记录。合并声明或连续的存储操作可以允许更深的信用额度。如果没有写入操作发生，那么完全被屏蔽的最年轻记录也符合条件。每个新的存储分配记录表明它是按照之前相同 64 字节的线路进行分配的，还是按照 4 KiB 页面内的下一个记录进行分配的。这六位数的行号限制在一个页面内，因此从最后一行跳到该页面的第一行也是可行的。切换到另一页面后，操作即告结束。这些决策使用的是已经寄存的历史数据，因此，已经授予的写入操作以及待处理的 `cbo.zero` 双胞胎仍然会按照顺序到达。
+
+该预测调度器在根据年龄进行排序之前，会先对物理记录冲突进行采样。队列的变化会使该采样无效，但将记录合并到最年轻的记录中，并且启用了全线存储的情况除外。在比较物理槽位时，需要考虑头部的数据是否超出范围。调度器并行地找到最旧的符合条件的记录以及另一归属节点中的最旧的符合条件的记录。获胜的独热掩码独立地选择地址并对索引进行编码。
+
+仅头部需要进行存储。修改后的存储操作采用仅基于标签的查找方式，并且数组中的字节会被启用。在一次被屏蔽的存储操作之后，如果选择了直接后续的普通存储操作，那么可以再次使用与之前两次存储操作相同的修改方式。完整的物理扇区地址必须匹配。后续探测器从提升的头部获取自己的密封字节和掩码，并跳过两个等待标签的循环。它等待与标签命中相同的写入接受和完成操作。中间的探测、填充、未命中或返回空闲状态将结束该运行。注册读取需求意味着在存储选择过程中，数据读取需要等待一个轮转时间，这包括权限未获得的情况。当读取选择器的当前选择（`rd_pick`）是处于第 1 阶段或第 2 阶段的加载时，即使有另一个读取操作等待，该选择也不会为存储操作发出读取请求，一旦选择器选择了第 1 阶段和第 2 阶段之外的读取操作（例如未命中第 2 阶段的加载或原子读取），则请求会正常发出。因为 `coherence_read_select` 是通过循环排名的方式来选择目标，而不会优先考虑那些已知会失败的请求，在加载过程中，等待中的读取操作可以保持隐藏状态，而正在进行的加载操作则可以继续进行，并且在推测性的无序发射中，一个尚未被指令退休的加载槽可以容纳来自第 1 和第 2 阶段的请求，而不会造成停顿。同时，还需要对独立控制器中的存储进行限制。在 `rd_candidate` 被 `read_path_active` 在 `store_read_turn_q` 下屏蔽期间，`read_masked_stores_q` 会统计存储的延续次数以及空闲存储的转用次数。在第八次存储选择过程中，会将 `read_masked_defer_q` 赋值给 `path_store_defer`，因此 `coherence_read_select` 会跳过命中路径的第一阶段和第二阶段，并继续等待读取操作，直到存储缓冲区清空、未返回的 `ReadOp` 查找完成，或者没有未延迟的等待者存在。每当 `read_service_waiting` 下降且 `p_store_yields_read` 以相同方式缩小时，`p_store_read_service_bound` 会复位其存储选择计数器。符合条件的加载请求将获得该轮次的共享资源。一个响应于附加的加载请求的推测性授予，只有在头部存储已经持有一个等待的授予，且另一个加载授予有资格使用，或者没有读取候选者等待时，才会清除该轮次。存储查找、提前查找和存储授予的弹出操作会清除该轮次，而未被附加的推测性授予则会使该轮次保持原状。当一个正在等待的存储加载与一个符合条件的需求加载授予竞争时（包括一个已经拥有附加需求加载的推测性端点），经寄存的 `demand_load_grant_hold_q` 标志会包括在前一个边缘上被端点接受的授予，即使在探测回复中也是如此。同样的决策要求，在成功执行 PutM 操作后，或在该边缘的预约结束时，会有一个请求附加到预取操作上，并会返回相应的信用。经过一个请求周期后，`grant_store_turn_q` 会为下一个周期提供数据，通过任何写回信用的间隙来完成这一过程。已经寄存的 `store_grant_head_waiting` 会跟踪下一个头部，并允许每个端点的进入和离开同时进行。当头部授权开放时，较低的非零端点无法在选择或旁路过程中通过它。当唯一的竞争者是一个未连接的预取设备时，同样适用此规则。预检查询和存储授权设置也会导致等待读取操作。探测和原子操作具有优先权。在探测捕获之前，选定的数组操作会完成，被排队处理的字节和保留的授权不会被包含在探测回复中。
+
+这八条记录每条都输出其对应的扇区和八个字位。如果其四个字节中的任何一个被激活，则该位就会被设置。在分配和合并过程中，缓冲区会从下一个字节的掩码中更新这些位，因此额外的状态占用 64 位的内存，并且不需要额外的 RAM 读取端口。一个对齐的局部加载操作会等待任何匹配的记录，这些记录能够覆盖它正在读取的字，当局部完成操作无法响应时（例如，在存储记录进行安装或发生缓存未命中时），局部 L0/转发命中可以无需等待存储操作完成到另一个字即可完成。原子所有者在存储记录为空时，会使用第一个存储器的所有 8 位比特。第一个存储单元在其所有权边缘捕获存储器和原子地址，并在原子所有权释放时恢复存储的扇区地址。标签、字节掩码和标签存储在分布式 RAM 中，位于头部和选定的获取索引处。而最年轻的记录的掩码、扇区地址和贡献者数量则存储在单入口寄存器中，以便快速组合。每次读取存储一个记录，存储与记录分配相匹配的扇区，因此存储缓冲区阻塞问题可以通过对记录有效性的两级与或操作来解决，这样 `coherence_read_select` 仅保留原子持有器和两个写回槽位。 L1D 的预留资源为下一个周期的可寄存写入操作留出了空间，其中包括一个即将发生的写入操作和一个同时进行的维护请求。同时进行的删除操作不会为推测性写入提供任何信用。在提交后写入缓冲区中，这种准备方式可以控制缓冲区的消耗，并且 SQ 使用缓冲区自身的资源。LQ 在缓冲区被消耗时或 SQ 直接进行缓存写入时，会触发 L0 无效化操作。 Fences 和出版相关操作在等待缓冲写入和 L1D 记录的安装。一个驻留的修改原子操作需要端点 0 以及其自身的空闲扇区，归属节点 SC 和 AMO 的获取与维护操作则需要在每个请求端点释放后才能进行。 LR 使用已提交存储的清除机制以及其端点检查和扇区检查。
+
+共有八个未合并的 CPU 读取插槽，两个被冻结的 PutM 插槽，以及 `MISSES` 个请求端点，这些端点由 `L1D_NUM_MSHR` 设置，另外还有八个端点位于 X3 上。端点 0 存储了头部存储的 GetM、LR、AMO 和 SC 数据，当它作为唯一的端点时，还会存储普通加载数据，其他端点则存储普通加载的缺失数据以及可选的推测性 GetS 请求。至少有三个存储端点时，非零存储端点可以承载存储获取结果（`GetM` 或 `GetMZero`）：前瞻存储会借用一个非零存储端点，而当至少有四个存储端点时，头存储的端点 0 仍在释放已分配的请求（`C` 到 `U`），此时也可以借用一个存储端点，前提是没有未命中的加载操作占用了分配轮次。当 `MISSES >= 5` 时，最多可以有三个非零存储端点被分配给存储设备（当 `MISSES == 4` 时有两个端点，当 `MISSES == 3` 时有一个端点），这样至少会有一个加载端点保持可用。每个存储端点可以存储一个未安装的存储资源，以及主存储资源。在存储被加载时，未命中操作会先于查看操作发生：未命中操作不会将其分配给查看操作，而查看操作也不会在寄存标志记录有未命中加载操作时开始。该标志在读取槽位之后一个周期才出现，因此预取仍然可以在第一个周期开始，而加载未命中则会等待一个端点。否则，一个在存储之前先加载每个扇区的循环，会使其加载失败的情况出现在存储操作之前，就像有一个延迟的端点一样。而一个没有加载失败的存储操作，仍然会向每一个可能的端点进行存储操作。如果系统的其余部分最终能够处理每一个 D、G、C 和 U 消息以及每一个写回操作，并且进行公平仲裁，那么每一个具有连续加载能力的未命中都会找到一个存储点，每一个借用的存储也会得到妥善安装。拥有相同 18 个扇区索引位（地址位 22 至 5）的存储设备，即使标签不同，也无法进行读取。不断替换此类存储设备的源设备可能会无限期地延迟读取操作。对于位于 hart 中的实时加载，只有有限数量的较早存储设备能够先于它进行加载。较晚的存储无法在加载之后退休。Lookahead 可以在加载操作不断等待的情况下等待，只要 borrowed 的存储仍然处于活动状态，但是，当该存储成为头部时，它将无法获得新的存储。 `coherence_l1d_progress` 检查在信道截止时间下，对于有限大小的加载负载，是否存在有界进度，包括在加载优先级清除之后的提前转向。在最终服务下，任意类型的流量仍然不在该有界检查范围内。存储中最多有 4 个实时存储 acquisitions，涉及 5 个或更多终端（其中 3 个终端有 4 个，2 个终端有 3 个），还包括正在等待 `U` 处理的已安装请求。位于存储后方的一个读取器可以一直占用该存储归属节点的存储空间，直到存储完成，因此头部存储的获取需要另一个存储空间。 `cpu_top` 需要为一个存储节点提供一个归属节点，并且为每个可以借给存储节点的端点提供一个归属节点，或者在所有情况下为 `1 + coherence_pkg::borrowed_store_limit(L1D_NUM_MSHR)` 个端点提供归属节点（对于拥有三个 L1D 端点的集群，需要两个归属节点，对于拥有四个、五个或更多端点的集群，则需要三个归属节点）。集群测试验证框架还会对较小的归属节点进行验证。它将 `STORE_BORROW_LIMIT` 的值上限设定为 `HOME_FILLS - 1`，以便让头部的一个字段填充这些配置信息。一个已授予的借用存储也会保持其归属节点的完成时间，直到存储系统完成整个流程。同样，其后每个请求也会保持其归属节点的完成时间，例如对同一块的 DMA 读取操作。因此，借用存储的计数不会限制它们所持有的完成时间。相反，hart 的每一个身份都负责处理归属节点的部分请求完成任务：D 快速路径仅在线路客户端和 DMA 的请求数量少于其他客户端时才会处理这些请求（`coherence_d_fast_path` `OTHER_COMPLETIONS`）。归属节点的重复检查最多只允许在一个完成项中存储一个身份，因此，当 hart 请求（归属节点的存储中的请求）被提出时，它会找到一个空闲的完成项，其他来源的已存储选择也会如此，归属节点的 D 端口不会等待任何请求。虽然线路客户端和直接市场接入方式各自拥有自己的资源，但其中一方提供的服务又等待另一方的释放，因此双方都无法将对方排除在外。全尺寸归属节点拥有 24 个缓存行：其中 4 个用于预取操作（每个预取操作对应一个缓存行），13 个保留给 hart 的链接使用（8 个 L1D、2 个取指、2 个 页表遍历器 以及 Zicbom 请求者），还有 7 个由缓存行客户端和 DMA 共享。该集群验证框架为每个 L1D 端点及其 Zicbom 请求者分别保留一个归属节点，并拒绝那些没有为其他来源保留归属节点的归属节点。形式验证会将其计数与其对归属节点的发布模型进行比对，它并不证明计数等于归属节点的实际完成表，也不证明整个系统取得了进展，而使用简化归属节点的形式验证则可以在没有预留的情况下进行。在仿真过程中，验证框架会断言计数等于归属节点对线路客户端和直接内存访问的实时完成次数，而验证框架和集群内存会断言在归属节点的 D 端口上提出的请求能够找到空闲的完成机会。该归属节点仅接受来自源 0 的 hart D 请求（拒绝源 1 的请求，源 2 和源 3 则处理 DMA 和预取请求），因此这只涵盖一个 hart，由两个 hart 共享的归属节点则不在其接口范围内。每个端点通过 U 拥有自己的授予和完成元数据，被弹出的队列记录可以独立重复使用。
+
+Lookahead 更倾向于选择另一个归属节点，而不是头部兄弟节点。在将端点借给兄弟节点之前，它会让一个尚未被获取、未经过验证的、没有所有权冲突的独立行在现有的收集或配对窗口内完成收集。当没有这样的行被收集时，兄弟存储仍然可用。只有较早的队列记录才能获取该存储，且没有任何活动的端点或冻结的 PutM 可以持有该存储。较晚的存储无法与较早的队列记录或活动的存储在同一归属节点下获取该存储。 `HOME_CACHE_BYTES`、`HOME_WAYS` 和 `HOME_LINE_BYTES` 与归属节点匹配。预检修改命中会在头部进行新的查找。未命中则直接进行端点捕获，无需进行中间的私有安装操作。
+
+在优先级确定之前，会先检查存储设备的资格。寄存后的存储设备所有者掩码会在设备安装时随之安装，并包含已接受的采购内容。寄存后的设备地址会在空插入和设备升级后随之添加。授予选择会读取每个端点的授予阶段结果。非零 grant 候选者共享自由写回信用，端点零使用其预留的信用。`coherence_grant_select` 在选择第一个非零候选者后应用该共享信用。对于二进制输入，其输出会优先选择所有符合信用条件的候选者。相同的选择也适用于端点故障位。所有者、故障和错误字段以及数据包在共享信用评估之前会采用非零优先级决策。端点零的选择会将数据包排在前面。一个空闲的决策会读取端点零的字段，而没有选择的包则不会被读取。获取重试和存储继续会利用存储过程中的每个结果的授予可用性。关闭该过程只允许符合条件的加载进行。打开它后，存储引擎可以执行加载操作，并且如果正在等待头部授权，则排除非零加载。在任一情况下，获得授权的端点-零加载都是有效的。数据包选择器优先于有效的端点。较晚的存储授权在其端点中等待，而头部和有效的读取操作则继续进行。端点 0 在加载过程中预留了一个空闲的待替换行。当某个非零端点在其授权阶段需要使用时，需要有一个空闲的插槽。端点 0 不会从等待的加载授权中抢占最后一个空闲插槽，除非该非零端点携带有加载任务。 `coherence_miss_credit` 根据该指示、端点所有权、写回占用情况以及耗尽状态来计算此权限以及加载、写回和 AMO 重试次数。LR 和 AMO 在每次读取时从每个读取槽位中读取它们的重试次数，并且在获取资源之前会重新检查这些重试次数。在获取过程中预留槽位时，LR 也会重新检查。如果加载操作在 LR 的查找边缘到达，并且需要最后一个槽位，LR 会返回到空闲状态，以便让该加载操作优先进行。每个被冻结的槽位都会保留自己的待替换行地址和数据，直到通过 WA 操作完成处理。在第一次的 PutM 操作尚未完成的情况下，后续对同一物理资源的逐出操作可以使用另一个插槽。一个在写回插槽处于活跃或预留状态时发生错误的存储，会等待端点 0 的许可，等待期间会收到确认回复，因此预检查询不会让控制器提前处理，存储也不会再次进行查询，探测、可选择的授权或等待中的读取会结束这种等待状态，一旦权限返回，系统就会再次向上查看。当某个插槽空闲但加载任务占用该插槽时，处理器会返回空闲状态，并且加载任务会优先执行。如果存储出现错误，处理器会停止运行，而不会进行读取操作或错误处理。
+
+在非零端点上成功执行普通加载操作时，可以在其空闲接受边缘进行响应，此时每个有效的读取槽位已经有一个端点所有者，没有其他普通需求操作在排队中，且响应寄存器是空闲的。排队请求会利用捕获到的答案路径来保持服务的顺序，而存储或预取授权则不会阻止提前给出答案。每个端点在授权仲裁之前，会从其持有的请求偏移量中选择返回的 DWORD。已接受的授权记录表明其加载已经响应了请求，因此后续的安装无法再次响应该请求。否则，非零端点的需求授权会在安装之前，从第一次查找周期中捕获的授权中响应其加载。已响应的插槽可以在线路安装过程中继续被读取。该读取操作在安装完成后可进行选择。对于非零端点，相同的查找周期会从其自己的分配字中返回每个附加的普通加载操作的结果，包括推测性分配的情况。在端点 0 上，更新握手过程会记录是否需要读取数据。所选的槽在加载完成时捕获其数据。加载端的状态变为“完成”，而 LR 及其他加载端的相关等待状态则会在加载完成后解除。
+
+在 `GRANT_LAUNCH` 模式下（默认设置），当数组准备就绪时，Idle 接受的授予操作会像探测一样开始在该 Idle 周期中进行安装查找，因此其第一个查找周期被称为 LookupWait。在 Idle 状态下，数组地址来自探测输入中的探测优先级，以及所选的授权，只有来自 Idle 的启动请求才会产生影响。当没有其他响应准备好且响应寄存器空闲时，加载操作会在响应周期中留在响应寄存器中，其占用位置就此结束，附加的加载操作则通过其已准备标志来响应。接受端的响应不会改变安装或端点释放协议。背压保留了常规的授予权限的响应路径。
+
+在符合条件的存储或加载加载的第一个等待周期中，L1D 可以接受一个独立的非零加载授权，并开始其标签读取。如果没有新的 G 到达，L1D 会在写边对选定的授权进行采样，并在 t+1 时再次检查写回信用。该端点通过之前的提交持有授权。新的授权来自 LookupWait 中捕获的数据包。
+
+普通的加载或存储头可以在 t+1 时刻进行切换，并使用其在 t+2 时刻的寄存地址。同时进行的存储推送或延迟的双端分配会取消已加载的内容。已经加载的读取操作、重试操作或由命中端口处理的操作则继续按照正常路径进行。下一个结果总是在提交之后才会出现。被排队等待的探测、原子操作、维护工作、未完成的任务、读取权限或冲突的集合都可能阻止分派的进行。当下一个任务获得许可后，新的任务会将仲裁权交给空闲状态，这样新的任务就能继续其操作。存储连续性和现有的写回信用规则仍然适用。关闭 `WRITE_OVERLAP` 可以恢复串行调度，包括启用时所需的空闲许可启动。
+
+在启用流预测功能的情况下，当读取器在该端点上等待时，成功进行的需求安装会在另一个加载授权之前，先执行一次符合条件的普通读取操作。圆形读取选择器选择要读取的数据，但保留其指针，因此如果这次读取未能成功，该指针仍会保留在原来的位置，以便下一次正常的选择操作能够继续使用。资源的消耗发生在第一次无需探测的授权延迟机会、读取查找开始或授权接受时。一个未命中的机会只持续一个周期。探测的所有权会保留未使用的信用，其后续的本地转换会绕过延迟处理。原子操作和维护会取消信用。虽然可以选择授予信用，但已获得信用的读取操作可能会命中或附着到活跃端点，而未命中的情况则需要等待才能开始获取。
+
+没有两个实时端点持有相同的扇区。当某个扇区被某个端点未命中时，加载操作会附加到该扇区。非零端点的授权会响应于附加的普通加载操作。一个附加的 LR，或者加载到端点 0 上的内容，会等待安装，而在安装完成后进行的读取操作，在已安装的扇区被替换后，会等待释放。每个等待中的读取操作都会再次进行查询。
+
+在多个端点的情况下，活跃的原子块会阻止新的加载和预取操作。等待 AMO、SC 和维护请求的任务会通过已经寄存的“ Drain”标志来做出未命中的决策。被选中作为未命中请求的任务仍然可以在下一个端点上进行加载操作。在归属节点发射之前，加载操作会完成。在 hart 中，AMO 在 ROB 头部发射指令，等待旧的加载操作完成之后，再分配新的加载操作。被丢弃的读取操作仍然可能占用一个缓存行。待处理的 SC 操作可能会与新的、不相关的加载操作重叠，包括那些位于其缓存行中的加载操作。对于重叠的字节，存储队列会阻塞加载操作，并且不会转发条件数据。在一个端点的情况下，加载或 LR 可以查询线路，而 SC 则等待写入回退槽位。如果在查询过程中有槽位释放，SC 仍然会优先处理端点 0。在 SC 释放后，读取操作未能成功重试。由于没有存储资源可用，正在进行的可加载操作与预取操作交替进行。一旦有存储资源可用，等待中的读取操作就会优先执行。未命中加载不会产生效果，而预取只会在没有读取需求的情况下进行。权限查询会在端点分配仲裁之前进行。如果预取未命中但获得了分配权，那么该分配权仍然可以继续用于下一次查询。读取命中不会清除分配权。当没有未命中的加载等待时，它们允许存储的借用。未命中的需求与 AMO 选择分开对普通加载进行筛选，因此它与原子保护无关。它应用相同的所有权、等待、重试和地址阻塞条件。在没有可用的存储的情况下，未命中读取可以在向预测器传递端点分配之前完成查找，当它传递时，循环读取指针会被恢复到该读取的插槽中，从而继续进行下一次普通选择。预检修改未命中不会消耗任何存储资源，并且会保留其分配的时间。已保留的读取未命中会在预检服务之后继续保留。该保留在预检服务结束后、端点分配完成、记录升级或删除操作完成，或者出现原子操作或维护请求时才会结束。每个存储记录在未安装之前都会增加未命中计数。L1D 寄存器从存储获取、安装和释放事件中获取所有权。`coherence_read_owners` 从并行端点的贡献中计算出相同的掩码，作为检查参考。端点零不包括存储和 SC，非零端点不包括存储、提示和已安装的请求。重复的端点槽位索引通过或运算进行合并。二进制掩码与索引化的端点扫描相匹配。读取操作需要等待下一次加载操作，这是表示加载端点空闲的标志，也是表示等待 LR 和 AMO 读取寄存器的标志，这些读取操作来自相同类型的事件。 SC 接受和本地原子准入不会读取 SQ 的写入解码：CPU 在其已提交的存储项被清除后才会呈现原子操作，因此不会有存储项出现在它们旁边。
+
+普通加载的查找操作也服务于其扇区中那些未得到回应、未被占用且未处于等待状态的其它普通加载操作。这些加载操作在响应到来之前的循环中保留了它们的读取数据：一次命中会从其自身的行数据段中回答每个加载操作，而一个附件则会将每个加载操作附加到同一个端点上。当加载未命中发生在非零端点 `!grant_retry_q` 的 `Acquire` 位置时，那些合并后的同一扇区的加载也会附加到新获得的端点 `acquire_merge_attach` 上，因此端点生效后，它们不需要再次进行控制器查找。此外，当控制器处于忙碌状态（`phase_q != Idle`）时，命中路径阶段 1 会检查新到达的、未被阻塞的普通加载（`path_req_q`），以及那些尚未收到或接受许可的、非零的、非存储的端点（对于推测性端点来说），至少一次需求查找已经附加，并且针对该周期中获取相同扇区的加载需求进行查找，在匹配（`path_attach`）的情况下，第一阶段会抑制数组命中端口的提议，并将插槽直接附加到该端点，从而无需控制器查找即可为其授予资源。就像合并一样，早期的附件操作会忽略“服务下的读取”这一环节：一旦命中路径完成了对影子查找的读取操作，该插槽可以在查找结束之前再次进行读取，而查找过程中的读取则无需等待。该存储区域和持有数据的比较会在该周期中记录，而查找地址则持有数据。存储记录、原子操作或冻结的写回操作会持有存储区域索引，就像在读取选择中一样，这些操作会排除所有合并操作。在采样周期或之后到达的存储只读取之前分配的内容，这些内容可能根本不会看到该存储。合并操作不会占用命中路径在阶段 2 到 4 中占用的任何插槽：采样比较会忽略在响应周期中将会占用的插槽，因此命中路径会自行回答这些插槽。而影子查找的行则不会回答任何内容。当两次查找均未命中，且读取操作指向一个较早的端点时，合并后的加载操作也会随之进行。当影子回复到达时，直接的 GetS 已经拥有其插槽，因此该回复不会进行任何附加操作。加载中附带的负载位于命中路径之外（查找和获取合并过程会排除命中路径中的槽位，而第一阶段提前的附加操作则会抑制命中端口的提供）。
+
+指令退休通过一次错误传递到了 L1D 控制器，并在故障发生后的下一个周期生效，因此，在致命逻辑中不会启动任何选择或捕获操作。CPU 的指令退休操作在故障发生后的下一个周期生效。一个端点在空闲状态下会接受所有的数据接收，因此控制器会读取端点的空闲状态来决定是否接受数据。在每次空闲周期中，查找地址、选定的读取槽位以及授权负载都不会被读取，因为直到有数据被选中并离开空闲状态之后，这些参数才会被读取。该查找地址是为存储头的两个准备值而准备的，存储头会在这两个值之间进行选择，在这种准备过程中，收集持有、端点 0 的写回信用以及存储头的写回地址比较会在最后一步直接从寄存器中读取数据。在每一个准备好的地址中，读取地址的优先级条件会单独处理，因此读取资格控制会优先选择那些符合条件的地址，而无需经过非读取地址的优先级链。读取资格和扫描准备状态的选择权都最后决定。 Idle 选择所分配的相位和操作也是以相同的方式准备的，从每个来源获取，除了存储头的状态和读取选择器的输出，后者是最后选定的。当存储准备好时，存储操作开始执行，而当读取操作开始时，正常的读取操作会优先于存储操作进行，而如果没有存储准备好，则只有普通的读取操作能够开始。这两个晚期信号都进入操作寄存器的输入处进行最终选择，而它们的查找阶段则是控制器对该阶段的最后赋值操作。
+
+在 Xilinx 上，控制器会并行计算存储未命中、多端点读取未命中以及获取等待决策。每个决策只能贡献“获取”或“空闲”状态。空闲状态编码为 0，因此这些决策与预先准备好的空闲状态选择以及剩余的转换信息通过按位或运算进行合并，然后再进行最终的阶段选择。
+
+每个读取槽的类型会在其分配时刻被寄存，因此选择操作会读取该槽的类型，而无需从缓冲的数据载荷中进行选择。每个槽都有一个本地的数据源选择机制，用于确定命中路径、数组行、许可以及本地原子镜像。控制器响应优先于命中路径，而命中路径又优先于失败读取的清除操作。
+
+准备读取的插槽以循环顺序共享一个响应寄存器。每次选择都会使指针跳过该插槽。当响应寄存器能够接受数据，且没有正在等待的缓冲就绪读取操作时，就相当于发生了第 3 阶段的命中情况，填充答案或控制器直接加载响应寄存器，并在同一边缘将其在 `coherence_read_flags` 中的插槽清空，绕过 `rd_data_q` 和 `rd_ready_q`，否则，它会进入 `rd_data_q` 和 `rd_ready_q` 状态（通过第 4 阶段来处理命中路径的情况），并以循环插槽的顺序进行消耗。一旦某个插槽处于连续准备状态，最多有七个其他已缓冲的选择项以及一个已存在于输出寄存器中的响应可以在其传输之前被处理。将数据旁路到空寄存器时，循环指针保持不变。在背压机制下，被旁路处理的 ID 可以被消耗、重新使用，并在再次被选中之前被处理。在任意空闲插槽等待期间，没有新的旁路处理机会进入寄存表。每次缓冲选择都会将指针移动到下一个获胜者，因此没有任何 ID 能够两次通过旁路处理机制。背压会延长等待周期。授予答案、合并答案和读取命中答案都采用相同的顺序。
+
+读取状态使用每个插槽的掩码来进行分配、响应传输、查找结果、合并以及授予完成。完成和未命中设置主导了分配清除操作。分配设置主导了有效位的响应清除操作。在授予权限后的下一个周期中，对读取操作进行完成处理，从存储其插槽信息和错误位的寄存器中获取数据。其等待线程的等待也在同一个周期结束。每个有效位是其分配值与响应清除后旧的有效位的或运算结果。分配掩码在响应处理的同时被解码。对于未命中情况、准备位和错误位，分配脉冲会在使用分配与不使用分配的情况下选择不同的结果。查找历史和等待标志也会在使用分配与不使用分配的情况下计算其更新值。分配会清除查找历史，并且在有多个请求端点的情况下，还会清除等待标志。这些清除操作优先于在同一边缘上进行的查找和等待附件更新操作。附件端点及释放标志的捕获与这些清除操作是独立的。
+
+`coherence_read_stream` 跟踪四个独立的上升流（采用树状伪 LRU 替换和循环分配机制）来自 CPU 权限查询。三次相邻的普通加载未命中确认了一个流。在确认之前，一次相邻的未命中会推进种子值，而一次相邻的命中则不会对其产生影响。在下一个扇区访问中，未命中了待替换行，未命中的访问会分配一个空闲流或替换伪 LRU 待替换行。重复访问和重试查找无法推进流。预取行为保持在八个扇区内，并且不超过当前 4 KiB 的物理页面大小。在通用 L1D 中，`STREAM_PREFETCH` 默认值为零。hart 的缓存窗口是 Normal DDR PMA 区域，当该窗口的两端都进行页面对齐时，hart 会启用预取功能。
+
+在至少有六个加载端点被配置的情况下，最多有四个编号最高的加载端点会承载推测性 GetS 请求（两个端点有四个或五个加载端点，一个端点有三个加载端点，较小的缓存会禁用提前查看功能）。需求可以使用所有的加载端点。符合条件的 foreground 工作会优先于提示选择。对存储中的每条有效存储记录进行实时探测，等待状态为 `cbo.zero` 的探测点被冻结，并禁止写回操作，在获取数据之前会重新检查冲突情况。重新检查时会读取已经寄存的对比结果，任何被排除的探测点都会取消该提示。在加载阶段或存储阶段之前到达的存储，不会进行比对。它像其他在端点处于活动状态时到达的存储一样，等待端点处理。非零端点的 GetS 负载包含零写入掩码，用于处理需求加载和推测性提示。一个被借用的端点会接收带有存储记录字节掩码的 GetM 或 GetMZero，用于前瞻性存储或符合条件的头部存储。需求大小和偏移量遵循选定的加载方式。端点零负责处理头部存储、LR、AMO 和 SC 的获取操作，并在它是唯一的端点时执行加载操作。只有推测性端点池使用条件性提示接受机制。端点零以及仅用于需求的端点则使用需求准入机制。提示和选择性查找则分别进行与实时所有权相关的比较。经寄存的查找比较用于确定标签决策和端点接受条件。只有预取在运行期间才能开始获取或写回操作，因此比较会涵盖接受时的实际所有权情况。推测性标签决策则用于检查页面和预测窗口。选定的地址和需求边界在获取过程中保持不变，并在端点接受时进行检查以取消操作。对于居民提示来说，无需进行获取操作，因此该领域的替换状态保持不变。所接受的推测性身份在 U 期间持续有效，包括当加载到端点时也是如此。
+
+推测性授权通过普通的待替换行和探测服务来安装共享数据。它们没有读取权限。在其第一次查找循环中，推测性授权会响应附加在其端点上的普通加载，附加的读取权限在安装后会重复进行权限查找。通过 C 和 U 处理干净的推测性读取错误，然后重新尝试并确定自己的结果。脏的写回错误则是致命的。已经寄存的 LR 或 AMO 工作、选定的原子操作、SC、局部维护、复位以及致命停止会取消未被接受的提示。在循环中的端点提供的背压提示被接受，因为该停止将在下一个循环生效。一个提示可以在 LR 或 AMO 接纳边缘被接受。其端点通过 D、G、C 和 U 来处理该请求，包括通道背压。 LR 可以附加到推测性填充上，归属节点的 AMO 和 SC 获取以及本地维护则使用端点排水规则。
+
+L1D 授权属于一个活动请求端点。该端点会并行处理授权的完整地址，然后在确认接受时将其与请求的身份和操作码进行比较。同时会包含最后一个字节的部分数据。SC 的确认要求端点 0 处于空闲状态，并且会排除选定的授权。授权处理和服务接受是相互排斥的。探测捕获和服务通过 R 接受进行本地仲裁。探测页面过滤的响应仅在其查找周期中生效。无效性接纳从 P 捕获开始，并持续保留捕获的地址，直到 CPU 接受该接纳。在 R 接受之后，准备授予探测权限，并请求维护一个本地选择边缘。符合条件的读取请求在三个已完成探测回复后获得一个轮次。在探测周期结束后，R 接受了某个过滤后的答案，而另一个探测在 P 上等待，同样处于同一轮次。因此，处于等待状态的 P 和反应迟缓的 R 无法完成现有的本地工作。处于停止状态的控制器则不会进行任何操作。在该轮次中，授权操作和原子写入操作具有优先权。等待的数据读取可以使用“hit-store”安装之间的切换。选定的本地操作在 P 被接受之前完成其数组服务。本地“Modified atomic hold”服务涵盖了从查找到写入的安装过程，以及已经寄存的释放边缘。这包括指令退休和探测消耗。资源重试和归属节点权限等待会释放探测端口。被撤回的本地提议会在一个边缘之后释放其轮次。该数组使用最高匹配的有效方式来处理命中状态和仅修改的数据服务，包括在替换排除掩码中的匹配方式。未命中则没有修改过的命中记录。即使对于仅修改的请求，也会跳过命中数据，而维护访问则始终会读取其选定的行。读槽地址、大小和标签的写入会经过一个单记录缓冲区。该缓冲区每周期捕获有效载荷和一个槽标签。复位操作会通过其数据输入来清除槽标签。该标签用于标识已分配的槽位，在没有分配时该标签的值为零。它负责转发数据，并将数据写入槽存储中。转发多路复用器使得每个分配在分配边缘上可见。每个槽会保留其分配的数据，直到进行复位或对该槽进行其他分配为止。分配标记表示空槽是有效的。控制器读取资格功能会将每个物理插槽与 18 个扇区索引位上的待处理、原子性和冻结的写回扇区进行比较。别名会像匹配项一样等待其持有者，而持有者则不会等待读取操作。这些比较使用了存储的槽地址和缓冲分配的地址，而槽掩码则用于选择它们的结果。在应用所有权和地址排除之前，会先准备等待状态和重试次数。每个插槽都会准备其存储地址和缓冲写入的候选者，三个一组的候选者数量会减少，同时也会降低未命中的需求。循环优先级机制会选择一个符合条件的插槽及其地址。扇区比较使用六个三位相等性组，随后是两部分和一次平衡持有者减少操作。循环优先级为共享缓冲地址排除的两种结果做好准备。每个槽位将其循环优先级与另外三个槽位的优先级进行比较。索引和地址使用平衡的一热编码方式进行处理，缓冲地址排除则用于选择已准备好的结果。原生 LUT 能够保留这些有界编码方式以及选择器模块边界。在选择更新之前，获取端点同样会先准备两个“授予存在”的结果。一个“ owed zero twin”和一个“ credited read”会决定该端点，而一个“ returning twin lookup”则会使该端点保持不变。双地址选择在授予选择之前进行。加载设备在控制器旁边也有一个探测路径。在加载设备到达后的下一个周期中，L1D 会将设备从寄存器传输到阵列的探测端口，除非有探测设备正在使用、有设备持有该端口，或者有人阻止了读取操作。在第一次加载时，一个对齐的普通加载可以将存储的数据传递给其扇区中的不相邻的字。L1D 在数据到达时检测字冲突，并且如果存储推送或零对零分配能够改变这些冲突，则保留该扇区的数据。原子所有者、冻结的写回以及待处理的零孪生对象仍然会阻塞该扇区。附件、未命中、合并以及控制器重试操作都会使该扇区的检查继续进行，尽管这些操作被屏蔽了。在非读取控制器查找过程中发生银行拒绝时，如果没有新的加载操作发生，则将继续尝试该操作。在读取过程中遇到拒绝时，会回退到控制器，因此延迟的命中路径重试不会在多流读取选择中增加阴影查找。新的加载会替换被保留的提议，较早的加载则仍保留在读取队列中。已分配的存储、待处理的零拷贝或写回操作会占用其存储块，从而阻塞了保留的提议，该提议随后会回到控制器。对立即被接受的提议的响应会直接跳过 `o_hp_dword`，直接到达读取输出寄存器。在到达该寄存器后的三个周期内，如果系统能够接受该提议且没有缓冲的就绪读取操作在等待中，系统会直接占用该插槽，否则，系统会进入第 4 阶段（`o_hp_data`），并在到达该阶段后的四个周期内完成该插槽的占用，之后该插槽的状态会像其他就绪读取操作一样。保留的报价在命中端口接受它们时开始进入流水线。阶段 3 的命中和阶段 4 的插槽都不包含在读取选择中。一个存储未命中（当 6 位置信度计数器保持在 32..63 范围内时：在第三阶段命中时复位并重新加载到 63，而在第三阶段未命中时则减少 1，当存储未命中持续未解决时，该计数器会降至 31），四个或更多被占用的存储记录，或者，如果发生了未命中，且至少有两条已缓冲的存储记录（截至上一个周期），那么就会忽略第一阶段中的加载，包括保留的报价，以及第二阶段中的存储位置。这样，控制器就可以继续进行存储查找和授权操作，而不是在存储工作之前就进行影子查找。读取资格也会影响已经寄存的读取优先级。未命中的请求或未被选中的第三阶段未命中操作会将加载状态恢复到普通读取选择状态。当命中路径选中了某个控制器读取时，就会进行影子查找。它只读取标签，不修改替换状态，如果任何查找都失败了，则不会给出任何回应。
+
+当 Idle 选择与命中端口相同的加载时，两个标签的读取之间没有发生任何数组写入操作。在多个端点的情况下，控制器可以在 Lookup 中选择一个空闲的加载端点，并在第 3 次未命中时允许执行 GetS 操作。然后，在空闲加载到达后，会提前两个时钟时间再执行一次操作。影子回复仍然在统计未命中次数。它无法再次获取数据，也无法将读取操作附加到自己身上。冲突的活跃端点、缓冲的数据、探测、排水、原子操作、维护请求或重试操作都会阻塞正常路径。相邻的读取请求、在查找中的新分配或较早的命中端口响应也会保留原始的合并机会。较早的命中端口未命中请求则不会授权后续的请求。命中路径让流检测器通过其第二个输入的两个条目进行比对，除了控制器的加载报告之外，还会处理没有这些报告的循环，只有命中了确认后的流才会继续处理，而同时发现两个条目都为空的流则会被丢弃。没有 E 型资助、无声升级或共享提示。L1D 有八个读取槽位和 `L1D_NUM_MSHR` 请求端点。归属节点有 `L2_NUM_MSHR` 个填充位置以及 `L2_NUM_WB` 个待替换行。CPU 允许使用一个或两个 L1D 端点进行 1 到 16 次填充，使用三个或更多 L1D 端点进行 2 到 16 次填充。每个填充节点拥有三个读取 waiter 座位，计数无参数设置。`L2_PREFETCH`、`L2_PREFETCH_DISTANCE`、`L2_PREFETCH_INFLIGHT`、`L2_VECTOR_PREFETCH_INFLIGHT` 和 `L2_VECTOR_CROSS_PAGE` 用于配置归属节点的预取器（参见归属节点的预取器）。
+
+L1D 性能事件统计的是标量 CPU 请求的数量。CPU 的读取操作在首次权限查找时会被统计，如果命中路径能够响应某个读取操作，那么这次读取就被视为一次访问，并且会记录一次命中，而其影子查找则不会增加任何数据。未加载的合并加载在未命中时被视为一次访问：当行匹配时视为命中，不匹配时视为未命中。其事件会等待下一个访问事件发生。序列化器同时记录合并标识和未命中的次数。它跟踪在未命中情况下有多少延迟命中在查找过程中得到了解决，并将这些命中作为延迟命中中首先处理的对象。当两次查找的命中结果都处于待处理状态时，计数器读取可以包括在未命中情况下得到的新命中的结果，而没有任何未命中情况的较早命中的结果则仍然等待处理。后续未命中或完成操作会使它们的分类保持不变。未处理的计数继续独立地采样每个周期。插槽复用可以保留捕获的事件，而复位则可以清除捕获的事件以及尚未处理的事件。首次写入记录时，在首次权限查找时计算其计数，或者，在连续存储重用的情况下，在重新使用“修改写入”时计算其计数（除非之前已经计算过该记录的计数）。每个额外的写入操作，通过 L1D 进行统计时，被视为一次访问操作以及一次缓冲区命中操作，甚至在权限到达之前就已经如此。而使用提交后写入缓冲区时，L1D 会记录那些被合并为一次写入操作的写入操作。那些合并为一次写入操作的存储操作，会为这次统计贡献一次写入操作。存储中的 SC 计数首次明确了两种分类：修改后的命中，包括失败的预留操作，属于命中，归属节点的获取则属于未命中。首次将存储项放入存储中需要获得许可，这被视为未命中。位于修改过的扇区上的 AMO 属于命中，其他 AMO 则属于未命中。重复的探测、探测操作、推测性探测以及维护操作并不会增加需求事件。未命中的情况包括未解决的读取未命中、获取的存储记录、在未命中后等待获取存储的归属节点，以及直到其结果呈现之前的归属节点状态。失败的 SC 等待端点释放的问题已经解决。L2 事件包括共享需求查找、L1D 的推测性 GetS 查找、预取查找以及非维护性的 PutM 查找。私有的写回事件包括推测性填充操作，这些操作会清除脏扇区。其填充次数，包括预填充次数，最多为 `L2_NUM_MSHR`。当正在处理中的块阻塞了请求的线路或选定的填充方式时，归属节点会检测到冲突。维护操作则使用请求的线路作为选定的填充方式。因此，持有待替换行的待替换行可以同时在需求重试中计算停顿和插槽已满的停顿。能够继续在待替换行旁边访问其他扇区的命中情况则不会同时被计算。预取和维护遵循相同的冲突规则。需求插槽已满的停顿则同时排除了这两种情况。仅因为没有空闲的写回槽位而重新进行的缓存清理并不算作停顿。DMA 写未命中会触发写填充事件。探测数据合并无需额外操作。事件在其源头被寄存，并使用缓存计数器 ABI。
+
+回填脉冲计数行显示的是查找未命中情况。L1I 会统计从下方取指的数据分配情况，包括取指提供者的下一行请求。归属节点则会在接受握手时统计每次内存读取的情况，即使后续读取失败或在接受握手之前服务停止。它根据分配回填的请求来分类读取操作，对预取回填的请求不会改变其类别。零回填不会发送任何读取操作。连贯的 L1D 会使两个回填字段保持为零。这些事件会触发 [计数器指南](../../cpu_and_mem/cpu/cpu_ooo/perf/README.md) 中描述的替代 HPM 选择器。
+
+通用 `frost_cache` 接口没有预取标签。每次分配缓存行都会对 `fill` 产生贡献，包括通用集群的 L2 层中的流预取操作对 `L2_PREFETCH` 的贡献，`fill_prefetch` 保持为零。 SoC 的 L2 HPM 事件来自归属节点，这可以将预取请求与实际需求区分开来。
+
+hart 使用源 0 以及数据类 0、1 和 2 来处理数据、指令和寻址请求。数据类中的每个 L1D 端点都有一个请求标识，标识编号为 0 到 `L1D_NUM_MSHR - 1`。指令类和寻址类则分别使用编号 0 和 1 的两个桥接槽位。每个 IF 槽都会将其 L1I MSHR ID 与它的连贯身份分开保存。IF 和 PTW 数据以及错误寄存器在归属节点合并了脏探测数据之后才被写入 G。每个槽都会独立于其读取器的响应来完成 C 和 U 操作，并且只有在 U 完成后才会接受另一个请求。 IF 和 PTW 插槽与 L1D 端点以及 Zicbom 请求者共享 `coherent_hart_cache` 的 D 仲裁器和 C 仲裁器（当空闲时，D 仲裁器会传递数据，并捕获背压，C 仲裁器则处于待命状态），每个类别每个周期最多返回一个响应。他们的归属节点使用已经寄存的阶段和完全匹配功能。归属节点每个阶段最多允许一个实时请求，并返回该请求的地址。断言会检查每个被接受的许可的地址。`coherence_line_bridge` 在 U 之后默认作为其他用户的响应。
+
+源 2 和类别 3 标识了 DMA，其四位的入口 ID 占用 q.id 空间。`coherence_dma_ingress` 拥有 `SLOTS` 个准入积分，共有八个积分，它持有每个不透明 ID，直到其插槽释放为止。它以接受顺序提交请求，无需等待先前的授权或释放操作。每个代次都独立地拥有自己的请求、授予、完成、释放以及外部响应。G 仅通过 q 来匹配一个代次：每个活跃代次的 q 都包含了入口的源、类别以及代次 0，并且每个代次都有一个独特的 ID。U 也匹配了所授予的 tid。断言会检查匹配的 G 或 U 是否携带了其插槽的地址，以及 G 是否携带了授权操作码。一个插槽会在其 G 之后的周期中提供 C 资源，而公平的仲裁器会捕获所选插槽的 C 元数据，并保留其表示形式。读取操作中的 G 信号会携带最终的数据，因此读取操作在 G 信号之后的下一个周期就有响应能力，并且在 G 信号之后的两个周期会发出已经寄存的响应信号，写入操作则在 U 信号之后的下一个周期有响应能力。每个周期会发送一个响应，U 的槽位优先发送，因此响应不会晚于其 U 之后的周期。槽位及其不透明的 ID 会在响应边缘和 U 之后的时间返回。不同的扇区可以无序地完成操作。 AXI 桥缓冲区按 ID 顺序读取数据行，并以连续的方式呈现 AXI 读取传输拍和写入响应。
+
+致命的停止会立即降低归属节点的请求准备状态，并阻止其启动另一个 D 提议。已经在等待准备状态的 D 提议会保持其有效性和负载数据，直到被接受或执行复位操作。集群仲裁器已经可以持有该数据包，而归属节点可以在第一次停止时接收该数据包。在这种情况下，进入操作会将头部推进到同一边缘上的发送位置。其余处于队列中的请求则等待复位操作。
+
+停止操作会使 G、C、U 以及响应寄存器处于活动状态，用于现有的插槽。读取授权操作会提供最终的数据和错误状态。在释放后，写入操作将变得可行。即使停止操作与选择操作或脉冲本身同时发生，入口仍然会以其原始 ID 发送一次每个符合条件的响应。复位会取消所有尚未完成的工作。
+
+通道仲裁器通过选定的输入捕获有效载荷，并通过停顿的呈现方式保持这两个数据。归属节点的探测、标签、更新和 PutAck 仲裁器使用它们捕获的选择来验证数据的有效性。每个选定的源通过接受来保持自己的提议。一个闲置的引擎在接收到 `i_work_valid` 且未发生错误的情况下，会在该分派周期中提供其标签查找服务，并将该提议保存在 `Lookup` 中，直到标签仲裁器接受该提议为止。在 `PARALLEL_READ` 情况下，需要数据进行引擎查找时，会并行读取其集合中的方式（`i_req_spec`），而预取、`DMAWrite` 或 Zicbom（`CleanBlock`、`FlushBlock`、`InvalBlock`）查找则仅在标签仲裁路径和 `FAST_TAG_LAUNCH` 直接启动路径上读取标签，需要数据的驻留决策则采用并行读取（`o_take_spec` / `i_resp_keep`），并跳过行读取端口。一个无需探测的探测服务（`GetS`、`LoadReserved`、`GetM`、`GetMZero`）在其行数据到达并设置为 `Result` 时，能够快速提供结果，且所持有的有效载荷保持不变。其数据有效性仅为一个“flop”，数组的寄存数据对其标记（`o_read_valid_onehot`）是有效的，而其相位单独决定了结果所来自的扇区，因此数据仅到达其指定的位置。每个提供引擎的结果都会在它的提供周期中被考虑：一个引擎的“准备就绪”状态取决于它的提供结果、它经寄存的插槽匹配情况（每个提供引擎都会设置 `o_result_match`，完成检查时会与插槽表进行比对），以及归属节点的运行结果。这些完成操作直接获取每个引擎的报价及其结果（`RESULT_BY_ENGINE`）：结果缓冲区 e 属于引擎 e，在没有任何准备好的结果时，会加载该引擎的报价。每个插槽的结果状态会读取报价以及引擎已经寄存的匹配结果，而不会解码结果的标识符或在这些报价中进行选择。归属节点呈现的是最低加载引擎的结果，该结果由空闲的授予寄存器加载到其提供端（先处理准备好的缓冲区的授予），因此快速处理的授予在到达时加载到其提供端，其他提供则在其缓冲区中等待，授予寄存器会依次处理这些提供。每个引擎都会寄存其结果握手信号（`result_taken_q`），并在下一个周期将 `Result` 保留下来，此时不提供任何信息。因此，握手操作只会加载每个引擎的一个状态位，而不是引擎的相位或写入数据使能位。一个空闲的授予寄存器在每个周期都会加载数据（要么是就绪缓冲器的授予数据，要么就是所呈现的结果），并且在缓冲器准备好或者引擎提供数据时会被选中。一个停止操作通过一个翻转操作到达归属节点。归属节点的故障会停止处于边缘状态的归属节点，使其发出致命指示，而致命停止输入在上升后的下一个周期生效。该停止操作会抑制探测和 PutAck 的有效性，并阻止进一步的数组请求。复位操作能够确保归属节点和引擎状态的变更，因为复位会清除它们更新的所有寄存器。读取仲裁会选取那些处于待处理状态的读取请求，并使用其保持的“一热码”掩码将四个端口的查询结果进行合并。归属节点的复位操作会清除其未被接受的选择项。被接受的读取在物理完成过程中会保留其令牌。而本地致命转换则会取消未被接受的读取。
+
+归属节点接受二十四个具有不同身份的请求：二十个 hart 请求和 DMA 请求，以及为它们预留的四个插槽中的四个预取操作，因此两种类型的请求都不会等待对方的执行能力。八台引擎共享它们的镜像存储资源，从而实现资源的高效利用。在 G 之前，引擎将其镜像交给完整的归属节点。第九个结果缓冲区，即前向缓冲区，保存着填充的转发结果，而其扇区则等待在归属节点的寄存器中。当没有较早的结果需要选择时，空闲的授予寄存器会直接捕获已接受的结果，否则，它会从九个结果缓冲区中轮流获取下一个等待的结果，这些缓冲区中存储的 tid 标识了相应的位置。授予寄存器在持有授予权时显示 G。 G 接受方返回了镜像的来源，该身份和物理方式在 U 中得以保留。每个请求都会等待之前在同一 32 字节扇区中的请求：对于 hart 请求的 U，以及对于 DMA 请求的结果。探测请求者不保留任何副本，其结果会跟随探测服务和数组更新而变化，因此在其之后，其 G、C 和 U 都不会进行任何操作。预取操作不会改变客户端所看到的内容，因此它既不等待也不发出其他请求。
+
+在 `FAST_D` 中，归属节点有一个第二个 D 端口，该端口接收 hart 缓存对周期的需求（`coherence_d_fast_path`）。其就绪状态 `o_fast_ready` 仅读取寄存器：归属节点正在运行，一个主插槽是空闲的，没有选择或符合条件的任务，并且 `FAST_TAG_LAUNCH` 表示引擎缓冲区是空闲的。在设置时提出的请求会占用该边缘上最低的空闲主插槽，且无需考虑 D 端口的约束条件，该请求由请求方的约定来替代：这是一种合法的 hart 请求，永远不会是 `DMAWrite`，其身份没有任何活跃插槽能够占用（仿真会逐一检查每个插槽）。每个周期都会清除空闲槽的订单状态（前任状态、CMO 依赖性、无填充标记），因此需求在接收请求时不会受到任何影响。在下一个周期中，已完成操作会从已经寄存的请求中捕获该空闲槽的订单状态及其 CMO 依赖性。在 `FAST_TAG_LAUNCH` 的情况下，需求也是在其接入边缘被选定的。将十五个块地址位与每个可用的主插槽进行比较，这些地址位以五个一组的形式记录在边缘，适用于每一个先前的请求，任何这样的分组都会取消下一个周期中的分派和选择操作，然后，该请求会按照其确切的顺序等待在表中（如果没有 `FAST_TAG_LAUNCH`，该组将不会获得该周期的表内位置）。在快速进入后，该周期不会分派任何工作，而是需求本身会触发分派。因此，该周期中，其块中实时预取操作所设置的“无填充标记”会先于每一个预取分派。数据写入和字节掩码则在一个周期后跟随（`D_DATA_LATE`）。
+
+该连贯的 L2 哈希算法将其设置的索引与 `coherence_l2_index.svh` 进行比对。对于 `S = log2(sets)`、`W = log2(ways)` 和 `O = log2(line bytes)` 来说，索引位 `i` 相当于地址位 `O+i` 与地址位 `O+2*S+W-1-i` 的异或结果，超出物理地址宽度的一部分并不会产生任何影响，其数值为零。缓存容量以上的位会改变上设置位，将按缓存大小间隔分开的流进行分配。在一个对齐的缓存容量区域内的地址保持其设置关系。标签则保持为 `O+S` 以上的完整物理地址。将相同的掩码进行异或运算，可以得到待替换行、探测、写回的物理索引。容量、关联性和行大小保持不变。
+
+归属节点、缓存行端口、危险位、完成引脚以及 L1D 存储排序检查都使用相同的映射方式。L1D 自身的标签和数据数组保持其原始索引。预取代理、目录和探测引擎携带物理缓存行或扇区地址，它们不需要地址转换。
+
+`coherence_home_array` 具有独立的标签决策、数据读取和掩码更新端口。每个请求都携带一个响应令牌，且读取数据的有效性也按令牌进行寄存（`o_read_valid_onehot`）。在包含 `ULTRA` 但不包含 `FROST_SRAM_MACROS` 的情况下，以及包含 `TAG_READ_LATENCY + 2 <= DATA_READ_LATENCY` 的情况下，数据数组的每个通道都有一个存储库，这些存储库按集合进行索引。当 `i_req_spec` 进行查找时，会读取该集合中的每个通道，此时该集合的数据写入操作尚未进入流水线或可供使用。一个未解决的并行读取阶段会阻塞对指定集合的数据的写入操作，直到响应决定保持选定的方式（`i_resp_keep`），或者读取操作被取消，或者该阶段到期为止。只有在该阶段 `DATA_READ_LATENCY` 之前，才允许进行开放的并行读取操作。 `o_resp_spec` 仅限于开放阶段 `0` 到 `DATA_READ_LATENCY - 1`，在输出阶段 `DATA_READ_LATENCY` 进行开放读取时，没有后续阶段，不会产生有效数据，并且会导致停顿。要进入阶段 `DATA_READ_LATENCY`，需要有一个停顿的回复。归属节点以 `run` 状态响应复位，该状态在复位后保持低电平，直到复位清除读取流水线。时钟驱动的断言机制确保归属节点不会在输出阶段保持开放的读取状态。在归属节点中，复位操作会检查是否保持与 `p_keep_before_final` 的一致性，该过程会一直持续到复位操作完成。在不包括 `FROST_SRAM_MACROS` 的 `ULTRA` 构建中，路径选择会在最后一次读取标签的循环中读取标签 RAM 的织物输出寄存器，并在下一个循环中呈现相应的响应。 Block-RAM 和 SRAM-macro 构建在决策之后使用单个 `{way, set}` 数据数组进行读取，并有一个已经寄存的 `Select` 周期。当消费者请求标签决策时，状态会发生变化。可用的未命中响应会选择一个未固定的路径。路径请求通过标签响应端口进行传递。写回地址冒险在响应接受时会被检查。标签更新会排除对同一物理打包行的未解决查找。待处理的标签更新会阻止对那行数据的进一步查找，直到更新被接受为止。数据冲突涉及读取样本以及通过完成操作对写入输入寄存器的操作。同时进行的读取和写入操作会交替进行，而先前的操作则会被暂时中断。掩蔽更新操作能够保留相邻扇区的数据。捕获证明不会占用 RAM 资源，因此数组的字节证明可以通过检查返回的字节来覆盖行和存储体的地址。
+
+D 通道的 `non_alloc` 提示将流 DMA 未命中情况引导到路径 0。一个被保留的引脚会促使重新尝试未命中操作。如果在请求的第一个标签决策之后，某个标签将路径 0 固定在同一个哈希集合中，那么完成槽会记住这一事件，直到释放为止。该请求的后续派遣采用常规替换方式，因此交替的访问无法使原本可用的路径无限期地处于空闲状态。正在进行的尝试会保持其放置策略。单路径配置没有替代路径。
+
+Hits 总是使用他们的固定方式。所有的尝试都遵守完成引脚、活动填充、放置操作以及待替换行的规定。流式 DMA 读取和写入会探测私有缓存，并像分配请求一样合并脏字节。未命中时，仍然会取指并安装缓存行。
+
+`L2_NUM_MSHR` 的填充控制其自身的内存读取 ID，从 0 到 `L2_NUM_MSHR - 1`。一个填充操作包含三个读取等待位置。需求填充的主要请求，即决定分配该填充操作的请求，占据第一个位置，预取填充则从零开始。被搁置的请求会释放其引擎和镜像资源。一个请求在等待通往某个资源或方式的方法，并会从完成元数据中进行重试。在管理请求之后被允许进入同一归属节点的读取器，会在获得先行资源的释放许可后，才能占据等待位置。这样，先前的资源就可以被释放，以便管理请求能够重新调用它。
+
+一个主要的 GetS、LoadReserved、GetM 或 GetMZero，其探测服务会读取该行且不会进行探测，可以从填充的线路中获得授权（Zicbom CMOs 也会通过前向缓冲区返回 GrantAck，参见 Zicbom 写回）。一旦填充行保持其缓存行状态，并且待替换行的处理使安装过程能够开始，填充行就会提供主设备的缓存行，这些缓存行可以轮流被后续操作使用。选择器会将阻塞器分成三对一组的就绪/优先组合，然后再对组合进行缩减。每个填充设备在分配时都会记录其主设备的身份，因此，转发的结果来自填充设备的寄存器。当完成表的前向缓冲区空闲时，它会接受该请求：主设备的槽位离开其位置，接收其结果，完成引脚位于填充设备的路径上，前向缓冲区位于一侧，其 G 引脚则跟随任何已缓冲的结果。探测会阻塞整条线路，直到安装完成，因此执行 PutM、探测或替换线路的操作需要等待安装完成，而 G 操作可以在此之前进行。每个其他主设备，以及每个 waiter 设备，都会选择下方的路径。
+
+在阵列接受安装更新后，成功的填充操作会唤醒其上的服务员。从那时起，该阵列不再接受任何服务员。唤醒操作会忽略一个主要服务员，使其继续等待下一个服务机会，这个主要服务员会保持自己的座位，同时继续处理其他服务请求，直到下一个服务机会被接受为止。一名探测员在安装完成之前就做出了标签决策，他发现缓存行堵塞了缓存行，于是重新尝试，但没有停车。探测员再次进入数组，按扇区顺序进行探测，并采样当前驻留的字节。成功的填充方式引脚在安装完成之前一直有效，直到其最终 waiter 或转发的主要引脚取得完成引脚为止。分派失败会触发每个座位（包括主要座位）的唤醒，系统会将错误信息传递给完成元数据，并在等待分派者按扇区顺序处理之前释放控制权。
+
+存储的填充员等级与可用座位数量无关。平衡的前缀网络在每位候选者面前最多统计三个符合条件的条目。每个存储的填充员会在座位掩码旁边记录其占用的座位数量。分配、连接读者、切换、在相同的边缘上进行前向传输和错误清理更新。座位连接、指令退休以及错误清理都保持着相对于分配的优先级。在在两者之间做出选择之前，掩码会先确定分配与非分配的结果。一个决策是否是一个可以加入填充操作的读者，取决于该决策的最后一个项的值。因此，每个填充操作增加的座位数量及其计数、其掩码以及停放的集合都需要为该项的两种值进行设置（一个准备加入的填充操作会在一次选择中保留加入的座位，而在另一次选择中不保留）。最后，该决策项会进行选择。填充的镜像通过数据输入接收内存响应或零填充的清除状态。该设置已寄存：在零填充分配完成后，该设置会在边缘生效。而填充操作则会在 FillMemory 或 FillRecall 中等待，既不进行安装操作，也不进行转发操作。因此，分配决策会针对每个填充操作进行一次处理，而不是一次性处理所有填充操作。连接引擎在排队的服务员之前使用一个席位。准备就绪的工作会优先于其他符合条件的任务。两个类在选择一个唯一的位置和确定获胜者之前，会独立计算它们的循环优先级。停车捕获机制以及选定的槽位掩码会直接读取该唯一的位置。预取槽位在旋转过程中与其它槽位共享一个位置，它使用的是上一个周期中通过旋转方式选出的预取槽位，而不会被分派出去的槽位占用。工作选择机制在槽索引旁边记录了一种一热槽掩码，服务员资格和预取提议则通过不解码索引来排除该已经寄存的掩码。工作选择机制还记录了所选槽的下一个停车状态，这些信息以两个槽为一组的形式与其槽索引一起记录。每个组将其停车输入与独立于这些输入计算得出的限定符进行组合。停车表还将每个停车事件与预先计算的优先级和保留条款进行组合。在最终选择和停止门之前，分派系统会一次分派四个已经寄存的组。在选档过程中，各组会遵循其对应的停车更新信息，只有该组的值才会被设置。闲置组的值则不会被观察到。使用“同时填充停车”方式完成的选档操作，在分配引擎或镜像信用之前会被取消。标签决策会经过冲突和替换检查，从而传递所捕获的查询地址。引擎地址仅会标记有效的待替换行。写回比较还会使用无效方式的存储标签。未命中了选择重试方式的标签，而该标签所指向的行正在等待写回操作。成功的 B 操作会释放写回资源，而失败的 B 操作则会导致系统崩溃。物理方式标记和填充声明也决定了无效方式的重新使用。
+
+两个普通的 PutM 控制项已经冻结了负载存储和独立的数组服务。完成表报告了所选 32 字节扇区（`o_put_busy`）中所有未预取的匹配项。只有已分派的匹配项（`o_put_issued`）保持为 W 状态。分派或转发开始对该保护进行处理，而重试或释放操作则结束该过程。一个已分派的请求可以等待一个需要释放 W 的前驱。在分派之前或同时接受 PutM 的探测会阻塞后续的标签决策，导致 WA 问题。即使重试操作被滞留在填充操作之后，仍然会遵循填充操作的阻塞和待替换行的锁定规则。已经在服务中的探测仍然保持其吸收路径。
+
+轮询仲裁会轮流处理标签决策、行读取、掩码更新、探测和确认，结果会直接被接受。当 RAM 采集到一行数据后，掩码更新就可以继续进行，而其读取结果则会传输到引擎中。未解决的并行读取操作会保留其所有可能性。驻留数据读取与探测内容有重叠。脏探测字节会覆盖驻留的快照数据，无论其到达顺序如何，DMA 字节在合并之后才能被应用。最终的服務边缘会在掩码更新或结果变得可用之前，将每一个已完成的输入合并在一起，一个写确认握手用于完成服務，并从 DMA 合并的启用输入中选取最后一个。错误回复会保留脏数据的所有权。探测的回复与 CPU 的读取具有独立的所有权，存储状态和 PutM 演示中也是如此。在 R 接受之前， pending 状态的探测回复会阻止本地授权选择，但探测页面过滤的回复除外。在查找周期结束后，Idle 可以选择进行本地工作，而 R 则等待，除非有另一个探测在 P 上等待。授权申请要求私有请求端点接受该授权。ReadOnceIF、ReadOncePTW 和 DMARead 使用 ProbeSnapshot。它返回已安装的扇区，并不允许读取器缓存数据。一个驻留在 M 扇区中的 M 标签会保留 M。其第一个快照包含了所有 32 个字节，并标记了标签归属节点-current。归属节点会在 GrantData 之前将这些字节保存在 L2 中。对该版本的重复快照确认了 M，同时不会读取私有数据。每个本地数据安装都会清除该位。如果 M 扇区被移动，只有当其安装的字节属于归属节点时，才需要执行 PutM 操作。匹配的冻结 PutM 操作会提供完整的镜像，并通过 WA 保持其身份。保持 M 保存了后来成功的 SC 权限请求。当阵列准备就绪时，对较新驻留字节的快照需要两个数据读取时钟和一个标签更新时钟来标记该扇区的归属节点。一个用于替换归属节点或 `cbo.clean` 的组件，该组件会调用一个驻留在 M 领域的设备，该组件使用相同的两个数据读取时钟和一个标签更新时钟来将其降级为 S 状态。一个存储填充操作，会替换一个待替换行的待替换行，该待替换行的字节属于归属节点。读取这些字节需要两个时钟周期，而在写回插槽准备就绪时，冻结这些字节则需要一个时钟周期。对 M 的 ProbeRead 操作会将脏字节合并，并保留 S。而 ProbeInvalidate 操作则会在 CPU 处理完成后保留 I。 CheckSC 返回选定的预约结果。通常情况下，探测在数组准备就绪时会在 P 捕获处发起标签请求，除非探测页面过滤器的延迟模式将快照或读取探测的请求转移到了 Lookup。其回复形式发生在边缘节点上，该节点会应用状态更新，或者在没有状态变化的情况下，发生在查找边缘上。仅状态数组的更新不需要等待数据写入。被保留的 R 会保留其有效载荷，并防止另一个 P 被捕获。该回复的设定条件是在 R 状态准备好之前，通过查找、更新和回复阶段来准备的。同时发出的新回复优先于接受，复位则会在其自身的 flop 中清除有效位。CheckSC 在捕获之后对预留进行采样。探测查询仅读取私有数据，最多只能命中一次。一个干净的读取探测不会更改标签和字节数据。对 M 版本的第一次快照、从 M 版本向下兼容的降级操作以及无效化驻留副本的更新，只会改变标签。
+
+<a id="probe-page-filter"></a>
+
+### 探测页面过滤器
+
+`coherence_l1d_page_filter` 允许 L1D 响应一个 ProbeSnapshot，或者一个 ProbeRead，该响应会召回待替换行，其召回方式也使用了 `cbo.clean` 的方式，用于处理没有标签的 4 KiB 页面。对于较小的 L1D，最多可配置 256 个桶，每个桶对应一组标签，这些标签记录了哈希到该桶的页面的有效标签。通过 XOR 运算，哈希函数可以对页码进行折叠处理。因此，每个由与桶数量相等的页面块都会与每个桶进行运算一次，不过并不是按照页面的顺序进行运算（在有 256 个桶的情况下，第 255 页和第 256 页实际上会分别与第 255 个桶和第 1 个桶进行运算）。这些操作遵循数组的标签写入端口。每个路径的标签和桶都由一个标签持有，每个路径对应一个块 RAM。标签写入操作会读取其集合。下一阶段会获取被替换的路径的条目，当之前的边缘写入了该路径时，会将新的条目写入该路径，同时增加新的桶，减少旧的桶。增量和减量会在两个数组中累加，且累加结果对 `2**PROBE_FILTER_COUNT_BITS` 取模（默认情况下为 8 位，正好对应一个完全驻留的页面的 128 个扇区）。因此，两者之间的差值就代表了增量和减量的总和。当增量达到模数时，会设置桶的粘性饱和位，该位仅在复位时或当没有有效的标签、没有正在进行的标签写入以及没有任何数据处于活动状态时才会清除。当存储桶的计数为零时，它处于清空状态，它没有达到饱和状态，没有正在进行的标签写入操作，也没有请求端点、存储记录或写回槽位占用页面的某个扇区。 L1D 仅从 Idle 处获取数据，而 Idle 的标签从未更新，因此标签端口上的写入操作不会共享答案的循环周期。
+
+该探测的响应仅传递到触发器输入端。P 就绪信号、捕获条件以及命中路径并未看到新的逻辑变化。延迟模式是一个寄存器，其状态由之前的快照或探测的响应所设定。在 defer 模式下捕获的快照或待替换行的探测结果，当其桶被清空时，会被过滤器处理。在下一个周期中，响应为有效（ProbeAck），无效，且无数据。控制器不会发起任何数组请求，且探测程序也不会延迟命中路径。在延迟模式下，快照或读取探测不会在捕获时启动查找操作，因此那些桶尚未清除的探测会在稍后的查找周期中启动查找操作，就像在数组处于繁忙状态时被捕获的探测一样。 Atomics、LR 预留、维护、 owed `cbo.zero` 双体以及正在进行的切割操作都会使每个探测保持在完整路径上。ProbeInvalidate 总是会执行此操作，同时 CPU 切割会清除 L0 条目和预留。CheckSC 则会检查完整路径并验证预留状态，而不会启动切割操作。在快速响应模式下，只有普通的查询请求会被抑制。空闲的启动以及所有三种写后继操作仍然使用数组请求握手机制。停顿的快速响应会保留每个 R 位，并阻止新的探测和写重叠操作。独立的本地工作可以在其查询周期结束后继续。如果某个停止点导致查找操作冻结，那么请求将保持被取消的状态，直到控制器继续处理，即使 R 已经接受了答案。
+
+`PROBE_FILTER` 用于选择模式，默认从 `FROST_L1D_PROBE_FILTER` 宏中选取（2）。模式 0 用于移除过滤器。模式 1 用于统计过滤器在无需更改任何回复或时间设置时的响应结果。模式 2 用于直接响应。使用一组 L1D 构建的过滤器不会产生任何效果。对于被捕获的探测，`o_probe_filter_events` 脉冲对应 `would_skip`，此时过滤器会清除数据，对于另一个探测，则对应 `skipped`，此时过滤器会做出响应，对于被捕获的快照或读取探测，则对应 `forced`，此时会进行查找操作。`coherent_hart_cache` 将这些数据以 `o_l1d_probe_filter_events` 的形式输出，不过目前还没有硬件性能计数器能够选择这些数据。仿真在运行结束时会打印出各项总数。
+
+每个 M 扇区都有一个驻留的 L2 合并目标，或者一个填充块，该填充块会阻塞其缓存行，直到目标被安装。干净的 S 和 L0 副本可能会比 L2 替换块存在的时间更长。写回操作会替换每个待替换行，无需目录提示，合并脏数据，并在重新使用该行之前冻结完整的待替换行镜像。有效的待替换行在首次替换之前会保留一个 `L2_NUM_WB`（默认为四个）写回槽位。分离写入使用内存 ID `16` 到 `16 + L2_NUM_WB - 1`（默认为 16 到 19）。物理地址在内存 B 响应成功之前保持锁定状态。失败的填充操作无法暴露待替换行标签。通过 C 和 U 来指定其目标地址。一个专注的 PutM 会保持其确切的代次和代次，直到 WA 取消为止。没有未处理的取消请求的情况下完成的操作，在下一个代次中有资格获得 U。一个公正的仲裁者会负责通过接受来维护每个 U 的呈现。一个普通的 PutM 则通过 WA 来保持其控制权。 DMA 读取会收集脏的私有数据，DMA 写入在无效后只合并其选定的字节。一个位于 L2 层且不包含脏探测数据的 DMA 读取，会返回未经过数据数组写入的驻留数据。填充数据和脏数据会在归属节点授予读取权限之前到达数组。一个驻留的 DMA 写操作读取 L2 标签，并在不读取数据数组的情况下写入其字节使能位。一个脏探测在那些字节使能位生效之前，会提供完整的私有部分。该更新操作会保留其掩码之外的字节，以及兄弟扇区中的每个字节。未命中了待替换行，在应用写入操作之前，未命中了待替换行并填充了请求的行。GrantAck 的数据为零。
+
+归属节点负责处理来自各引擎的探测包以及填充控制信息。致命停止会中断探测服务。L1D 模块会并行检查探测包的有效性、操作码、探测包和回复包的占用情况、本地转换以及已经寄存的停止条件，同时还会进行空闲状态的解码。在空闲状态下，符合条件的无效操作会中断捕获周期。该中断会一直持续，直到“CutDone”为止。在中断期间，CPU 不会允许对缓存存储进行 L0 更新操作（[加载队列](../../cpu_and_mem/cpu/tomasulo/load_queue/README.md#cached-stores)），因此，在中断的 L0 查询与无效操作之间，缓存存储不会对该缓存行进行 L0 更新操作，使得该缓存行无效。
+
+CPU 的停止操作会在探测捕获时中断本地加载的启动。它不会让未命中的 GetS 任务退休。在释放加载后，如果扇区仍然等待授予，那么加载可能会重新分配到之前未命中的位置。例如，在 DMA 无效期间，存储在 D 中的 GetS 在 DMA 写入占据该扇区顺序之后才进入归属节点。这两种读取都使用了来自该有序授予的字节数据。
+
+在 FlushBlock 过程中，缓存端口也可以实现相同的功能。归属节点完成冲刷操作，包括后台写入响应，之后才授予一个在其之后被请求的 GetS 操作。在已退休的加载中，较早的存储会在 `cbo.flush` 耗尽之前被处理，而存储队列中仍保留该块的较晚加载，直到处理完成。被丢弃的读取数据可能会留在表中。
+
+该捕获地址标记了在该边缘之前的匹配响应所有者，从而防止了 L0 填充或 LR 预留操作对交叉响应的影响。一个无关的 LR 则保持其预留资格。无效操作涵盖 L1D、L0、实时读取槽位、预留以及返回的加载观察结果，这些都将保留到指令退休为止。延迟无效的 LR 响应无法建立预留，而过时的响应无法回填 L0。无法尝试本地结果的加载，或被选定原子块住的加载，会被暂存，直到持有者发生变化，以便与无关的行能够发射。降低录取门槛和重新播放标记的过程与探测的数组查找和状态更新并行进行。探测的回复需要等待这两种操作完成。当 CPU 对该缓存行没有任何存储时，加载缓存行的回答就是有效的：其双字索引处没有 L0 条目，该缓存行上没有加载或预留操作，也没有对该缓存行的实时或待处理观察。一种干净的发射过程可以跳过 CPU 无效化处理以及相关的等待时间：其全局发射门在干净的答案处结束，因为无需重新标记，而其回复仍然需要等待数组查找、状态更新以及任何写回操作。否则，在重新播放标记生效后，全局发射门就会结束。在这两种情况下，匹配扇区门都会在回复接受之后持续存在。
+
+当处于空闲状态时，原子守卫会在归属节点上标记为有效 ROB 的候选者上提交，除非在该周期中有条目否决它。处于活动状态的守卫在提交后会退休，并在退休或被错误标记后从归属节点上释放。该保护寄存器在 ROB 头部的提交、陷入和 xRET 逻辑结束时，将输入数据记录下来。在下一个周期中，该保护寄存器根据记录下来的数据形成其活动输出和已退休输出，这相当于为下一个状态进行记录。原子保护机制在空闲状态下捕获候选标签，并在活动状态下继续保留该标签。只有处于活动状态的上下文才能赋予该标签资格。
+
+关于本地已修改扇区的缓存 SC 和 AMO 请求已在当地完成处理。L1D 检查在较早的存储系统安装完成后经寄存的查找结果，此时端点 0 处于空闲状态，且没有进行同扇区获取或写回操作。它通过读取、标记写入、数组安装和寄存释放来保持服务引擎。探测工具、授予安装、替换和维护等操作会在该间隔期间进行等待。保存的扇区镜像提供了标记写入的数据。本地原子操作不会分配归属节点身份，也不会发送 C 或 U 信号。被同一扇区端点或写回操作阻塞的修改操作，会重复进行查找，直到该冲突消除。在这些查找之间，写回操作的重试会被优先处理，这可能会延迟与此次操作无关的数组服务。原子地址、大小和标签在 SC 验收或 AMO 分类时被捕获。本地 AMO 还会捕获其读取槽位。所拥有的上下文在安装和释放过程中保持不变。
+
+在缓存展示之前，CPU 会先准备好一个已标记的 ROB 头部上下文。处于活动状态且尚未指令退休的上下文会标识出一个有效的 ROB 头部。中断和调试条目无法取消该上下文。保护在指令退休和释放之后结束。所选指令中的错误只有在缓存所有权结束后才会释放上下文。一个已完成的单步操作会阻止下一个原子操作获得缓存的所有权。
+
+在成功之前，本地 SC 会检查其确切的物理预留地址和卧室/客厅的大小。如果失败，则返回一个结果，而不会进行写入操作。如果成功，则会将所有权保留到结果交付、指令退休以及标记后的 SQ 写入操作完成为止。中断或调试指令无法使受保护的拥有者的指令退休。该保留状态在经寄存的 SC 写完成脉冲期间保持有效，并在下一次上升沿时清除，此时加载队列检测到该脉冲。 CPU 的较早存储加载、AMO 加载依赖关系以及无效重放规则，这些都会对 aq/rl 编码的顺序产生影响。
+
+所有其他原子化进程在耗尽端点资源后通过归属节点获取资源。SC 在获得归属节点资源授权后进行检查，通过 CheckSC 的验证后，可以使用 Self-ProbeRead 来收集脏数据，而无需取消其资源授权。指令退休跨越了 SC 的标记 SQ 写入或 AMO 读取/计算/写入。C 报告了已完成的写入操作。U 释放了归属节点，CPU 保护也等待指令退休。在精确异常进入之前，清理故障会处理 C/U。脏错误会占用资源，并触发集群的致命指示，直到进行复位操作。
+
+页表遍历器 读取使用 ReadOnce.PTW 的指令，并回填使用 ReadOnce.IF 的指令。探测会查询 L1D，并将脏的驻留数据或已吸收的 PutM 数据合并到其响应中。FENCE.I 和 SFENCE.VMA 通过 L1D 的安装来清除旧的已提交存储，使 L1I 失效，并复位取指生成。脏的 L1D 缓存行可以保持驻留状态。L1I 在无效化扫描之前会清除 MSHR 以及待回填和响应的缓存行。在扫描之后，无法再进行回填操作。已经完成读取操作的缓存行可以在回填完成后结束 C/U 操作，而不会再次返回响应。 Fence 完成操作也会等待通过 `i_imem_sync_done` 进行的指令复制操作。FENCE、设备发布和序列化器操作会处理待处理的已提交存储以及选定的 SC 写入操作。这些操作不需要所有脏的 L2 字节都到达外部内存。
+
+`coherent_hart_cache` 形式验证目标包含其维护控制器、IF/PTW 桥接、归属节点以及归属节点服务引擎。小型私有缓存模型代表了八种有序组合记录、延迟安装、脏数据逐出、PutM 吸收机制，以及两种在无效化过程中会被释放的指令填充机制。该驱动程序在检查维护之前，会接受一个、两个或四个标量存储。一个独立的 240 周期存储调度机制负责为 67 个标量存储提供存储，并负责安装过程，直到 8 个记录中的 4 个被占用为止（单扇区模型每个记录合并 32 个存储单元，因此填满所有 8 个记录需要 194 个存储单元，这将超出 240 周期的维护预算，8 个记录全部被占用的情况则直接由 `coherence_store_buffer` 和 `coherence_l1d` 来处理）。其最终的标量值会提供不同的 PTE 位。调度过程会检查存储的释放、 fencing 的完成，以及指令和页表消费者所返回的最终值。被修改的数据会在本地进行合并，获取的数据则与捕获的授予数据进行合并。一个独立的字节掩码引用用于检查已安装的镜像。存储设备在获取或安装之前会等待写回操作完成。一个驻留扇区可以在另一个存储设备仍处于缓冲状态时被驱逐。归属节点的约定在每个 IF 插槽中有一个条目，另外还有一个条目由其他类别共享。它能够在 U 过程中保持完整的身份和相同的扇区排序，而服务引擎则按序列处理请求。证明过程追踪了存储的 PTE 版本、归属节点、返回的 IF/PTW 数据、响应 ID、被丢弃的遍历以及访问故障分类。组件目标包括检查数组存储、端点所有权以及任意字节的合并。涵盖存储中丢弃的响应、两个未完成的指令填充、带有已回答的 IF 事务的完成操作、重新使用的 MSHR ID、在 U 之前的安装、本地存储的命中、部分存储的重新获取，以及带有延迟完成的 IF/DMA/NIC 争用。存储/写回在普通 PutM 确认和探测吸收之后，负责处理存储后的可见性问题。
+
+### 归属节点的预取器
+
+`coherence_prefetch_agent` 是归属节点的源 3，它是集群的 D 和 C 仲裁器四个输入之一，另外还包括缓存、DMA 入口以及 hart 的线客户端。两个 `l2_stream_prefetcher` 表读取归属节点 D 接受的寄存副本，这不会给 D 的准备工作增加任何负担。四条数据流在 hart 0 的 class 0 GetS 和 GetM 请求以及选定的 class 3 DMARead 请求上运行，其中包括 L2 数据。两条指令流在 hart 0 的 ReadOnce.IF 上回填。
+
+只有 VMU 的缓存读取 ID 2 到 7 可以训练来自类 3 的数据。未对齐访问引擎使用 ID 0 和 1，外部 DMA 使用源 2。向量写入不会训练该表。设备和未缓存的传输会绕过缓存行客户端。为了限制在热流上的冗余查找，代理在复位或经寄存的内存读取事件（`fill` 或 `fill_prefetch`）后，会采样八次被接受的 VMU 读取操作。新的事件会重新开始采样，因此回填操作即使在需求增加时也能使冷流继续前进。在重启期间接受的读取会使用之前的计数。经过八个样本后，仍然可以精确地更新已确认的向量条目，而不会产生新的数据流或做出新的预测。这样就能在接近边界的连续命中情况下保持页面历史记录。采样后的更新则继续进行预测。标量与指令观察结果没有样本限制。
+
+两条连续的 L2 线确认了一个流。同一线的第二条缓存行虽然也算作一个样本，但无法推进流。向量推进则会使该条目成为一个向量流。对当前或下一行的标量观测可以清除向量所有权和页面历史记录，替换操作也是如此。该表格请求最多 `L2_PREFETCH_DISTANCE` 条（8 条）行数据，每行数据在条目持有该流时分别被处理一次。
+
+使用 `L2_VECTOR_CROSS_PAGE=1`，向量流可以在两次连续页面转换之后，读取到下一个物理 4 KiB 的页面。每次转换都需要先读取该页面最后一行的数据，然后再读取该页面第一行的数据。在跟踪向量读取之前，代理会检查缓存的 DDR 范围 `[DdrBase, DdrLimit)`。该表需要为整个下一页预留空间，最多只能推测出八行内容。预测结果不会为后续的加载操作提供任何权限。标量、指令和组件流总是会在页面边界处停止。
+
+归属节点必须报告可以加载标量或指令预测的数据。这种已经寄存的提示需要超过 `PREFETCH_RESERVE` 个空闲空间，并且，当归属节点拥有多个写回槽位时，至少在前一个周期中有两个空闲槽位。它还可以延迟命中率和冷 misses 的处理。加载后的报价会保留其地址和身份，并且在查找时由归属节点进行分配。因此，由于写回压力导致的预取次数减少，可能意味着到达归属节点的报价数量减少。向量候选者会检查 `L2_VECTOR_PREFETCH_INFLIGHT`（6）。该代理会计算请求寄存器和端点中仍等待授予的、未被回填的向量数量。回填操作与向量查找可以暂时一起计算。回填需求以及接下来的七个周期会限制向量候选数量，使其保持在正常的数据预算范围内，并需要额外的空间。
+
+在一段安静的间隔中，一次返回的内存读取可以启动下一次向量查找，同时归属节点正在安装线路。代理通过至少 `VECTOR_INTERVAL` 个周期（15）来间隔向量查找。一次返回可以推进一次查找 `RETURN_WINDOW` 个周期（8），最多一个间隔。这避免了 burst 在那些填充槽位已满的线路上花费其预览时间。查找操作并不总能保证填充成功。归属节点在分配决策时自行分配资源。请求标识可以在填充完成之前就返回结果，因此六个填充可以重叠，而不会导致完成次数的增加。将向量预算设置为零可以选中普通的房间检查，而无需进行节奏控制。
+
+指令表使 `IGNORE_BACKWARD` 生效。在同一页面中，将某条记录的最后一行向后回填 `2 * L2_PREFETCH_DISTANCE - 1` 行，该操作不会移动该记录的位置。如果回填的距离更远，则可以将该记录替换掉，并重新构建数据流。
+
+每个请求通过其身份中的 `coherence_request_endpoint` 发出，该身份的值为{3, 3, id}。数据表拥有前 `L2_PREFETCH_INFLIGHT` 个身份，默认为 0 到 2，指令表则拥有之后的身份，默认为 3 个。每个表都会使用其自身中最低空闲的身份。仲裁员将各方的 D 报价和 C 报价合并。一个身份从 D 点一直持续到 G、C 和 U 点，并在 U 点返回到其初始位置。预测到某个活跃身份已经持有某条记录，该记录会被删除，其表 ID 会立即返回。此时，指令表会优先处理对该条记录的数据请求，因此不会有两个活跃身份同时持有同一条记录。在 DMA 请求被提出或尚未处理的情况下，以及最后一次请求处理完毕后的七个空闲周期内，`coherence_prefetch_pause` 会保留新的请求，已接受的请求则继续处理。致命的停止块会中断训练和请求的处理过程，而已占用的身份则保持其协议状态不变。
+
+预探测是一条与线路对齐的探测，其中不包含任何数据，归属节点在查询一次后会以 GrantAck 回应它。处于运行状态中的线路保持不变：预探测不会占用通道，也不会发送任何探测、读取或更新操作，当探测成功时，归属节点会更新替换状态，就像任何成功的探测一样。只有当有超过 `PREFETCH_RESERVE` 个填充空间可用（即集群中占 `L2_NUM_MSHR` 的四分之一），至少有两种设置方式可用，有有效的待替换行找到两个空闲的写回插槽，并且在预取分派到引擎之前，该块的 hart 或 DMA 请求没有处于活动状态时，分派的待替换行才会得到填充。因此，预取操作永远不会选择已预留的填充方式、最后可用的方式或最后的写回槽位。在其他所有情况下，对正在传输的块进行填充或包含被阻塞的块时，预取操作实际上并不会执行任何操作。它从不重试，也不参与填充或等待填充，并且在扇区顺序中占据的位置是固定的。它的填充过程从没有座位开始，并且不会等待身份信息的释放，与此同时，到达的读取器会占据其座位，并在安装时唤醒。预取请求采用常规的分配替换方式，DMA 非分配方式 0 的策略不适用于它们。
+
+这四个预取完成槽位仅用于存储源 3 的请求。他们的授权与 hart 的授权共享结果缓冲区和授权寄存器，但当源 3 出现时，代理会获取每一个 G 和 U，因此集群会无条件地返回他们对源 3 的准备情况，而这些槽位则捕获了他们的 G，而无需经过授权过程。对预取填充的错误响应会无需安装即可释放填充资源，预取操作本身会顺利完成，但出现错误时，位于填充区域内的读者会因此醒来，而后续的未命中请求则会再次读取该行数据。
+
+一个用于预取处理的引擎不会保护任何待替换行，而且预取槽位永远不会产生 PutM 等待：完成表的 put 检查会将预取槽位排除在外，因此代理的实时身份不会保留任何 PutM 等待，无论它们停留多久。虽然 PutM 既不会被接受也不会被吸收，但其修改后的扇区会保留一个驻留的 L2 合并目标地址。因此，对该缓存行的预取操作不会分配任何填充，也不会创建任何会阻碍 W 接受的拥有者。因此，对该扇区的重复预取操作无法阻止 PutM 被接受或吸收。另一条待替换行的预填充操作可能会将这条行作为待替换行，随后，替换操作会接管这条行，从而吸收在行被重新使用之前尚未执行的 PutM 操作。
+
+单元 `coherence_home_completions`、`coherence_home_completions_fast_tag`、`coherence_home`、`coherence_home_fast_tag`、`coherence_home_rowread`、`coherence_home_equal`、`coherence_cluster`、`coherence_cluster_fast_tag` 和 `coherent_cut` 涵盖了控制器所有权、包含、切割、原子操作、探测服务以及 DMA 扇区的切换，还包括并行方式读取以及设置写入和连续查找，决策之后进行的 UltraRAM 行读取（`PARALLEL_READ=0`） 直接 D 选择以及直接标签启动到空闲阵列（`FAST_TAG_LAUNCH=1`，平台层次结构中默认为 `1` 到 `HOME_FAST_TAG_LAUNCH`，在独立归属节点和集群连接器中为 `0`），两种模式下都使用快速的 D 端口（集群和预取连接器使用 `coherence_d_fast_path`），并且在安装完成之前，从填充线中分配一个主要资源。他们的预取机制涵盖了槽位划分、无填充标志、预取填充的安装、抢占资源或失败的情况、填充预留、最后可用的路径以及最后的写回槽位。此外，还包括与实时预取相关的操作，以及那些仅由预取机制持有的资源的抢占行为。 `coherence_prefetch` 和 `coherence_prefetch_equal` 在两种缓存行大小下对归属节点执行代理操作。`coherence_cluster_misses` 重复了包含三个 L1D 请求端点的集群案例，其中包括多个正在传输的加载任务。`coherence_l1d_stream_*` 检查了预取能力、已占用的响应 ID、驻留提示、错误处理、取消操作以及原子排空操作。在八个端点的情况下，它会填充所有八个存储记录，开始四次存储获取操作，并在头部授权之前处理四次未命中的独立读取操作。此外，它还会扫描 PutM 确认信息，进行加载或 LR 查找，并确保在读取未命中时，等待中的 SC 在重试之前获取自己的存储区域。 `coherence_stream_dirty` 检查冻结的脏数据所有权和写回错误。`coherent_stream_order` 使用 LQ 和 ROB 对推测性填充进行组合处理，以检查清理无效数据、过时观测数据以及相同地址的加载重放问题。`coherence_cluster_stream` 在共享集群的情况下启用预测性处理。 `coherence_readers` 控制围绕真实 L1I 的授予和释放操作、取指提供者以及 PTW。它在 U 之前检查重叠的填充、无效操作、被丢弃的取指和遍历操作、错误、复位、致命停止以及读取器 ID 的重新使用。其 L1I 逐出测试会检查，五次成功读取不同的相同缓存行是否会逐出目标。当前两次回填失败时，目标在五次读取后仍然能够命中，并在第六次被逐出。整个系统级编程配置都采用了这种层次结构。 `coherence_store_buffer` 在未命中期间检查存储限制、其有效期和复位情况，同时结合信用值和八条记录的全、部分以及零流状态。`coherence_l1d_store_stream` 检查有序存储安装、组合、独立授权、重复扇区排除以及读取顺序。它会在未命中时检查同时存在的加载和不存在的加载情况，当未命中时，系统会处理四条分散的记录。在 `cbo.zero` 较低扇区安装过程中，系统会缓冲成功的加载授权和端点为零的 LR 错误，并确保在 owed twin 安装完成之前，这两种情况都不会发生。一个已完成的加载操作会在存储设备之间提供读取服务，而另一个读取操作则处于等待状态。如果一个存储设备在写入回退槽位时未能成功读取数据，那么当有一个确认信号到达时，该设备可以在端点 0 上获取数据，这比较晚的存储设备先获得数据。一个探测、一个读取请求或一个加载授权，这些都可以被选中，而那些未命中的探测则会找到空闲的存储位置。对于等待的加载授权，其存储位置会返回到空闲状态，无需等待。 `coherence_store_pressure` 同时持有待替换行的脏数据槽位，并延迟待替换行的释放操作，而普通的加载和探测 DMA 请求则使用归属节点。该目标及其 `_link1` 变体的第二种情况会在不同的 DMA 授权中返回两次写回确认。它检查未命中与已排序的存储位置，包括被借用的存储位置，是否在第一次确认后的 320 个周期内被释放。然后，它会清除这些存储位置，并检查 CPU 和 DMA 块中每个字节存储的内容。根据消息来源的身份来路由 G 和 U，将来源 0 分别路由到 `coherent_hart_cache` 以及 `port_class == 3 && id < HartLineIds` 上的 hart 的线路客户端，并在 `coherent_hart_cache` 内部通过 `port_class` 进行路由。公平仲裁器在集群中的 hart 缓存、DMA 入口、预取代理和缓存行客户端输入之间，以及在 `coherent_hart_cache` 中的 L1D、指令、 页表遍历器 和 Zicbom 输入之间进行选择。每个仲裁器在背压期间保留其选择结果，并且只确认该输入。每一个 C 源文件，包括每一个 DMA 入口槽位，都会保持其提议内容，直到被接受为止。因此，这些仲裁器会将其捕获的选择作为 C 的有效性来呈现。 hart 的 D 仲裁器（`coherent_hart_cache`）使用 `HOLD_VALID=1` 和 `BYPASS_IDLE=1`，因此当空闲的仲裁器接收到被选中的 hart 需求时，会直接将其传递过去，并且只有在出现背压时才对其进行锁定。在集群（`frost_cluster_memory` 中的 `coherence_d_fast_path`）中，该需求在同一周期内到达归属节点的快速 D 端口，而集群经寄存的 D 仲裁器没有进行任何选择，归属节点则报告快速房间状态，否则，该仲裁器会与 DMA 入口、预取代理以及线路客户端一起工作，它们的寄存器会向归属节点的 D 端口发送数据。仲裁器将其持有的选择呈现为“D 有效性”（每个 D 来源都会持有其提议，直到被接受）。其负载寄存器加载了 hart 的包，同时 hart 提出了旋转操作的优先级，否则就会选择其他来源，这些来源不会读取 hart 的信号，而当快速端口收到这样的优先级提议时，仲裁器不会在该边缘上锁定任何选择（其他来源会在下一个周期再次提出提议），因此快速端口的就绪状态仅停留在已锁定的选择上。任一端口的就绪状态都不依赖于 hart 的实时数据包：快速端口的就绪状态仅读取归属节点寄存器，而主端口的就绪状态则读取集群中经寄存的有效载荷。
+
+`coherence_array_equiv` 目标检查串行数组是否匹配，每个周期输出一个参考数组，该数组包含一个 `{way, set}` 行的数据 RAM 和一个完整写入的替换 RAM，同时还包括查找操作后的命中端口读取数据。 `coherence_array` 目标会检查目标端口的标签和字节与其读取边缘之前写入的值是否一致，并且该端口不会读取数据读取查找旁边的存储块，也不会对其设置进行写入。 CI 在 `coherence_l1d_overlap` 状态下执行阵列和控制器验证，以检查写入完成、物理行排除、命中端口排空以及读取所有权情况。明确选择目标还可以检查符号字节保留情况。两个加载端点连续返回了 grants，同时保留了响应信息，这些响应信息涵盖了在指令退休期间读取的第二个标签，以及同一组标签的冲突情况。`coherence_array_progress` 目标比较了两个具有独立加载输入的数组的控制器。 `coherence_store_bank` 目标通过 L1D 跟踪加载、探测回复和加载回复中的待替换行和冻结的待替换行。
+
+`coherence_store_buffer` 目标通过归纳法证明了标量值和字节值的保留性。在 48 个周期的饱和情况下，取得了较早的记录，而 33 次写入操作则达到了一个较晚的目标，之后检查了 32 个参与者的分割情况，并有序地释放了所有记录。
+
+零控制 BMC 还使用三个缓冲状态事实，这些事实分别由自由数据、复位和握手输入来证明：下一个指针是头部加上计数模四的结果，且占用状态和有效状态在复位后没有发生无效占用变化的情况下是一致的。观察者记录这样的变化，并在之后禁用最后两个事实，它不会对输入进行任何约束。当这些事实处于激活状态时，匹配组件会覆盖四个被占用的记录。这些检查仅由形式任务中的 `STORE_BUFFER_STATE_LEMMAS` 启用。
+
+形式验证中的目标 `coherence_home_completions`、`coherence_control`、`coherence_array`、`coherence_home`、`coherence_prefetch_agent`、`coherence_prefetch_pause`、`coherence_l1d` 和 `coherent_cpu` 分别检查端点服务、代表的字节值、有界控制器转换以及 CPU 所有权。 `coherence_l1d` 目标还运行 L1D，并设置三个请求端点，同时检查没有两个实时端点持有同一个扇区，没有加载端点位于已授予的归属节点旁边，命中路径包含有效的未使用的加载槽位，并且每个加载槽位的响应最多一次，同时还需要针对授予的响应和合并进行相应的检查，对它所持有的命中记录的插槽进行查找，得到的结果是一个与之一致的影子，本地原子操作会排除其扇区和端点 0，同时阻塞服务，而加载操作则会在空闲的 WB 插槽中完成安装。其八个端点流任务会检查推测性所有权以及是否与需求响应掩码分离，并涵盖两种被认可的提示：需求附加和同时的 LR/AMO 准入。使用三端授权轮询机制来覆盖见证、空置和已取消的机会，并随后进行本地服务的保留探测响应。 `coherence_read_stream` 证明了三未命中确认规则、取消操作以及页边界光标机制，包括同时的需求推进和提示消耗，以及从第二次命中输入开始的推进。独立的冲突证明可以检查具有任意控制器状态的两种选择器值。它们的控制配置相匹配：一个和三个端点没有预见性，而八个端点具有预见性。每个控制任务都使用其匹配的受保护冲突标识作为引理。单端点零线、全线和撤回-放置控制任务以及零流线任务也假设存储缓冲区的辅助引理，这些引理涉及其占用计数、指针和有效标志，以及最年轻记录扇区的单寄存器副本和记录中的贡献者计数，三项归纳任务在相同的模型上进行了验证，且无需任何假设。断言、获取窗口和协议检查是独立的断言。不同的有界任务分别检查有序的头部负载、授予字节合并以及数组，并且通过 40 个周期对每个 64 位字中的探测和命中路径字节进行并发端点测试。 `coherence_store_boundary` 目标负责组成 SQ、请求路由器、L1D 以及用于有界检查的加载队列，这些操作需要执行 80 到 140 个周期。其四个记录的操作包括检查完成身份、处理已接受的存储以及受保护的读取操作。在进行头部操作之前，需要先获得较晚的存储授权。加载加载情况会检查两个存储设备之间的值是否指向同一个地址。`coherence_store_home` 目标通过延迟的内存响应将 L1D 与归属节点连接起来。它会通过两次存储操作以及一个探测性 DMA 读取来检查被监视的字节，以查找同级扇区、不同行以及冲突的归属节点设置。该冲突情况使得归属节点中的较晚待替换行开始加载。其压力状态下，有两个待替换行处于脏状态，同时正在进行加载授权和探测性 DMA 请求。DMA 消费者负责检查请求、授权、完成以及释放标识。有界进度断言要求所有待替换行都必须在指定的内存响应时间表内完成。通过 B 方法，可以检查待替换行的有效性、地址以及被监视的字节。覆盖任务完成分配，出现延迟的 B 操作、阻塞的重新获取、成功的处理，以及失败的 B 操作，但脏数据所有权被保留。控制器假设通道对是合法的，在四个周期内终止接纳请求，并在五个周期内确认无效请求。它们不会限制外部内存的响应延迟。
+
+<a id="line-scope-cbozero"></a>
+
+### 线宽 cbo_zero
+
+`cbo.zero` 会清零一个自然对齐的 64 字节块，该块覆盖两个 L1D 扇区。缓存中的该块会向 L1D 发送一次写入操作，从而分配两个扇区记录。使用 64 字节的归属行时，符合条件的配对可以通过一次 `GetMZero` 操作同时获取这两个扇区。当该对传输拍无法共同获取时，其记录会根据需要使用普通的传输拍。每个 32 字节的归属节点缓存行中，每个扇区可以使用 `GetMZero` 来获取自己的缓存行。`GetMZero` 归属节点未命中时，会安装脏零，而无需进行内存读取。一个未缓存的 BRAM 块使用八个 8 字节的传输拍。
+
+**存储队列。** 缓存的零值占用一个 SQ 完成槽位。当写缓冲区启用时，SQ 在数据吸收后被确认，而缓冲区会一直持有该块数据，直到 L1D 确认双分配完成。如果没有使用缓冲区，SQ 会直接收到 L1D 的确认。执行写入到 L1D 的操作会使所有八个 L0 数据段失效，抑制同一周期内的命中情况，并填充正在传输的数据块，同时清除任一扇区上的 LR 预留。该操作会匹配整个数据块的较晚加载操作，而不会进行转发。
+
+**存储记录。** 零写入操作会分配下层的记录，其中每个字节都为零，并且被屏蔽、密封，标记为零。在下一个有空闲记录的情况下，它会以相同的方式分配上层的记录，并将其标记为下层记录的副本。只有在完成写入操作后，才会发送写入完成的信号。在这两次分配之间，SQ 的启动准备程度较低，因此没有任何存储位于这两个记录之间，而较低的记录也无法被选中进行安装。通过密封措施，所有后续的存储都不会被纳入这两个记录中，因此每个存储中只包含该块的零值。该双系统本身没有加载项。每个记录都保存着其相关部分，直到安装完成。该双体没有自己的写入操作，因此 L1D 以双体的地址作为分配边界来触发 `o_twin_push` 脉冲，CPU 将其视为一次存储推送，而加载队列中经寄存的同-sector 记录会在其推送后的一周期内看到双体。
+
+**获取。** 当使用 64 字节的 L2 缓存行时，如果其自身的缓存行在前面，且没有活跃的请求端点、冻结的 PutM 或较早的存储记录占据着上方的存储区域，则较低级别的记录会采用 `GetMZero` 来获取存储资源，否则，如果其自身的缓存行在后面，且有一个普通的存储记录作为前面的缓存行，则较低级别的记录会采用 `GetM` 来获取存储资源。下一个记录是它自己的“双胞胎”——当这个“双胞胎”的寄存上标志被设置时：这个标志将前面的记录标记为同一 64 字节块中的“下扇区”，并且这个标志始终位于头部，因此，在一个包含八个记录的完整缓冲区中，较晚的“下扇区”记录，其下一个索引就是头部，不会将较早的“头部双胞胎”误认为是它正在等待的“双胞胎”。每个条件都是已经寄存的样本，在控制器处理记录时，这些样本无法出现，因为只有控制器负责启动采集和冻结待替换行。由于 32 字节的 L2 缓存行，每个缓存行就是一个完整的缓存行，因此每个零记录都会以 `GetMZero` 开始采集。使用 64 字节的 L2 缓存行时，双缓存行永远无法通过预取获得数据。在相同的条件下，较早的存储可能会通过预取获得存储资源，因此冷块会像普通存储一样覆盖其归属节点的事务，较早的记录条件则使得预取 `GetMZero` 无法持有该存储资源，因为较早的记录仍然需要该存储资源。该端点会保留这两个存储区域，直到释放为止，即使双安装程序释放了这些记录之后也是如此。如果在上层存储区域被清除时，Done 仍在等待仲裁，那么就会发生未命中情况，此时需要等待存储端点的结果，并在释放后再次进行查询。未命中存储操作无法借用该端点的数据，也无法为该扇区发射前向请求，预取操作也会将其排除在外。对已安装的双机系统中的数据访问仍然会使用本地副本。这种排除并不依赖于“Done”仲裁的约束。
+
+**归属节点。** 使用 64 字节的缓存行，`GetMZero` 会同时处理其缓存行中的两个扇区。它会等待对该扇区的每一个先前的请求，同时等待对该扇区的每一个后续的请求。而位于较低地址的 `GetMZero` 则会保留一个上扇区的空间，以便后续操作使用。如果较早的存储系统驱逐了那个脏缓存行，那么排队在零值之后的 DMA 读取操作将无法保持 W 值。PutM 操作会释放资源，L1D 会安装新的缓存行，并发送 Done 信号。在 Release 操作之后，DMA 读取操作可以发射新的数据，以收集新安装的缓存行数据。每个缓存行包含 32 个字节，因此每个缓存行都有自己特定的顺序和权限。
+
+在未命中的情况下，归属节点会将 `GetMZero` 当作 `GetM` 来处理。一个分配了填充区域的 `GetMZero` 会在完成内存读取后开始处理，并在下一次边缘时清除其镜像，因此不会发送任何读取操作。该填充操作像其他填充操作一样，会写回有效的待替换行，并安装缓存行。因为只有 L2 存储着上层扇区的零值，所以它会将下层扇区转发给其主设备。其授予值以及命中值分别为 `GrantMZero`（适用于 64 字节的缓存行）和 `GrantM`（适用于 32 字节的缓存行）。归属节点的预取器不使用 `GetMZero` 进行训练，因为该操作从不读取内存。
+
+一种完全掩蔽的存储授予机制，或者没有实时读取槽位的双存储机制，可以在写回槽位中捕获其“脏待替换行”，并在阵列准备好时在同一边缘上安装替换存储。待替换行和替换存储的镜像已经分别保存。存储分类在 `Freeze` 之前就已经被确定，读取占用率和写回准备情况则在 `Freeze` 中进行检查。其他流量仍使用单独的存储边缘。如果存储阵列处于繁忙状态，存储操作将在 `Update` 中等待，存储操作的最终完成仍需等待存储阵列完成写入操作。待替换行中的“victim”被地址转换为“待替换行”。
+
+**安装。** A `GrantMZero` 为两个扇区授予了修改后的权限。L1D 会先安装该权限的较低记录，然后将其作为修改后的零值覆盖整个扇区（`TwinOp`），可以以驻留方式或替换方式实现，之后才会发送端点的“完成”信号。在任何其他本地工作之前，先安装双存储设备。一旦为待替换行腾出了写回槽位，且没有冻结的 PutM 持有该存储体，就像任何存储一样。与此同时，探测会保持其优先级，而另一个端点的授权则保留在该端点上，直到双存储设备安装完成。因为 L1D 只会在其 `GrantOp` 周期开始时接受授权。该存储体的填充提升检查排除了拥有该存储体的端点。如果存储体匹配，则另一个端点上的排队授予仍算作该存储体未命中的情况。如果一个存储体的较低记录获得了 `GrantM`，或者是在“命中”情况下安装的，那么该存储体就是一个普通的密封存储记录。
+
+**不变性：该块中的每个字节都只执行一次。** 下层的缓存行的零值在 `GetMZero` 所管理的缓存行内进行，而上层的零值则在与之对应的缓存行内进行：
+
+- 在 64 字节的归属缓存行下，从端点接受 `GetMZero(X)` 到其完成握手过程，L1D 不会接受 `X + 32` 的请求。这包括那些在 L1D 中仍然处于活动状态的冲刷加载的重新尝试。其较早的孪生设备在安装前会保留上层区域，而一个较早的头部设备在完全缓冲状态下则无法保留该区域。
+- 从 `GetMZero` 的分派到其归属节点，归属节点不会向任一扇区发送其他请求，并且会固定缓存行的路径，因此不会进行 DMA 访问、PTW 或 IF 读取、探测或替换操作，也不会在两种安装之前观察 L2 的零映像或 L1D 的扇区。 L2 层中的零值只有在 L1D 层已修改的扇区中才能被看到时才会显现出来。
+- 这两个存储设备只安装一次。一个 `GrantMZero` 需要遵循所指定的较低记录来安装下一个存储设备，该存储设备仅包含块的较高位零，没有端点，并且由 `TwinOp` 单独安装：在需要安装时，跳过头部存储设备的选择和预测性跳过操作。
+- 在 `GetMZero` 探测之后，归属节点向上层扇区进行 DMA 写入，探测 L1D 的修改过的零值，并在这些零值上进行合并，在 `GetMZero` 的决策完成之前，先执行该操作。后续的零值设置无法覆盖这些零值，因此顺序 0、D、0 不能出现。
+
+**订购。** 记录以程序顺序加载到头部，而较早的记录则会在较晚的记录之前被存储。位于该块较早的存储位置的是较早的记录，它们会优先被存储，或者合并为较早的记录。较晚的存储位置则位于较晚的记录之后，每个较晚的加载操作都会等待其对应的存储记录被存储之后才能继续。 FENCE.I 和 SFENCE.VMA 正在等待存储器的安装。提前查看 `GetMZero` 可以提前获得许可，但在存储器的数据到达存储位置之前不会写入任何可见的内容，这与提前查看 `GetM` 的情况相同。L1I 会保留指令副本，直到 FENCE.I 执行，就像任何存储操作一样。
+
+<a id="full-line-stores"></a>
+
+### 全线门店
+
+一个存储流，每次写入 64 字节块中的每一字节时，都会将该块作为未命中块进行处理：`GetMZero` 使得归属节点未命中时，无需读取内存即可填充缓存行，而 L1D 会在归属节点释放缓存行之前将存储的字节安装到两个扇区中。`FULL_LINE=0` 则会移除该路径。
+
+**完整的一对。** 当较早的存储记录包含该块的较低扇区，且每个字节都被屏蔽，而下一个存储记录包含同一块的较高扇区，且每个字节也被屏蔽时，这两个相邻的存储记录就构成了一对完整的记录。这两个记录都不是零记录，且较高的记录尚未被访问。每条记录都包含一个已经寄存的完整标志以及一个上层标志（该标志包含该块的上层扇区，而前一条记录所持有的扇区为下层扇区，当该记录被删除时，该标志也会被清除）。当较低的记录出现错误时，无论是在头部还是通过提前查看，它都会在较低的零记录的情况下使用 `GetMZero` 来获取数据（没有实时请求端点，冻结的 PutM 或较早的记录持有着上层扇区）。在采集端，上层记录成为下层记录的数据副本，该副本的安装过程类似于处理一个零副本：下层记录从 `GrantMZero` 开始，每个字节都是独立的，而 `TwinOp` 则会在整个扇区内安装该副本的字节，直到采集端完成操作。每个完全掩码的记录在拥有 `GetMZero` 的情况下，会获得 32 字节的归属节点信息。当下一条记录的查找结果不完整时，该记录会获得 `GetM`，然后像其他记录一样进行填充。
+
+**收集窗口。** 空闲状态下，一旦准备好就会选择并锁定头部数据。因此，如果没有等待机制，记录会在获取数据时进行一次写入。当缓冲区中的另一个双字数据被保留，或者后续的数据等待处理时，`i_write_more` 会被置位。在直接路径上，SQ 会在另一个未发送的明文存储等待时设置提示。L1D 会保持一个收集窗口，从这样的写入操作开始，直到下一次写入操作，或者连续三个周期没有写入操作，此外，在任何写入操作之后，还会保持一个配对窗口，持续十二个周期。在收集窗口期间，Idle 保持一个未密封的头部，除非该记录为零记录或上段已满。在配对窗口期间，Idle 通常保持一个上段为最年轻、未密封且部分写入的下段头部。
+
+连续两次将完整双字数据写入偏移量 32 和 40 处，每次都将 `i_next_same` 设置为特定值，让 Idle 在下一个周期开始对较低位置的记录进行查找。最后两次写入的数据可以在查找过程中合并成较高的记录。如果存在间隙或部分写入，可能会导致某些字节未被覆盖。 LookupWait 在选择 `GetMZero` 之前，会检查上层扇区的两个掩码和所有权。如果未命中且存在不完整的配对，则使用 `GetM`。
+
+在存储队列中，即使在该突发期间，存储继续操作也会在队列开始之前停止，而预测性处理则会在整个队列窗口期间跳过该队列（即使在存储队列合并请求时已满的情况下），并且会跳过未获取到的完整记录中的最高记录。一个持有状态需要最近的一次写入操作，该记录仍然可以继续增长。当数据流转移到另一个块时，该持有状态结束，或者当记录由 32 个贡献者共同维护时，或者写入操作停止时，该持有状态就结束了。存储的持有仅存在于最多存在两条记录的情况下，因此存储资源始终可用，在存在三条记录的情况下，延续性存储可以保持满负荷状态（八条记录），同时存储窗口保持开放，以便为上层扇区的剩余写入操作提供存储资源。而预取存储则可以保持满负荷状态，等待的存储资源可以完全占用存储空间。
+
+**合并信用。** 四个块填充了所有八条记录，因此第四个块的上部记录实际上只需要进行第一次写入即可。在缓冲路径中，`i_next_same` 在最后一个 Drain 操作完成后仍然会被保留，因为该操作在该条目中留下了另一个 dword。在直接路径上，SQ 会检查其下一个要提交的缓存存储是否与最后一次缓存的写入数据所在的扇区相匹配。根据该要求，当最年轻的记录未被解锁、尚未完全存储、低于 30 个贡献者，且不是零记录时，存储系统会授予 8 个信用点，而当进行写入操作使记录满足要求时，则会授予 7 个信用点。在撰写之前，没有任何记录能够成为最年轻的记录：闲置状态以及后续的操作只会保留头部或记录本身，而一对记录则只能保留完整的记录，且贡献者限制也被排除在外。在存储系统中，将多个记录合并为最年轻的记录时，会保留预测样本。
+
+**不变性。** 至于 cbo_zero，该块的每个字节都会在 `GetMZero` 控制的缓存行中执行一次，而 L1D 下安装的每个字节都来自一个存储记录：零填充在 L2 中留下的零镜像从未被观察到，因为 L1D 会保留在归属节点的 U 和 DMA 之前经过存储字节修改的多个扇区，另一个 hart 和 L2 替换通过探测手段到达它们。这些记录仍然按照程序顺序存储在存储器的头部，一对中的两个记录是相邻的存储单元，它们之间没有其他存储单元。本地加载操作会等待每个记录的安装完成，就像对待任何记录一样，SC、AMO、LR 以及维护操作都需要等待数据被完全清除后才能继续。一旦写入操作停止，窗口就无法再延迟这些操作了。
+
+### Zicbom 写回
+
+`cbo.clean`、`cbo.flush` 和 `cbo.inval` 作用于一个自然对齐的 64 字节块、一两条归属节点，内存控制器后面的 DRAM 作为一致性检查点：只有当一条脏缓存行的写入成功接收到 B 信号后，冲刷操作才会完成，因此无论是否经过一致性检查，任何主设备对该缓存行的后续读取都能看到该缓存行的内容。
+
+**请求者。** 存储队列将一块数据依次传递给 `coherent_hart_cache` 中的 `coherence_cmo_agent`，此时较早的存储节点已安装在 L1D 中（其当前的排水状态已确定）。请求者会为每个归属节点发送一个 `CleanBlock`、`FlushBlock` 或 `InvalBlock`，并附带身份信息 `{hart source, class 3, id 8}`（`CmoId`）。它获取归属节点的 `GrantAck`，并完成交易。在最终释放后，它会发出完成信号，此时存储队列可以释放该条目。较晚的存储会在其后面等待，而其区块中的较晚加载部分则等待它释放存储。 L1D 不持有 CMO 状态：归属节点会向每一个探测到的 L1D 副本发送消息，就像对 DMA 那样。
+
+对于通过 NC 或 IO 别名转换的 DDR 操作数，请求方需要将真实的物理块发送给归属节点。即使出现 L2 未命中情况，冲刷或无效探测也会对该地址的每个 32 字节扇区进行探测。如果找到匹配的 LR 预留或 L0 副本，CPU 就会报告该扇区已被持有。 L1D 在回复归属节点之前，会等待 CPU 使其失效。后续的存储-队列失效脉冲则使用操作数的总线地址。到那个周期时，归属节点已经移除了 DDR 副本，并清除了任何相关的预留。
+
+**归属节点。** 一个 CMO 将其归属节点存储在完成表中，当归属节点为 64 字节时，包括两个缓存行。无论是命中还是未命中，都会为目标行分配一个填充控制项和一个写回槽位。该请求被暂存在其主座位上。填充操作不会读取任何内存，也不会安装任何内容。它会回忆起归属节点上每一缓存行的状态，其中 `ProbeRead` 表示缓存行是干净的（修改后的副本会合并它们的字节，并保持共享状态），而 `ProbeInvalidate` 则表示缓存行已经被冲刷或失效了（每个副本都会通过 CPU 处理：L0 个字节、LR 预留、活动读取槽位以及返回的加载数据），同时还会吸收一个待处理的 PutM 操作作为待替换行的记录。一个缓存行的行以及合并后的回复数据，共同构成了该缓存行在写回操作中的“镜像”。在 `FillDetach` 时刻，一个脏镜像（即 L2 修改过的缓存行或合并后的探测数据）会冻结该缓存行，然后被写入内存以进行清理或冲刷操作，而一个无效的数据则会使该缓存行释放，并被丢弃。缓存行的标签随后会被无效化。填充进程在 `FillCmo` 处等待该缓存行的 B 标签，然后从 `FillCmoGrant` 中的前向缓冲区提供 `GrantAck`，并在完成表接收该缓存行时释放资源。L2 缓存行没有修改副本，因此其恢复操作不会带来任何数据，填充进程也不会写入任何数据。 CMO 的填充仅保留其主要位置。其归属节点的读者等待其 U。一次内存写入失败会中断归属节点与线路地址的关联。
+
+无法分配填充资源的 CMO 会尝试重新加载。在尝试之间，它会让匹配的 PutM 通过常规的写回控制进行排水。这样即使每个填充操作都保留了一个 DMA 读取器，等待安装负载授权，也能释放一个私有的写回槽位。CMO 会根据更新后的数据重新尝试加载。如果 CMO 先收购了这条生产线，它的回购能力可以吸收这些股票。
+
+在清洗之后，L2 缓存中不再保存该块的副本，而 L1D 最多只保留一份共享副本。因此，在冲刷或失效之后，该块将不再被缓存，直到下一次存储操作。
+
+## 缓存行
+
+以下部分描述了通用的缓存缓存组件。`frost_cache_hierarchy` 连接了三个用于单元测试平台的 `frost_cache` 实例。它们的默认大小和存储情况如下：
+
+| 实例 | 大小 | 线路 | 方式 x 集合 | 标签 | 数据 | 未命中槽位 | 每个未命中槽位的服务员座位数 | 写回槽位 | 探测槽位 |
 |----------|------|------|-------------|------|------|------------|----------------------------|-----------------|-------------|
-| L1D | 128 KiB | 32 B | 4 x 1024 | Block RAM per way, 1-cycle read | Block RAM, a bank per way | 4 | 1 | 2 | 4 |
-| L1I | 16 KiB | 32 B | 4 x 128 | Block RAM per way, 1-cycle read | Block RAM, a bank per way | 2 | 1 | 2 (unused) | 0 |
-| L2 | 2 MiB | 64 B | 4 x 8192 | UltraRAM, a set's four ways in one 72-bit row, 3-cycle read | UltraRAM | 4 | 1 | 2 | 0 |
+| L1D | 128 KiB | 32 B | 4 x 1024 | 每路块随机存取存储器，1 周期读取 | 块随机存取存储器，每路一个存储块 | 4 | 1 | 2 | 4 |
+| L1I | 16 KiB | 32 B | 4 x 128 | 每路块随机存取存储器，1 周期读取 | 块随机存取存储器，每路一个存储块 | 2 | 1 | 2（未使用） | 0 |
+| L2 | 2 MiB | 64 B | 4 x 8192 | UltraRAM，一套包含四种方式的 72 位行结构，采用 3 周期读取方式 | UltraRAM | 4 | 1 | 2 | 0 |
 
-The ways are the hierarchy's `L1D_WAYS`, `L1I_WAYS`, and `L2_WAYS`
-parameters. `L1D_NUM_MSHR` sets its L1D miss slots. `L2_NUM_MSHR`,
-`L2_NUM_WAITERS`, and `L2_NUM_WB` set its L2 capacities.
-The downstream IDs are `L2_DOWN_ID_BITS` wide. The default width of 5
-holds up to 16 slots of each type.
+这些方式分别是层次结构的 `L1D_WAYS`、`L1I_WAYS` 和 `L2_WAYS` 参数。`L1D_NUM_MSHR` 设定了其 L1D 未命中槽位。`L2_NUM_MSHR`、`L2_NUM_WAITERS` 和 `L2_NUM_WB` 则设定了其 L2 容量。下游的 ID 范围是 `L2_DOWN_ID_BITS` 宽。默认的 5 宽配置可以容纳每种类型最多 16 个槽位。
 
-### Sets and ways
+### 集合与方式
 
-The address bits above the line offset select a set, and a line may sit in
-any of the set's `WAYS` ways (a power of 2; 1 is direct-mapped, which the
-benches also run). Each way has a tag entry `{valid, dirty, tag}`, and a
-request reads every way of its set at once: one block RAM per way in the
-L1s, and in the L2 one UltraRAM row per set holding its four entries. The
-L1s' data arrays have a bank per way, and the tag decision reads its set's
-row in every bank, as a direct-mapped cache reads its one row. The block
-RAMs feed a way multiplexer, and a fabric register after it holds the hit
-way's line, or the victim's, as the read latency's last cycle. A read hit
-answers three cycles after its request fires when nothing holds it, as the
-direct-mapped L1s did. The L2's data array holds one line per row,
-addressed `{way, set}`, and is read one stage after the tag compare, from
-the way it picked, which adds one cycle to its longer lookup.
+位于行偏移量上方的地址位会选择一个组，而一行可以位于该组的任意 `WAYS` 位置（2 的幂，1 表示直接映射，这些位置也是实际运行的）。每种方式都有一个标签条目 `{valid, dirty, tag}`，请求会一次性读取其所有方式：在 L1 中，每种方式对应一个块 RAM，在 L2 中，每套方式对应一行 UltraRAM，用于存储其四个标签条目。 L1 缓存的数据数组每个通道有一个缓存行，标签决策会读取每个缓存行中的该标签所在行，就像直接映射缓存读取其中一行一样。块 RAM 会向通道多路复用器提供数据，而一个结构寄存器则保存了命中通道的缓存行，或者待替换行的缓存行，作为读取延迟的最后一个周期数据。当没有标签占用缓存行时，读取操作在请求触发后经过三个缓存行才得到响应，这与直接映射的 L1 缓存行的情况相同。L2 缓存行的数据数组中，每行包含一个缓存行，地址为 `{way, set}`，读取操作在标签比较之后进行，这会使读取操作多花费一个缓存行的时间，从而使其查找过程比直接映射的情况要长一个缓存行。
 
-Each set keeps a tree pseudo-LRU state in `frost_cache` (the L1I and component
-line-cache benches), in `coherence_home_array` (the L2), and in non-bimodal or
-one-way `coherence_array` instances: one bit per node of a binary tree over the
-ways (3 bits for four ways), in a small array read with the tags. Hits and
-allocations point the bits on their way's path away from it. Probes, merges
-and joining a pending fill leave the tree unchanged. A waiter that reenters
-the home as a hit after installation can update the tree again.
+每个缓存组在 `frost_cache`（L1I 和组件缓存行测试平台）中保持一个树状伪 LRU 状态，在 `coherence_home_array`（L2）中保持一个状态，并且在非双模或单向的 `coherence_array` 实例中保持一个状态：对于二叉树的每个节点，根据方式的不同，分别占用一个缓存行（四种方式共 3 个缓存行），这些缓存行存储在一个小数组中，并带有相应的标签进行读取。探测和分配会将这些比特从它们的路径上移开。探测、合并以及加入一个待处理的填充操作会使树结构保持不变。在安装后作为探测项重新进入归属节点的 waiter 可以再次更新树结构。
 
-With `BIMODAL_INSERT`, `frost_cache` updates
-its tree PLRU state on an allocation only one time in 32, chosen by a
-free-running LFSR. The component hierarchy enables this option on its L1D.
-The shipped L1I disables it. The coherent L1D (`coherence_array` with
-`BIMODAL_INSERT && WAYS > 1`) instead uses 1-bit per-way NRU with 1/128 bimodal
-insertion: hits set the accessed way's NRU bit to 1, an insertion sets the
-filled way's NRU bit to 1 only on an upgrade hit, `i_update_touch`, or 1 time
-in 128 from an LFSR advanced only by accepted insertions (and 0 otherwise),
-and a miss fill into a full set whose NRU bits are all 1 clears the other ways
-to 0. An insertion into way 0 with `i_update_touch` also clears the other ways
-when their bits are all 1. An unpromoted line that is filled and not hit again keeps NRU bit 0 and
-stays eligible as its set's next victim. A cyclic working set somewhat larger
-than the L1D then keeps part of itself resident, where promoting every fill
-would evict each line just before its next use. A miss slot owns its way from
-its allocation until it frees: the way's tag stays invalid while the slot fetches, and the fill
-installs there. In `frost_cache` and the other tree pseudo-LRU arrays, a miss
-replaces the lowest invalid way that no pending miss owns, else the pseudo-LRU
-way among the ways no pending miss owns: the walk down the tree turns away from
-a subtree whose ways are all owned. In the coherent L1D's per-way NRU array, a
-miss replaces the lowest eligible invalid way, else the lowest eligible way
-with NRU bit 0 (falling back to the lowest eligible way when all eligible ways
-have bit 1). When every way of a set is owned, a miss in that set waits. In a
-4-way tree pseudo-LRU set (`frost_cache` without `BIMODAL_INSERT` or the coherent
-L2), the next five accesses to the set after an installed line's last access
-evict it if they reach the cache, target five different other lines that no
-miss is already fetching, and all fill successfully. The bound assumes no
-intervening invalidation in the set. A failed fill leaves its reserved way
-invalid. Once the reservation is released, the next miss in a serialized
-same-set sequence reuses that way, which can delay eviction. With `BIMODAL_INSERT` in
-`frost_cache`, repeated misses can keep replacing the same way. Each evicting
-line must also be hit after installation so its way is touched before the
-next access in the sequence.
+在 `BIMODAL_INSERT` 模式下，`frost_cache` 会在 32 次迭代中仅更新一次其树状 PLRU 状态，该迭代由自由运行的 LFSR 决定。组件层次结构使其 L1D 模块支持此选项，而随附的 L1I 模块则禁用了此功能。连贯的 L1D（`coherence_array` 与 `BIMODAL_INSERT && WAYS > 1`）采用每路径 1 位的 NRU，并采用 1/128 的双模式插入方式：当发生命中时，将访问路径的 NRU 位设置为 1，而插入操作则仅在升级命中、`i_update_touch` 情况下，或者经过接受的插入操作后，每 128 次中仅有 1 次将填充路径的 NRU 位设置为 1（其他情况下则保持为 0），并将未命中的数据填充到整个数据集中，使得该数据集中的 NRU 位全部为 1，从而将其他位清零。使用 `i_update_touch` 插入到方式 0 时，其他方式中的相应位也都会被清除，如果这些位都为 1。未被提升的线路如果再次被填充且未被再次命中，那么该线路会保持 NRU 位为 0，并继续作为该设置的下一个待替换行。一个比 L1D 稍大的循环工作集会保留部分数据驻留内存中，这样每次填充数据时，都会将缓存行中的数据提前释放，从而避免在下次使用之前占用内存。未命中的标签在标签被释放之前一直保持无效状态：在标签被获取的过程中，该标签保持无效状态，而填充操作则在该标签上进行。在 `frost_cache` 以及其他树状伪 LRU 数组中，未命中会替换掉最底层的无效路径，除非该路径被其他未命中的路径所占用。否则，就会选择那些未被其他未命中路径占用的路径中的某个路径。沿着树状结构向下遍历时，会避开那些所有路径都被占用的子树。在每路径的一致性 L1D 未命中数组中，未命中会替换最低符合条件的无效路径，否则会将最低符合条件的路径替换为 NRU 位为 0 的状态（当所有符合条件的路径的位都为 1 时，则退回到最低符合条件的路径）。当某个集合中的每条路径都被占用时，该集合中的未命中情况会等待处理。在一种 4 路树伪 LRU 集合中（没有 `BIMODAL_INSERT` 或连贯的 L2 的 `frost_cache`），在安装了某个缓存行之后，接下来的五次对集合的取指会在未命中时将其从缓存中驱逐，并取指其他五个缓存行，而这些缓存行已经没有未命中情况，并且所有缓存行都能成功填充。该绑定假设集合中没有任何无效的干预。失败的填充会使其预留的路径失效。一旦预留被释放，后续在相同的集合序列中的未命中操作会重新使用该路径，这可能会延迟逐出操作。在 `frost_cache` 中，当 `BIMODAL_INSERT` 出现时，重复未命中的情况可以继续以相同的方式进行替换。每次被移除的行在安装后也必须被命中，这样在序列中的下一次访问之前，它的路径就会被访问到。
 
-In the 4-way coherent L1D (1-bit per-way NRU with 1/128 bimodal insertion),
-each evicting line must also be hit once it is installed so its NRU
-bit becomes 1 (`sw/lib/include/cache_evict.h` reads a line and then hits it),
-and up to seven (`2 * WAYS - 1`, `CACHE_EVICTING_LINES`) distinct touched lines
-evict any previously installed line, whatever the set's history and whichever
-of the fills are explicitly promoted. Without explicit promotions, up to three
-fills take the invalid and cold ways, the next finds every bit at 1 and clears
-the other ways, and up to three more sweep them. The
-`coherence_array_nru_hit_port` bench measures each fill on the RTL and checks
-the bound over every sequence.
-Start counting after the line's last access and after its way
-becomes eligible for replacement. A pending fill keeps its way. In `frost_cache`,
-the miss slot still owns its way after installation, through any read responses
-and the `MS_FREE_WAIT` cycle before the slot frees. A coherent L2
-grant pins its way through the grant's U handshake. The test programs that
-force evictions rely on this.
+在 4 路一致性 L1D 中（每路 1 比特的 NRU，采用 1/128 双模式插入方式），每次被移除的缓存行在安装后也必须被访问一次，因此其 NRU 比特变为 1（`sw/lib/include/cache_evict.h` 先读取一个缓存行，然后访问它），最多有 7 条（`2 * WAYS - 1`、`CACHE_EVICTING_LINES`）不同的缓存行可以移除之前已安装的缓存行，无论该集合的历史如何，以及无论哪种填充方式被明确推荐。在没有明确晋升的情况下，最多会有三个填充操作采用无效和冷的方式，下一个操作会在 1 处找到所有筹码并清除其他方式，然后再进行最多三个填充操作来清除这些筹码。`coherence_array_nru_hit_port` 测试平台会测量每个填充操作在 RTL 阶段的表现，并针对每个序列检查边界条件。从行最后一次访问之后开始计数，并且在其可替换之前开始计数。一个待处理的填充会保持其位置。在 `frost_cache` 阶段，未命中的插槽在安装后仍然保持其位置，直到通过任何读取响应以及 `MS_FREE_WAIT` 周期后该插槽被释放。一个连贯的 L2 授予过程通过授予的 U 握手步骤得以实现。强制逐出的测试程序就是依赖于这一过程的。
 
-### Requests and misses
+### 请求与失败
 
-A request goes straight to the tag stage, or waits in a one-entry skid
-until the tag stage can take it, and reads its set's tags. It is decided
-when the tags return (`TAG_READ_LATENCY` cycles), and its side effects land
-in a write stage the next cycle. The L1s read the data array at the
-decision, the L2 in the write stage.
+该请求直接进入标签阶段，或者在一个单入口滑道中等待，直到标签阶段能够处理它，并读取其标签集。标签的返回时间由 `TAG_READ_LATENCY` 周期决定，其副作用会在下一个周期进入写入阶段。 L1 级处理器在决策阶段读取数据数组，而 L2 级处理器在写入阶段进行数据操作。
 
-- A read hit returns data with the data array's output. The L1s' one-cycle
-  tags stream one hit per cycle; the L2's delayed tags decide one request at
-  a time.
-- A write hit writes the strobed bytes and marks the line dirty.
-- A miss takes one of `NUM_MSHR` miss-status slots and a victim way, and the
-  slots fetch from the level below concurrently. A dirty victim moves into
-  one of `NUM_WB` writeback slots and drains independently. With one-cycle
-  tags (the L1s) every miss waits for a free writeback slot, whatever its
-  victim, so the decision does not wait on the compare and the victim
-  choice; with delayed tags (the L2) only a dirty victim does.
-- A write miss merges its bytes into the fill: the fill supplies only the
-  bytes no store has written, including a store that merges in the same
-  cycle the fill arrives.
-- A write to a line whose write-allocate slot is pending merges into that
-  slot, and a read of a line with a pending miss takes one of the slot's
-  `NUM_WAITERS` waiter seats: one by default at every level, or two in the L2
-  when `L2_NUM_WAITERS=2` is set beside the stream prefetcher. Anything else aimed at a line in transition waits and
-  reads its tags again before deciding, and so does a miss whose set has
-  every way owned by pending misses.
+- 当读取操作成功时，系统会返回与数据数组相对应的数据。L1s 的标签每周期会触发一次触发动作，L2 的延迟标签一次只处理一个请求。
+- 写入操作会写入被标记的字节，并标记该缓存行为脏缓存行。
+- 未命中会占用 `NUM_MSHR` 个未命中状态槽中的一个，并选择一个待替换行作为路径。同时，从下层取指也会取指到这些槽位。被未命中的待替换行会进入 `NUM_WB` 个写回槽位中的一个，并独立地执行写回操作。对于单周期标签（L1），每次未命中都会等待一个空闲的写回插槽，无论其待替换行是什么，因此该决策不会等待比较和待替换行选择，而对于延迟标签（L2），只有脏待替换行才会等待。
+- 未命中会导致其字节合并到填充中：填充仅提供存储尚未写入的字节，包括在同一周期中填充到达的存储的字节。
+- 对某个缓存行进行写入操作，如果该缓存行的写入分配槽位处于合并状态，则写入操作会合并到该槽位中。而对某个未命中的缓存行进行读取操作时，会占用该槽位的 `NUM_WAITERS` 等待位置之一：默认情况下，每个层级都有一个等待位置，而当 `L2_NUM_WAITERS=2` 被设置为与流预取器相邻时，则会在 L2 层级中占用两个等待位置。任何针对处于过渡阶段的行的操作，在做出决定之前都会再次读取其标签，同样，对于那些标签包含所有“待处理未命中”情况的未命中操作，也会再次进行读取。
 
-Requests to other lines of a set do not wait for a pending miss in it:
-they hit the other ways, or miss into a way no pending miss owns. A line is
-in at most one way, since only a miss allocates it, and a miss finds no way
-holding the line and no slot fetching it. A request waits in the skid while
-the tag or write stage holds its set, so it reads the tags and replacement
-state after their writes.
+对一组中的其他线路进行的请求不会等待未命中的情况：它们会命中其他线路，或者未命中到没有未命中情况的线路上。一条线路最多只存在于一条线路上，因为只有未命中情况才会分配这条线路，而未命中情况找不到可以容纳这条线路的线路或取指位置。在标签或写入阶段保持其状态时，请求会在 skid 中等待，因此会在写入标签和替换状态之后读取这些标签和状态。
 
-Writes, hits and misses alike, are acknowledged once the cache has ordered
-them, so a store miss does not wait for its fill. Hits proceed past pending
-misses. Downstream ids are `{type, slot}`: type 0 is the fill of a miss slot,
-type 1 a writeback slot.
+无论是写入、命中还是未命中，一旦缓存对它们进行了排序，就会得到确认，因此存储未命中时不会等待缓存填充完成。命中的操作会跳过那些未命中的操作。下游的 ID 为 `{type, slot}`：类型 0 表示未命中时填充的存储位置，类型 1 表示需要写回的存储位置。
 
-### Writebacks
+### 写回
 
-A line that still sits in a writeback slot is not fetched or installed again
-until that writeback is acknowledged:
+仍然处于写回状态的行在写回被确认之前不会被再次取指或安装：
 
-- A fill of the line waits before fetching, so the cache never relies on the
-  level below to order a read against a write.
-- A whole-line write that allocates without a fetch waits before
-  installing.
-- A store to a copy that a probe left valid and clean waits before dirtying
-  it again.
+- 取指之前需要先填充缓存行，因此缓存不会依赖于下层来安排对写入数据的读取操作。
+- 一种无需取指即可分配的全线写入操作，在安装之前会等待。
+- 存储中有一个存储区，只有当探测留下的存储区是有效且干净的时，才会再次对其进行污染。
 
-No line therefore ever has two writebacks in flight. The level below, or an
-AXI fabric, could apply two writebacks of one line in either order and leave
-the older data in memory.
+因此，任何一行数据都不会同时经历两次写回操作。较低层次或 AXI 结构可以按任意顺序对一行数据进行两次写回操作，同时让较早的数据保留在内存中。
 
-These waits need writebacks to make progress. The downstream request
-register takes a pending fill before a pending writeback, because a stalled
-load or store is waiting on the fill. Preference alone can starve a
-writeback: if the level below accepts slowly, fills that complete and
-reallocate between its acceptances keep a fill pending at every load of the
-register. So a writeback that has lost `WbStarveLimit` (3) loads to fills
-takes the next one, and the writeback slots take turns. A pending writeback
-is loaded within 4 loads of the register. Any given slot waits at most
-`NUM_WB` times 4 loads, however slowly the level below accepts. That gives
-8 loads for the line cache's default two slots and 16 when configured
-with four. The separate L2 coherence home defaults to four writeback slots.
+这些等待需要写回操作才能继续前进。下游请求寄存器会在出现未处理的写回操作之前先处理未处理的填充操作，因为出现停顿的加载或存储操作时，需要等待填充操作完成。仅偏好因素就可能导致写回操作无法完成：如果下方的层级接受速度较慢，那么该寄存器中的内容会被填充，并在各个接受节点之间重新分配。因此，一个已经丢失了 `WbStarveLimit` (3) 次加载的写回操作，会等待下一次加载机会，而写回操作的时间则依次进行。一个待处理的写回在 4 次加载内被加载到寄存器中。任何给定的缓存行最多等待 `NUM_WB` 次 4 次加载，无论下层处理速度如何。这意味着，对于缓存行缓存的默认两个缓存行来说，需要 8 次加载，而当配置为四个缓存行时，则需要 16 次加载。单独的 L2 一致性归属节点默认设置为四个写回槽位。
 
-The miss slots take turns too. The fill pick starts from the slot after the
-last one it loaded, so a fill that can issue is loaded within `NUM_MSHR`
-fill loads. A fixed order would let low slots that keep reallocating between
-the level below's acceptances starve a fill in a high slot.
+未命中的插槽也会轮流被处理。填充操作从最后一个被加载的插槽之后开始，因此，能够发射的插槽会在 `NUM_MSHR` 次填充加载中被加载。如果采用固定的顺序，那么那些位于较低位置的插槽可能会因为不断重新分配而使得位于较高位置的插槽的发射机会被剥夺。
 
-### Fill installation and response fairness
+### 填充安装与响应公平性
 
-After a fill returns, the array write ports and the upstream response port
-each have a separate rotating miss-slot pick. Each pick holds until served
-and then starts after the slot it served. A continuously eligible slot gets
-a turn within `NUM_MSHR` picks on that port. A read miss answers its primary
-before its waiters, with a separate turn for each answer.
+在填充完成后，数组写入端口和上游响应端口各自有一个独立的未命中槽位选择。每个选择项会一直保留到被使用，然后在所服务的槽位之后开始新一轮选择。一个持续有效的槽位会在该端口上获得 `NUM_MSHR` 次选择的机会。未命中时，会先处理主要的问题，然后再处理其他问题，每个问题都会单独处理。
 
-The following bounds count lost cycles **from selection**. A fill must first
-finish merging, wait for any victim capture and same-line writeback, and win
-the installation pick. A successful read becomes eligible for the response
-pick on the edge that installs it.
+以下界限计算了待替换行的循环损失 **从选择中**。在写回之前，必须先完成合并操作，等待任何待替换行的数据被捕获，并进行写回操作，然后才能赢得安装选择。成功的读取操作将具备在边缘位置获得响应选择的机会。
 
-| Selected operation | Maximum lost cycles before service |
+| 选定操作 | 服务前的最大损耗周期数 |
 | --- | --- |
-| Install a line | 3 |
-| Return a miss response with data reads launched from T | `DATA_READ_LATENCY + 2` (4 in the L1s) |
-| Return a miss response with data reads launched from W | `DATA_READ_LATENCY + 3` (9 in the generic L2) |
+| 安装线路 | 3 |
+| 返回未命中响应，并启动从 T 开始的数据读取 | `DATA_READ_LATENCY + 2`（L1s 中的 4 个） |
+| 返回未命中响应，并启动从 W 开始的数据读取 | `DATA_READ_LATENCY + 3`（通用 L2 中的第 9 个） |
 
-Committed writes and returning hit data keep their scheduled cycles. After
-one loss a selected miss response takes the first cycle without hit data,
-ahead of queued acknowledgements. If a committed write or returning hit
-would cause a second loss on its port, A holds off one new tag lookup. The
-skid can still capture a request and T can still retry. T then has no
-completed decision either that cycle or the next. This frees W one cycle
-later and leaves a gap in returning hits after the data read latency.
-Neither port reserves a gap without a waiting miss.
+已提交写入和返回命中数据会保持其预定的周期。在第一次丢失后，未命中响应会采用第一个没有命中数据的周期，优先处理排队中的确认操作。如果已提交写入或返回命中会导致其端口再次丢失，则 A 会暂停一次新的标签查找。未命中仍然可以捕获请求，T 仍然可以重试。T 在那个周期或下一个周期都没有做出完整的决策。这会使 W 在下一个周期获得机会，并在数据读取延迟后返回命中结果。如果没有未命中情况，两个端口都不会有等待时间。
 
-`frost_cache_errors` holds a miss in ID 7 and recycles the other seven IDs
-across four hot sets. It checks installation under stores, replies under
-read hits and replies competing only with queued store acknowledgements
-(at most one loss). The CPU instantiates this cache for the read-only L1I.
-With one of `fetch_provider`'s two fill engines waiting on the miss, only
-the other can send a hit, and it must wait for its reply before reuse. It
-cannot keep the reply port busy every cycle. The write cases exercise the
-generic cache ports in isolation.
+`frost_cache_errors` 在 ID 7 处发生未命中，并将其他七个 ID 的存储重新利用。它会在存储下检查安装信息，在读取命中时作出响应，并且响应与排队中的存储确认操作竞争（最多只会出现一次损失）。CPU 为只读的 L1I 实例创建此缓存。在 `fetch_provider` 的两个填充引擎中，有一个处于未命中状态，只有另一个引擎能够发送命中响应。该引擎必须等待对方的回复后才能再次使用缓存。它不能在每个周期都让回复端口处于繁忙状态。写入操作会单独触发通用缓存端口。
 
-### Probes
+### 探测
 
-The L1D (`NUM_PROBE > 0`) takes per-line coherence probes on its upstream
-port: read-shaped requests flagged `probe`, of two kinds.
+L1D（`NUM_PROBE > 0`）在其上游端口上执行每缓存行的一致性探测：标记为 `probe` 的两种类型的读取型请求。
 
-- PROBE_CLEAN writes a dirty copy back and leaves it valid and clean.
-- PROBE_INVAL writes a dirty copy back and invalidates it.
+- PROBE_CLEAN 会写入一个脏副本，然后将其保持为有效且干净的状态。
+- PROBE_INVAL 会写入一个脏副本，并将其变为无效。
 
-A probe returns no data. Its response pulse is the acknowledgement, sent only
-after the level below has acknowledged any writeback the probe caused, so the
-requester can order its own access behind that writeback. Probes go through
-the pipeline like any other request and compare every way of the line's
-set, so they find the line wherever it sits: a probe aimed at a line in
-transition waits, one aimed at a line in a writeback slot waits for that
-writeback, and a probe never merges or takes a waiter seat. A probe that
-hits waits for a free writeback slot, as an L1 miss does, and is
-acknowledged from the write stage when its line is clean.
+探测没有返回任何数据。它的响应脉冲是一种确认信号，只有在下级设备已经确认了探测所引发的任何写回操作之后，才会发送这种确认信号，这样请求方就可以在写回操作之后继续自己的访问操作。探测程序像处理其他请求一样通过流水线，并比较流水线中每一行的状态，从而找到该行所在的位置：针对处于过渡状态的行的探测程序会等待，针对处于写回阶段的行的探测程序则会等待写回操作完成，而探测程序不会合并其他探测程序，也不会占用其他探测程序的等待位置。一个未命中的探测，就像 L1 未命中一样，会等待一个空闲的写回槽位，当它的缓存行为空时，写回阶段会确认这个探测。
 
-Each probe holds a probe slot from its decision until the requester releases
-it, after the level below has ordered the requester's own access. While a
-PROBE_INVAL slot is held, the cache issues no fill of that line. A miss that
-follows the invalidation waits in its miss slot and fetches the line after
-the release, instead of fetching the old data again. A whole-line write would
-install without waiting for the release, and a walk's PROBE_CLEAN could then
-write it back ahead of the DMA write, leaving a clean copy older than the
-level below's; that is why a probed cache must never receive one (see Line
-protocol). A fill of the line allocated before the probe's decision is never
-withheld: the probe waits for it and invalidates what it installs.
+每个探测器在其决策时都会保留一个探测缓存行，直到请求者释放它为止，此时，较低级别的缓存行已经为请求者分配了访问权。当有一个 PROBE_INVAL 缓存行被保留时，缓存不会为该缓存行填充数据。未命中之后，会等待在对应的未命中槽位中，并在释放后取指下一行数据，而不是再次取指旧的数据。一次完整的缓存写入可以在不等待释放的情况下完成，而一次 PROBE_CLEAN 操作则可以在 DMA 写入之前将缓存行写回，从而留下一个比下层缓存更早的干净副本，这就是为什么被探测到的缓存永远不应该接收这样的写入（参见线路协议）。在探测决定之前分配的线内容永远不会被保留：探测会等待它，并使其所安装的内容无效。
 
-Pending probe acknowledgements take the response port ahead of ordinary
-acknowledgements and hold off new read hits, so a stream of hits cannot
-starve them. A probe can consume a store's response slot. In caches with
-probes, T then holds new read hits until the ordered store acknowledgements
-have drained. In-flight hit data keeps priority and the input skid can
-apply backpressure. Caches with no probe slots omit this drain state.
-An owed miss response can go first. The next miss must wait behind the probe for its first cycle.
+在等待探测确认时，响应端口会优先处理探测请求，从而推迟新的读取操作。这样，连续的读取请求就不会使存储资源耗尽。探测可以占用存储的响应端口。在带有探测的缓存中，T 会持续保留新的读取命中记录，直到有序的存储确认完成。在传输过程中的命中数据会保持优先级，输入设备可以施加背压。没有探测槽位的缓存则省略了这种排空状态。未命中的响应可以优先处理。下一个未命中的情况必须等待在探测之后，等待其第一次循环。
 
-### Maintenance
+### 维护
 
-`fence.i` uses two operations, each of which starts only once every slot and
-pipeline stage is empty:
+`fence.i` 使用两种操作，每种操作每个时隙只启动一次，且流水线阶段为空：
 
-- Writeback-all reads each set's tags, writes its dirty ways back through
-  the writeback slots one at a time, rereading the set after each, and
-  marks them clean; the lines stay valid. `o_maint_busy` falls once those
-  writebacks are acknowledged. The walk covers only the set span dirtied
-  since the previous writeback-all.
-- Invalidate-all clears every line. The L1I keeps its valid bits in
-  flip-flops beside the tag RAM (`FLASH_INVALIDATE`), so invalidate-all
-  clears them all in one cycle. Reset clears the valid flip-flops and their
-  read register at the clock edge. Invalid lines' tag and replacement
-  fields do not affect lookup results. Without
-  `FLASH_INVALIDATE` it reruns the reset sweep, which clears one set's tags
-  and replacement state per cycle. It discards dirty data, so only the
-  read-only L1I uses it.
+- 写回机制会逐一读取每个缓存行的标签，将脏数据写写回回缓冲区，每次写回完成后会重新读取该缓存行，并将其标记为已清理，这些缓存行仍然保持有效。`o_maint_busy` 在写回操作被确认后会失效一次。该操作仅覆盖自上次写回操作以来被污染的那些区域。
+- 复位会清除所有的缓存行。L1I 将其有效位保存在标签 RAM（`FLASH_INVALIDATE`）旁边的触发器中，因此复位会在一个周期内清除所有这些触发器。在时钟边沿，复位会清除这些有效触发器以及它们的读取寄存器。无效的缓存行标签和替换字段不会影响查找结果。如果没有 `FLASH_INVALIDATE`，则会重新执行复位扫描，该扫描会清除每个缓存行中的标签和替换状态。它会丢弃脏数据，因此只有只读的 L1I 会使用这些数据。
 
-`frost_hart_cache` runs them in order: the L1D writes back first, then the
-L1I invalidates, so an instruction fill racing the sequence cannot leave
-pre-writeback data in the freshly invalidated L1I. The L2 needs no
-maintenance: it sits below both L1s, so everything the L1D writes back is
-visible to L1I fills.
+`frost_hart_cache` 按照顺序执行这些操作：首先进行 L1D 的写回，然后 L1I 被无效化，因此，如果某个指令的填充操作与顺序冲突，就不会在刚刚被无效的 L1I 中留下写回后的数据。L2 则不需要进行任何维护操作：它位于 L1 之下，因此 L1D 写回的所有数据都对 L1I 的填充操作可见。
 
-A sequence answers only a request held since it started. A full flush can
-take the request away mid-sequence (an interrupt taken while `fence.i`
-waits); the sequence still runs to its end, since the sweeps cannot be
-aborted, but it finishes without raising done. Stores can reach the L1D
-after its writeback walk, so a request raised again gets a fresh sequence.
+一个序列仅响应自开始以来一直存在的请求。在冲刷过程中，请求可能会在序列进行中就被取消（即在 `fence.i` 等待时发生了中断），序列仍然会运行到结束，因为冲刷操作无法被中止，但序列的结束不会触发“完成”信号。存储设备在写回操作后可以达到 L1D 状态，因此再次发起的请求会获得一个新的序列号。
 
-Maintenance and probes never overlap. Maintenance waits for the probe slots
-to empty like any other in-flight work, and a probe waits for maintenance
-like any other request, parked in the hierarchy's probe injection register.
+维护和探测之间从不重叠。维护操作像其他在飞行中的工作一样，会等待探测的槽位清空，而探测则像其他请求一样，被停放在层次结构的探测注入寄存器中，等待维护操作。
 
-Reset runs the per-set sweep in every cache, so every reset, including an
-image load, discards stale lines instead of writing them back. `SIM_FAST_MAINT=1` (simulation
-only) makes the sweep a one-cycle clear and makes writeback-all visit only
-sets with dirty lines, with the same functional effect.
+复位会在每个缓存中执行每组数据的扫描，因此每次复位，包括镜像加载时，都会丢弃过期的缓存行，而不是将其写回。`SIM_FAST_MAINT=1`（仅适用于仿真）使得扫描变为一个周期性的清除操作，并且只将写回操作应用于有脏缓存行的组，其功能效果与复位相同。
 
-## Component hierarchy
+## 组件层次结构
 
-The line-cache component hierarchy has two parts. `frost_hart_cache` holds one hart's private
-caches: the L1D, the L1I, the walker port's coherence sequencer, and the
-probe injection register in front of the L1D. `frost_cluster_cache` holds
-the shared level, which puts the L1D's, the walker's, the L1I's, and the DMA
-port's traffic and the stream prefetcher's reads over one arbiter tree into
-the L2, through the line-size adapter. The L2 is the ordering point for all
-traffic below the L1s and drives the AXI bridge. The parts connect through
-the L1D's, the L1I's, and the walker sequencer's line ports and the DMA
-sequencer's probes into the L1D. Requests and responses pass through the
-arbiters and the adapter without a register stage, so the boundary between
-the parts adds no cycle.
-`frost_cache_hierarchy` composes the two parts for component benches.
-The CPU hierarchy uses `coherent_hart_cache`, `coherence_home`,
-`coherence_prefetch_agent`, L1D stream prefetch, the hart line client and
-Zicbom CMO.
+缓存-缓存组件层次结构由两部分组成。`frost_hart_cache` 保存了一个 hart 的私有缓存：L1D、L1I、页表遍历器 端口的一致性序列器，以及位于 L1D 前面的探测注入寄存器。 `frost_cluster_cache` 保存了共享层的数据，它将 L1D、 页表遍历器、L1I 以及 DMA 端口的流量，以及 stream prefetcher 的读取操作，通过一条缓存行大小的适配器，统一处理并传输到 L2 层。L2 层是所有低于 L1 层的数据流的排序点，并且负责控制 AXI 桥接器的运作。这些部件通过 L1D、L1I 以及缓存行端口和 DMA 探测器与 L1D 相连。请求和响应无需经过寄存器阶段，就可以通过仲裁器和适配器传递，因此各部件之间的边界不会增加任何周期延迟。 `frost_cache_hierarchy` 用于组成组件缓存行的两个部分。CPU 层次结构使用 `coherent_hart_cache`、`coherence_home`、`coherence_prefetch_agent`、L1D 流预取、hart 缓存行客户端以及 Zicbom CMO。
 
-[![FROST cache hierarchy: coherent CPU path (coherent_hart_cache, hart line client, DMA ingress, prefetch agent and L2 coherence home) and component-bench line-cache hierarchy (frost_hart_cache and frost_cluster_cache)](../../../../docs/diagrams/cache-hierarchy.svg)](../../../../docs/diagrams/cache-hierarchy.svg)
+[![FROST 缓存层次结构：一致性 CPU 路径（coherent_hart_cache，hart 行客户端，DMA 入口，预取代理和 L2 一致性归属节点）以及组件测试平台-缓存行层次结构（frost_hart_cache 和 frost_cluster_cache）](../../../../docs/diagrams/cache-hierarchy.svg)](../../../../docs/diagrams/cache-hierarchy.svg)
 
-Section 01 of the diagram shows the coherent CPU cache hierarchy; section 02
-shows the line-cache component hierarchy. Arrows follow requests and probes;
-responses return by transaction identity or ID prefix.
+图中的第 01 部分展示了连贯的 CPU 缓存层次结构，第 02 部分则展示了缓存行与缓存的组件层次结构。箭头指向探测过程，响应则通过事务标识或 ID 前缀来返回。
 
-The arbiter tree is a 2:1 `line_port_arbiter` (walker over L1I) under a 3:1
-one (L1D over that pair over DMA). With the stream prefetcher
-(`L2_PREFETCH`), a second 2:1 arbiter (DMA over the prefetcher) takes the
-DMA port's place under the top one. All are combinational pass-throughs, so
-the tree acts as one fixed-priority arbiter ordered L1D, walker, L1I, DMA,
-prefetcher. The order follows urgency: L1D misses stall committed work, a
-walk unblocks a load that is stalling commit, fetch runs ahead through its
-buffer, DMA drains a device's buffers, and a prefetch only reads ahead.
+仲裁树是一个 2:1 的 `line_port_arbiter` 结构（在 L1I 上执行行走操作），位于一个 3:1 的仲裁结构中（该仲裁结构在 L1D 上执行行走操作，并通过 DMA 进行传输）。通过流预取器（`L2_PREFETCH`），第二个 2:1 的仲裁结构（在预取器上通过 DMA 进行传输）取代了顶层的 DMA 端口。所有都是组合式直通机制，因此该树结构充当了一个固定优先级的仲裁器，其顺序为 L1D、页表遍历器、L1I、DMA、预取器。按照紧急程度排序：L1D 错过了停顿后的提交工作，一次跳转解除了正在停顿的加载操作，取指提前完成了任务，DMA 消耗了设备的缓冲区，而预取操作只是提前读取了数据。
 
-There is no grant lock. A request flows whenever the level below is ready,
-so an L1I fill, a walk, an L1D transaction, and a DMA transaction can all be
-in flight below the arbiters at once.
+没有授予锁。每当下层准备好时，请求就会发起，因此 L1I 填充、步行操作、L1D 交易以及 DMA 交易都可以同时在仲裁器下层进行。
 
-The top arbiter bounds starvation (`DMA_STARVATION_LIMIT`, 16 grants). A port
-that has watched 16 grants go to other ports while presenting a request wins
-over every port that is not starved. Another starved port may win first, so
-a port waits at most 17 competing grants. The bound counts grants, not cycles,
-so it holds however slowly the L2 accepts, and it gives the DMA port a
-progress guarantee under a sustained stream of CPU-side misses.
+顶层的仲裁器会防止饥饿现象发生（`DMA_STARVATION_LIMIT`，16 次授予）。一个在提出请求时成功获得了 16 次授予的端口，将战胜所有未被饥饿的端口。另一个处于饥饿状态的端口也可能首先获胜，因此一个端口最多会等待 17 个竞争性的授予。该限制计数是授予的计数，而非循环次数，因此无论 L2 接受的速度有多慢，它都能保持运行。在持续的 CPU 端未命中情况下，它还能为 DMA 端口提供进度保证。
 
-That bound applies to each **group** at the top arbiter. Both child
-arbiters in `frost_cluster_cache` use `STARVATION_LIMIT=0`. Port 1 gets
-the first parent acceptance with port 0 absent. There is no finite bound
-if the walker or DMA takes every opening, even with idle clocks between
-them. `line_port_arbiter_fixed` checks this with 64 openings 32 clocks
-apart and a final uncontested grant. Only the `frost_cache_hierarchy`
-component bench connects these pairs. The CPU uses `coherent_hart_cache`
-with separate instruction and walker endpoints. DMA and prefetch enter
-the coherent home as distinct sources, so neither pair arbitrates live
-CPU or peripheral traffic.
+该限制适用于顶部仲裁器中的每个 **组**。`frost_cluster_cache` 中的两个子仲裁器都使用 `STARVATION_LIMIT=0`。端口 1 会获得第一个父节点的接受结果，而端口 0 则不会。如果处理器或 DMA 设备会占用每一个机会，即使时钟处于空闲状态，也不会存在有限的限制。 `line_port_arbiter_fixed` 通过 64 个测试点进行验证，这些测试点之间的时间间隔为 32 个时钟周期，最后还有一个无竞争的授予操作。只有 `frost_cache_hierarchy` 组件测试平台会连接这些测试点。CPU 使用 `coherent_hart_cache`，并采用不同的指令执行点和寻址端点。 DMA 和预取作为独立的来源进入归属节点，因此没有任何一对能够仲裁实时的 CPU 或外围设备流量。
 
-Each arbiter prefixes its port index to the ids it forwards, so ids stay
-unique across all upstream masters without a global plan. The tree yields a
-prefix-free code in `UP_ID_BITS + 2` bits:
+每个仲裁器在其端口索引前加上它转发到的 ID 前缀，因此所有上游主控器之间的 ID 都是唯一的，无需全局规划。该树结构生成的代码以 `UP_ID_BITS + 2` 位的形式呈现，且不包含任何前缀：
 
-| Master | Id below the top arbiter | Local id bits (`UP_ID_BITS=4`) |
+| 大师 | 顶级仲裁器下方的 ID | 本地 ID 位（`UP_ID_BITS=4`） |
 |--------|--------------------------|--------------------------------|
 | L1D | `{2'b00, id}` | 4 |
-| Walker | `{2'b01, 1'b0, id}` | 3 |
+| 沃克 | `{2'b01, 1'b0, id}` | 3 |
 | L1I | `{2'b01, 1'b1, id}` | 3 |
-| DMA port | `{2'b10, id}`; with the prefetcher `{2'b10, 1'b0, id}` | 4; with the prefetcher 3 |
-| Prefetcher | `{2'b10, 1'b1, id}` | 3 |
+| 直接内存访问端口 | `{2'b10, id}`，使用预取器 `{2'b10, 1'b0, id}` | 4，配合预取器 3 |
+| 预取器 | `{2'b10, 1'b1, id}` | 3 |
 
-The L2 sees those 6 bits. Its downstream requests carry `{type, slot}`
-IDs, `L2_DOWN_ID_BITS` wide. With `UP_ID_BITS=4`, the L1D spends one
-bit on the fill/writeback type and has 3 bits available for miss slots.
-The L1I has 2 miss slots. The walker keeps one walk in flight and uses
-ID 0. `axi_coherent_bridge` uses its full 4-bit line IDs in soc_top. The prefetcher's
-3 local ID bits support up to eight outstanding reads; its default
-limit is four reads.
+L2 看到那 6 位。其下游请求携带 `{type, slot}` ID，`L2_DOWN_ID_BITS` 宽。使用 `UP_ID_BITS=4` 时，L1D 在填充/写回类型上占用 1 位，还有 3 位可用于未命中情况。L1I 有 2 个未命中槽位。 页表遍历器 在飞行过程中保留 1 个未命中槽位，并使用 ID 0。 `axi_coherent_bridge` 在 soc_top 中使用了其完整的 4 位行 ID。预取器的 3 位本地 ID 可以支持最多 8 次未完成的读取操作，其默认限制是 4 次读取。
 
-The bridge drops any response whose id is not in flight. That is how a
-transaction interrupted by an image-load CPU reset drains harmlessly on
-hardware, where the DDR controller keeps running through the reset: its
-stale response meets a cleared in-flight map. A request the bridge was still
-presenting when the reset came stays presented until the controller accepts
-it, as AXI requires of a master whose slave is not reset, so a write whose
-address was accepted before its data never leaves an orphaned beat behind;
-its response is then dropped the same way. A late response would pass for
-the response to a new request with the same id, so the reset moves the
-in-flight map into a second map of transactions still owed from before it,
-which only their responses clear, and the bridge accepts no request until
-that map is empty. An image load relies on those transactions completing
-promptly in another way. The BRAM loader answers its first write only after
-the DDR has taken every beat the bridge still presented. But nothing orders
-the JTAG loader's DDR writes after the writes the DDR took, so those must
-land before the loader's first DDR write.
+该桥会丢弃那些 ID 不在“飞行中”的响应。这就是当事务因镜像加载或 CPU 复位而中断时，对硬件造成的无害影响，因为 DDR 控制器会继续执行复位操作：其过时的响应会与已清除的“飞行中”映射相冲突。在复位发生之前，传输拍仍然会持续存在，直到控制器接受该传输拍。由于 AXI 要求主设备中的从设备未被复位，因此，在地址被接受之后进行的写入操作不会留下任何孤立的传输拍，其响应也会以同样的方式被丢弃。迟来的响应会被视为是对具有相同 ID 的新请求的响应，因此复位会将正在处理的映射表转移到另一个交易映射表中，该映射表中还保留着之前的交易记录，只有在这些记录被清除后，桥梁才会接受新的请求。镜像加载依赖于那些以其他方式迅速完成的传输拍。BRAM 加载器在 DDR 完成了对桥梁仍呈现的所有传输拍的处理之后，才进行第一次仅写入操作。但是，在 DDR 进行写入之后，没有任何机制来安排 JTAG 加载器的 DDR 写入操作，因此这些写入必须在加载器进行第一次 DDR 写入之前完成。
 
-Production `cpu_top` uses `cpu_memory_fabric` and `cpu_axi_master` to combine
-cache lines with narrow uncached data and instruction traffic.
-Uncached DDR alias reads and writes reach `coherence_home` through the
-coherent DMA ingress. A narrow write miss needs a fill to merge the new
-bytes with the rest of the line. The fill shares AXI AR with BRAM
-instruction reads. The [SoC slave](../../soc_top/README.md) queues both
-possible fetches while the alias waits so the fill can reach DDR. If an
-old alias request reaches the SoC after CPU reset, the cluster holds
-the hart's cached demands while the home services the coherent ingress.
-The fabric lets home traffic issue once the old fill and writeback IDs
-have drained.
+生产型 `cpu_top` 使用 `cpu_memory_fabric` 和 `cpu_axi_master` 来合并具有窄缓存行且未缓存的数据和指令流。未缓存的 DDR 别名读写数据通过连贯的 DMA 入口到达 `coherence_home`。对于窄缓存行的未命中情况，需要进行填充操作，以便将新写入的字节与缓存行的其余部分合并。该填充操作与 BRAM 指令的读取操作共享 AXI AR。在别名等待期间，[SoC 从设备](../../soc_top/README.md) 会同时排队处理两种可能的获取操作，以便填充操作能够到达 DDR。如果在 CPU 复位后，旧的别名请求到达 SoC，则集群会保留 hart 的缓存请求，而归属节点则继续提供连贯的接入服务。在旧的填充数据和写回数据被清除后，该系统允许归属节点的流量进行发射。
 
-`line_port_axi_bridge` carries the NIC's DMA requests over AXI4 and connects
-the component tests' hierarchies to their memory models. ID allocation
-and AXI attributes are documented in the [CPU interface](../../cpu_top/README.md).
+`line_port_axi_bridge` 负责通过 AXI4 传递 NIC 的 DMA 请求，并将组件测试的结构与它们的内存模型相连。ID 分配和 AXI 属性在 [CPU 接口](../../cpu_top/README.md) 中有详细说明。
 
-With `ENABLE_RESPONSE_ERRORS=1`, SLVERR/DECERR on a read fill returns an error
-to every waiter and never installs the line. LQ, instruction fetch and the
-page-table walker translate that error into an architectural access fault.
-Failed writebacks or write-allocated fills retain dirty ownership, latch a
-fatal address and stop CPU retirement. They cannot be made precise after a
-buffered store has retired. FROST's SoC also counts board DDR error responses
-in `memory_error_unit`; `memerr_test` checks the read exception, ECC/APLIC
-reporting and final fatal writeback stop. Coherent responses carry errors
-through the home and DMA ingress to `axi_coherent_bridge`, which answers
-SLVERR to the NIC or the DMA test engine. `ENABLE_RESPONSE_ERRORS`
-defaults to 0 in the generic line-cache modules. The CPU enables response
-errors on its instruction cache and propagates coherent data errors.
+在 `ENABLE_RESPONSE_ERRORS=1` 的情况下，SLVERR/DECERR 在读取操作时会向每个 waiter 返回错误，并且永远不会安装该线路。LQ、指令取指和页表遍历会将该错误转换为一个架构访问故障。写回失败或写分配填充会保留脏的所有权，占用一个致命地址，并阻止 CPU 的指令退休操作。在存储已被指令退休之后，这些操作就无法精确执行了。 FROST 的 SoC 在 `memory_error_unit` 阶段还会统计板级 DDR 错误响应，`memerr_test` 负责检查读取异常、ECC/APLIC 报告以及最终的致命写回停止操作。连贯的响应会将错误信息传递到归属节点，并通过 DMA 传入 `axi_coherent_bridge`，后者会向 SLVERR 发送响应，或者将响应传递给 DMA 测试引擎。在通用缓存-缓存模块中，`ENABLE_RESPONSE_ERRORS` 默认值为 0。CPU 会使其指令缓存产生响应错误，并传播一致性数据错误。
 
-The behavioral DDR model accepts `+axi_rd_error_addr=<hex>` and
-`+axi_wr_error_addr=<hex>` for region-relative failed lines. `line_port_axi_bridge`
-also requires `+axi_error_check=0` when such errors are intentional.
-`sw/apps/ecc_scrub_test` observes writebacks with the write form. Evicting a
-clean line writes nothing. After eight atomic no-ops, `cbo.clean` writes the
-line once without eviction. The injected write error stops the CPU.
+该行为式 DDR 模型接受 `+axi_rd_error_addr=<hex>` 和 `+axi_wr_error_addr=<hex>` 来表示与区域相关的故障线路。`line_port_axi_bridge` 在出现此类错误时还需要 `+axi_error_check=0`，特别是当这些错误是故意为之时。`sw/apps/ecc_scrub_test` 则用于观察写回操作及其形式。驱逐一个无数据的线路时，不会写入任何内容。经过八次原子操作后，`cbo.clean` 一次性写入一行数据，且未发生逐出情况。注入的写入错误导致 CPU 停止工作。
 
-The interconnect's own reset is different. While it is in reset, AXI
-requires every VALID low, so the bridge takes that reset as a second input
-(`frost`'s `i_ddr_axi_rst_n`, which X3 drives from the SmartConnect's
-CPU-side reset, the CPU clock's lock). It gates the held VALIDs off in the
-cycle the reset arrives and drops those beats, so none is presented after the
-interconnect restarts. The behavioral DDR model in simulation uses the
-fabric reset.
+该互连的复位方式有所不同。当处于复位状态时，AXI 需要每个 VALID 低电平信号，因此该互连将这种复位视为第二个输入（`frost` 的 `i_ddr_axi_rst_n`，该信号由 X3 从 SmartConnect 的 CPU 端复位处获取，也就是 CPU 时钟的锁定状态）。在复位到达时，它会将已传输的传输拍和复位信息清除，因此在互连重新启动后，这些传输拍和复位信息将不再被显示。仿真中的行为级 DDR 模型使用的是物理复位。
 
-Reset clears the model's outstanding transactions but preserves its memory
-contents, including the initial `sw_ddr.mem` image and completed writes.
-This also applies to the sparse storage selected by `FROST_WIDE_DDR_TEST`.
-Builds with `FROST_RVFI_DII` skip image loading and clear memory on reset,
-so each TestRIG instruction sequence starts with empty storage. The
-`axi_behavioral_memory_dii` unit test checks the same reset behavior.
+复位会清除模型的未处理事务，但保留其内存内容，包括初始的 `sw_ddr.mem` 状态以及已完成的写入操作。这一点同样适用于由 `FROST_WIDE_DDR_TEST` 选定的稀疏存储。采用 `FROST_RVFI_DII` 模式时，加载镜像会跳过，复位时内存会被清空，因此每个 TestRIG 指令序列都从空存储开始。`axi_behavioral_memory_dii` 单元测试则检查相同的复位行为。
 
-Size the dense array in whole lines with `DDR_MODEL_BYTES`. A positive
-non-power-of-two line count works. Out-of-storage reads return zero to
-tolerate speculation, with a warning for the first eight. A strobed write
-outside the array fails simulation when AW and W pair, even after those
-warnings or a reset. Both sparse modes use the complete AXI word address
-and can store lines beyond the dense array's limit.
+使用 `DDR_MODEL_BYTES` 以整行的方式对密集数组进行大小调整。使用大于 2 的正数行数也是可行的。超出存储范围的读取操作会返回零以容忍推测行为，并且会对前八行发出警告。在数组外部进行 strobed 写入时，即使发出警告或执行复位操作，仿真也会失败，因为 AW 和 W 的配对会导致仿真失败。两种稀疏模式都使用完整的 AXI 字地址，并且可以存储超出密集阵列限制的行。
 
-The endpoint checks FROST's shared ID space from the AW or AR handshake
-through the B or R handshake, including addresses still waiting for data.
-When the full-channel DDR monitor is enabled, each request must hold
-through stalls and transfer one aligned INCR beat of the configured line
-size with WLAST on writes. L2 writebacks require all strobes.
+该端点通过 B 或 R 握手从 AW 或 AR 握手中检查 FROST 的共享 ID 空间，包括仍在等待数据的地址。当全通道 DDR 监控功能被启用时，每个请求都必须经过停顿传输，并在写入时以 WLAST 模式传输一个与配置缓存行大小一致的 INCR 传输拍。L2 写回操作则需要所有传输拍。
 
-The cocotb runner logs and checks the DDR timing profile at startup. For a
-free read slot, count from the AR handshake. For a write, count from the
-edge when both AW and W are available and an execution slot is allocated.
-Let `T` be the base latency plus the jitter draw and, with reorder enabled,
-another 0 to 7 cycles. In seeded stress mode the earliest transfer on an
-idle channel with READY high is `max(1,T)` edges later. The response register
-can replace a retiring beat on the same edge, including after backpressure.
-Compatibility mode adds one presentation cycle and a gap between transfers.
-Either mode holds a stalled presentation stable. Occupied slots retain their
-relative age through any number of retirements. Reorder selects the oldest
-eligible request, while ordered service waits for the oldest live request.
+Cocotb 运行程序在启动时会记录并检查 DDR 的时序曲线。对于空闲的读取操作，从 AR 握手开始计数，对于写入操作，则从边缘开始计数，当所有 AW 和 W 都可用且分配了执行槽位时开始计数。设 `T` 为基础延迟加上抖动延迟，在启用重新排序功能的情况下，还会额外经历 0 到 7 个周期。在种子压力模式下，空闲通道上最早能完成传输的时刻，是在 READY 为高时 `max(1,T)` 个周期之后。响应寄存器可以在同一边缘上替代正在指令退休的传输拍，包括在背压之后。兼容模式会增加一个展示周期，并在传输之间产生间隔。无论哪种模式，都会使停顿的展示保持稳定。被占用的插槽在多次指令退休后仍保留其相对年龄。 Reorder 会选择最旧的符合条件的请求，而有序服务则会等待最旧的实时请求。
 
-Seeded runs also vary the read and write phases independently and can stall
-each request channel even with free slots. See the
-[cocotb controls](../../../../tests/README.md#environment-and-output) for replay.
+被标记的运行也会独立地改变读取和写入阶段，即使有空闲的插槽，每个请求通道也可能会出现停顿。有关详细信息，请参阅 [cocotb 控制](../../../../tests/README.md#environment-and-output) 中的 replay 部分。
 
-## The L2 line size
+<a id="the-l2-line-size"></a>
 
-In the generic line-cache hierarchy, the L1s, walker and DMA port use
-32-byte lines. The arbiters, both coherence sequencers and L1D probes
-use the same line size. The L2 uses 64-byte lines, each holding two 32-byte lines as
-its lower and upper halves, so every DDR transfer is one 512-bit beat, the
-width of the X3 DDR4 controller's word. The controller runs ECC without a
-data mask, so a write of less than a whole word makes it read the word,
-merge, and write it back; the L2 writes back only whole lines.
+## L2 缓存行大小
 
-In general `L2_LINE_BYTES` is a power-of-2 multiple of `L1_LINE_BYTES`, and
-each L2 line holds that many L1 lines as sectors. With equal line sizes the
-adapter below is left out. `frost` and `cpu_top` take `L2_LINE_BYTES`,
-64 by default; at 32 the DDR AXI port is 256 bits wide. The X3 top sets 64,
-one line per beat of its block design's 512-bit CPU port.
+在通用的缓存-缓存层次结构中，L1 缓存、探测器和 DMA 端口使用 32 字节的缓存行。仲裁器，包括一致性排序器和 L1D 探测，也使用相同的缓存行大小。 L2 使用 64 字节的缓存行，每个缓存行包含两个 32 字节的缓存行，分别作为低半部和高半部。因此，每次 DDR 传输一个 512 比特的传输拍，这相当于 X3 DDR4 控制器的字长。控制器在没有任何数据掩码的情况下运行 ECC，因此，当写入的数据少于一个完整字时，它会读取该字、合并数据后再将其写回，而 L2 层则只将整行数据写回。
 
-`line_size_adapter` sits between the top arbiter and the L2. Valid and ready
-pass straight through, so a request is accepted by the adapter exactly when
-the L2 takes it, and the coherence sequencers' arguments, which order DMA
-writes and walks by that acceptance, hold as they do with equal lines. Ids
-pass through too. The adapter aligns the address to the L2 line and maps
-each request onto its sector in three separate parts: the data goes into
-every sector, the strobes into the request's sector only, and the response
-returns the request's sector of the line. An outstanding-transaction table
-with one entry per id records each request's sector when it fires, and the
-response, which carries the same id, reads it back. Responses return in any
-order. The table needs no reset: an entry is written when its request fires,
-and only that request's response reads it.
+一般来说，`L2_LINE_BYTES` 是 `L1_LINE_BYTES` 的 2 的幂倍，每一条 L2 缓存行包含相同数量的 L1 缓存行，即扇区数。当缓存行大小相等时，下面的适配器就不适用了。`frost` 和 `cpu_top` 分别取 `L2_LINE_BYTES` 的值，默认值为 64，当为 32 时，DDR AXI 端口的宽度为 256 位。 X3 顶层在它的 512 位 CPU 端口中，每个传输拍设置 64 个线路。
 
-The adapter holds no request of its own, so it merges none: reads of one L2
-line meet in the L2's miss slot, as below. A merge in the adapter would break
-the acceptance order. For example, while an L1I read of one half of a line
-misses, a DMA write to the other half is accepted and releases the L1D's
-withheld read of that half; merged into the L1I read's fill, the L1D read
-would return the line from before the write.
+`line_size_adapter` 位于顶部仲裁器和 L2 之间。该缓存行有效且已准备好，因此请求在 L2 接收时立即被适配器接受。一致性排序器的参数，即 DMA 写入和读取的顺序，在接收请求时保持不变，就像在相同的缓存行中一样。缓存行也会通过。适配器将地址与 L2 缓存行对齐，并将每个请求映射到其对应的缓存行中：数据被写入每个缓存行，仅请求对应的缓存行会被写入数据，而响应则返回请求对应的缓存行。一个优秀的事务表，每个 ID 对应一条记录，用于记录每次请求触发时的相关数据。响应也会包含相同的 ID，并读取该数据。响应的返回顺序可以是任意的。该表无需复位：当其请求触发时，会写入一个条目，并且只有该请求的响应才会读取该条目。
 
-With several L1 lines in one, the L2 works as follows:
+该适配器自身没有未命中的请求，因此不会进行合并：一个 L2 缓存行中的读取操作会在 L2 缓存行的未命中位置相遇，如下所示。在适配器中进行合并会破坏接受顺序。例如，当对缓存行的一半进行 L1I 读取时发生了错误，而对另一半进行 DMA 写入则被接受，从而释放了之前被保留的 L1D 读取结果，这个结果被合并到 L1I 读取的结果中，使得 L1D 读取能够返写回入之前的数据。
 
-- Requests to any sector of an L2 line are applied in acceptance order, a
-  stronger order than the L1s need.
-- Reads of a missing line share one fill, whether they read one sector or
-  two: the first takes the miss slot and each later one a waiter seat. A
-  read past the seats waits in the decision stage until the fill installs.
-- A write never covers a whole L2 line. One that misses, an L1D eviction of
-  a line the L2 has lost or a DMA write to a line it lacks, fetches the line
-  and merges its bytes into the fill. A write to another sector of the line
-  merges into the same miss slot while that slot has no waiter.
-- A write to a line whose miss slot is a read's, or holds a waiter, waits in
-  the decision stage until the fill installs. The decision stage takes one
-  request at a time, so all L2 traffic waits behind it for that fill.
-- An eviction writes the whole line, with every strobe set, in one transfer.
+在一个缓存行中包含多个 L1 缓存行的情况下，L2 缓存的行序如下：
 
-The component hierarchy exports write-fill and write-wait events from
-`frost_cache`. A write fill counts on allocation of a slot to fetch the
-line for a write miss, and occupied write fills are summed per cycle.
-A write that finds its line's slot fetching for a read or holding a read
-waiter counts when it starts waiting. The wait-cycle count continues while
-the decision stage holds it, up to the decision that completes it. These
-events count ordinary writes and omit maintenance.
+- 对 L2 缓存行中的任何缓存行发出的请求都是以接受顺序来处理的，这种顺序比 L1 需要的数据顺序更为严格。
+- 未命中的缓存行读取共享一个缓存行，无论它们读取一个缓存行还是两个缓存行：第一个未命中读取会占用一个缓存行，之后的每个未命中读取则占用一个缓存行。在决策阶段，超过缓存行的读取会等待，直到缓存行被填充为止。
+- 一次写入永远不会覆盖整个 L2 缓存行。如果未命中，或者 L2 缓存行丢失时触发 L1D 逐出，或者对不存在的缓存行进行 DMA 写入，那么就会获取该缓存行并将其字节合并到填充操作中。对缓存行中其他扇区的写入也会合并到同一个未命中的缓存行中，而该缓存行此时没有等待者。
+- 对某个缓存行进行写入操作，如果该缓存行的未命中位为 1，或者该缓存行持有 waiter 状态，那么这种写入操作会在决策阶段等待，直到填充操作完成。决策阶段一次处理一个请求，因此所有 L2 级别的请求都会在该阶段之后等待填充操作完成。
+- 逐出操作会在一次传输中写入整行数据，同时每个闪光灯设置也会被记录。
 
-The CPU gets its L2 events from `coherence_home`. In the
-[profiling bank](../../cpu_and_mem/cpu/cpu_ooo/perf/README.md), counters
-130 and 131 count DMA-write fill allocations and occupancy respectively.
-The home leaves the write-wait fields at zero, so counters 132 and 133 read
-zero.
+组件层次结构从 `frost_cache` 中导出写填充和写等待事件。写填充事件在分配一个槽位以取指用于未命中操作时进行计数，而已占用的写填充事件则按周期进行累计。当某个写入操作找到其对应的线位时，如果该操作是取指操作，或者正在等待读取操作，那么取指操作就会开始计时。在决策阶段持续等待期间，计时会继续进行，直到决策阶段结束。这些事件会计算普通写入操作的时间，但不会计算维护操作的时间。
 
-Reset clears the L2's 8,192 sets, one set per cycle on hardware.
+CPU 从 `coherence_home` 获取其 L2 事件信息。在 [建模银行](../../cpu_and_mem/cpu/cpu_ooo/perf/README.md) 中，计数器 130 和 131 分别统计 DMA 写入填充分配次数和占用次数。归属节点将写入等待字段设置为零，因此计数器 132 和 133 的读数值也为零。
 
-DMA coherence works with either line size through the DMA port
-(see The DMA port and coherence). A master that reaches DDR below the L2
-sees neither cache level. The generic line-cache interface carries ordinary
-reads and writes. The CPU's cached atomic operations use local Modified
-ownership or the home protocol described above.
+复位会清除 L2 的 8,192 个集合，每个集合在硬件上每周期只清除一个。
 
-## The stream prefetcher
+DMA 一致性适用于通过 DMA 端口的任意缓存行大小（参见 DMA 端口和一致性）。当主设备将内存访问频率降低到 L2 以下时，它将无法访问缓存层。普通的缓存行接口则负责普通的读写操作。 CPU 的缓存原子操作使用上述的本地修改所有权或归属节点协议。
 
-`l2_stream_prefetcher` reads ahead of ascending L1D miss streams into the L2.
-`frost_cache_hierarchy` enables it with `L2_PREFETCH=1`, and the coherent
-prefetch agent uses two of its tables. A table loads a new request only
-while `i_enable` is set; the component hierarchy holds it set. It watches the
-L1D's read requests as the top arbiter takes them, which are its misses,
-store misses included. A table of 4 streams holds the last L2 line each
-stream missed on. A miss on the line after a stream's confirms the stream
-and advances it, a miss on its own line leaves it, and any other miss
-replaces a stream in rotation. With `IGNORE_BACKWARD=1`, a miss up to
-`2 * DISTANCE - 1` lines behind an entry in the same page also leaves the
-entries in place. The filter distance is capped at the page's line count
-minus one. This option defaults to zero and is enabled for the prefetch
-agent's instruction table. For each confirmed stream the prefetcher
-reads the lines after its last miss, up to `L2_PREFETCH_DISTANCE` (8) lines
-ahead. The component hierarchy stays in the 4 KiB page of that miss.
-The coherent data table can also follow the vector streams described above.
-Successor matching compares the observed line's registered predecessor
-with the table's last line. Only an authorized vector prediction can
-carry out of the page offset.
+## 流预取器
 
-The reads are ordinary line reads on the prefetcher's side of the DMA port,
-at most `L2_PREFETCH_INFLIGHT` outstanding (4 by default).
-Admission selects the lowest free identity below this cap.
-Their responses only
-free the prefetcher's ids: the point is the L2 fill, which takes a way and
-touches the set's replacement state like a demand fill. A demand read joins
-its line's prefetch if the L2 miss slot can take a waiter at the demand's tag
-decision. The prefetch is the primary request, and a failed fill returns its
-error to seated waiters when `ENABLE_RESPONSE_ERRORS` is set. A demand decided
-after the prefetch's slot frees hits the installed line or makes its own read
-on a miss. The L1D reads both halves of the line, so line-cache configurations
-with the prefetcher set `L2_NUM_WAITERS=2` (from its default of 1). With one
-waiter seat, the second half waits in the decision stage, and all L2 traffic
-behind it, until the slot frees.
+`l2_stream_prefetcher` 在加载过程中提前读取未命中的 L1D 数据流，并将其加载到 L2 中。`frost_cache_hierarchy` 通过 `L2_PREFETCH=1` 来实现这一功能，而连贯的预取代理则使用其两个表。只有当 `i_enable` 被设置时，一个表才会加载新的请求，组件层次结构则负责保持这一设置。它监控 L1D 的读取请求，由顶级仲裁器来处理这些请求，包括那些未能成功的请求，包括存储失败的情况。一个包含 4 个缓存行的表，记录了每个缓存行未命中的最后一条 L2 缓存行数据。在流被确认并推进之后，在其后续线路上未命中会导致流被丢弃，而在其自身线路上未命中则会导致流被移除，其他任何未命中情况都会导致流在轮换中被替换。使用 `IGNORE_BACKWARD=1` 时，同一页面上位于 `2 * DISTANCE - 1` 条线路之后的未命中情况同样不会导致条目被移除。过滤距离的限制是页面行数减一。该选项默认值为零，并且适用于预取代理的指令表。对于每个已确认的流，预取器会在最后一次未命中之后继续读取行数据，最多读取 `L2_PREFETCH_DISTANCE`（8）行数据。该组件层次结构仍然保留在那个未命中的 4 KiB 页面中。连贯的数据表也可以遵循上述向量流。后续匹配会将观察到的行的已寄存前驱与表中的最后一行进行比较。只有经过授权的向量预测才能执行页面偏移操作。
 
-[`ddr_bench`](../../../../sw/apps/ddr_bench/) times memory-bound kernels on
-cold DDR regions, among them four streams separated by 2 MiB. These share
-one L1D set and would share an L2 set with direct indexing; the L2 hash
-spreads them across different sets, with the L2's slot-full and conflict stall counts and its write
-costs per kernel. Separate cycle reads bracket the kernel body; both profiling
-snapshots stay outside this interval. The instruction and profiling-counter
-windows span the snapshots, including the starting snapshot's read loop.
+这些读取操作是预取器一侧的普通线性读取操作，最多有 `L2_PREFETCH_INFLIGHT` 个未完成的读取任务（默认值为 4）。分配资源时会选择低于此上限的最低空闲标识。他们的响应只是释放了预取器的标识符：关键在于 L2 填充过程，这一过程会触及集合的替换状态，就像一种需求填充一样。如果 L2 缓存未命中，那么在需求标签决策时，该请求会被加入其缓存行的预取操作中。预取是主要的请求，当 `ENABLE_RESPONSE_ERRORS` 被设置时，如果填充失败，就会将错误反馈给正在等待的服务员。在预取周期结束后，如果请求仍然无法得到满足，或者未命中时，系统会自行进行读取操作。 L1D 会读取缓存行中的两半内容，因此当预取器的设置为 `L2_NUM_WAITERS=2` 时（默认为 1），缓存行配置会如此操作。当一个 waiter 处于等待状态的情况下，第二半内容会等待在决策阶段，而所有位于其后的 L2 流量则会继续等待，直到缓存空间释放为止。
 
-## The page-table walker port
+在冷启动的 DDR 区域中，有 [`ddr_bench`](../../../../sw/apps/ddr_bench/) 个受内存限制的内核，其中四个流之间相隔 2 MiB。这些内核共享一个 L1D 集合，并且会共享一个直接索引的 L2 集合，L2 哈希将他们分散到不同的集合中，L2 的插槽已满，存在冲突停顿情况，且每个内核的写入成本也较高。独立的循环读取操作位于内核主体内部，而两种性能分析快照则位于该区间之外。指令和性能分析计数器窗口覆盖所有快照，包括起始快照中的读取循环。
 
-The hardware page-table walker (`ptw.sv`) reads cacheable DDR through the
-two bridge slots of `coherent_hart_cache.gen_walk`. Each dependent 8-byte PTE
-read is a 32-byte ReadOnce.PTW transaction. One walker serves the DMMU, IMMU,
-misaligned-access engine (when `MISALIGNED_HW=1`) and vector head translator
-(when `VECTOR=1`) through a requester mux and the L2 TLB (`u_l2tlb`, when
-`L2TLB_SETS > 0`) in `cpu_ooo`, with misaligned and then vector requests taking
-priority when no data op waits in S1 (`!walk_hold`) and data otherwise winning
-over fetch; one walk is in flight at a time. Roots and interior pointers outside cached DDR return an
-access fault before a line request. Walks only read: an access that needs a
-PTE's A or D bit set takes a page fault (Svade). The walker's walk cache of
-upper-level pointers removes one or two of the three reads of a walk; it
-holds only valid pointers and empties on SFENCE.VMA and `satp` accesses, so
-a newly valid PTE is read from the hierarchy by the next walk.
+## 页表遍历器端口
 
-The home probes L1D for every PTE read. Dirty resident data or an absorbed
-PutM overrides the home image, including when the home array returns after
-the probe. A bridge slot registers data and errors on G and keeps its
-identity through C and U. A dependent PTE request takes an idle slot, so it
-waits for an earlier read's U only while both slots are busy. Discarded walks
-consume their response while the slot finishes C/U.
-The bridge has no preliminary L1D clean. Software can publish a
-child table with ordered stores and a parent pointer before SFENCE.VMA;
-a walk that observes the published pointer also observes its table stores.
-`ptw_coherence_test` establishes a stale home PTE by eviction, then publishes
-a dirty child table through an evicted parent pointer.
+硬件页表处理器（`ptw.sv`）通过 `coherent_hart_cache.gen_walk` 的两个桥接插槽来读取可缓存的 DDR 内存数据。每个依赖项 8 字节的 PTE 读取操作实际上是一个 32 字节的 ReadOnce.PTW 事务。在 `cpu_ooo` 中，一个页表遍历器通过请求方多路选择器和 L2 TLB（启用 `L2TLB_SETS > 0` 时为 `u_l2tlb`）服务于 DMMU、IMMU、非对齐访问引擎（启用 `MISALIGNED_HW=1` 时）和向量队首地址转换器（启用 `VECTOR=1` 时）。当 S1 没有等待的数据操作（`!walk_hold`）时，非对齐请求优先，其次为向量请求。否则数据请求优先于取指。每次只允许一次在途遍历。缓存行外的根地址和内部指针在缓存行请求之前会引发访问故障。仅进行读取操作：需要设置 PTE 的 A 或 D 位的访问会导致缺页异常（Svade）。缓存器中的上层指针缓存可以消除一次或两次读取操作中的一次读取，它只保存有效的指针，并在访问 SFENCE.VMA 和 `satp` 时清空缓存器。因此，下一次读取操作时，会从层次结构中读取一个新的有效 PTE。
 
-SFENCE.VMA drains committed stores through L1D installation and runs the
-L1I/fetch synchronization handshake. The serializer's SFENCE window holds back
-translation installs, bypasses and walk requests, discards any lookup or walk
-in flight, and flushes matching VA/ASID entries from the ITLB, DTLB and L2 TLB
-(or all entries when neither VA nor ASID is specified). An accepted walk read
-consumes G, C and U even if its translation is discarded. Error responses
-follow the same drain; a poisoned walk suppresses its translation response.
+在每次读取每个 PTE 时，探测都会查询归属节点 L1D。脏的驻留数据或被覆盖的 PutM 会覆盖归属节点数据，即使在探测之后归属节点数组返回时也是如此。桥接插槽会在 G 阶段记录数据和错误，并在 C 和 U 阶段保持其身份。依赖的 PTE 请求会占用一个空闲的插槽，因此当两个插槽都被占用时，它会等待之前读取的 U 数据。被丢弃的请求会在插槽完成 C/U 操作之前消耗其响应数据。该桥接器没有初步的 L1D 清理过程。软件可以在 SFENCE.VMA 之前发布一个包含有序存储和父指针的子表，观察该子表的存储过程也会观察其归属节点。`ptw_coherence_test` 通过逐出方式创建一个失效的归属节点 PTE，然后通过一个被逐出的父指针来发布一个脏的子表。
 
-The component-only `frost_hart_cache` and `frost_cache_hierarchy` benches use
-`walker_coherence_sequencer` and the line-port arbiter tree. That sequencer
-sends PROBE_CLEAN before each PTE read, orders a dirty writeback at L2, and
-releases its probe slot when the read is accepted. Its reserved probe slot
-and the arbiter's bounded writeback service let accepted reads drain during
-maintenance. Those component hierarchies implement FENCE.I and SFENCE.VMA
-with L1D writeback-all followed by L1I invalidation.
+SFENCE.VMA 通过 L1D 安装来释放已分配的存储资源，并执行 L1I/取指同步握手操作。序列化器的 SFENCE 窗口会阻止地址转换功能的执行，同时也会绕过一些路径和行走请求，会丢弃所有在查找过程中的匹配条目，并将与匹配条件的 VA/ASID 相关的条目从 ITLB 中清除，DTLB 和 L2 TLB（当既没有指定虚拟地址也没有指定地址空间标识符时，则包含所有条目）。即使地址转换被丢弃，被接受的步行读取仍然会消耗 G、C 和 U。错误响应也会产生同样的消耗，被毒化的步行会抑制其地址转换响应。
 
-## The DMA port and coherence
+仅包含组件的 `frost_hart_cache` 和 `frost_cache_hierarchy` 缓存行使用 `walker_coherence_sequencer` 和缓存行端口仲裁树。该序列器在每次读取 PTE 之前发送 PROBE_CLEAN，在 L2 阶段安排脏写回操作，并在读取被接受时释放其探测槽位。其预留的探测槽位以及仲裁器的有限写回服务使得在维护过程中被接受的读取操作能够顺利进行。这些组件层次结构实现了 FENCE.I 和 SFENCE.VMA，并采用了 L1D 写回机制，随后再进行 L1I 无效化处理。
 
-The DMA port (`dma`) is the hierarchy's fourth upstream port and reaches the
-top arbiter through `dma_coherence_sequencer`. The L1D is write-back and the
-load queue keeps its own dword copies of loaded data, so a DMA agent that
-simply joined the tree below the L1D would neither see the CPU's dirty data
-nor invalidate the CPU's stale copies. The sequencer therefore takes every
-DMA request through the L1D, and every DMA write through the load queue as
-well, before the L2 orders it. It holds up to `NUM_DMA_LOCK` (3)
-requests between acceptance and response, one per lock entry, and accepts a
-new request only when an entry is free and no active entry holds the same
-line.
+## DMA 端口与一致性
 
-A DMA write goes through five steps:
+DMA 端口（`dma`）是该层次结构的第四个上游端口，通过 `dma_coherence_sequencer` 连接到顶层仲裁器。 L1D 采用写回机制，而加载队列会保留自己加载数据的副本，因此，一个仅加入了 L1D 下方的队列中的 DMA 代理，既无法看到 CPU 的脏数据，也无法使 CPU 的陈旧副本失效。因此，序列器会在 L2 进行排序之前，先处理通过 L1D 的每一个加载请求，以及通过加载队列的每一个 DMA 写入操作。它在接受请求到响应之间能够同时处理最多 `NUM_DMA_LOCK` 个（3 个）请求，每个锁条目对应一个请求。只有当某个条目空闲且没有活跃条目占用同一行时，才会接受新的请求。
 
-1. The load queue admits the line: no AMO or SC on it is between its read
-   and its write, and the queue starts no AMO, LR, or SC on it until step 4.
-2. A PROBE_INVAL writes a dirty L1D copy back and invalidates the line,
-   whichever way of its set holds it (a line is in at most one way). From
-   the probe's decision until step 4, the L1D issues no fill of the line: a
-   miss that fetched before the write is ordered would bring the old line
-   back.
-3. The load queue drops its dword copies of the line, flags loads of it that
-   have executed but not retired for replay, marks in-flight loads of it as
-   not-to-fill and in-flight LRs as reservation-suppressed, and clears a
-   matching reservation.
-4. The write is presented downstream. Its acceptance by the L2 orders it,
-   releases the L1D probe slot so that withheld fills fetch the new line,
-   and pulses the release to the load queue. Acceptance is enough because
-   the L2 applies same-line requests in acceptance order: a withheld fill
-   reaches it behind the write.
-5. The L2's completion becomes the DMA port's response.
+DMA 写入过程包含五个步骤：
 
-A DMA read sends a PROBE_CLEAN, which writes a dirty copy back and leaves it
-valid and clean, then presents the read. The probe slot is released when the
-read is accepted, and the response carries the line as ordered behind any
-dirty L1D data.
+1. 加载队列允许以下情况：在读取和写入之间没有 AMO 或 SC，并且队列在步骤 4 之前不会开始生成 AMO、LR 或 SC。
+2. 一个 PROBE_INVAL 将脏的 L1D 副本写回，并使该缓存行无效，具体取决于其设置方式（一个缓存行最多只属于一种方式）。从探测器的决策到步骤 4，L1D 不会填充该缓存行：如果在写入之前取指了未命中的结果，那么旧的缓存行将会被恢复。
+3. 加载队列会删除该行中的双字副本，标记那些已经执行但尚未已退休的加载项以供重放，将正在加载的加载项标记为“非填充状态”，将正在加载的 LRs 标记为“保留抑制状态”，并清除相应的保留信息。
+4. 该加载操作被安排在下游进行。其被 L2 层接受后，会释放 L1D 探测槽位，以便被保留的填充操作可以取指新的缓存行，并触发对加载队列的释放操作。接受缓存行就足够了，因为 L2 会以接受顺序处理相同的缓存行请求：被延迟的填充操作会在写入操作之后到达。
+5. L2 层的完成操作会作为 DMA 端口的响应。
 
-The sequencer guarantees coherence order, not wall-clock order. An
-acknowledged write is visible to every CPU load that observes memory after
-it. A load that observed memory before the write may still return the old
-value afterwards; that is legal in coherence order, and the load queue's
-replay of executed-but-unretired loads keeps program-order consequences
-correct. Requests to different lines are not ordered with respect to each
-other, so an agent orders dependent writes by waiting for responses. Requests
-to the same line serialize in acceptance order, because the second waits for
-the first's entry to retire.
+一个 DMA 读取操作会发送一个 PROBE_CLEAN，该探测会写入一个脏副本，使其保持有效且干净的状态，然后完成读取操作。当读取操作被接受时，探测缓存行会被释放，而响应中则按照顺序保留任何脏的 L1D 数据。
 
-Progress: a probe waits only on L1D transients that resolve through the L2
-and DDR: a pending fill or writeback of its own line, a free writeback slot,
-and requests ahead of it in the tag stage, which wait on the same kinds of
-transients. A pending miss of another line of its set does not hold the
-probe itself. The probe never withholds a fill of its line allocated before
-its decision; such a fill may be withheld by an earlier probe of the line,
-and then waits for that probe's release. A withheld fill waits only for the
-release, which depends on the load queue and the L2 alone. Nothing below the sequencer
-waits on the DMA port. The admit and invalidate handshakes hold a latched
-request until the load queue answers, so the core may take several cycles
-to answer.
+该序列器保证的是一致性顺序，而非实际的时间顺序。被确认的写入操作对所有观察内存的 CPU 加载都是可见的。在写入之前观察到内存的加载操作，之后仍可能返回旧值，这在一致性顺序中是合法的，而加载队列对已执行但尚未释放的加载操作的重新处理，能够保持程序顺序的正确性。不同线路的请求之间没有顺序关系，因此代理通过等待响应来安排依赖性的写入操作。同一线路的请求则按照接受顺序进行排队，因为第二个请求会等待第一个请求的完成才能执行。
 
-## Verification
+进展：探测仅等待通过 L2 和 DDR 解决的 L1D 瞬态，自身缓存行的待填充或写回操作，以及标签阶段中位于其前面的请求，这些请求也等待相同类型的瞬态。未命中另一行数据的探测本身并不包含该数据。探测在做出决策之前不会保留该行数据的填充信息，这样的填充信息可能会被该行数据的 earlier 探测所保留，然后等待该探测的释放。等待加载的填充内容，只能等待加载队列和 L2 的释放。序列器以下的任何内容都不会通过 DMA 端口进行传输。加载队列中的请求在队列响应之前会一直保持被阻塞状态，因此内核可能需要几个周期才能做出响应。
 
-| Target family | Coverage |
+<a id="verification"></a>
+
+## 验证
+
+| 目标家庭 | 覆盖率 |
 | --- | --- |
-| `coherence_prefetch*` | With 32- and 64-byte lines, the agent and home tests check VMU read selection and sampling, six fills alongside two demands, page transitions and DDR bounds, scalar streams alongside vector reads and DMA, data identities held at C and U, GrantAck at each lookup before the fill's memory response, fills that install on their own, a failed fill, reset and fatal stop, demands joining prefetch fills, dirty replacement, PutM beside live prefetches of its line, marked DMA fills, DMA responses before C and U, progress with every hart and DMA completion slot, every engine's result buffer and both PutM controls full, and instruction and data streams on one line |
-| `coherence_prefetch_contention*` | Demand latency and bandwidth with competing streams, dirty victims and DMA, with and without prefetch |
-| `coherence_cluster_stress*` | Seeded CPU loads and stores with DMA and delayed channels, whole-prefix store visibility, hart load values bounded by DMA write acceptance and grant, hart reads to a DMA-written sector between grant and release, contributor counts, final sector data, and minimum counts for DMA read overlap and store acquisition scenarios |
-| `coherence_cluster_fill_cycle*` | Head store progress with two or four home fills while younger store grants and seated DMA readers hold borrowed fills |
-| `coherence_cluster_completion_reserve` | Head store progress with a full partition of non-hart demands and multiple outstanding borrowed stores |
-| `coherence_home_progress`, `coherence_home_progress_full` | CleanBlock with one or two seated DMA readers, normal and full main partitions, and streaming misses under alternating sector hits with the real L1D |
-| `frost_cluster_memory`, `coherence_home_progress_cpu` | Streaming misses under alternating hits with the production DMA ingress, a delayed probe responder or a hart in WFI, with allocation and Release during traffic |
-| `coherence_cbo_zero*` | Line-scope cbo.zero on the hart-and-home cluster with one and three L1D endpoints and 64- and 32-byte home lines: zero fills that read no memory, upper-sector DMA reads and writes at unit-cycle offsets after a cbo.zero, with whole-sector values constrained by home order and installation, a stale Shared copy that the twin upgrades to Modified zeros, dirty resident blocks, and back-to-back blocks with stores and loads in program order |
-| `coherence_cbo_zero_misses`, `coherence_cbo_zero_links`, `coherence_cbo_zero_equal_lines` | With three endpoints, compare a DMA read queued behind the zero grant with a read after eviction. Cover direct and two-stage links and the separate upper acquisition with 32-byte lines |
-| `coherence_stale_line_prefetch_l2` | `cbo.zero` twin beside an L1D stream or flushed load retry on the cluster with eight L1D request endpoints, stream prefetching and a 64 KiB home: no stream prefetch acquires a sector held by a pending store record or waiting twin (including a `cbo.zero` pushed during the prefetch lookup); while an eighth-slot `cbo.zero`'s twin still waits behind an older head twin, look-ahead requests neither sector of its block, so a dropped wrong-path load retry cannot overwrite the zeroed twin sector, and the block acquires with `GetMZero` once its own twin allocates; no request for the upper sector is accepted while an endpoint holds `GetMZero` through Done |
-| `coherence_line_client*` | The hart's line client on the hart-and-home cluster at zero and one link stage: a sector read returns the L1D's dirty bytes, a masked sector write replaces only its bytes and later L1D reads see them, all eight identities in flight, stalled ID reuse, line replies before and after a concurrent DMA grant, and random line reads and writes mixed with L1D loads and stores against a byte-level reference |
-| `coherence_cbo_mgmt*` | Zicbom write-back on the hart-and-home cluster with one and three L1D endpoints, direct tag launch in the home, 32- and 64-byte home lines and link stages: clean and flush of L1D-Modified, half-dirty and L2-only dirty blocks write the latest bytes to memory before done, inval leaves memory and the next load at memory's bytes, clean, resident and absent blocks write nothing, no eviction rewrites a cleaned block after a non-coherent write, DMA reads and writes at unit-cycle offsets around a flush, a block whose dirty sector is leaving as a PutM, and stores, loads and CMOs in program order |
-| `coherence_full_line*` | Full-line store checks on the hart-and-home cluster cover one or three L1D endpoints and 64- or 32-byte home lines. The pressure case uses a 128-byte direct-mapped L1D with four 32-byte sets. Stores at the SQ cadence and back to back fill blocks without memory reads. A burst into the upper sector starts the lower lookup early and a delayed partial burst preserves the unwritten dword. The same stores without the SQ hint, partial, reversed and byte-written blocks fill; independent partial blocks overlap before a sibling sector acquires, including a final store hint whose following stores are flushed; loads between the stores, DMA writes at unit-cycle offsets with and without an intervening DMA read, stale Shared and dirty copies, and streams through evictions keep every byte; streams with irregular gaps keep the store queue's claim standing between writes and combine claimed writes at eight records; a hint whose stores the store queue flushes holds a record only for its window; a reset with a gathering head, a pair hold or a held look-ahead leaves the cluster clean |
-| `coherence_stale_line*` | Slab-like 256-byte node reuse on the hart-and-home cluster runs in the default configuration and in variants covering eight endpoints, link stages and L1D stream prefetch. The pressure case uses a 128-byte direct-mapped L1D with four 32-byte sets. Seeded programs mix memset, memcpy, cbo.zero, rewrites, partial stores and loads that run ahead of older stores. The tests exercise the store queue's ordering and hints, random memory latency, grant, put-ack and release holds, and background DMA reads, DMA writes and L2 prefetches in the same sets. The tests check each load against its program-order value and verify every byte at the end |
-| `coherence_array_nru_hit_port` | Streaming insertions choose identical victims and retain identical data with and without idle gaps; controller no-op NRU writes preserve concurrent load touches, including upgrades and explicit-touch insertions. Promotion counts same-set touches during victim service. Promoting the last cold way clears the other ways only from way 0. A resident upgrade above way 0 preserves both `1110` and `1111` histories. Four aliased streams, each filling one explicitly promoted line per pass, fill four different ways in every pass from histories `0000`, `1110` and `1111`, and from the second pass on for every history. A hit-port touch on the lookup's read edge, the tag-selection edge or the insertion edge is not in the controller's copy and can leave a line promoted into way 0 as the next victim. Every history and mix of promoted fills evicts an old line within `CACHE_EVICTING_LINES` fills |
-| `full_line_test` (program) | Full-line stores from the production store queue into the L1D on the whole system: gapped, unaligned and partial memset and copy streams, stores squashed by a mispredicted branch or a faulting load inside a gathered line, ordering after two overlapped cached stores (forwarding, fence, fence.i, cbo.clean/flush/inval/zero, LR/SC), and DMA copies and fills of lines the CPU writes whole; `FullLineWatch` requires the write-gathering hints, claims at seven and eight records, overlap, gather and pair holds, head and look-ahead pairs, data twins, flushes in a window, a probe within 64 cycles of the probed block's data twin installation, and a specific DMA follower admitted during a GetMZero hold. The watch follows that request through its post-Release probe, data and response. After twelve mixed rounds, an eight-line sweep starts the CPU at each line in both DMA modes |
-| `frost_cache*` | Tagged data, instruction, and walker traffic, maintenance (also on the fast simulation path), out-of-order memory completion, dirty-L1D walker coherence, and one refill event per allocation that reads a line |
-| `coherence_home*` | Home service and ownership, with each accepted memory line read producing exactly one demand or prefetch refill pulse, including a held read accepted after fatal stop |
-| `frost_cache_concurrency*` | Hits and misses under outstanding misses, merge and waiter paths, a miss waiting for a way of its set, downstream writeback and fill arbitration, and `fence.i`. Continuous read and partial store hits check the generic L1D's four-cycle response and three-cycle installation wait bounds, hit throughput and returned data. |
-| `frost_cache_dma*` | Coherent reads and writes, line-aware load-queue admission, invalidation and release, ordering, and concurrent CPU and walker traffic |
-| `frost_cache_sequences_32`, `frost_cache_sequences_64` | Concurrent client and prefetch IDs across reordered fills, stalled maintenance, walker and DMA probes during dirty eviction, and same-line atomic exclusion with 32- and 64-byte L2 lines |
-| `cache_dma_peer` | DMA sequencer connected to the load queue, coherence port and SC unit. Checks replay, cancellation of LR, late replies, and atomic exclusion through L2 acceptance |
-| `frost_cache_l2_lines*` | 64-byte L2 lines: both halves of a line sharing one fill and a reader past the waiter seats waiting, write misses that fill and merge in either half, a writeback waiting behind its line's read fill, halves combining in one line, whole-line writebacks, DMA writes changing only their half, L2 ordering across halves, a refill waiting for its line's writeback, `fence.i` into lines the L2 lacks, reset with misses in flight, and every port's misses at once; every AXI transfer checked as one aligned whole-line INCR beat with a unique live ID, paired AW/W and a single successful response. The write-cost events count each write miss that fetches its line once, and no hit, merge, or read miss, and each write held behind a read of its line once, with the cycles from its first decision to the one that completes it, and no merge or waiting read |
-| `*_equal_lines` | The data-integrity, concurrency, and DMA suites with 32-byte L2 lines, equal to the L1s', as a control; also DDR load and store, fetch, atomic, DMA, page-table-walk, and `fence.i` programs on the whole system with 32-byte L2 lines and a 256-bit DDR port |
-| `*_16x4` | The L2-line, concurrency, and DMA suites with 16 L2 miss slots and 4 writeback slots |
-| `frost_cache_l2_lines_waiters2` | The L2-line suite with two waiter seats per L2 miss slot |
-| `frost_cache_*_prefetch` | The concurrency and DMA suites with eight L1D miss slots, eight L2 miss slots, two waiter seats per L2 miss slot, and eight prefetch requests |
-| `*_ways1` | The data-integrity, concurrency, DMA, and L2-line suites with direct-mapped caches |
-| `l2_stream_prefetcher*` | Stream confirmation, read distance, page bounds, response ID reuse, four- and eight-request caps under excess demand, bounded backward instruction refills, and disabled request loading |
-| `line_port_arbiter*` | Arbitration and tagged responses |
-| `line_port_axi_bridge` | One aligned 64-byte INCR transfer per accepted line, split AW/W across CPU reset, exact response ownership, blocked admission until stale replies drain, AXI reset cancellation of beats and queued replies, and next-cycle and consecutive DDR replies |
-| `axi_behavioral_memory_*` | Boot-image loading, distinct offsets in 12 MiB, AW-first and W-first queues, speculative reads beyond dense storage, high sparse addresses and reset persistence or TestRIG clearing, and independent timing checks for seeded stalls, latency boundaries, response reordering and slot age |
-| `coherence_full_line_perf_on`, `coherence_full_line_perf_off` | Hint-stream cycles, readback and home DMA acceptance events with full-line stores and service counters enabled or disabled |
-| `fence_speed_slow`, `fence_speed_fast` | Full-cache maintenance cycles, writeback before invalidation, and tagged instruction refetches |
-| `dma_envelope_lock3`, `dma_envelope_lock4`, `dma_envelope_lock6`, `dma_envelope_lock8`, `dma_envelope_lock3_mem30`, `dma_envelope_lock3_big_l2` | DMA throughput and latency by lock count and scenario; CLI-only |
-| `l2_slots_4x2`, `l2_slots_8x2`, `l2_slots_16x4` | L2 miss-slot use with every port missing at once and no read waiting more than 1,000 cycles. The larger geometries check distinct tagged data and quiescence after a downstream stall. |
+| `coherence_prefetch*` | 在 32 字节和 64 字节的线路上，代理和归属节点的测试会检查 VMU 的读取选择和采样功能，六个填充操作，同时还有两个需求处理，页面切换与数据读取/写入的边界限制，标量流操作与向量读取以及直接内存访问操作，在填充内存响应之前，每次查询时都会保存在 C 和 U 中的数据标识，以及 GrantAck 中的信息，能够自行完成安装过程，不过有些情况下安装可能会失败，复位和致命停止，要求加入预取填充，脏替换，PutM 位于其缓存行的实时预取旁边，标记为 DMA 填充，C 和 U 之前的 DMA 响应，每个 hart 和 DMA 完成槽的进度，每个引擎的结果缓冲区以及两个 PutM 控制项都满了，以及一条线上的指令和数据流 |
+| `coherence_prefetch_contention*` | 待替换行中的需求延迟和带宽，竞争流、易受损的待替换行以及直接内存访问，无论是否进行预取 |
+| `coherence_cluster_stress*` | 通过 DMA 和延迟通道对 CPU 的加载和存储进行调度，存储操作具有完整前缀的可见性，hart 加载的值受 DMA 写入接受和授予的限制，hart 读取操作在授予和释放之间对 DMA 写入的扇区进行读取，贡献者计数，最终扇区数据，以及 DMA 读取重叠和存储获取场景中的最小计数 |
+| `coherence_cluster_fill_cycle*` | 在归属节点的存储中，使用两个或四个归属节点进行存储进度处理，而较晚的存储机制则允许借用存储资源，同时安置的 DMA 读取器也持有借用的存储资源。 |
+| `coherence_cluster_completion_reserve` | 在存储非 hart 需求且存在多个未归还的借用存储的情况下，存储的进度 |
+| `coherence_home_progress`, `coherence_home_progress_full` | CleanBlock 设备配备了一到两个 DMA 读取器，支持普通和全主分区结构。在交替的扇区访问情况下，可能会出现流访问失败的情况，同时也会发生真实的 L1D 情况。 |
+| `frost_cluster_memory`, `coherence_home_progress_cpu` | 在交替的探测和 hart 的情况下，流媒体传输会失败，这种情况发生在生产 DMA 接入、延迟的探测响应器或 hart 处于 WFI 的情况下，同时会在流量过程中进行分配和释放操作。 |
+| `coherence_cbo_zero*` | 在 hart-and-home 集群上使用的 Line-scope cbo.zero 技术，支持一个和三个 L1D 端点，以及 64 字节和 32 字节的归属节点缓存行：在 cbo.zero 之后，进行零填充操作，读取时不会访问内存，在上层扇区的 DMA 读写操作中，以单位周期间隔进行操作，整个扇区的数据值受到归属节点顺序和安装的限制，一个过时的共享副本，该副本被双胞胎升级为修改后的零值、脏的驻留块，以及按程序顺序连续出现的存储和加载块 |
+| `coherence_cbo_zero_misses`, `coherence_cbo_zero_links`, `coherence_cbo_zero_equal_lines` | 通过三个端点，比较零许可之后被逐出的 DMA 读取操作与逐出之后的读取操作。涵盖直接链接、两阶段链接，以及采用 32 字节行的独立上层采集过程。 |
+| `coherence_stale_line_prefetch_l2` | `cbo.zero` 双胞胎位于一个 L1D 流旁边，或者在集群中正在进行冲刷加载重试，该集群拥有八个 L1D 请求端点、流预取功能，以及 64 KiB 的归属节点大小：没有流预取能够获取由待处理存储记录或等待中的双胞胎所持有的扇区（包括在预取查找过程中被推送的 `cbo.zero`），而第八个槽位的 `cbo.zero` 的双胞胎则仍在较早的头部双胞胎之后等待， look-ahead 加载操作不会访问其数据块中的任何扇区，因此如果加载操作失败，重新尝试也无法覆盖已置零的扇区。当数据块中的自身扇区被分配后，数据块会以 `GetMZero` 状态被获取，当端点持有 `GetMZero` 状态且操作完成之后，就不会再接受对上层扇区的加载请求。 |
+| `coherence_line_client*` | 在归属节点与归属节点集群中，处于零链接和一次链接阶段的 hart 的缓存行客户端：读取一个扇区会返回 L1D 中的脏字节，写入一个屏蔽扇区只会替换其中的字节，而后续的 L1D 读取会看到这些字节的变化，所有八个身份都在进行中，停顿了 ID 的重复利用，缓存行在并发 DMA 授予前后的响应情况，以及随机的缓存行读写操作，这些操作与 L1D 的加载和存储操作混合在一起，都是针对字节级别的引用进行的 |
+| `coherence_cbo_mgmt*` | 在具有一个和三个 L1D 端点的 hart-and-home 集群上执行 Zicbom 冲刷操作，在归属节点直接启动标记操作，归属节点的缓存行大小为 32 字节和 64 字节，并且使用链接阶段：先对 L1D-已修改、半脏以及仅 L2 脏的块进行冲刷，然后将最新的字节写入内存，之后将无效的数据从内存中移除，下一次加载时再将内存中的字节加载到缓存行中，保持缓存行的清洁状态，驻留和缺席的块不写入任何内容，不会进行逐出操作。冲刷后，存储的干净块会被重新写入。DMA 在冲刷附近以单位周期偏移进行读写操作。那些脏扇区以 PutM 的形式被清除，而存储、加载和 CMO 操作则按照程序顺序进行。 |
+| `coherence_full_line*` | 全线存储对 hart 和归属节点集群的监控范围包括一到三个 L1D 端点，以及 64 或 32 字节的归属节点缓存行。该压力测试案例使用了一种 128 字节的直接映射 L1D 结构，该结构由四个 32 字节的单元组成。以 SQ 的节奏进行存储操作，并连续填充数据块，无需进行内存读取。向上层区域的突发传输会提前启动对下层的查找操作，而延迟的突发传输则能够保留尚未写入的 DWORD 数据。相同的存储块在没有 SQ 提示的情况下会填充，部分存储块在存储兄弟扇区获取之前会重叠，包括最后一个存储提示，其后续的存储块会被冲刷，存储块之间的加载操作，以单位周期间隔进行 DMA 写入，无论是否伴随着 DMA 读取操作，存储过期的共享和脏副本，通过逐出操作保持每个字节的存储，以不规则间隔进行存储操作，使存储队列的声明在写入操作之间保持有效，并将多个写入操作合并为八个记录，存储队列 flushed 的提示仅在其窗口内保留一个记录，带有聚集头的复位操作，一对保持项或保留的先行查看项可以保持集群的整洁 |
+| `coherence_stale_line*` | 在归属节点和 hart 集群上，默认配置以及涵盖八个端点、链接阶段和 L1D 流预取的变体中，采用了类似 Slab 的 256 字节节点复用机制。压力测试案例中使用了 128 字节的直接映射 L1D，并采用了四个 32 字节的组。这些已排序的程序结合了 memset、memcpy、cbo.zero、rewrites、部分存储和加载操作，这些操作的运行速度比较早的存储操作要快。测试过程中，会模拟存储队列的排序和提示机制、随机内存延迟、授予、put-ack 和释放限制，以及后台 DMA 读取、DMA 写入和 L2 预取操作，所有这些操作都在相同的测试集中进行。这些测试会针对每个加载值与其程序顺序值进行比较，并验证每个字节的值。 |
+| `coherence_array_nru_hit_port` | 流式插入操作会选择相同的待替换行，并在有无空闲间隙的情况下保留相同的数据，控制器中的无操作 NRU 写入操作会保留同时加载的情况，包括升级和明确标记的插入操作。在待替换行服务过程中，会统计相同集合的加载情况。促进最后一个冷路径的清除，其他路径只能从路径 0 开始清除。在路径 0 之上的驻留升级会保留 `1110` 和 `1111` 的历史记录。四个被别名化的数据流，每次处理时每个数据流会填充一行显式提升的线。在每次处理中，这些数据流会从历史记录 `0000`、`1110` 和 `1111` 中以四种不同的方式填充，而从第二次处理开始，每个历史记录也会以同样的方式填充。在查找的读取端、标签选择端或插入端进行替换操作时，该标签不会出现在控制器的副本中，可能会将一条线路提升为第 0 个路径，成为下一个待替换行。每次对提升后的线路进行替换操作，都会在 `CACHE_EVICTING_LINES` 时间内淘汰一条旧线路。 |
+| `full_line_test`（程序） | 从生产存储队列中的加载项直接传输到整个系统的 L1D 中：存在间隙、未对齐以及部分的内存填充和复制操作，存储由于分支预测错误或加载错误而受到挤压，在两次重叠的缓存存储之后进行排序（转发、 屏障指令、 fence.i、cbo_clean/flush/inval/zero、LR/SC），以及 CPU 写入整个数据的 DMA 复制和填充操作，`FullLineWatch` 需要写入聚集提示，在第七和第八记录处进行声明，进行重叠、聚集和配对操作，进行头部和提前查看配对操作，进行数据双工操作，在窗口内进行刷新操作，在探测块的数据双工安装后的 64 个周期内进行探测操作，以及在 GetMZero 操作期间允许特定的 DMA 跟随器进行操作。该手表通过其发布后的探测、数据和响应来遵循该请求。经过十二轮混合操作之后，每一条指令在两种 DMA 模式下都会开始一次八行的扫描操作。 |
+| `frost_cache*` | 标记数据、指令和缓存行流量、维护（也在快速仿真路径上）、乱序内存完成、脏的 L1D 缓存行一致性，以及每次分配时回填一个缓存行 |
+| `coherence_home*` | 归属节点服务与所有权，每一条被接受的内存线读取都会产生一个确切的请求或预取回填脉冲，包括在致命停止后仍然被接受的已读取数据 |
+| `frost_cache_concurrency*` | 未命中的命中次数、合并路径、等待路径、等待其集合中的方式的未命中次数、下游写回和填充仲裁，以及 `fence.i`。连续读取和部分存储访问会检查通用 L1D 的四周期响应和三周期安装等待时间限制、命中吞吐率以及返回的数据。 |
+| `frost_cache_dma*` | 一致的读写操作、支持行感知的加载-队列准入、无效化和释放、排序机制，以及并发的 CPU 和遍历器流量 |
+| `frost_cache_sequences_32`, `frost_cache_sequences_64` | 在重新排序的填充过程中，客户端和预取 ID 会同时出现停顿，在脏帧逐出过程中，会出现停顿的维护操作、探测以及 DMA 探测，在 32 字节和 64 字节的 L2 缓存行中，还会出现同一缓存行内的原子互斥操作。 |
+| `cache_dma_peer` | 与加载队列、一致性端口和 SC 单元相连的 DMA 序列器。通过 L2 接受机制检查重放、LR 的取消、延迟回复以及原子排斥问题。 |
+| `frost_cache_l2_lines*` | 64 字节的 L2 缓存行：缓存行的一半与另一半共享同一个填充数据，当读取器经过这些缓存行时，写操作会错过这些填充数据，并将数据合并到其中一半中。写回操作则会在其缓存行的读取填充数据之后进行。这两半缓存行最终会合并成一条完整的缓存行。全缓存行的写操作，以及仅改变其一半数据的 DMA 写操作，都会遵循 L2 缓存行的排序规则，正在回填缓存行，传输拍等待其写回，`fence.i` 进入 L2 缓存行中，复位时遇到失败，所有端口的传输都同时失败，每个 AXI 传输都被检查为一个对齐的整行 INCR 传输拍，具有唯一的 Live ID，配对的 AW/W 以及一次成功的响应。这些写入成本事件统计了每次未命中的写入操作，这些写入操作只获取了一次行数据，且未发生命中、合并或读取操作。此外，每个写入操作都伴随着一次读取操作，从第一次决策到完成该操作的所有周期都被计入统计中，期间没有发生合并或等待读取操作。 |
+| `*_equal_lines` | 数据完整性、并发性和直接内存访问套件采用 32 字节的 L2 缓存行，与 L1 缓存行相当，作为控制机制，此外，整个系统还包含 DDR 加载与存储、取指、原子操作、直接内存访问、页表遍历以及 `fence.i` 程序，所有这些都采用 32 字节的 L2 缓存行，并拥有 256 位的 DDR 端口。 |
+| `*_16x4` | L2 缓存行、并发性以及 DMA 缓存行，分别拥有 16 个未命中缓存行和 4 个写回缓存行 |
+| `frost_cache_l2_lines_waiters2` | L2-缓存行组，每个 L2 未命中缓存行有两个 waiter 缓存行 |
+| `frost_cache_*_prefetch` | 并发性和直接内存访问功能与八个 L1D 未命中槽位、八个 L2 未命中槽位、每个 L2 未命中槽位有两个 waiter 槽位，以及八个预取请求相配合。 |
+| `*_ways1` | 数据完整性、并发性、直接映射缓存以及 L2 缓存行相关的技术 |
+| `l2_stream_prefetcher*` | 流确认、读取距离、页面边界、响应 ID 的重复使用、在过度需求下的四次和八次请求限制、有界的后向指令回填，以及禁止请求加载 |
+| `line_port_arbiter*` | 仲裁与标记化响应 |
+| `line_port_axi_bridge` | 每一条接受的行中都有一个对齐的 64 字节的 INCR 传输，通过 CPU 复位来分割 AW/W，确保响应的所有权准确无误，传输拍数被阻塞，直到旧的回复被清除后，AXI 复位功能才会取消传输拍数和排队中的回复，以及下一轮和连续的 DDR 响应信息 |
+| `axi_behavioral_memory_*` | 加载启动镜像时，存在 12 MiB 大小的加载过程中不同的偏移量，AW 优先队列和 W 优先队列的情况，推测性读取发生在密集存储之外，高稀疏地址以及复位持久性或 TestRIG 清除的影响，针对产生的停顿进行独立的时序检查，延迟边界、响应排序以及插槽老化问题 |
+| `coherence_full_line_perf_on`, `coherence_full_line_perf_off` | Hint-stream 循环、读回操作以及归属节点的 DMA 接受事件，这些操作涉及启用了或禁用的全线存储和服务计数器 |
+| `fence_speed_slow`, `fence_speed_fast` | 全缓存维护周期、无效化前的写回以及标记过的指令重新读取 |
+| `dma_envelope_lock3`, `dma_envelope_lock4`, `dma_envelope_lock6`, `dma_envelope_lock8`, `dma_envelope_lock3_mem30`, `dma_envelope_lock3_big_l2` | 按锁计数和场景划分的 DMA 吞吐量和延迟，仅适用于 CLI |
+| `l2_slots_4x2`, `l2_slots_8x2`, `l2_slots_16x4` | 每次所有端口都出现停顿，且没有读取操作等待时间超过 1,000 个周期。较大的几何结构会检查不同的标记数据，并在出现下游停顿后检查系统的静止状态。 |
 
-Select [Extended Cocotb cache checks](../../../../tests/README.md#extended-cocotb-cache-checks)
-in a manual CI run for the paired hint and fence builds, larger slot
-geometries and three additional stale-line configurations.
+在手动 CI 运行过程中，为匹配的提示和围栏构建、更大的插槽几何结构以及三种额外的陈旧线路配置，选择了 [扩展 Cocotb 缓存检查](../../../../tests/README.md#extended-cocotb-cache-checks)。
 
-Run a target with `./scripts/frost.py cocotb <target>`; `--list-tests` prints
-the exact names. The benches live in
-[`verif/cocotb_tests/cache`](../../../../verif/cocotb_tests/cache/). The
-full-system programs `dma_torture` and `ptw_coherence_test` check DMA and
-walker coherence against the running CPU. Formal targets cover the bridge
-(`line_port_axi_bridge`: AXI handshakes, also across a CPU reset, VALIDs low
-through the AXI side's reset, id conservation, stale-response drops, no
-request accepted while a response from before a reset is owed, and each
-response's error bit), the
-line-size adapter (`line_size_adapter`: strobes and data in the request's
-sector, and each response returning the sector its request recorded), the
-arbiter grant (`line_arbiter_grant`), the miss-slot byte merge
-(`cache_mshr_payload`), and `frost_cache`'s way choice (`cache_way_choice`: an
-allocation takes a way outside the tag stage's ownership mask, the
-timing-factored decision equals its reference, a touched way is never the
-next pseudo-LRU victim, and the restricted walk picks the pseudo-LRU way
-whenever it is unowned), and the L1I's flash invalidate (`cache_flash_valid`:
-reset and sweep clear all valid flip-flops, the registered read returns the
-pre-write value, valid reads agree with the bulk-cleared tag RAM after a
-sweep, and invalidate-all lasts one cycle); see the
-[formal guide](../../../../formal/README.md).
-In simulation, assertions check that no two miss slots own one way and that
-an allocation never takes a way a miss slot owns. In coverage builds,
-[cover points](../../../../tests/README.md#cover-points) count corner cases
-such as a read taking a miss slot's second waiter seat, a demand read
-reaching the L2 while its line's prefetch is outstanding, and a writeback
-taking its starvation turn.
-They also count merges and waiter attachments on the fill-response edge,
-fill installations that force a delayed tag lookup to retry, and failed
-read fills with attached waiters.
+使用 `./scripts/frost.py cocotb <target>` 运行目标，`--list-tests` 会打印出具体的名称。这些测试平台位于 [`verif/cocotb_tests/cache`](../../../../verif/cocotb_tests/cache/) 中。整个系统的程序 `dma_torture` 和 `ptw_coherence_test` 会检查 DMA 和 页表遍历器 的一致性，以评估正在运行的 CPU 的性能。形式验证的目标包括缓存行（`line_port_axi_bridge`：AXI 握手，还包括在 CPU 复位时，AXI 侧的复位过程中保持有效性，ID 守恒，过时响应丢弃，在复位之前未收到响应时拒绝请求，以及每个响应的错误位）。此外，还包括线大小适配器（`line_size_adapter`：请求扇区中的脉冲和数据） 每个响应都会返回其请求所对应的扇区的信息），仲裁器所授予的权限（`line_arbiter_grant`），未命中的字节合并（`cache_mshr_payload`），以及 `frost_cache` 的路径选择（`cache_way_choice`：一种分配方式，超出了标签阶段的所有权范围），基于时间因素的决策等于其参考值，这种处理方式绝不会成为下一个伪 LRU 的待替换行，并且，当标签未被占用时，受限路径会选择伪 LRU 方式，L1I 的闪存会使其失效（`cache_flash_valid`：复位并清除所有有效的触发器，已经寄存的读取会返写回入前的值，有效的读取与批量清除后的标签 RAM 一致，而失效操作则持续一个周期），详见 [形式验证指南](../../../../formal/README.md)。在仿真中，断言会检查没有两个未命中槽位共享同一条路径，并且分配操作永远不会占用未命中槽位所拥有的路径。在覆盖率构建中，[要点](../../../../tests/README.md#cover-points) 统计了各种特殊情况，例如读取操作未命中时选择第二个缓存行，需求读取在 L2 缓存中到达，而其缓存行的预取操作尚未完成，以及写回操作等待时机时发生的未命中情况。他们还会计算在填充-响应边缘上的合并和附加标签操作，强制进行延迟标签查找的填充安装，以及带有附加标签的失败读取填充操作。

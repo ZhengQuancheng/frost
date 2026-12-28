@@ -1,572 +1,388 @@
-# Performance counters
+# 性能计数器
 
-FROST can be built with hardware profiling counters that software reads
-through custom machine-mode CSRs. They count dispatch and stall causes, how
-often the front end and dispatch achieve 2-wide operation, why the ROB head
-waits, back-end pressure and occupancy, and cache traffic. One CSR write
-freezes every counter at the same cycle, so any region can be measured as the
-difference of two snapshots. `perf_counter_aggregator.sv` holds the top-level
-and cache counters and the read mux, and
-[`tomasulo_perf_counters.sv`](../../tomasulo/tomasulo_wrapper/perf/tomasulo_perf_counters.sv)
-holds the back-end counters. This page is the reference for the build option,
-the CSR protocol, the counter numbering, and the C API.
+FROST 可以通过使用硬件分析计数器来构建，软件可以通过自定义的机器模式 CSRs 来读取这些计数器的值。这些计数器可以统计分派和停顿的原因、前端和分派实现 2 宽操作的频率、ROB 头部为何会等待、后端背压和占用情况，以及缓存流量等数据。一个 CSR 写入操作会将每个计数器冻结在同一周期内，因此任何区域的测量都可以表示为两个快照之间的差值。`perf_counter_aggregator.sv` 负责保存顶层缓存计数器和读取多路复用器的数据，而 [`tomasulo_perf_counters.sv`](../../tomasulo/tomasulo_wrapper/perf/tomasulo_perf_counters.sv) 则负责保存后端计数器的数据。此页面是有关构建选项、CSR 协议、计数器编号以及 C API 的参考文档。
 
-Architectural HPM counters 3–10 are available independently of `PERF_COUNTERS`.
-They count retired branches, mispredictions, L1 ITLB misses, DMMU walk requests
-(data misses past both the 16-entry L1 DTLB and its 256-entry S1 4 KiB cache),
-L1D permission misses, store-queue capacity stalls, cycles, and retired
-instructions; Sscofpmf adds overflow and privilege filtering to each. Selectors
-16, 17 and 18 instead count page-walker busy cycles (counter 8), SFENCE.VMA and
-SINVAL.VMA TLB invalidates (counter 7) and CSR-requested translation-state flushes (counter 4);
-both translation-miss counters include requests answered by the second-level
-TLB, while counter 6 leaves out DTLB misses answered by the S1 cache. Selectors
-19, 20 and 21 count L1I refills (counter 3), L2 demand misses (counter 6) and L2
-prefetch misses (counter 5), where an L2 miss is a line the coherence home reads
-from memory. The refill events take the `fill` and `fill_prefetch` fields of
-`cache_perf_pkg::cache_instance_perf_events_t`, registered once more in
-`cpu_ooo`. Each cache instance has 18 packed bits, with `fill` at bit 17 and
-`fill_prefetch` at bit 16. Three instances and the 27-bit L2 write bundle
-form an 81-bit hierarchy. With the fetch-stall flag the CPU bus is 82 bits.
-Privilege filtering uses the mode when the CSR logic samples these pulses.
-With `VECTOR=1` the [vector events](../../../../../../docs/vector-pmu.md)
-at `0x020..0x02f` are available on every HPM counter independently of profiling.
-With `PERF_COUNTERS=1`, every HPM counter also accepts `0x100 + index`
-for events in
-[`PerfHpmEventSelectable`](#profiling-events-on-the-hpm-counters).
-Linux `perf` accesses
-them through the OpenSBI PMU mapping; the [Linux counter guide](../../../../../../linux/README.md#counters-and-mcounteren)
-describes their event selectors, enables and user aliases. The custom
-snapshot protocol below applies to the optional profiling counters.
+架构级别的 HPM 计数器 3 至 10 可以独立于 `PERF_COUNTERS` 使用。他们统计了已退休的分支、预测错误、L1 ITLB 的失败情况，DMMU 的访问请求（数据未命中，既未命中 16 条条目的 L1 DTLB，也未命中 256 条条目的 S1 4 KiB 缓存），L1D 权限未命中，存储-队列容量会导致停顿、循环以及已退休的指令，Sscofpmf 为每项操作增加了溢出保护和权限过滤功能。缓存 16、17 和 18 分别统计了页表遍历操作占用的周期（计数器 8）、SFENCE.VMA 和 SINVAL.VMA 的 TLB 无效次数（计数器 7），以及 CSR 请求的转换状态刷新次数（计数器 4），这两个未命中计数器都包括了二级 TLB 处理的请求，而计数器 6 则排除了由 S1 缓存处理的 DTLB 未命中情况。选择器 19、20 和 21 统计 L1 级回填次数（计数器 3）、L2 级未命中次数（计数器 6）以及 L2 级预取未命中次数（计数器 5）。其中，L2 级未命中是指归属节点从内存中读取的缓存行。回填事件会将 `cache_perf_pkg::cache_instance_perf_events_t` 字段中的 `fill` 和 `fill_prefetch` 字段再次记录在 `cpu_ooo` 中。每个缓存实例有 18 个打包位，其中 `fill` 位于第 17 位，`fill_prefetch` 位于第 16 位。三个实例以及 27 位的 L2 指令包共同构成了一个 81 位的层次结构。当设置取指-停顿标志时，CPU 总线的位数为 82 位。权限过滤在 CSR 逻辑采样这些脉冲时使用该模式。在 `VECTOR=1` 模式下，[向量事件](../../../../../../docs/vector-pmu.md) 和 `0x020..0x02f` 在每一个 HPM 计数器中都是可独立使用的，与性能分析无关。在 `PERF_COUNTERS=1` 模式下，每一个 HPM 计数器还可以接受 `0x100 + index` 作为 [`PerfHpmEventSelectable`](#profiling-events-on-the-hpm-counters) 中事件的输入。Linux 的 `perf` 通过 OpenSBI PMU 映射来访问这些资源，[Linux 计数器指南](../../../../../../linux/README.md#counters-and-mcounteren) 则描述了这些资源的事件选择器、启用方式以及用户别名。以下自定义快照协议适用于可选的性能分析计数器。
 
-## Build option
+## 构建选项
 
-`PERF_COUNTERS=1` includes the counters and the `mperf*` CSR state. This
-custom extension sets bit 23 (`X`) in the fixed `misa` register. On the
-FPGA, `build.py --perf-counters` includes them. They default to off at
-any clock. The setting is fixed at synthesis, so a resumed build keeps its
-checkpoint's setting. Simulation targets that need the counters, such as
-`coremark_profile` and `tomasulo_perf`, build with `-GPERF_COUNTERS=1`.
+`PERF_COUNTERS=1` 包含计数器和 `mperf*` CSR 状态。这个自定义扩展会设置固定 `misa` 寄存器中的第 23 位（`X`）。在 FPGA 上，`build.py --perf-counters` 包含它们。在任何时钟下，这些设置默认都是关闭的。该设置是在综合阶段固定的，因此重新构建时仍能保持检查点的设置。需要计数器的仿真目标，例如 `coremark_profile` 和 `tomasulo_perf`，是由 `-GPERF_COUNTERS=1` 构建的。
 
-Without the counters, `misa.X` is clear and every `mperf*` CSR reads 0.
-`mperfsel` and `mperfctl` ignore writes. Writes to the read-only CSRs still
-trap. The C library then sees no counters, every delta is 0, and reports
-print
-`Profiling counters: absent`.
+在没有计数器的情况下，`misa.X` 位处于清空状态，所有 `mperf*` 位的寄存器值都显示为 0。`mperfsel` 和 `mperfctl` 不会执行写入操作。即使写入只读的 CSR，仍然会触发陷阱。C 库此时看不到任何计数器，所有的差值均为 0，因此会输出 `Profiling counters: absent`。
 
-Snapshot capture and counter reads can change predictor state, so compare
-scores only between runs built with the same setting and snapshot placement.
+快照捕获和计数器读取可能会改变预测器的状态，因此，仅在同一设置下构建的运行之间以及具有相同快照放置位置的情况下比较分数。
 
-## CSR interface
+## CSR 接口
 
-| CSR | Address | Access | Purpose |
+| CSR | 地址 | 访问 | 用途 |
 |-----|---------|--------|---------|
-| `mperfsel` | `0x7C0` | RW | Global counter index to read (0–140) |
-| `mperfctl` | `0x7C1` | W | Bit 0 = take a snapshot; bit 1 = read the preceding cache snapshot (reads as 0) |
-| `mperfdata` | `0xFC0` | R | Selected counter, low 32 bits |
-| `mperfdatah` | `0xFC1` | R | Selected counter, high 32 bits |
-| `mperfcount` | `0xFC2` | R | Number of counters (141; 0 without `PERF_COUNTERS`) |
+| `mperfsel` | `0x7C0` | RW | 需要读取的全局计数器索引（0–140） |
+| `mperfctl` | `0x7C1` | W | 位 0 = 获取快照，位 1 = 读取之前的缓存快照（读取时视为 0） |
+| `mperfdata` | `0xFC0` | R | 选定计数器，低 32 位 |
+| `mperfdatah` | `0xFC1` | R | 选定计数器，高位 32 位 |
+| `mperfcount` | `0xFC2` | R | 计数器数量（141，没有 `PERF_COUNTERS` 时为 0） |
 
-Every counter is 64 bits wide and free-running, and only reset clears it.
-Most event and cycle counters add 0 or 1. L1D access, hit and hit-under-miss
-can add up to 3. A sum counter adds a count such as occupancy. Each increment
-passes through its block's register before reaching the live total.
+每个计数器都是 64 位宽，具有自由运行功能，只有复位操作才能将其清除。大多数事件计数器和周期计数器会添加 0 或 1。L1D 访问、命中以及未命中的情况下，最多可以添加 3 个值。求和计数器则会增加诸如占用率之类的计数。每次递增操作都会先通过其所在块的寄存器，然后再计入最终的总计值。
 
-Reads return a snapshot, never a live value, so take a snapshot first:
+读取操作返回的是快照数据，而非实时值，因此请先获取快照数据：
 
-1. Write `mperfctl` with bit 0 set. `csr_file` turns the write into a
-   one-cycle capture pulse. The top-level, cache, and back-end blocks all
-   register it the same way, so every counter is captured on the same cycle,
-   one cycle after the pulse.
-2. For each counter, write its index to `mperfsel` and read `mperfdata` and
-   `mperfdatah`. Both halves come from the same frozen snapshot, so no
-   high/low re-read loop is needed.
+1. 请编写代码，使变量 `mperfctl` 的位 0 被设置为真值。`csr_file` 会将写入操作转换为一个单周期捕获脉冲。顶层缓存和后端都以相同的方式记录它，因此每个计数器都在同一周期内被捕获，即脉冲发生后的一个周期内。
+2. 对于每个计数器，将其索引写入 `mperfsel`，并读取 `mperfdata` 和 `mperfdatah`。这两部分都来自同一个冻结的快照，因此不需要进行高/低重读循环。
 
-The cache block also keeps the snapshot before the current one: each capture
-moves the cache block's current snapshot into a preceding bank. Every
-`mperfctl` write sets the bank select from bit 1, and a read leaves it
-unchanged. While it is set, indices 106–140 read the preceding bank; indices
-0–105 are unaffected. Bit 1 alone does not take a snapshot. Software can
-therefore snapshot both ends of a timed region and read both sets of cache
-counters afterward.
+缓存块还会保留当前快照之前的快照：每次捕获都会将缓存块的当前快照移动到前一个存储单元。每次 `mperfctl` 写操作都会使存储单元的选择位从第 1 位开始设置，而读取操作则不会改变该位的值。虽然缓存已设置，但索引 106–140 读取的是前一个缓存，索引 0–105 则不受影响。仅第 1 位并不能进行快照操作。因此，软件可以同时对一个时间段的开始和结束进行快照，并在之后读取这两组缓存计数器的值。
 
-The read path has three registers: the selector and the read data each pass
-through one in the aggregator, and `csr_file` registers its read data again.
-A counter therefore reaches `mperfdata` three cycles after `mperfsel` changes.
-Software cannot observe this, because CSR instructions execute one at a time
-at commit, so a `csrw mperfsel` / `csrr mperfdata` pair cannot outrun it.
+该读取路径包含三个寄存器：选择器、读取数据，它们各自通过聚合器中的一个寄存器进行传输，而 `csr_file` 则再次记录读取的数据。因此，计数器在 `mperfsel` 发生变化后的三个周期内会到达 `mperfdata`。软件无法观察到这一点，因为 CSR 指令在提交时一次只执行一个，因此 `csrw mperfsel` / `csrr mperfdata` 对无法超越它。
 
-In `cpu_ooo`, the aggregator picks the 32-bit half before its output register
-(`PreselectCsrHalf`), and `csr_file` returns that half for both `mperfdata`
-and `mperfdatah` (`UsePerfCsrHalf`). The pick must use the raw commit address
-that the commit bus registers on the same edge; any other copy of the address
-returns the wrong half.
+在 `cpu_ooo` 中，聚合器在其输出寄存器 `PreselectCsrHalf` 之前选择 32 位的一半数据，而 `csr_file` 则将那一半数据返回给 `mperfdata` 和 `mperfdatah`（`UsePerfCsrHalf`）。这种选择必须使用提交总线寄存器在同一边缘上记录的原始提交地址，任何其他版本的地址都会返回错误的一半数据。
 
-The counters decode only the low 8 bits of `mperfsel`: indices 141–255 read 0,
-and larger values wrap.
+计数器仅解码 `mperfsel` 的低 8 位：索引 141–255 被读取为 0，而更大的值则会被自动处理。
 
-## Numbering contract
+## 约定编号
 
-The global index space is three blocks placed end to end:
+全球索引空间由三个并排放置的块组成：
 
-| Block | Global indices | Defined in | Local index |
+| 块 | 全球指数 | 定义在 | 局部索引 |
 |-------|----------------|------------|-------------|
-| Top level | 0–41, `[0, PerfTopCounterCount)` | `perf_counter_aggregator.sv` | Same as global |
-| Back end (wrapper) | 42–105, `[PerfWrapperBase, PerfCacheBase)` | `tomasulo_perf_counters.sv` | Global − 42 |
-| Cache | 106–140, `[PerfCacheBase, PerfCounterCount)` | `perf_counter_aggregator.sv` | Global − 106 |
+| 顶层 | 0–41, `[0, PerfTopCounterCount)` | `perf_counter_aggregator.sv` | 与全局相同 |
+| 后端（包装层） | 42–105, `[PerfWrapperBase, PerfCacheBase)` | `tomasulo_perf_counters.sv` | 全球 - 42 |
+| 缓存 | 106–140, `[PerfCacheBase, PerfCounterCount)` | `perf_counter_aggregator.sv` | 全局 − 106 |
 
-`PerfWrapperBase = PerfTopCounterCount` = 42 and
-`PerfCacheBase = PerfTopCounterCount + PerfWrapperCounterCount` = 106.
-Counter indices and block bases are a software interface: add new counters
-without renumbering existing ones.
+`PerfWrapperBase = PerfTopCounterCount` = 42，`PerfCacheBase = PerfTopCounterCount + PerfWrapperCounterCount` = 106。计数器索引和块基数是一种软件接口：添加新计数器时无需重新编号现有的计数器。
 
-No shared enum defines the numbering. These files each hold their own copy
-and must change together:
+没有共享的枚举定义编号。这些文件各自拥有自己的编号，必须一起进行更改：
 
-1. `hw/rtl/cpu_and_mem/cpu/cpu_ooo/perf/perf_counter_aggregator.sv`
-   (`PerfTopCounterCount`, `PerfWrapperCounterCount`,
-   `PerfCacheCounterCount`, the bases, and the `Perf*` localparams)
-2. `hw/rtl/cpu_and_mem/cpu/tomasulo/tomasulo_wrapper/perf/tomasulo_perf_counters.sv`
-   (`WrapperPerfCounterCount` and the wrapper-local `Perf*` localparams)
-3. `sw/lib/include/tomasulo_profile.h`
-   (`TOMASULO_PROFILE_COUNTER_COUNT`, `TOMASULO_PROFILE_LEGACY_COUNTER_COUNT`,
-   `TOMASULO_PROFILE_CACHE_COUNTER_COUNT`, and the
-   `tomasulo_profile_counter_idx` enum)
-4. `verif/cocotb_tests/cpu_ooo/perf/test_perf_counter_aggregator.py`
-   (the block counts and bases, `PERF_COUNTER_COUNT`, and the `PERF_*`
-   constants)
-5. `sw/lib/src/tomasulo_profile_cache.c` (the `CACHE_DELTA` indices, which
-   follow the cache block's order)
-6. `fpga/debug/cache_counters.py` (`CACHE_COUNTERS`, the cache block's names
-   by global index, and `LOAD_WAIT_INDICES`, the load window's indices)
-7. `fpga/debug/cache_counters.tcl` (the first cache index and the load window's
-   indices)
-8. `perf-modeling/tools/capture_results.py` (the capture's required counter
-   count), and the CSR/debug cocotb checks that select the final index
+1. `hw/rtl/cpu_and_mem/cpu/cpu_ooo/perf/perf_counter_aggregator.sv`（`PerfTopCounterCount`、`PerfWrapperCounterCount`、`PerfCacheCounterCount`、基础参数，以及 `Perf*` 局部参数)
+2. `hw/rtl/cpu_and_mem/cpu/tomasulo/tomasulo_wrapper/perf/tomasulo_perf_counters.sv`（`WrapperPerfCounterCount` 以及封装本地参数 `Perf*`）
+3. `sw/lib/include/tomasulo_profile.h`（`TOMASULO_PROFILE_COUNTER_COUNT`、`TOMASULO_PROFILE_LEGACY_COUNTER_COUNT`、`TOMASULO_PROFILE_CACHE_COUNTER_COUNT` 以及 `tomasulo_profile_counter_idx` 枚举）
+4. `verif/cocotb_tests/cpu_ooo/perf/test_perf_counter_aggregator.py`（块计数和基数、`PERF_COUNTER_COUNT` 以及 `PERF_*` 常量）
+5. `sw/lib/src/tomasulo_profile_cache.c`（遵循缓存块顺序的 `CACHE_DELTA` 索引）
+6. `fpga/debug/cache_counters.py` (`CACHE_COUNTERS`, 由全局索引指定的缓存块名称, 以及 `LOAD_WAIT_INDICES`, 加载窗口的索引)
+7. `fpga/debug/cache_counters.tcl`（第一个缓存索引以及加载窗口的索引）
+8. `perf-modeling/tools/capture_results.py`（捕获所需的计数器计数），而 CSR/debug cocotb 检查会确保选择最终索引
 
-## Counter reference
+## 参考文件
 
-The Type column is `cycle` (adds 1 in every cycle a condition holds), `event`
-(adds 1 per occurrence), or `sum` (adds a value every cycle). The Name column
-is the C enum name from `tomasulo_profile.h` without its `TOMASULO_PERF_`
-prefix. The RTL localparams use CamelCase names (`PerfDispatchFire`,
-`PerfCacheL1iAccess`), some spelled differently, so match them by index.
+“类型”列的值为 `cycle`（在条件成立时，每周期加 1）、`event`（每次出现时加 1）或 `sum`（每周期加一个值）。“名称”列是 `tomasulo_profile.h` 中的 C 枚举名称，去掉了 `TOMASULO_PERF_` 前缀。 RTL localparams 使用的名称采用 CamelCase 格式（`PerfDispatchFire`、`PerfCacheL1iAccess`），部分名称的拼写有所不同，因此需要通过索引来匹配它们。
 
-### Top level 0–22: dispatch, stalls, serialization
+### 顶级 0–22：分派、停顿、序列化
 
-Sources: `dispatch.sv` (`o_status`), `ooo_pipeline_control.sv`,
-`frontend_validity_tracker.sv`, and the ROB commit and empty signals.
+来源：`dispatch.sv` (`o_status`)、`ooo_pipeline_control.sv`、`frontend_validity_tracker.sv`，以及 ROB 提交和空信号。
 
-| Idx | Name | Type | Increments when |
+| Idx | 名称 | 类型 | 增加时 |
 |-----|------|------|-----------------|
-| 0 | `DISPATCH_FIRE` | event | Slot 1 dispatched (`rob_alloc_req.alloc_valid`): one per instruction dispatched through slot 1 |
-| 1 | `DISPATCH_STALL` | cycle | A valid bundle at the dispatch input could not fire (`dispatch_status.stall`) |
-| 2 | `FRONTEND_BUBBLE` | cycle | No instruction at the dispatch input and nothing else to blame: no reset, flush, post-flush holdoff, dispatch stall, or CSR or control-flow serialization |
-| 3 | `FLUSH_RECOVERY` | cycle | A pipeline flush is active (`flush_pipeline`: trap, xRET, FENCE-class, or misprediction recovery) |
-| 4 | `POST_FLUSH_HOLDOFF` | cycle | The fetch settle window after a pipeline flush (`post_flush_holdoff_q != 0`) |
-| 5 | `CSR_SERIALIZE` | cycle | The front end is held for a CSR instruction, from the cycle after it dispatches until it commits and any register result is written back |
-| 6 | `CONTROL_FLOW_SERIALIZE` | cycle | The registered `front_end_cf_serialize_stall` is high: the front end is held at an unpredicted indirect jump while a conditional branch or JALR is unresolved |
-| 7 | `DISPATCH_STALL_ROB_FULL` | cycle | A valid slot-1 instruction is present and the ROB is full |
-| 8 | `DISPATCH_STALL_INT_RS_FULL` | cycle | A valid slot-1 instruction targets the INT RS and it is full |
-| 9 | `DISPATCH_STALL_MUL_RS_FULL` | cycle | Same, MUL RS |
-| 10 | `DISPATCH_STALL_MEM_RS_FULL` | cycle | Same, MEM RS |
-| 11 | `DISPATCH_STALL_FP_RS_FULL` | cycle | Same, FP RS |
-| 12 | (reserved) | n/a | Reads 0 |
-| 13 | (reserved) | n/a | Reads 0 |
-| 14 | `DISPATCH_STALL_LQ_FULL` | cycle | A valid slot-1 instruction needs an LQ entry and the LQ is full |
-| 15 | `DISPATCH_STALL_SQ_FULL` | cycle | A valid slot-1 instruction needs an SQ entry and the SQ is full |
-| 16 | `DISPATCH_STALL_CHECKPOINT_FULL` | cycle | A valid slot-1 instruction needs a branch checkpoint and none is free |
-| 17 | `NO_RETIRE_NOT_EMPTY` | cycle | Nothing committed while the ROB is not empty and no flush is active |
-| 18 | `ROB_EMPTY` | cycle | The ROB is empty and no flush is active |
-| 19 | `PREDICTION_DISABLED` | cycle | Fast-BTB steering is suppressed by a serializing allocation or an in-flight CSR while `i_disable_branch_prediction` is low |
-| 20 | `PRED_FENCE_BRANCH` | cycle | The highest-priority unpredicted slot-1 control-flow instruction in PD or ID is a conditional branch |
-| 21 | `PRED_FENCE_JAL` | cycle | Same, a JAL |
-| 22 | `PRED_FENCE_INDIRECT` | cycle | Same, an indirect jump (JALR) |
+| 0 | `DISPATCH_FIRE` | 事件 | 分派到槽 1（`rob_alloc_req.alloc_valid`）：每条指令通过槽 1 分派一条 |
+| 1 | `DISPATCH_STALL` | 周期 | 在分派输入时，一个有效的指令包无法触发（`dispatch_status.stall`) |
+| 2 | `FRONTEND_BUBBLE` | 周期 | 分派输入处没有任何指令，也没有其他问题：没有复位、冲刷、冲刷后的延迟、分派停顿，也没有 CSR 或控制流序列化 |
+| 3 | `FLUSH_RECOVERY` | 周期 | 冲刷流水线处于活动状态（`flush_pipeline`: 陷入、xRET、FENCE 类或误预测恢复) |
+| 4 | `POST_FLUSH_HOLDOFF` | 周期 | 流水线冲刷后的取指等待窗口（`post_flush_holdoff_q != 0`） |
+| 5 | `CSR_SERIALIZE` | 周期 | 在提交 CSR 指令之前，前端会保持该状态，从指令分派后的下一个周期开始，直到该指令被提交，并且任何寄存器中的结果都会被写回。 |
+| 6 | `CONTROL_FLOW_SERIALIZE` | 周期 | 已经寄存的 `front_end_cf_serialize_stall` 为高值：前端出现了意外的间接跳转，而条件分支或 JALR 尚未解决 |
+| 7 | `DISPATCH_STALL_ROB_FULL` | 周期 | 存在有效的 Slot-1 指令，而 ROB 已满。 |
+| 8 | `DISPATCH_STALL_INT_RS_FULL` | 周期 | 一条有效的 slot-1 指令针对 INT RS 寄存器，而该寄存器已处于满状态。 |
+| 9 | `DISPATCH_STALL_MUL_RS_FULL` | 周期 | 相同，MUL RS |
+| 10 | `DISPATCH_STALL_MEM_RS_FULL` | 周期 | 也是一样，MEM RS |
+| 11 | `DISPATCH_STALL_FP_RS_FULL` | 周期 | 相同，FP RS |
+| 12 | （预留） | n/a | 阅读次数 0 |
+| 13 | （预留） | n/a | 阅读次数 0 |
+| 14 | `DISPATCH_STALL_LQ_FULL` | 周期 | 有效的 Slot-1 指令需要一个 LQ 条目，而 LQ 已经满了。 |
+| 15 | `DISPATCH_STALL_SQ_FULL` | 周期 | 有效的 Slot-1 指令需要一个 SQ 条目，而 SQ 已经满了。 |
+| 16 | `DISPATCH_STALL_CHECKPOINT_FULL` | 周期 | 有效的槽 1 指令需要一个分支检查点，而目前没有空闲的分支检查点。 |
+| 17 | `NO_RETIRE_NOT_EMPTY` | 周期 | 当 ROB 不为空且没有进行冲刷操作时，则不进行任何操作。 |
+| 18 | `ROB_EMPTY` | 周期 | ROB 为空，没有正在进行的冲刷操作 |
+| 19 | `PREDICTION_DISABLED` | 周期 | 快速 BTB 转向行为可以通过串行化分配或在执行中的 CSR 来抑制，前提是 `i_disable_branch_prediction` 的值较低。 |
+| 20 | `PRED_FENCE_BRANCH` | 周期 | 在 PD 或 ID 中，优先级最高的不可预测的分支-1 控制流指令是一种条件性分支 |
+| 21 | `PRED_FENCE_JAL` | 周期 | 相同，一个 JAL |
+| 22 | `PRED_FENCE_INDIRECT` | 周期 | 相同，间接跳转（JALR） |
 
-Counters 7–11 and 14–16 each require a valid slot-1 instruction that needs the
-resource in question. Several can fire in the same cycle, so they overlap
-rather than partition counter 1. A cycle in which only slot 2 blocks the
-bundle counts in 1 but in none of 7–16; it lands in 35–39 instead.
+指令包 7–11 和 14–16 各自需要一条有效的 slot-1 指令，该指令需要所涉及的资源。多个指令包可以在同一周期内执行，因此它们会重叠而不是分割指令包 1。在一个周期内，只有 slot 2 会阻塞指令包 1 中的计数，而 7–16 中的计数则不会受到任何阻塞，指令包 1 的计数会落在 35–39 之间。
 
-Counters 20–22 inspect slot 1 only and are one-hot: each cycle counts at most
-one instruction, choosing ID over PD and, within a stage, indirect over JAL
-over branch. Reserved compressed parcels and fetch faults trap, so they count
-in none of the three. The counters only observe; nothing gates prediction on
-them.
+Counters 20–22 仅检查插槽 1，并且采用一热方式：每个周期最多计算一条指令，优先选择 ID 而不是 PD，在一个阶段内，优先选择间接指令而不是 JAL，还有优先选择分支指令。保留的压缩数据包和取指错误会导致陷入，因此这些错误不会计入这三条指令的计算中。这些计数器只是观察，没有任何因素能够影响它们的预测。
 
-### Top level 23–41: 2-wide width funnel
+### 顶层 23–41：宽度为 2 的漏斗形结构
 
-Sources: `if_stage.sv` `o_width_events`, with slot-2 kill causes classified in
-`if_stage.sv`'s parcel-queue drain (23–31); `dispatch.sv` `o_status.slot2_*` (32–39);
-and registered observers in `reservation_station.sv` (the MEM_RS instance,
-40) and `tomasulo_wrapper.sv` (41).
+来源：`if_stage.sv` `o_width_events`，其中 slot-2 的销毁导致数据被记录在 `if_stage.sv` 的队列中（23–31），`dispatch.sv` `o_status.slot2_*`（32–39），以及记录在 `reservation_station.sv`（MEM_RS 实例，40）和 `tomasulo_wrapper.sv`（41）中的观察者。
 
-The IF events (23–31) are registered at the IF boundary, so they arrive one
-cycle after the bundle or redirect they describe. Totals are unaffected; only
-same-cycle alignment with other counters shifts.
+IF 事件（23–31）在 IF 边界处被寄存，因此它们会在指令包或所描述的重定向指令出现后一个周期才到达。总数不会受到影响，只有与其他计数器的周期同步。
 
-| Idx | Name | Type | Increments when |
+| Idx | 名称 | 类型 | 增加时 |
 |-----|------|------|-----------------|
-| 23 | `IF_DELIVER1` | event | IF handed PD a real slot-1 instruction (once per accepted handoff) |
-| 24 | `IF_DELIVER2` | event | That handoff also carried a real slot-2 instruction (a subset of 23) |
-| 25 | `IF_S2KILL_S1_NATIVE_CTRL` | event | 1-wide handoff: slot 1 is native 32-bit control flow (branch, JAL, JALR) |
-| 26 | `IF_S2KILL_S1_NATIVE_SERIALIZE` | event | 1-wide handoff: slot 1 is a native serializing instruction (SYSTEM except Zimop, MISC-MEM, or AMO), which never leads a pair |
-| 27 | `IF_S2KILL_S1_CTRL` | event | 1-wide handoff: slot 1 is compressed control flow |
-| 28 | `IF_S2KILL_S2_CLASS` | event | 1-wide handoff: the slot-2 candidate is a class excluded from slot 2 (native SYSTEM except Zimop, MISC-MEM, AMO, FP compute or vector) |
-| 29 | `IF_S2KILL_WINDOW_LIMIT` | event | 1-wide handoff: fewer parcels are available in `fetch_parcel_queue` (including empty/partial bypass) than needed for slot 2 |
-| 30 | `IF_S2KILL_TRANSIENT` | event | 1-wide handoff: a fetch fault on slot 1 or slot 2 kept slot 2 out |
-| 31 | `IF_SLOT2_PRED_TAKEN` | event | A slot-2 fast-BTB taken prediction was accepted in IF. F0 steers immediately on the launching window without a slot-2 fetch bubble; PD may still veto a conditional branch's prediction afterward (no counter records PD redirects by slot or kind) |
-| 32 | `DISPATCH_FIRE_2` | event | Slot 2 dispatched (`rob_alloc_req_2.alloc_valid`): one per instruction dispatched through slot 2 |
-| 33 | `DISPATCH_SLOT2_PRESENT` | cycle | A real slot-2 instruction is at the dispatch input |
-| 34 | `DISPATCH_SLOT2_FP_SERIALIZED` | cycle | A slot-2 instruction targets the FP RS (an FP compute operation); these never dispatch in slot 2 |
-| 35 | `DISPATCH_SLOT2_BLOCK_S1_BRANCH` | cycle | Slot 2 alone holds the bundle because the control-flow pairing rule rejects it |
-| 36 | `DISPATCH_SLOT2_BLOCK_ROB_FULL2` | cycle | Slot 2 alone holds the bundle: no ROB room for two |
-| 37 | `DISPATCH_SLOT2_BLOCK_RS_FULL2` | cycle | Slot 2 alone holds the bundle: slot 2's RS room check failed |
-| 38 | `DISPATCH_SLOT2_BLOCK_LSQ_FULL2` | cycle | Slot 2 alone holds the bundle: slot 2's LQ or SQ room check failed |
-| 39 | `DISPATCH_SLOT2_BLOCK_CKPT` | cycle | Slot 2 alone holds the bundle: no checkpoint free for a slot-2 branch |
-| 40 | `MEM_RS_TWO_READY_ONE_ISSUED` | cycle | MEM_RS issued while two or more entries had all operands ready, so its single issue port was the limit (registered in the RS, one cycle late) |
-| 41 | `CDB_OVERSUBSCRIBED` | cycle | Three or more FU completions requested the two-lane CDB, so at least one had to wait (registered in the wrapper, one cycle late) |
+| 23 | `IF_DELIVER1` | 事件 | IF 向 PD 传递了一条真正的槽 1 指令（每次接受传递时仅允许一条）。 |
+| 24 | `IF_DELIVER2` | 事件 | 这次数据传递还携带了一条真正的槽 2 指令（23 条指令中的一个子集）。 |
+| 25 | `IF_S2KILL_S1_NATIVE_CTRL` | 事件 | 1 宽分支切换：第 1 个时隙为原生 32 位控制流（分支、JAL、JALR） |
+| 26 | `IF_S2KILL_S1_NATIVE_SERIALIZE` | 事件 | 1 宽切换：第 1 个时隙用于原生序列化指令（系统指令除外，如 Zimop、MISC-MEM 或 AMO），该时隙不会引导任何配对操作。 |
+| 27 | `IF_S2KILL_S1_CTRL` | 事件 | 1 宽切换：第 1 时隙为压缩控制流 |
+| 28 | `IF_S2KILL_S2_CLASS` | 事件 | 1 宽向量切换：槽 2 中的候选对象属于槽 2 之外的类别（除 Zimop、MISC-MEM、AMO、FP 计算或向量之外的原生 SYSTEM） |
+| 29 | `IF_S2KILL_WINDOW_LIMIT` | 事件 | 1 宽切换：在 `fetch_parcel_queue` 区域可使用的数据包数量（包括空/部分旁路）少于第 2 时隙所需的数量 |
+| 30 | `IF_S2KILL_TRANSIENT` | 事件 | 1 宽切换：在槽 1 或槽 2 发生取指错误时，将槽 2 排除在外 |
+| 31 | `IF_SLOT2_PRED_TAKEN` | 事件 | 在 IF 中，接受了分支 2 快速 BTB 取指预测。F0 在启动窗口立即进行调度，无需分支 2 取指缓冲，PD 仍可能否决条件分支的预测（没有计数器记录 PD 因分支类型或类型而发生的重定向）。 |
+| 32 | `DISPATCH_FIRE_2` | 事件 | 分派到槽 2（`rob_alloc_req_2.alloc_valid`）：每条指令通过槽 2 分派一条 |
+| 33 | `DISPATCH_SLOT2_PRESENT` | 周期 | 真正的槽 2 指令位于分派输入处 |
+| 34 | `DISPATCH_SLOT2_FP_SERIALIZED` | 周期 | A slot-2 指令的目标是 FP RS（一个浮点计算操作），这些指令永远不会在 slot 2 中分派。 |
+| 35 | `DISPATCH_SLOT2_BLOCK_S1_BRANCH` | 周期 | 仅指令包 2 包含该指令包，因为控制流配对规则拒绝它 |
+| 36 | `DISPATCH_SLOT2_BLOCK_ROB_FULL2` | 周期 | 只有指令包所在的槽位 2：没有适合两人的 ROB 房间 |
+| 37 | `DISPATCH_SLOT2_BLOCK_RS_FULL2` | 周期 | 只有指令包位于插槽 2 中：插槽 2 的 RS 房间检查失败 |
+| 38 | `DISPATCH_SLOT2_BLOCK_LSQ_FULL2` | 周期 | 只有指令包能够容纳在插槽 2 中：插槽 2 的 LQ 或 SQ 空间检查失败 |
+| 39 | `DISPATCH_SLOT2_BLOCK_CKPT` | 周期 | 只有第 2 个分支的指令包是空闲的：第 2 个分支没有可用的检查点。 |
+| 40 | `MEM_RS_TWO_READY_ONE_ISSUED` | 周期 | 在有两个或更多条目所有操作数都准备好时发射了 MEM_RS，因此其单个发射端口就是极限（在 RS 中寄存，晚了一个周期） |
+| 41 | `CDB_OVERSUBSCRIBED` | 周期 | 请求了三个或更多 FU 完成操作，而通道只有两条，因此至少有一个通道必须等待（在包装器中寄存，延迟了一个周期） |
 
-The IF 2-wide rate is 24 / 23. Counters 25–30 are mutually exclusive and
-partition the 1-wide handoffs, so their sum equals `23 − 24`.
+IF 2 宽度的速率是 24/23。计数器 25–30 是互斥的，它们负责分配 1 宽度的任务，因此它们的总和等于 `23 − 24`。
 
-The dispatch 2-wide rate is 32 / 0, and the number of instructions
-dispatched is 0 + 32.
+分派 2 个宽度的速率是 32 / 0，分派出的指令数量为 0 + 32。
 
-Counters 35–39 count only cycles in which slot 1 could fire but slot 2 cannot
-(`slot2_only_block`), so the whole bundle waits. Their causes can overlap when
-several room checks fail at once.
+第 35 至 39 条计数器仅统计那些插槽 1 可以触发但插槽 2 不能触发的周期（`slot2_only_block`），因此整个指令包会等待。当多个房间检查同时失败时，它们的原因可能会重叠。
 
-### Wrapper 42–51: ROB head-wait
+### 包装器 42–51：ROB 头部等待
 
-The counters read `o_perf_events` from `reorder_buffer.sv`. Counter 42 counts cycles with
-a valid unfinished ROB head and no full flush. Counters 43–49 recognize the
-classes below in priority order by branch, AMO or LR, store, then RS type.
-A head wait outside those classes, such as an `RS_NONE` `vcpop.m`, contributes
-only to 42.
+计数器从 `reorder_buffer.sv` 中读取 `o_perf_events`。计数器 42 会计算具有有效未处理 ROB 头且未完全冲刷的循环数量。计数器 43–49 按照分支、AMO 或 LR、存储，然后是 RS 类型的优先级顺序来识别各类循环。在那些课程外等待的人，比如 `RS_NONE`、`vcpop.m`，只会贡献出 42。
 
-| Idx | Local | Name | Type | Increments when |
+| Idx | 本地 | 名称 | 类型 | 增加时 |
 |-----|-------|------|------|-----------------|
-| 42 | 0 | `HEAD_WAIT_TOTAL` | cycle | The ROB head is valid but not done (waiting for its result) |
-| 43 | 1 | `HEAD_WAIT_INT` | cycle | …and the head is an INT-RS operation (not a branch, store, or AMO) |
-| 44 | 2 | `HEAD_WAIT_BRANCH` | cycle | …and the head is a branch or jump |
-| 45 | 3 | `HEAD_WAIT_MUL` | cycle | …and the head uses MUL_RS, including multiply, divide and `vset*` |
-| 46 | 4 | `HEAD_WAIT_MEM_LOAD` | cycle | …and the head is a load (INT or FP): a MEM-RS operation that is not a store or AMO |
-| 47 | 5 | `HEAD_WAIT_MEM_STORE` | cycle | …and the head is a store (including FP stores and SC) |
-| 48 | 6 | `HEAD_WAIT_MEM_AMO` | cycle | …and the head is an AMO or LR |
-| 49 | 7 | `HEAD_WAIT_FP` | cycle | …and the head uses FP_RS, including `VARITH_F` |
-| 50 | 8 | (reserved) | n/a | Reads 0 |
-| 51 | 9 | (reserved) | n/a | Reads 0 |
+| 42 | 0 | `HEAD_WAIT_TOTAL` | 周期 | ROB 头有效，但尚未完成（正在等待结果） |
+| 43 | 1 | `HEAD_WAIT_INT` | 周期 | …而跳转操作是一种 INT-RS 操作（并非分支、存储或 AMO 操作） |
+| 44 | 2 | `HEAD_WAIT_BRANCH` | 周期 | …而头部则是一个分支或跳转 |
+| 45 | 3 | `HEAD_WAIT_MUL` | 周期 | …并且处理器使用 MUL_RS，包括乘法、除法以及 `vset*` |
+| 46 | 4 | `HEAD_WAIT_MEM_LOAD` | 周期 | …而头部是一个加载项（INT 或 FP）：一种不属于存储或 AMO 的 MEM-RS 操作 |
+| 47 | 5 | `HEAD_WAIT_MEM_STORE` | 周期 | ……而存储则是一个存储系统（包括 FP 存储和 SC） |
+| 48 | 6 | `HEAD_WAIT_MEM_AMO` | 周期 | …而头部是一个 AMO 或 LR |
+| 49 | 7 | `HEAD_WAIT_FP` | 周期 | …并且头部使用 FP_RS，包括 `VARITH_F` |
+| 50 | 8 | （预留） | n/a | 阅读次数 0 |
+| 51 | 9 | （预留） | n/a | 阅读次数 0 |
 
-### Wrapper 52–56: commit blocked in the serializing FSM
+### Wrapper 52–56：提交在序列化有限状态机中受阻
 
-Source: `reorder_buffer.sv`. All count cycles in which the head is done but the
-serializing FSM holds commit, attributed by class.
+来源：`reorder_buffer.sv`。所有那些头部已经完成但序列化有限状态机仍处于提交状态的计数周期，由类别来标识。
 
-| Idx | Local | Name | Type | Increments when |
+| Idx | 本地 | 名称 | 类型 | 增加时 |
 |-----|-------|------|------|-----------------|
-| 52 | 10 | `COMMIT_BLOCKED_CSR` | cycle | The head is a CSR operation, or the FSM is in CSR execute or translation drain |
-| 53 | 11 | `COMMIT_BLOCKED_FENCE` | cycle | The head is FENCE or FENCE.I, or the FSM is draining the SQ |
-| 54 | 12 | `COMMIT_BLOCKED_WFI` | cycle | The head is WFI, or the FSM is in the WFI wait state |
-| 55 | 13 | `COMMIT_BLOCKED_MRET` | cycle | The head is an xRET (MRET, SRET, or DRET), or the FSM is in MRET execute |
-| 56 | 14 | `COMMIT_BLOCKED_TRAP` | cycle | The head has an exception, or the FSM is in the trap wait state |
+| 52 | 10 | `COMMIT_BLOCKED_CSR` | 周期 | 头部是一个 CSR 操作，或者 FSM 处于 CSR 执行或地址转换过程中。 |
+| 53 | 11 | `COMMIT_BLOCKED_FENCE` | 周期 | 头部是 FENCE 或 FENCE.I，或者 FSM 正在消耗 SQ |
+| 54 | 12 | `COMMIT_BLOCKED_WFI` | 周期 | 头部处于 WFI 状态，或者 FSM 处于 WFI 等待状态 |
+| 55 | 13 | `COMMIT_BLOCKED_MRET` | 周期 | 头部是一个 xRET（MRET、SRET 或 DRET），或者 FSM 运行在 MRET 模式下。 |
+| 56 | 14 | `COMMIT_BLOCKED_TRAP` | 周期 | 头部存在异常，或者有限状态机处于陷入等待状态 |
 
-### Wrapper 57–62: FU back-pressure
+### 包装器 57–62：FU 背压
 
-Sources: RS `fu_ready` and `empty` status and the MEM `fu_cdb_adapter`.
+来源：RS 的 `fu_ready` 和 `empty` 状态，以及 MEM 的 `fu_cdb_adapter`。
 
-| Idx | Local | Name | Type | Increments when |
+| Idx | 本地 | 名称 | 类型 | 增加时 |
 |-----|-------|------|------|-----------------|
-| 57 | 15 | `INT_BACKPRESSURE` | cycle | The INT RS is not empty while its port-0 FU is not ready (ALU2 may still issue) |
-| 58 | 16 | `MUL_BACKPRESSURE` | cycle | Same, MUL RS. A divide waiting for the busy divider does not count: the station holds it back itself, without lowering its FU ready |
-| 59 | 17 | `MEM_RESULT_BACKPRESSURE` | cycle | The MEM FU has a valid result while the MEM CDB adapter still holds an earlier one awaiting a CDB grant. Always 0 in the current core: the MEM adapter is always granted and never holds a result |
-| 60 | 18 | `FP_BACKPRESSURE` | cycle | Same as 57, FP RS (not empty counts the wrapper's FP dispatch buffer) |
-| 61 | 19 | (reserved) | n/a | Reads 0 |
-| 62 | 20 | (reserved) | n/a | Reads 0 |
+| 57 | 15 | `INT_BACKPRESSURE` | 周期 | INT RS 不为空，且其端口 0 的 FU 尚未准备好（ALU2 可能仍在发射） |
+| 58 | 16 | `MUL_BACKPRESSURE` | 周期 | 相同，MUL RS。等待繁忙除法器的除法操作不计入时间：站点会自行延迟该操作，而不会降低其 FU 准备状态。 |
+| 59 | 17 | `MEM_RESULT_BACKPRESSURE` | 周期 | 当 MEM FU 获得有效结果时，而 MEM CDB 适配器仍持有之前的结果，等待 CDB 的授予。当前内核中始终为 0：MEM 适配器总是获得授予，永远不会持有结果。 |
+| 60 | 18 | `FP_BACKPRESSURE` | 周期 | 与 57 相同，FP RS（不空计数）计算包装器的 FP 分派缓冲区 |
+| 61 | 19 | （预留） | n/a | 阅读次数 0 |
+| 62 | 20 | （预留） | n/a | 阅读次数 0 |
 
-### Wrapper 63–66: memory / queue activity
+### Wrapper 63–66：内存/队列活动
 
-Sources: `store_queue.sv`, `load_queue.sv`.
+来源：`store_queue.sv`, `load_queue.sv`。
 
-| Idx | Local | Name | Type | Increments when |
+| Idx | 本地 | 名称 | 类型 | 增加时 |
 |-----|-------|------|------|-----------------|
-| 63 | 21 | `MEM_DISAMBIGUATION_WAIT` | cycle | A valid phase-2 SQ check has a captured result for the staged load that reports an unknown older store address |
-| 64 | 22 | `SQ_COMMITTED_PENDING` | cycle | The committed-store drain is pending, including write-buffer and L1D records, SC and an active cached SQ launch |
-| 65 | 23 | `SQ_MEM_WRITE_FIRE` | event | The SQ launches a write, including an absorbed write. Counter 75 counts write-buffer drains onto the memory port. |
-| 66 | 24 | `LQ_MEM_READ_FIRE` | event | The LQ launched a load read on the memory port |
+| 63 | 21 | `MEM_DISAMBIGUATION_WAIT` | 周期 | 有效的第二阶段 SQ 检查会捕获一个关于加载阶段的加载结果，该结果报告了一个较早的存储地址 |
+| 64 | 22 | `SQ_COMMITTED_PENDING` | 周期 | 存储的清理工作正在进行中，包括写入缓冲区、L1D 记录、SC 以及正在进行的缓存 SQ 启动操作。 |
+| 65 | 23 | `SQ_MEM_WRITE_FIRE` | 事件 | SQ 发起一次写入操作，其中包括被吸收的写入数据。计数器 75 会记录写入缓冲区向内存端口的传输过程。 |
+| 66 | 24 | `LQ_MEM_READ_FIRE` | 事件 | LQ 在内存端口上进行了加载读取操作 |
 
-### Wrapper 67–75: occupancy and write-buffer drains
+### 封装层 67–75：占用率和写入缓冲区消耗
 
-Counters 67–74 add each structure's entry count every cycle. Divide the
-delta by elapsed cycles for average occupancy. Counter 75 counts drains.
+计数器 67–74 每周期累加每个结构的条目计数。将该差值除以经过的周期数，得到平均占用率。计数器 75 用于计数资源消耗。
 
-| Idx | Local | Name | Type | Adds each cycle |
+| Idx | 本地 | 名称 | 类型 | 添加每个周期 |
 |-----|-------|------|------|-----------------|
-| 67 | 25 | `ROB_OCCUPANCY_SUM` | sum | ROB entry count |
-| 68 | 26 | `LQ_OCCUPANCY_SUM` | sum | LQ entry count |
-| 69 | 27 | `SQ_OCCUPANCY_SUM` | sum | SQ entry count |
-| 70 | 28 | `INT_RS_OCCUPANCY_SUM` | sum | INT RS entry count |
-| 71 | 29 | `MUL_RS_OCCUPANCY_SUM` | sum | MUL RS entry count |
-| 72 | 30 | `MEM_RS_OCCUPANCY_SUM` | sum | MEM RS entry count |
-| 73 | 31 | `FP_RS_OCCUPANCY_SUM` | sum | FP RS entry count, plus the wrapper's one-entry FP dispatch buffer |
-| 74 | 32 | `WBUF_OCCUPANCY_SUM` | sum | Post-commit write buffer (`store_wbuf`) entry count; 0 without the buffer |
-| 75 | 33 | `WBUF_DRAIN_WRITE` | event | The write buffer drains a plain dword write or one cached `cbo.zero` block write onto the data-memory port. Reads 0 without the buffer. |
+| 67 | 25 | `ROB_OCCUPANCY_SUM` | 总和 | ROB 条目数量 |
+| 68 | 26 | `LQ_OCCUPANCY_SUM` | 总和 | LQ 条目数量 |
+| 69 | 27 | `SQ_OCCUPANCY_SUM` | 总和 | SQ 条目数量 |
+| 70 | 28 | `INT_RS_OCCUPANCY_SUM` | 总和 | INT RS 条目数量 |
+| 71 | 29 | `MUL_RS_OCCUPANCY_SUM` | 总和 | MUL RS 条目数量 |
+| 72 | 30 | `MEM_RS_OCCUPANCY_SUM` | 总和 | MEM RS 条目数量 |
+| 73 | 31 | `FP_RS_OCCUPANCY_SUM` | 总和 | FP RS 条目计数，加上包装器的一个条目 FP 分派缓冲区 |
+| 74 | 32 | `WBUF_OCCUPANCY_SUM` | 总和 | 提交后的写入缓冲区（`store_wbuf`）条目数量，没有缓冲区的为 0 |
+| 75 | 33 | `WBUF_DRAIN_WRITE` | 事件 | 写入缓冲区会将一个普通字节数据，或者一个已缓存的 `cbo.zero` 块数据，写入到数据内存端口中。在没有缓冲区的条件下，读取了 0 次数据。 |
 
-### Wrapper 76–83: L0 cache, widen-commit, head-load split
+### Wrapper 76–83: L0 缓存、宽化提交、头部加载分割
 
-| Idx | Local | Name | Type | Increments when |
+| Idx | 本地 | 名称 | 类型 | 增加时 |
 |-----|-------|------|------|-----------------|
-| 76 | 34 | `LQ_L0_HIT` | event | A load completed through the L0 cache |
-| 77 | 35 | `LQ_L0_FILL` | event | A memory response is offered to the L0 for a fill. A simultaneous store update takes the write port and can displace the fill. |
-| 78 | 36 | `HEAD_AND_NEXT_DONE` | cycle | Commit fired while the entry behind the head was also valid and done; an upper bound on 2-wide retirement |
-| 79 | 37 | `HEAD_WAIT_LOAD_OUTSTANDING` | cycle | `HEAD_WAIT_MEM_LOAD` while the LQ owes any memory response (not necessarily the head load's) |
-| 80 | 38 | `HEAD_WAIT_LOAD_NO_OUTSTANDING` | cycle | `HEAD_WAIT_MEM_LOAD` with no memory response in flight (split by 84–88) |
-| 81 | 39 | `HEAD_PLUS_ONE_DONE` | cycle | The entry behind the head is valid and done, whether or not commit fires (no full flush active). 81 − 78 measures finished work waiting behind a stalled head |
-| 82 | 40 | `COMMIT_2_OPPORTUNITY` | event | Both entries pass the two-wide readiness and hazard checks before the final slot-2 permission |
-| 83 | 41 | `COMMIT_2_FIRE_ACTUAL` | event | Both entries retire. Requires 82's gate, two-wide commit enabled, debug single-step disarmed, and no result for head+1 held by the ALU adapter. |
+| 76 | 34 | `LQ_L0_HIT` | 事件 | 通过 L0 缓存完成的加载 |
+| 77 | 35 | `LQ_L0_FILL` | 事件 | 对于填充操作，会向 L0 提供存储响应。同时进行的存储更新会占用写入端口，从而可能干扰填充操作。 |
+| 78 | 36 | `HEAD_AND_NEXT_DONE` | 周期 | 在头部后面的条目仍然有效且已执行的情况下，指令退休被触发，2 宽指令退休的上限 |
+| 79 | 37 | `HEAD_WAIT_LOAD_OUTSTANDING` | 周期 | 当 LQ 有任何内存响应时（`HEAD_WAIT_MEM_LOAD`），但不一定是头部加载时的响应 |
+| 80 | 38 | `HEAD_WAIT_LOAD_NO_OUTSTANDING` | 周期 | `HEAD_WAIT_MEM_LOAD`：在运行过程中没有内存响应（位于 84–88 分位区间） |
+| 81 | 39 | `HEAD_PLUS_ONE_DONE` | 周期 | 停顿之后的条目是有效的且已完成，无论是否提交了（没有完全的冲刷活动）。81 - 78 表示在停顿的条目之后等待完成的任务。 |
+| 82 | 40 | `COMMIT_2_OPPORTUNITY` | 事件 | 这两个条目在最终的第 2 个权限授予之前，都通过了双发射准备状态和风险检查。 |
+| 83 | 41 | `COMMIT_2_FIRE_ACTUAL` | 事件 | 两个条目都退休了。需要 82 的门电路，双发射提交功能启用，调试单步功能解除，且 ALU 适配器持有的头+1 结果为零。 |
 
-The L0 hit rate is roughly 76 / (76 + 66); counter 66 also counts device, LR,
-and AMO reads, which never use the L0. 79 + 80 = 46.
+L0 的命中率大约为 76 / (76 + 66)，计数器 66 还统计了设备、LR 以及 AMO 的读取操作，而这些操作根本不会使用 L0。79 + 80 = 46。
 
-### Wrapper 84–93: head-load decomposition
+### Wrapper 84–93：头部加载分解
 
-Source: `load_queue.sv` head-load diagnostics. Every row also requires
-`HEAD_WAIT_MEM_LOAD` with no memory response in flight. Counters 84–88 are
-sub-buckets of 80, and 90, 92 and 93 partition 86.
+`load_queue.sv` 加载诊断。每一行还需要 `HEAD_WAIT_MEM_LOAD`，并且在加载过程中没有内存响应。计数器 84–88 是 80 的子桶，而 90、92 和 93 则划分到 86 中。
 
-| Idx | Local | Name | Type | Increments when |
+| Idx | 本地 | 名称 | 类型 | 增加时 |
 |-----|-------|------|------|-----------------|
-| 84 | 42 | `HEAD_LOAD_ADDR_PENDING` | cycle | The head load is in the LQ but its address is not computed yet (waiting on rs1 or MEM_RS) |
-| 85 | 43 | `HEAD_LOAD_SQ_DISAMBIG` | cycle | The staged head load has its address ready and no data or request in flight, and its current SQ result reports an unknown older store address as in counter 63 |
-| 86 | 44 | `HEAD_LOAD_BUS_BLOCKED` | cycle | Ready to issue, but blocked by the bus, arbitration, or the pipeline (split by 90, 92 and 93) |
-| 87 | 45 | `HEAD_LOAD_CDB_WAIT` | cycle | The data is in the LQ, waiting to enter the CDB stage |
-| 88 | 46 | `HEAD_LOAD_POST_LQ` | cycle | The LQ entry is already freed; the result is in the CDB pipeline on its way to the ROB |
-| 89 | 47 | (reserved) | n/a | Reads 0 |
-| 90 | 48 | `HEAD_LOAD_BB_BUS_BUSY` | cycle | Bus-blocked: the memory bus is busy |
-| 91 | 49 | (reserved) | n/a | Reads 0 |
-| 92 | 50 | `HEAD_LOAD_BB_SQ_WAIT` | cycle | The bus is free and the head load is staged in `sq_check`, waiting for its first phase-2 result or for a fresh result after captures paused |
-| 93 | 51 | `HEAD_LOAD_BB_STAGING` | cycle | Bus-blocked: everything else (before `sq_check` capture, a pending response drop, and similar; split by 102, 103 and 105) |
+| 84 | 42 | `HEAD_LOAD_ADDR_PENDING` | 周期 | 头部加载处于 LQ 状态，但其地址尚未计算（正在等待 rs1 或 MEM_RS 的值） |
+| 85 | 43 | `HEAD_LOAD_SQ_DISAMBIG` | 周期 | 该阶段的加载操作已经准备好地址，且没有数据或请求正在处理中，其当前的 SQ 结果显示了一个未知的较早的存储地址，如计数器 63 所示。 |
+| 86 | 44 | `HEAD_LOAD_BUS_BLOCKED` | 周期 | 已准备好发射，但被总线、仲裁或流水线阻塞了（被分为 90、92 和 93 部分） |
+| 87 | 45 | `HEAD_LOAD_CDB_WAIT` | 周期 | 数据已存储在 LQ 中，正在等待进入 CDB 阶段。 |
+| 88 | 46 | `HEAD_LOAD_POST_LQ` | 周期 | LQ 条目已经释放，结果正在 CDB 流水线上，即将被传输到 ROB。 |
+| 89 | 47 | （预留） | n/a | 阅读次数 0 |
+| 90 | 48 | `HEAD_LOAD_BB_BUS_BUSY` | 周期 | 总线阻塞：内存总线正在使用 |
+| 91 | 49 | （预留） | n/a | 阅读次数 0 |
+| 92 | 50 | `HEAD_LOAD_BB_SQ_WAIT` | 周期 | 总线空闲，头部加载已暂存于 `sq_check` 中，等待其第二阶段的结果，或者等待捕获操作暂停后获得新的结果。 |
+| 93 | 51 | `HEAD_LOAD_BB_STAGING` | 周期 | 总线阻塞：其他所有情况（在 `sq_check` 捕获之前，存在待处理的响应丢失等，按 102、103 和 105 进行分割） |
 
-### Wrapper 94–97: head-INT decomposition
+### 包装器 94–97：头部-INT 分解
 
-Source: the INT RS head-query port. These partition 43 by where the head's
-operation is.
+来源：INT RS 头部查询端口。这些分区是根据头部操作的地点来划分的，共有 43 个分区。
 
-| Idx | Local | Name | Type | Increments when |
+| Idx | 本地 | 名称 | 类型 | 增加时 |
 |-----|-------|------|------|-----------------|
-| 94 | 52 | `HEAD_INT_OPERAND_WAIT` | cycle | The head operation is in the INT RS with operands not yet ready |
-| 95 | 53 | `HEAD_INT_RS_READY_NOT_ISSUED` | cycle | It is in the RS with its operands ready, waiting to be picked or being picked this cycle (the entry leaves the RS on the issue edge) |
-| 96 | 54 | `HEAD_INT_STAGE2` | cycle | It has left RS storage and sits in the RS's stage-2 issue register |
-| 97 | 55 | `HEAD_INT_POST_RS` | cycle | It has left the RS entirely and is in the FU or CDB path |
+| 94 | 52 | `HEAD_INT_OPERAND_WAIT` | 周期 | 头部操作位于 INT RS 中，操作数尚未准备好 |
+| 95 | 53 | `HEAD_INT_RS_READY_NOT_ISSUED` | 周期 | 它处于 RS 状态，操作数已经准备好，等待在本周期被选中或被选中（该条目使 RS 处于发射边缘状态） |
+| 96 | 54 | `HEAD_INT_STAGE2` | 周期 | 它已经离开了 RS 存储，并位于 RS 的第二阶段发射寄存器之中 |
+| 97 | 55 | `HEAD_INT_POST_RS` | 周期 | 它已经完全离开了 RS，现在处于 FU 或 CDB 路径上。 |
 
-### Wrapper 98–105: widen-commit blocker taxonomy + staging catch-all split
+### Wrapper 98–105： widen-commit 阻塞分类法 + 暂存通用分割
 
-Sources: `reorder_buffer.sv` (98–101) and `load_queue.sv` (102, 103 and 105).
-Counters 98–101 count only cycles in which commit fires and head+1 is valid
-and done, and they partition the hazard-blocked gap:
-98 + 99 + 100 + 101 = 78 − 82. Counters 102, 103 and 105 partition 93.
+来源：`reorder_buffer.sv` (98–101) 和 `load_queue.sv` (102, 103 和 105)。计数器 98–101 仅统计那些提交触发且 head+1 有效且已完成的操作周期，它们划分了受到危险块影响的间隔：98 + 99 + 100 + 101 = 78 − 82。计数器 102、103 和 105 划分了 93。
 
-| Idx | Local | Name | Type | Increments when |
+| Idx | 本地 | 名称 | 类型 | 增加时 |
 |-----|-------|------|------|-----------------|
-| 98 | 56 | `COMMIT_2_BLOCKED_HEAD_SERIAL` | cycle | The head fails the 2-wide check: a serializing operation, an exception, or a mispredicted branch |
-| 99 | 57 | `COMMIT_2_BLOCKED_NEXT_SERIAL` | cycle | Head+1 is a serializing operation (CSR, FENCE, FENCE.I, WFI, xRET, AMO, LR, SC) or has an exception, and is not a branch |
-| 100 | 58 | `COMMIT_2_BLOCKED_NEXT_BRANCH_MISPRED` | cycle | Head+1 is a mispredicted branch, including one early recovery already handled |
-| 101 | 59 | `COMMIT_2_BLOCKED_NEXT_BRANCH_CORRECT` | cycle | Head+1 is a branch with no misprediction that the gate still refused. Correctly predicted branches can retire in slot 2, so this should stay near 0; a steady nonzero count points to a problem in slot-2 branch retirement |
-| 102 | 60 | `HEAD_LOAD_BBS_OTHER_IN_STAGING` | cycle | `HEAD_LOAD_BB_STAGING`, and the single `sq_check` staging register holds a different load (the cost of one staging pipe) |
-| 103 | 61 | `HEAD_LOAD_BBS_LAUNCH_GATED` | cycle | `HEAD_LOAD_BB_STAGING`, and the head load is staged with phase 2 armed: the cycle in which it launches, hits the L0 or forwards, and any cycle its launch is still gated (response-drop window, launch qualifiers) |
-| 104 | 62 | (reserved) | n/a | Reads 0 |
-| 105 | 63 | `HEAD_LOAD_BBS_CAPTURE_GAP` | cycle | `HEAD_LOAD_BB_STAGING`, and staging is free: the head load has not been captured yet (a selector or capture-recycle bubble) |
+| 98 | 56 | `COMMIT_2_BLOCKED_HEAD_SERIAL` | 周期 | 该分支未能通过 2 宽检查：序列化操作、异常或预测错误的分支 |
+| 99 | 57 | `COMMIT_2_BLOCKED_NEXT_SERIAL` | 周期 | Head+1 是一个序列化操作（CSR、FENCE、FENCE.I、WFI、xRET、AMO、LR、SC），或者存在异常，因此不属于分支操作。 |
+| 100 | 58 | `COMMIT_2_BLOCKED_NEXT_BRANCH_MISPRED` | 周期 | Head+1 是一个误判的分支，其中包含一个已经处理过的早期恢复操作 |
+| 101 | 59 | `COMMIT_2_BLOCKED_NEXT_BRANCH_CORRECT` | 周期 | Head+1 是一个分支，没有误报称该分支仍被拒绝。正确预测的分支可以在第 2 个时隙退休，因此这个数值应该接近 0，持续非零的计数则表明第 2 个时隙的分支退休存在问题。 |
+| 102 | 60 | `HEAD_LOAD_BBS_OTHER_IN_STAGING` | 周期 | `HEAD_LOAD_BB_STAGING`，而单独的 `sq_check` 暂存寄存器则保存另一个加载结果（一次暂存操作的成本） |
+| 103 | 61 | `HEAD_LOAD_BBS_LAUNCH_GATED` | 周期 | `HEAD_LOAD_BB_STAGING`，且头部加载在第二阶段加载时分阶段进行：即其启动、命中 L0 或继续前进的循环，以及其启动仍处于等待状态的任何循环（响应延迟窗口、启动资格确认） |
+| 104 | 62 | （预留） | n/a | 阅读次数 0 |
+| 105 | 63 | `HEAD_LOAD_BBS_CAPTURE_GAP` | 周期 | 满足 `HEAD_LOAD_BB_STAGING` 且暂存级空闲。此时尚未捕获队首加载，原因是选择器或捕获槽位复用造成的空泡。 |
 
-### Cache hierarchy 106–140: cache traffic, fetch stalls, miss occupancy, concurrency, L2 write costs
+### 缓存层次结构 106–140：缓存流量、取指停顿、未命中占用率、并发性、二级缓存写入成本
 
-L1I events come from `frost_cache`, L1D events from `coherence_l1d`, L2
-events from `coherence_home`, and the fetch-miss stall from `fetch_provider`.
-The L1D passes its events through a sample register and an output register.
-A merged load with no earlier lookup counts a hit if the row answers it
-and a miss if it attaches. Those pulses wait for an unused main-access
-cycle, with misses first. Each merged hit uses the outstanding count at
-the shared lookup for hit-under-miss. Deferred hits under a miss take
-priority over other deferred hits, even older ones. The outstanding count
-can change between lookup and emission. L2 event bundles also cross any
-configured link stages before reaching the CPU counters. CPU reset discards
-in-flight L2 samples, including write statistics and occupancy levels.
+L1I 事件来自 `frost_cache`，L1D 事件来自 `coherence_l1d`，L2 事件来自 `coherence_home`，而取指未命中事件则来自 `fetch_provider`。L1D 将其事件通过一个样本寄存器和一个输出寄存器进行处理。如果行回答该事件，则计为命中，如果行未回答该事件，则计为未命中。这些未命中请求会等待一个未被使用的主访问周期。每次合并的命中请求都会使用共享查找中的剩余计数来决定是否进行未命中处理。在出现未命中的情况下，延迟命中的请求会优先于其他延迟命中的请求，即使是较早的延迟命中请求也是如此。剩余计数在查找和发射之间会发生变化。 L2 事件指令包在到达 CPU 计数器之前，也会经过任何配置的链接阶段。CPU 复位会丢弃正在传输中的 L2 样本，包括写入统计信息和占用水平。
 
-| Idx | Local | Name | Type | Increments when |
+| Idx | 本地 | 名称 | 类型 | 增加时 |
 |-----|-------|------|------|-----------------|
-| 106 | 0 | `L1I_ACCESS` | event | A request fires at the L1I upstream port (`i_up_req_valid && o_up_req_ready`), for the currently needed line or the fetch provider's next-line prefetch |
-| 107 | 1 | `L1I_HIT` | event | An L1I access hits at the tag stage |
-| 108 | 2 | `L1I_MISS` | event | An L1I access misses at the tag stage |
-| 109 | 3 | `L1I_WRITEBACK` | event | A counted miss evicts a dirty L1I victim (counted with the miss, not when the writeback leaves). The L1I is read-only, so this is normally 0 |
-| 110 | 4 | `L1D_ACCESS` | event | A CPU read's first permission lookup, a merged load with no earlier lookup, an answer from the hit path, or the definitive local or home classification of an SC. For stores, counts the first lookup of a record and each later write the L1D combines into it. |
-| 111 | 5 | `L1D_HIT` | event | S or M permission for a read, M permission for a store, AMO or SC, a merge answered from the row, a hit-path answer, or a write combined into a record. An SC reservation failure on M counts as a hit. |
-| 112 | 6 | `L1D_MISS` | event | An access without enough permission or a first-time merge that attaches to an outstanding read. An AMO or selected SC counts when classified for home acquisition. |
-| 113 | 7 | `L1D_WRITEBACK` | event | A dirty L1D victim is frozen for its PutM, the L1D's dirty-sector writeback message, counted when the writeback starts rather than with the miss. Maintenance writebacks do not count |
-| 114 | 8 | `L2_ACCESS` | event | The L2 home's first lookup for a demand or prefetch request, or a lookup for a PutM other than maintenance |
-| 115 | 9 | `L2_HIT` | event | An L2 access hits at the tag stage |
-| 116 | 10 | `L2_MISS` | event | An L2 access misses at the tag stage |
-| 117 | 11 | `L2_WRITEBACK` | event | Memory accepts a write from an L2 writeback slot, including dirty-block writes from `cbo.clean` and `cbo.flush` |
-| 118 | 12 | `L1I_FETCH_MISS_STALL` | cycle | At least one word needs the cached tier, its response is pending, and an L1I miss is outstanding (including a next-line prefetch). Pipeline stalls, BRAM-only fetches, fills discarded by `fence.i`, and prefetch misses behind a ready cached response do not count |
-| 119 | 13 | `L1D_MISS_CYCLES_SUM` | sum | The number of L1D misses outstanding this cycle: read slots waiting on a miss, acquired store records, the head store waiting to acquire after a miss, and a home SC waiting for its grant or result (`miss_outstanding`, `cache_perf_pkg::MissOutstandingBits` wide, at most 12) |
-| 120 | 14 | `L2_MISS_CYCLES_SUM` | sum | Occupied non-CMO home fills this cycle, including prefetch fills and installed fills waiting for their seats to clear |
-| 121 | 15 | `L1I_HIT_UNDER_MISS` | event | An L1I hit resolved while at least one L1I miss was outstanding |
-| 122 | 16 | `L1D_HIT_UNDER_MISS` | event | An L1D hit resolved while at least one L1D miss was outstanding. Each merged load answered by that lookup counts separately. |
-| 123 | 17 | `L2_HIT_UNDER_MISS` | event | Always 0: the L2 coherence home does not report hits under a miss |
-| 124 | 18 | `L1D_SLOT_FULL_STALL` | cycle | At a read or head-store tag miss, the selected class's endpoint, writeback or conflict check reports contention. A head store can count because endpoint 0 is busy even if it borrows a load endpoint immediately. With multiple endpoints, ordinary loads check endpoints 1 through `MISSES-1`. Counts per lookup and excludes look-ahead stores. |
-| 125 | 19 | `L2_SLOT_FULL_STALL` | cycle | A demand lookup cannot proceed and neither allocates nor joins a fill. Blocked demand hits count. Prefetches and maintenance retries are excluded. This event can overlap `L2_CONFLICT_STALL`. |
-| 126 | 20 | `L1D_CONFLICT_STALL` | cycle | The L1D is idle with no probe, grant or atomic write to serve, and its pending store waits because the store's sector is still in a writeback slot |
-| 127 | 21 | `L2_CONFLICT_STALL` | cycle | Work in progress blocks the requested line or prevents an otherwise eligible fill from taking its selected victim. Each lookup, including a prefetch or maintenance lookup, counts at most once. |
-| 128 | 22 | `L1D_MISS_OVERLAP_CYCLES` | cycle | Two or more L1D misses were outstanding |
-| 129 | 23 | `L2_MISS_OVERLAP_CYCLES` | cycle | At least two non-CMO home fills are occupied |
-| 130 | 24 | `L2_WRITE_FILL` | event | The L2 home allocates a DMA-write fill |
-| 131 | 25 | `L2_WRITE_FILL_CYCLES_SUM` | sum | The number of L2 fills held by those DMA write misses this cycle (a subset of 120) |
-| 132 | 26 | `L2_WRITE_READ_WAIT` | event | Not implemented by the L2 coherence home; reads 0 |
-| 133 | 27 | `L2_WRITE_READ_WAIT_CYCLES` | cycle | Not implemented by the L2 coherence home; reads 0 |
-| 134 | 28 | `L2_WB_SENT_CYCLES_SUM` | sum | Slots waiting for a memory write response (`wb_sent_q`); divide by 117 for mean response cycles |
-| 135 | 29 | `L2_WB_VALID_CYCLES_SUM` | sum | Valid writeback slots, including recall and detach |
-| 136 | 30 | `L2_WB_FROZEN_CYCLES_SUM` | sum | Frozen dirty victims awaiting write completion |
-| 137 | 31 | `L2_WB_ALLOC` | event | A fill reserves a writeback slot |
-| 138 | 32 | `L2_PREFETCH_DECLINED_WB` | event | A prefetch miss with `!decision_blocked` finds a valid victim and fewer than two free slots |
-| 139 | 33 | `L2_PREFETCH_PAUSE_CYCLES` | cycle | The registered prefetch pause is asserted |
-| 140 | 34 | `L2_DMA_ACCEPTED` | event | A source-2 coherent DMA read/write is accepted at the home D port; excludes the hart's source-0 line client |
+| 106 | 0 | `L1I_ACCESS` | 事件 | 在 L1I 上游端口（`i_up_req_valid && o_up_req_ready`）触发了一个请求，用于获取当前需要的缓存行，或者让取指提供程序预取下一个缓存行 |
+| 107 | 1 | `L1I_HIT` | 事件 | 在标签阶段发生了 L1I 访问 |
+| 108 | 2 | `L1I_MISS` | 事件 | 在标签阶段出现 L1I 访问未命中 |
+| 109 | 3 | `L1I_WRITEBACK` | 事件 | 未命中的未命中会替换掉一个脏的 L1I 待替换行（计算时考虑的是未命中情况，而不是写回时的情况）。L1I 是只读的，所以通常这个值为 0。 |
+| 110 | 4 | `L1D_ACCESS` | 事件 | CPU 的读取操作首先会进行权限查找，如果不存在更早的查找记录，则进行合并加载操作，如果找到了归属节点，则会得到相应的结果，或者，如果 SC 的本地或归属节点分类结果已经确定，则直接获取该结果。对于存储操作，则计算记录首次被读取时的查找次数，并在之后的每次写入操作中将 L1D 中的信息合并到该记录中。 |
+| 111 | 5 | `L1D_HIT` | 事件 | S 或 M 权限用于读取，M 权限用于存储，AMO 或 SC，从行中返回的合并结果，命中路径的响应，或合并后的写入记录。在 M 权限下出现 SC 预留失败的情况，也算作一次命中。 |
+| 112 | 6 | `L1D_MISS` | 事件 | 没有足够权限的访问，或者首次合并时涉及到未完成的读取操作。在归属节点获取过程中，AMO 或选定的 SC 会被统计。 |
+| 113 | 7 | `L1D_WRITEBACK` | 事件 | 一个未命中的 L1D 待替换行，其 PutM 操作会被冻结，L1D 的脏扇区写回消息也会被冻结。写回操作的开始时间会被计算在内，而不是以未命中次数为基准。维护过程中的写回操作是不计数的。 |
+| 114 | 8 | `L2_ACCESS` | 事件 | 归属节点的第一次查找，用于需求或预取请求，或者用于除维护之外的 PutM 操作 |
+| 115 | 9 | `L2_HIT` | 事件 | 在标签阶段出现了 L2 访问问题 |
+| 116 | 10 | `L2_MISS` | 事件 | 在标签阶段出现了 L2 访问失败的情况 |
+| 117 | 11 | `L2_WRITEBACK` | 事件 | 内存接受来自 L2 写回插槽的写操作，包括来自 `cbo.clean` 和 `cbo.flush` 的脏块写操作。 |
+| 118 | 12 | `L1I_FETCH_MISS_STALL` | 周期 | 至少有一个字需要使用缓存层，其响应处于等待状态，且存在未命中的 L1I（包括下一行预取未命中）。流水线停顿、仅使用 BRAM 进行获取、被 `fence.i` 丢弃的缓存行，以及缓存行已准备好但预取未命中的情况都不算作未命中。 |
+| 119 | 13 | `L1D_MISS_CYCLES_SUM` | 总和 | 本次周期中未命中的 L1D 数量：等待未命中的读取槽位、获取的存储记录、在未命中后等待获取归属节点的存储，以及等待授予或结果的归属节点（`miss_outstanding`、`cache_perf_pkg::MissOutstandingBits` 范围，最多 12 个） |
+| 120 | 14 | `L2_MISS_CYCLES_SUM` | 总和 | 被占用的非 CMO 归属节点在此周期中填充，包括预填充和已安装填充，等待它们的位置被清空 |
+| 121 | 15 | `L1I_HIT_UNDER_MISS` | 事件 | 当至少有一个 L1I 未命中时，L1I 命中解决了该问题 |
+| 122 | 16 | `L1D_HIT_UNDER_MISS` | 事件 | 在至少有一个 L1D 未命中的情况下，发生了 L1D 未命中被解决的加载操作。通过该查找返回的每个合并的加载结果分别计数。 |
+| 123 | 17 | `L2_HIT_UNDER_MISS` | 事件 | 始终为 0：在未命中情况下，L2 一致性归属节点不会报告命中情况 |
+| 124 | 18 | `L1D_SLOT_FULL_STALL` | 周期 | 在读取或存储标签未命中时，所选类的端点、写回或冲突检查会报告争用情况。存储可以计数，因为即使端点 0 正在使用，它也可以立即借用加载端点。如果有多个端点，普通的加载检查会针对端点 1 到 `MISSES-1` 进行。每次查找的计数，并排除提前存储的内容。 |
+| 125 | 19 | `L2_SLOT_FULL_STALL` | 周期 | 需求查询无法继续进行，也无法分配或连接填充操作。存在被阻塞的需求命中次数。排除预取操作及维护重试操作。此事件可能与 `L2_CONFLICT_STALL` 事件同时发生。 |
+| 126 | 20 | `L1D_CONFLICT_STALL` | 周期 | L1D 处于空闲状态，没有进行任何探测、授予或原子写操作，其待处理的存储也处于等待状态，因为存储的扇区仍处于写回状态。 |
+| 127 | 21 | `L2_CONFLICT_STALL` | 周期 | 待替换行阻碍了请求的线路，或者阻止了原本符合条件的填充操作能够影响到其选定的待替换行。每次查找操作，包括预取或维护查找操作，最多只计一次。 |
+| 128 | 22 | `L1D_MISS_OVERLAP_CYCLES` | 周期 | 出现两次或更多次 L1D 缺失的情况 |
+| 129 | 23 | `L2_MISS_OVERLAP_CYCLES` | 周期 | 至少有两个非 CMO 的归属节点处于被占用状态 |
+| 130 | 24 | `L2_WRITE_FILL` | 事件 | L2 归属节点分配了一个 DMA 写入填充操作 |
+| 131 | 25 | `L2_WRITE_FILL_CYCLES_SUM` | 总和 | 本次循环中因 DMA 写入未命中而未能完成 L2 填充的次数（120 个中的一部分） |
+| 132 | 26 | `L2_WRITE_READ_WAIT` | 事件 | 未由 L2 一致性归属节点实现，读取值为 0 |
+| 133 | 27 | `L2_WRITE_READ_WAIT_CYCLES` | 周期 | 未由 L2 一致性归属节点实现，读取值为 0 |
+| 134 | 28 | `L2_WB_SENT_CYCLES_SUM` | 总和 | 等待内存写入响应的插槽（`wb_sent_q`），平均响应周期除以 117 |
+| 135 | 29 | `L2_WB_VALID_CYCLES_SUM` | 总和 | 有效的写回插槽，包括召回和分离 |
+| 136 | 30 | `L2_WB_FROZEN_CYCLES_SUM` | 总和 | 待替换行的冻结的脏待替换行 |
+| 137 | 31 | `L2_WB_ALLOC` | 事件 | 填充操作会预留一个写回的插槽 |
+| 138 | 32 | `L2_PREFETCH_DECLINED_WB` | 事件 | 未命中预取操作，其中 `!decision_blocked` 找到了一个有效的待替换行，且空闲的插槽数量少于两个 |
+| 139 | 33 | `L2_PREFETCH_PAUSE_CYCLES` | 周期 | 已经寄存的预取暂停被确认 |
+| 140 | 34 | `L2_DMA_ACCEPTED` | 事件 | 在归属节点 D 端口接受源 2 一致性 DMA 读/写操作，hart 的源 0 线路客户端除外 |
 
-Access accounting is an exact partition:
+访问会计是一种精确的分区方式：
 
 ```text
 HIT + MISS = ACCESS
 ```
 
-For the L1I, `ACCESS` counts the request at the upstream port, and `HIT` or
-`MISS` counts its tag decision later, so their pulses need not line up in a
-given cycle. Once every accepted request has resolved, the totals satisfy
-the identity exactly. The L1D and L2 emit `ACCESS` with `HIT` or `MISS` in
-the same cycle. The hit rate is `HIT / ACCESS`.
+对于 L1I，`ACCESS` 统计上游端口上的请求数量，而 `HIT` 或 `MISS` 则会在之后统计其标签决策的数量，因此它们的脉冲不需要在特定的周期内对齐。一旦所有被接受的请求都得到处理，这些总数就会完全符合该恒等式。 L1D 和 L2 在同一周期内发出 `ACCESS`，其中 `HIT` 或 `MISS` 会出现。命中率为 `HIT / ACCESS`。
 
-The reset tag sweep, L1I invalidate-all and coherence probes skip the access,
-hit and miss counters. The L2 also skips maintenance lookups, including
-maintenance PutMs. The L1D omits maintenance writebacks from its writeback
-count. The L2 counts accepted writes from its writeback slots, including
-dirty blocks written for cache maintenance. L1I accesses, hits and misses
-and the L2 traffic they cause include next-line prefetches.
-`L1I_FETCH_MISS_STALL` requires a fetch window waiting for data.
+复位标签扫描、L1I 无效化操作以及一致性探测会跳过访问、未命中计数。L2 还会跳过维护查找，包括维护操作中的 PutMs。L1D 则省略了其写回操作中的维护写回计数。 L2 会统计从写回缓存行中接收到的有效写操作，包括为缓存维护而写的脏块。L1I 的访问、命中与未命中，以及 L2 产生的流量，包括下一缓存行的预取操作。`L1I_FETCH_MISS_STALL` 需要一个取指窗口来等待数据。
 
-The L1D counts the first write in a store record at its first permission
-lookup. Each later write combined into the record contributes an access
-and a buffer hit. With the post-commit write buffer, the writes the L1D
-sees are drains. A drain containing bytes from several scalar stores
-contributes one write for this accounting. A `GetMZero` allocation for a
-64-byte zero or full-line store pair counts the lower record's lookup.
-`TwinOp` installs the upper sector under the same acquisition and adds
-no lookup event. Later writes combined by the L1D still count.
+L1D 在首次访问存储记录时记录首次写入操作。之后每次写入该记录都会增加一次访问次数和一次缓冲区命中次数。使用提交后的写入缓冲区后，L1D 所记录的写入操作会被清除。一个包含来自多个标量存储的字节的缓存行，会为此次统计贡献一次写入操作。对于 64 字节的零行或满行存储对，`GetMZero` 分配会计算较低记录中的查找操作。`TwinOp` 在同一获取过程中安装上层缓存行，并且不会产生查找事件。后来通过 L1D 组合的方式进行计算。
 
-A read answered by the hit path contributes an access and a hit. Its
-shadow lookup adds no event. L1D access, hit and hit-under-miss can each
-add up to three when the main event, store combining and hit path all
-contribute.
+由命中路径返回的读取操作包含一次访问和一次未命中。其影子查找不会产生任何事件。当主事件、存储合并和命中路径都发挥作用时，L1D 访问、未命中以及命中事件各自最多可累计为三次。
 
-L1D `miss_outstanding` counts unresolved logical misses: read slots whose
-first lookup missed and whose result is not ready, acquired store records until
-installation, the head store waiting to acquire after a miss, and a selected
-SC waiting for its grant or result. Read misses
-count even while waiting for an L1D request endpoint. Counter
-119 sums this count; 128 counts cycles with at least two such misses.
+L1D `miss_outstanding` 统计了未解决的未命中情况：读取的存储位置在首次查找时未命中，其结果尚未准备好，存储记录尚未获取，存储头在未命中后仍在等待获取，以及选定的 SC 正在等待其授权或结果。即使在等待 L1D 请求端点时，读取操作也会发生计数错误。计数器 119 会累计这些错误次数，128 则统计出现至少两次此类错误的周期数。
 
-L2 `miss_outstanding` counts occupied non-CMO fill controls from allocation
-until release, including prefetch fills and installed fills waiting for
-their seats to clear. Multiple requests can share one fill. Counter 120
-sums this occupancy. Counter 129 counts cycles with at least two such fills.
+L2 中的 `miss_outstanding` 计数器统计从分配到释放期间被占用的非 CMO 填充控件的数量，包括预取填充和正在等待位置释放的已安装填充控件。多个请求可以共享一个填充控件。计数器 120 用于汇总这些被占用的数量。计数器 129 则统计至少有两个此类填充控件的周期数。
 
-Dividing each sum by its miss count gives different measures:
+将每个和除以其未命中次数，可以得到不同的度量指标：
 
 ```text
-L1D_MISS_CYCLES_SUM / L1D_MISS   outstanding logical-miss cycles per L1D miss
-L2_MISS_CYCLES_SUM  / L2_MISS    home fill-slot cycles per L2 tag miss
+L1D_MISS_CYCLES_SUM / L1D_MISS   每次 L1D 未命中对应的未完成逻辑未命中周期数
+L2_MISS_CYCLES_SUM  / L2_MISS    每次 L2 标签未命中占用归属节点回填槽的周期数
 ```
 
-Counters 130–131 measure fills allocated by DMA writes. A DMA write that
-misses reads its L2 line from DDR before merging the written bytes (see
-[The L2 line size](../../../../lib/cache/README.md#the-l2-line-size)). Counter
-130 counts allocations; 131 counts their fill occupancy, including installed
-fills waiting for their waiter seats to clear:
+计数器 130–131 用于测量由 DMA 写入分配到的缓存行数量。当 DMA 写入在合并写入的字节之前，未读取来自 DDR 的 L2 缓存行时（参见 [L2 缓存行大小](../../../../lib/cache/README.md#the-l2-line-size)），计数器 130 会统计分配的数量，计数器 131 则统计这些缓存行的占用情况，包括那些等待清理的已安装缓存行：
 
 ```text
-L2_WRITE_FILL / L2_MISS                       DMA-write fills per L2 tag miss
-L2_WRITE_FILL_CYCLES_SUM / L2_WRITE_FILL       fill-slot cycles per DMA-write fill
-L2_WRITE_FILL_CYCLES_SUM / L2_MISS_CYCLES_SUM  DMA-write share of home fill occupancy
+L2_WRITE_FILL / L2_MISS                       每次 L2 标签未命中对应的 DMA 写回填次数
+L2_WRITE_FILL_CYCLES_SUM / L2_WRITE_FILL       每次 DMA 写回填占用回填槽的周期数
+L2_WRITE_FILL_CYCLES_SUM / L2_MISS_CYCLES_SUM  DMA 写回填占归属节点回填槽总占用时间的比例
 ```
 
-Counters 132–133 are not implemented by the coherence home and read 0.
-L1D PutMs update resident L2 lines and do not allocate fills. Maintenance
-PutMs are excluded from the access counts as well. FENCE.I and SFENCE.VMA
-invalidate L1I without a full L1D writeback.
+计数器 132–133 并未在归属节点上实现一致性操作，且读值为 0。L1D 的 PutMs 会更新驻留在 L2 中的缓存行，但不会分配填充操作。维护相关的 PutMs 也不计入访问次数统计中。FENCE.I 和 SFENCE.VMA 会在没有完整的 L1D 写回操作的情况下使 L1I 失效。
 
-With `ENABLE_CACHED_TIER=0`, all cache counters read 0.
+使用 `ENABLE_CACHED_TIER=0` 时，所有缓存计数器的值都读取为 0。
 
-## Profiling events on the HPM counters
+<a id="profiling-events-on-the-hpm-counters"></a>
 
-With `PERF_COUNTERS=1`, each of `mhpmevent3`-`mhpmevent10` also selects a
-profiling event: an event field (bits 55:0) of `0x100 + Idx`, with `Idx` from
-the counter reference below, makes that HPM counter count the event, so Linux
-`perf` and any other Zihpm user can count it. The counter keeps its Sscofpmf
-behaviour: `mcountinhibit`, MINH/SINH/UINH filtering, overflow and LCOFI. The
-fixed events and selectors 3-10 and 16-21 keep their meaning, and any counter
-can take any selectable code, so up to eight profiling events count at once.
+## 在 HPM 计数器上分析事件
 
-The `riscv_pkg::PerfHpmEventSelectable` mask enables 107 of the 141 profiling
-indices. Unsupported codes select zero and disable HPM counting.
+在 `PERF_COUNTERS=1` 的情况下，`mhpmevent3`-`mhpmevent10` 各自选择一个分析事件：由 `0x100 + Idx` 的事件字段（第 55 位至第 0 位）触发，而 `Idx` 则来自下方的计数器引用。这样，HPM 计数器就会开始计数该事件，因此 Linux 的 `perf` 以及任何其他 Zihpm 用户都可以对其进行计数。该计数器保持其 Sscofpmf 行为：`mcountinhibit`、MINH/SINH/UINH 过滤、溢出以及 LCOFI。固定的事件和选择器 3-10 以及 16-21 保持其原有含义，任何计数器都可以采用任何可选择的代码，因此最多可以同时计数八个分析事件。
 
-| Idx | Exclusion |
+`riscv_pkg::PerfHpmEventSelectable` 掩码使得 141 个分析指标中有 107 个被启用。不支持的代码会选择零值，并禁用 HPM 计数。
+
+| Idx | 排除 |
 |-----|-----|
-| 12, 13, 50, 51, 61, 62, 89, 91, 104 | Reserved (read 0) |
-| 67–74, 119, 120, 131 | Occupancy and miss-cycle sums, which add a count per cycle |
-| 75 | Write-buffer drain event, available through `mperf` only |
-| 110, 111, 122 | L1D access, hit and hit-under-miss, which add up to 3 per cycle |
-| 123, 132, 133 | Always read 0 for the CPU cache hierarchy |
-| 134–140 | L2 writeback, prefetch and DMA events, available through `mperf` only |
+| 12, 13, 50, 51, 61, 62, 89, 91, 104 | 预留（读取 0） |
+| 67–74, 119, 120, 131 | 未命中次数与每周期未命中次数之和，该和表示每周期的未命中次数统计 |
+| 75 | 写入缓冲区耗尽事件，仅通过 `mperf` 获取 |
+| 110, 111, 122 | L1D 访问，命中与未命中，每个周期总计 3 次 |
+| 123, 132, 133 | 请始终将 CPU 缓存层次结构视为 0 |
+| 134–140 | L2 写回、预取和 DMA 事件，仅通过 `mperf` 访问 |
 
-Frequently used codes:
+常用代码：
 
-| Code | Idx | Event |
+| 代码 | Idx | 事件 |
 |------|-----|-------|
-| `0x100` | 0 | `DISPATCH_FIRE` (slot-1 dispatches) |
-| `0x101` | 1 | `DISPATCH_STALL` (perf `stalled-cycles-backend`) |
-| `0x102` | 2 | `FRONTEND_BUBBLE` (perf `stalled-cycles-frontend`) |
+| `0x100` | 0 | `DISPATCH_FIRE`（槽 1 分发） |
+| `0x101` | 1 | `DISPATCH_STALL` (性能 `stalled-cycles-backend`) |
+| `0x102` | 2 | `FRONTEND_BUBBLE` (性能 `stalled-cycles-frontend`) |
 | `0x111` | 17 | `NO_RETIRE_NOT_EMPTY` |
 | `0x112` | 18 | `ROB_EMPTY` |
-| `0x117`, `0x118` | 23, 24 | `IF_DELIVER1`, `IF_DELIVER2` (IF 2-wide rate) |
-| `0x120` | 32 | `DISPATCH_FIRE_2` (slot-2 dispatches) |
-| `0x12a` | 42 | `HEAD_WAIT_TOTAL` (ROB head waiting) |
+| `0x117`, `0x118` | 23, 24 | `IF_DELIVER1`, `IF_DELIVER2`（2 位宽率的） |
+| `0x120` | 32 | `DISPATCH_FIRE_2`（槽位 2 派遣） |
+| `0x12a` | 42 | `HEAD_WAIT_TOTAL`（ROB 头部等待） |
 | `0x12e` | 46 | `HEAD_WAIT_MEM_LOAD` |
 | `0x142` | 66 | `LQ_MEM_READ_FIRE` |
 | `0x14c` | 76 | `LQ_L0_HIT` |
 | `0x152` | 82 | `COMMIT_2_OPPORTUNITY` |
-| `0x16a`, `0x16b`, `0x16c` | 106-108 | `L1I_ACCESS`, `L1I_HIT`, `L1I_MISS` (perf `L1-icache-loads`) |
+| `0x16a`, `0x16b`, `0x16c` | 106-108 | `L1I_ACCESS`, `L1I_HIT`, `L1I_MISS` (性能 `L1-icache-loads`) |
 | `0x170` | 112 | `L1D_MISS` |
-| `0x172`, `0x173`, `0x174` | 114-116 | `L2_ACCESS`, `L2_HIT`, `L2_MISS` (perf `LLC-loads`) |
+| `0x172`, `0x173`, `0x174` | 114-116 | `L2_ACCESS`, `L2_HIT`, `L2_MISS` (性能 `LLC-loads`) |
 | `0x176` | 118 | `L1I_FETCH_MISS_STALL` |
 
-Each HPM counter has a one-bit event multiplexer in the aggregator, indexed
-by its stored `Idx`, that picks bit 0 of the profiling counter's registered
-increment and registers the result. The same profiling event must be
-selected both when the aggregator routes the pulse and when `csr_file`
-samples it one cycle later. Changing the event discards the pulse routed
-on the write edge. An increment already sampled by `csr_file` still adds
-on the next edge. Rewriting the same event preserves the route.
-After a switch out of profiling, `hpm_perf` masks the saved pulse, including
-a switch to a selector with the same low byte.
+每个 HPM 计数器在聚合器中有一个一位的事件多路复用器，该多路复用器通过其存储的 `Idx` 进行索引，它会选择性能分析计数器经寄存的增加操作中的第 0 位，并将结果记录下来。在聚合器路由脉冲时，以及 `csr_file` 在一个周期后采样时，必须选择相同的分析事件。改变事件会丢弃在写入边被路由的脉冲。由 `csr_file` 已经采样的增量仍然会在下一个边中增加。重新编写相同的事件仍然会保留原有的路径。在切换至其他分析模式后，`hpm_perf` 会屏蔽掉保存的脉冲信号，包括将其切换到具有相同低字节的选择器。
 
-The HPM count updates two cycles after the profiling counter adds that
-increment. Privilege filtering uses the mode when
-`csr_file` samples the pulse, so an event just before a privilege change
-can count in the later mode. Source-side sampling, queued merge events
-and the L2 link stages can delay the pulse. Without `PERF_COUNTERS`, these
-codes read 0 and count nothing, and nothing traps. `hpm_perf_event_test`
-checks the HPM deltas against the snapshot deltas with and without the
-counters.
+HPM 计数在性能分析计数器增加该增量后两个周期内进行更新。权限过滤在 `csr_file` 采样脉冲时使用该模式，因此权限变更前的事件可以在后续模式下被计数。源端采样、排队合并事件以及 L2 链接阶段都可能导致脉冲延迟。在没有 `PERF_COUNTERS` 的情况下，这些代码会读取 0 并忽略任何数据，也不会引发任何陷入现象。`hpm_perf_event_test` 会检查 HPM 的 delta 值与有无计数器时的快照 delta 值进行对比。
 
-## Using the counters from software
+## 使用软件中的计数器
 
-`sw/lib/include/tomasulo_profile.h` wraps the CSR protocol;
-`sw/lib/src/tomasulo_profile_cache.c` holds the cache-counter reads and
-report.
+`sw/lib/include/tomasulo_profile.h` 用于封装 CSR 协议，`sw/lib/src/tomasulo_profile_cache.c` 用于保存缓存计数器读取和报告数据。
 
 ```c
 #include "tomasulo_profile.h"
@@ -587,68 +403,22 @@ tomasulo_profile_print_report("my region", &start, &stop);        /* full */
 tomasulo_profile_print_brief_report("my region", &start, &stop);  /* 1 line */
 ```
 
-Before its first capture, a snapshot object must be zero-initialized, passed
-to `tomasulo_profile_init_snapshot()`, or bound with
-`tomasulo_profile_bind_cache_counters()`. A capture preserves the binding
-field across samples, so an uninitialized automatic object would carry a
-garbage value that later gets used as the cache-counter array address.
+在首次捕获之前，缓存对象必须被初始化为零，或者传递给 `tomasulo_profile_init_snapshot()`，或者与 `tomasulo_profile_bind_cache_counters()` 绑定。捕获操作会保留样本之间的绑定信息，因此未初始化的自动对象会携带一个垃圾值，该值后来会被用作缓存计数器数组的地址。
 
-`tomasulo_profile_take_snapshot()` writes 1 to `mperfctl`, records
-`rdcycle64()` and `rdinstret64()`, then reads indices 0–105 through `mperfsel`,
-`mperfdata`, and `mperfdatah`. These timestamps precede the counter-array
-zeroing and read loop. For kernel-only cycles, take separate cycle readings
-after the starting snapshot and before the ending snapshot, as `ddr_bench`
-does. Its instruction and profiling-counter deltas still span the snapshots.
+`tomasulo_profile_take_snapshot()` 将 1 写入 `mperfctl`，记录 `rdcycle64()` 和 `rdinstret64()`，然后从 `mperfsel`、`mperfdata` 和 `mperfdatah` 开始读取 0 到 105 的索引。这些时间戳在计数器数组的清零和读取循环之前。对于仅包含内核的循环，按照 `ddr_bench` 的做法，在起始快照之后和结束快照之前分别进行循环读取。其指令和性能计数器差异仍然贯穿了所有快照。
 
-`tomasulo_profile_read_cache_pair()` reads the current (end) and preceding
-(start) cache snapshots into the two bound 35-entry arrays. It reads only the
-counters `mperfcount` reports and zeroes the rest, and the report prints "n/a"
-for counters that do not exist. Call it after the end snapshot and before the
-next one, which advances both cache banks.
+`tomasulo_profile_read_cache_pair()` 将当前缓存快照以及之前缓存的快照读取到两个容量为 35 个元素的数组中。它只读取计数器 `mperfcount` 所报告的数值，其余的计数器则被置为 0，对于不存在的计数器，报告会显示“n/a”。在结束快照之后进行调用，而在下一个快照之前进行调用，这样会同时更新两个缓存块。
 
-`tomasulo_profile_delta(&start, &stop, idx)` returns one counter's delta,
-indexed by the `TOMASULO_PERF_*` enum.
+`tomasulo_profile_delta(&start, &stop, idx)` 返回某个计数器的差值，该差值由 `TOMASULO_PERF_*` 枚举索引。
 
-Software below M-mode cannot read the `mperf*` CSRs; Linux counts the
-selectable events through the HPM counters instead (see
-[Profiling events on the HPM counters](#profiling-events-on-the-hpm-counters)).
-Over JTAG,
-[`fpga/debug/cache_counters.py`](../../../../../../fpga/debug/cache_counters.py)
-takes snapshots through the debug module around a command or wait. The cache
-window reads the current and preceding cache banks and prints the deltas
-with the L2's write costs. `window --load-waits` reads indices 79, 80 and 120
-and the `time` CSR at each capture (see the
-[FPGA guide](../../../../../../fpga/README.md#profiling-counters)). Every capture
-advances the same snapshot banks, so use one snapshot reader per window.
-CoreMark-PRO built with `COREMARK_PRO_CACHE_COUNTERS=1` snapshots at both ends
-of its timed region and prints each cache counter's delta on one
-`FROST_CACHE_COUNTERS` line.
+低于 M 模式的软件无法读取 `mperf*` CSRs，Linux 则通过 HPM 计数器来计数可选择的事件（参见 [在 HPM 计数器上分析事件](#profiling-events-on-the-hpm-counters)）。通过 JTAG，[`fpga/debug/cache_counters.py`](../../../../../../fpga/debug/cache_counters.py) 可以通过调试模块在某个命令或等待操作时捕获快照。缓存窗口读取当前和之前的缓存数据，并输出与 L2 写入成本相关的差异。`window --load-waits` 读取索引 79、80 和 120 的值，而 `time` 则读取每次捕获时的 CSR 值（参见 [FPGA 指南](../../../../../../fpga/README.md#profiling-counters)）。每次捕获都会更新相同的快照数据，因此每个窗口应使用一个快照读取器。 CoreMark-PRO 的构建采用了 `COREMARK_PRO_CACHE_COUNTERS=1` 快照，这些快照位于计时区域的两端，并且每个缓存计数的差值会打印在一行 `FROST_CACHE_COUNTERS` 上。
 
-`tomasulo_profile_print_report()` prints the full breakdown: front-end
-progress, the 2-wide width funnel, dispatch stalls, retirement, back-end
-pressure, cache activity and hit rates, L1I fetch-miss stalls, slot-cycles
-per miss, the L2's write costs, diagnostics, and average occupancy, with raw
-hex values and percentages. In the tree, `sw/apps/coremark` (`core_portme.c`)
-snapshots around the timed region and prints the full report, and
-`sw/apps/tomasulo_perf` prints a brief report for each micro-benchmark and
-checks that the head-load split (86 and 93 above) adds up and that the
-reserved counters (12, 13, 50, 51, 61, 62, 89, 91 and 104) read 0.
+`tomasulo_profile_print_report()` 打印完整的详细信息：前端进度、2 宽度的漏斗结构、分派过程中的停顿、指令退休情况，后端背压、缓存活动与命中率、L1I 取指-未命中导致的停顿、每次未命中所需的周期数、L2 的写入成本，诊断结果以及平均入住率，所有数据均以十六进制数值和百分比的形式呈现。在树状结构中，`sw/apps/coremark` 在指定时间区域内进行 `core_portme.c` 次快照，并生成完整报告，而 `sw/apps/tomasulo_perf` 则针对每个微基准测试生成简要报告，并检查头部加载的分割情况（如上述 86 和 93 处所示）是否准确无误，同时确认预留的计数器（12、13、50、51、61、62、89、91 和 104）的值为 0。
 
-## Verification
+<a id="verification"></a>
 
-The `perf_counter_aggregator` cocotb bench checks event counting, snapshots,
-the preceding cache bank, and out-of-range selects; `perf_csr_half` checks the
-CSR read path against a plain full-width read and predicts commit qualification,
-selector latency and snapshot contents from raw requests and event inputs.
-It also checks a pair of simultaneous HPM overflows when software writes
-one event or count on the wrapping edge. The pre-write OF bit controls
-the interrupt request for a wrapping count. A selector write installs the
-new OF bit, while a count write replaces the increment.
-`perf_off_test` and the `csr_file` task `bmc_perf_off` check the build without
-counters. The component cache benches check hit and miss accounting, maintenance
-exclusion, and the L2's write-fill and write-wait events. The coherent cluster
-bench checks lookup accounting across retries, probes and L1D maintenance, as
-well as DMA-write fills.
+## 验证
 
-See the [test runner](../../../../../../tests/README.md) for commands and the
-[formal guide](../../../../../../formal/README.md) for proof scope and assumptions.
+`perf_counter_aggregator` 测试平台会检查事件计数、快照、前面的缓存块以及超出范围的选件;`perf_csr_half` 测试平台会针对纯全宽读取来检查 CSR 读取路径，并从原始请求和事件输入中预测提交资格、选择器延迟以及快照内容。它还会在软件在边界处写入一个事件或计数时，检查一对同时发生的 HPM 溢出情况。预写入的 OF 位控制了对边界计数的中断请求。选择器写入用于安装新的 OF 位，而计数写入则用于替换递增操作。 `perf_off_test` 和 `csr_file` 任务 `bmc_perf_off` 在没有计数器的情况下进行构建检查。组件缓存测试则包括命中与未命中统计、维护排除机制，以及 L2 层的写填充和写等待事件。该测试平台会检查探测过程中的查找操作、重试次数、L1D 维护情况，以及 DMA 写入操作的情况。
+
+有关命令的详细信息，请参阅 [测试运行器](../../../../../../tests/README.md)，有关证明范围与假设的信息，请参阅 [形式验证指南](../../../../../../formal/README.md)。

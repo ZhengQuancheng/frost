@@ -39,7 +39,7 @@ from .suite import SUITE, Litmus
 def table(tests: Iterable[Litmus]) -> list[str]:
     """Return the outcomes of tests as the lines of a Markdown table."""
     lines = [
-        "| Test | Observed values | Outcome in question | RVWMO | Allowed | Forbidden |",
+        "| 测试 | 观测值 | 待判定结果 | RVWMO | 允许 | 禁止 |",
         "|---|---|---|---|---|---|",
     ]
     for test in tests:
@@ -47,9 +47,9 @@ def table(tests: Iterable[Litmus]) -> list[str]:
             f"`{test.name}`",
             " ".join(f"`{name}`" for name in test.observed),
             test.show(test.target),
-            test.verdict,
+            {"allowed": "允许", "forbidden": "禁止"}[test.verdict],
             " ".join(map(test.show, test.allowed)),
-            " ".join(map(test.show, test.forbidden)) or "none",
+            " ".join(map(test.show, test.forbidden)) or "无",
         )
         lines.append(f"| {' | '.join(cells)} |")
     return lines

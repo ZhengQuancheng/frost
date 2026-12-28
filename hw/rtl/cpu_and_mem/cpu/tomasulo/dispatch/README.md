@@ -1,214 +1,78 @@
-# Dispatch
+# 分派
 
-Dispatch moves instructions from the in-order front end into the
-out-of-order back end. Each cycle it takes a bundle of up to two decoded
-instructions and, for each one it fires, allocates a ROB entry, looks up its
-sources in the RAT, renames its destination, sends it to a reservation
-station, and saves a checkpoint if it is a branch or jump. It also checks LQ
-and SQ room for memory operations; the wrapper allocates those entries from
-the MEM_RS packet. When a needed resource is full, the bundle waits.
+分派将指令从有序的前端部分传输到无序的后端部分。每个周期中，会取出一个包含最多两条已解码指令的指令包。对于其中的每条指令，会分配一个 ROB 条目，在 RAT 中查找其来源，重新命名其目标地址，将其发送到预留站，如果是一条分支或跳转指令，还会保存一个检查点。它还会检查 LQ 和 SQ 空间中的内存操作情况，封装器会从 MEM_RS 数据包中分配这些资源。当所需的资源已满时，指令包会等待。
 
-Bundles come from the head of the decoded queue that ID fills
-(`DECODED_QUEUE_DEPTH`, four bundles by default), or straight from the ID
-pipeline register when the queue is disabled. Dispatch is combinational apart
-from the registered done-repair request (see
-[Source operands](#source-operands)): the fire decision and every packet are
-same-cycle functions of the bundle and the back end's resource status.
-[`dispatch.sv`](dispatch.sv) is instantiated in `cpu_ooo.sv`, beside the
-[Tomasulo back end](../README.md) it feeds.
+指令包来自解码队列的头部，该队列的 ID 填充值为 `DECODED_QUEUE_DEPTH`，默认情况下包含四个指令包，或者当队列被禁用时，直接从 ID 流水线寄存器获取。分派与已经寄存的补救请求不同（参见 [源操作数](#source-operands)）：火灾决策以及每个数据包都是指令包和后端资源状态的同周期函数。[`dispatch.sv`](dispatch.sv) 在 `cpu_ooo.sv` 中实例化，除了 [Tomasulo 后端](../README.md) 之外，它还提供数据。
 
-## 2-wide bundle rules
+## 2 宽指令包规则
 
-Slot 2 fires only when slot 1 does, and a bundle fires or stalls as a unit.
-If a valid slot 2 lacks room in a structure it needs, the whole bundle waits
-and is presented again next cycle, so slot 2 never reaches the back end
-alone. A bundle holds at most one branch or jump. A conditional branch in
-slot 1 may carry a non-control, non-serializing instruction in slot 2 when
-PD predicts not taken. IF never pairs a jump or a fast taken prediction in
-slot 1. Dispatch checks the decoded control classes and final prediction
-before it admits a branch pair.
+只有当停顿发生时，第二停顿才会触发，而指令包作为一个整体会停顿或执行。如果第二停顿在结构中没有足够的空间，那么整个指令包将等待，并在下一个周期再次被处理，因此第二停顿永远不会单独处于最后阶段。一个指令包最多只能包含一个分支或跳转指令。在 1 号位置的分支条件中，当 PD 预测该分支不会被执行时，2 号位置可能会分派一个非控制型、非串行化的指令。如果 1 号位置从未分派过跳转指令或快速执行成功的预测，那么分派过程会检查解码后的控制类别以及最终预测结果，然后再决定是否允许分支分派。
 
-FP-compute ops (bound for FP_RS) and vector instructions stay out of slot 2;
-FP loads and stores go to MEM_RS and may use either slot. The instruction
-aligner advances past slot 1 alone when the next instruction is an FP-compute
-op or a vector instruction, so that instruction arrives later as slot 1.
-Dispatch backs this up by treating an FP-compute slot 2, or (with `VECTOR=1`) a
-vector slot 2, as absent so slot 1 fires alone. With `REGISTERED_QUEUE_CLASSES=1`, dispatch also takes
-pre-registered slot-1 station selects and vector restart permissions from the
-decoded queue.
+FP 计算操作（以 FP_RS 为边界）和向量指令不占用第 2 个插槽，FP 的加载和存储则分配到 MEM_RS，并可能使用任一插槽。当下一个指令是 FP 计算操作或向量指令时，指令对齐器会跳过第 1 个插槽，这样该指令就会以第 1 个插槽的形式晚些时候到达。分派通过以下方式来支持这一操作：将 FP 计算队列的第 2 个位置，或者（在 `VECTOR=1` 的情况下）向量队列的第 2 个位置视为不存在，因此只有第 1 个位置会被触发。在 `REGISTERED_QUEUE_CLASSES=1` 的情况下，分派还会从解码后的队列中获取预先经寄存的第 1 个位置站点选择以及向量重启权限。
 
-Slot 2's room checks account for slot 1. The ROB check always uses
-`i_rob_full_for_2`. A station, the LQ, or the SQ uses its "full for 2" status
-when slot 1 needs the same structure, and its plain full status otherwise.
-The checkpoint check is plain `i_checkpoint_available`, since a bundle saves
-at most one checkpoint. When slot 2 is the branch,
-`o_checkpoint_save_for_slot2` tells the RAT to include slot 1's same-cycle
-rename in the snapshot. A branch in slot 1 instead saves the map before
-either rename. If the branch resolves taken, recovery discards the younger
-ROB entry and any load or store queue entry it allocated.
+第 2 个指令包的房间检查与第 1 个指令包相关。ROB 检查始终使用 `i_rob_full_for_2`。当第 1 个指令包需要相同结构时，车站、LQ 或 SQ 会使用其“已满 2 次”的状态，否则，则使用其普通已满状态。检查点检查为普通的 `i_checkpoint_available`，因为一个指令包最多只能保存一个检查点。当第 2 个槽位为分支时，`o_checkpoint_save_for_slot2` 会告诉 RAT 在快照中包含第 1 个槽位相同周期的重新命名。而第 1 个槽位的分支则保存的是在任一重新命名之前的状态。如果分支导致状态被占用，则恢复操作会丢弃较晚的 ROB 条目以及它所分配的任何加载或存储队列条目。
 
-With the decoded queue (the default), cpu_ooo sets `SLOT2_VALID_FROM_BUNDLE`,
-and dispatch takes slot 2's presence from the bundle's `is_real` bit (a real
-instruction rather than a bubble) instead of `i_valid_2`. The queue drives
-`i_valid_2 == i_valid && is_real`, and an assertion checks it.
+在分派队列的情况下（cpu_ooo 会设置 `SLOT2_VALID_FROM_BUNDLE`），分派会从指令包的 `is_real` 位中获取第 2 个插槽的断言信息（这是一个真正的指令，而不是空值），而不是从 `i_valid_2` 中获取。队列还会驱动 `i_valid_2 == i_valid && is_real` 的值，同时会有一个断言来验证它。
 
-Because a bundle fires as a unit, slot 2 fires exactly when the bundle does
-and slot 2 is present. Dispatch also exports each slot's destination and slot
-2's checkpoint need before the fire decision (`o_alloc_has_dest`,
-`o_alloc_has_dest_2`, `o_checkpoint_slot2_candidate`). The RAT gates its
-rename writes with the bundle fire, and its checkpoint snapshot uses the
-slot-2 candidate directly, which is safe because a checkpoint save implies
-the fire.
+因为指令包是以一个整体形式分派执行的，所以第 2 个插槽在指令包执行时也会同时被触发，并且第 2 个插槽是存在的。在做出分派决策之前，分派系统还会输出每个插槽的目标地址以及第 2 个插槽的检查点信息（`o_alloc_has_dest`、`o_alloc_has_dest_2`、`o_checkpoint_slot2_candidate`）。该 RAT 使用指令包来限制重命名操作，而其检查点快照则直接采用槽位 2 的候选方案，这是安全的，因为检查点保存操作本身就包含了该指令包。
 
-Resource checks form separate bundle, station and checkpoint decisions.
-Slot-1 validity qualifies each completed decision and every allocation valid
-output.
+资源检查形成独立的指令包、站点和检查点决策。槽 1 的有效性确保每个完成的决策以及所有有效的分配输出。
 
-## Source operands
+<a id="source-operands"></a>
 
-Each source reads the INT or FP RAT, as the `uses_int_rs*` and `uses_fp_rs*`
-flags from ID select, and becomes an RS operand:
+## 源操作数
 
-- A source that is not renamed is ready, with its value from the register
-  file. With `RAW_INT_RF_VALUES` (set by `cpu_ooo`) an INT value comes from
-  the bypassed register-file read that also feeds the RAT, with x0 masked to
-  zero. Otherwise it comes from the RAT lookup. Its tag is meaningless and
-  must not take part in wakeup or done repair.
-- A source the instruction does not use is ready. Its value and tag are
-  ignored. The combined packet sets its value to zero. A split MUL_RS packet
-  can carry a nonzero register value for an unused source. INT_RS and MEM_RS
-  (base) packets carry the INT lookup tag unmasked because wakeup acts only
-  on operands waiting for a value.
-- A renamed source carries the producer's ROB tag and waits for the CDB. The
-  producer may have broadcast already, so dispatch also sends a registered
-  done-repair request (channels 1 to 3 for slot 1, 4 and 5 for slot 2;
-  channel 6, slot 2's FP source 3, stays idle because slot 2 never carries
-  an FP compute op). One cycle later the wrapper checks whether that ROB
-  entry is done and, if so, wakes the RS entry with the ROB's value.
-- A slot-2 source that reads slot 1's destination normally gets slot 1's new
-  ROB tag because the RAT lookup ran before slot 1's rename. For a legal
-  `addi rd,rs,0` followed in the same bundle by `ld rt,offset(rd)`, with
-  all three registers nonzero, `i_copy_ld` selects the copy's input as the
-  base. Both consumers take the same bypassed RF value or the same old
-  producer tag, including done repair on channels 1 and 4. This also works
-  if the load overwrites `rs`. The ADDI still allocates, renames, executes
-  and retires normally. ADDIW can sign-extend and never qualifies.
-- `add rd,x0,rs` ahead of the same LD needs no select here. With `cpu_ooo`'s
-  `MOV_LOAD_STEER` (on by default), `i_rs1_addr_2` already names `rs`, so the
-  LD takes `rs`'s ordinary lookup and channel 4 repairs the producer that
-  channel 2 repairs for the move. If `rs` is `rd` the intra-bundle check still
-  matches, and the LD waits for the move.
+每个源设备读取 INT 或 FP RAT，同时根据 ID 选择操作获取 `uses_int_rs*` 和 `uses_fp_rs*` 标志，并使其成为 RS 操作数：
 
-For an FP instruction with `rm = DYN`, dispatch writes the current `frm` into
-the RS entry. Every CSR instruction keeps younger instructions out of
-dispatch until its CSR write and register writeback are done, so this is the
-rounding mode in program order.
+- 一个未被重命名的源地址已准备好，其值来自寄存器堆。`RAW_INT_RF_VALUES`（由 `cpu_ooo` 设置）表示从旁路寄存器堆读取的 INT 值，该值也会被输入到 RAT 中，其中 x0 被屏蔽为零。否则，该值来自 RAT 的查找结果。该标签没有意义，不得参与唤醒或修复操作。
+- 未使用的源标签已准备好。其值和标签将被忽略。组合后的数据包会将其值设置为零。分拆的 MUL_RS 数据包可以为未使用的源携带非零的寄存器值。 INT_RS 和 MEM_RS（基础）标签携带的 INT 查找标签未被屏蔽，因为唤醒操作仅作用于等待值的操作数。
+- 一个已重命名的源标签带有生产者的 ROB 标签，并等待 CDB 的到来。分派方可能已经进行了广播，因此分派方还会发送一个已经寄存的修复请求（第 1 时隙使用通道 1 至 3，第 2 时隙使用通道 4 和 5，通道 6，第 2 时隙的 FP 源 3 保持空闲状态，因为第 2 时隙从不进行 FP 计算操作）。一个周期后，包装器会检查该 ROB 条目是否已经完成，如果已完成，则会唤醒带有 ROB 值的 RS 条目。
+- 一个读取槽 1 目标地址的槽 2 源指令包，会获取槽 1 的新 ROB 标签，因为 RAT 查找在槽 1 重新命名之前就已经进行了。对于合法的 `addi rd,rs,0`，紧接着是 `ld rt,offset(rd)`，且这三个寄存器都非零的情况下，`i_copy_ld` 会选择副本的输入作为基地址。两种消费者都使用相同的旁路射频值或相同的旧生产者标签，同时通道 1 和 4 也进行了修复。如果加载覆盖了 `rs`，这种方法同样有效。ADDI 仍然可以正常进行分配、重命名、执行和退休操作。ADDIW 可以进行符号扩展，但永远无法达到资格要求。
+- 在同一 LD 之前的 `add rd,x0,rs` 不需要进行选择操作。由于 `cpu_ooo` 的 `MOV_LOAD_STEER` 默认是开启状态，`i_rs1_addr_2` 已经指向 `rs`，因此 LD 会使用 `rs` 的常规查找机制，而通道 4 会修复由通道 2 负责处理的生产者问题。如果 `rs` 等于 `rd`，那么指令包内的检查仍然有效，LD 会等待移动操作完成。
 
-## Stalls
+对于带有 `rm = DYN` 的 FP 指令，分派会将当前的 `frm` 写入 RS 条目中。每个 CSR 指令都会将较晚的指令排除在分派之外，直到其 CSR 写操作和寄存器写回操作完成，因此这是按程序顺序的舍入模式。
 
-Dispatch stalls when a resource it needs is exhausted: the ROB, the target
-station, the LQ (loads, LR, AMOs), the SQ (stores, SC, `cbo.zero`, Zicbom), or
-the checkpoint pool (branches and jumps). ID registers whether an instruction
-needs an LQ or SQ entry (`needs_lq`, `needs_sq`, from the operand classifier).
-An illegal instruction, an FS=Off FP load or store among them, or a fetch fault
-needs neither, whatever its bytes decode as: it goes to INT_RS to raise its
-exception, so it never waits for a full queue. The external `i_hold` input
-(driven by early back-end recovery and the misaligned-access engine) blocks
-firing too. `o_status` gives each slot-1 resource its own flag, plus
-`slot2_block_*` flags for cycles where slot 2 alone holds the bundle, so the
-[counter aggregator](../../cpu_ooo/perf/perf_counter_aggregator.sv) can count
-those causes directly. The external hold has no flag of its own.
+## 停顿
 
-`o_stall` is `dispatch_valid && !bundle_fire_ok`: a valid bundle is blocked.
-`o_status.stall` has the same value and feeds the counters. With the decoded
-queue, the front end stalls on the queue's full flag, and a bundle leaves the
-queue only when it allocates.
+当分派操作需要的一个资源耗尽时，分派会停顿：资源包括 ROB、目标站、LQ（加载、LR、AMO）、SQ（存储、SC、`cbo.zero`、Zicbom），或者检查点池（分支和跳转）。ID 寄存器指示一条指令是否需要 LQ 或 SQ 条目（`needs_lq`、`needs_sq`，来自操作数分类器）。非法指令、存储操作或取指错误，这些情况都不需要处理，无论其字节码如何解码：这些异常会被发送到 INT_RS 以触发异常处理，因此不会等待队列已满的情况发生。外部 `i_hold` 输入（由早期后端恢复机制和错位访问引擎驱动）也会阻止指令包的触发。`o_status` 为每个槽 1 资源提供自己的标志，而 `slot2_block_*` 则用于标记那些只有槽 2 包含指令包的循环，这样 [计数器聚合器](../../cpu_ooo/perf/perf_counter_aggregator.sv) 就可以直接统计这些原因。外部持有机制本身没有独立的标志。
 
-Without the queue, pipeline control uses `o_stall` to stall the front end and
-replay the blocked ID packet, and there it must stay qualified by validity. A
-stall on resource status alone can make an instruction dispatch twice: X
-dispatches while another stall holds ID, and the next cycle ID still holds
-X's image, now invalid. If X's resource has filled by then, the unqualified
-stall replays X as valid, and X dispatches again once room returns. A
-resource-only term may drive the front-end hold, but the replay must use the
-qualified one, and registering the stall needs somewhere to keep the blocked
-packet, such as a one-entry ID-to-dispatch skid buffer.
+`o_stall` 等于 `dispatch_valid && !bundle_fire_ok`：一个有效的指令包被阻塞了。`o_status.stall` 具有相同的数值，并用于更新计数器。在解码后的队列中，前端会在队列已满的标志处停顿，而指令包只有在成功分配资源后才会离开队列。
 
-## RS routing
+如果没有队列，流水线控制会使用 `o_stall` 来停顿前端，并重新处理被阻塞的 ID 数据包，而在这种情况下，数据包的有效性必须得到保证。仅资源状态的停顿就可能导致一次分派被重复执行：一次分派发生在另一个停顿期间，而下一个周期中 ID 仍然持有 X 的副本，此时该副本已失效。如果此时 X 的资源已被占用，那么这次无条件的停顿会重新执行 X 的分派，直到有足够的空间可用为止。仅包含资源的术语可以驱动前端处理，但重放必须使用经过限定的资源，而停顿的寄存需要某个地方来保存被阻塞的数据包，例如一个单入口的 ID 到分派缓冲器。
 
-ID pre-decodes each instruction's station (`rs_type`); the
-[back-end overview](../README.md#reservation-station-routing) has the table.
-Dispatch emits one packet per station for each slot and sets
-`valid` only on the selected one. Plain FENCE has the MEM_RS class for
-admission. The wrapper discards that packet before station allocation
-because the ROB serializer handles the entire operation.
+## RS 路由
 
-JAL, WFI, MRET, SRET, DRET, and (with `VECTOR=1`) `VTOX`, `VTOF`,
-`VARITH_C`, `VARITH_M`, `VLOAD`, and `VSTORE` have no station (`rs_type == RS_NONE`) and
-allocate a ROB entry (plus a VMT entry for `VLOAD` and `VSTORE`). JAL is done at allocation, since its link
-address and target are known then. WFI and the xRETs are also done at
-allocation and wait at the ROB head in the serializing FSM (see "Serializing
-instructions" in the same overview, and in the
-[ROB](../reorder_buffer/README.md#serializing-instructions)).
+ID 会预先解码每条指令的站点（`rs_type`），[后端概述](../README.md#reservation-station-routing) 中存储了相关表格。分派系统为每个站点在每个时隙发送一个数据包，并且仅在选定的站点上设置 `valid`。普通的 FENCE 系统使用 MEM_RS 类来进行准入控制。在站点分配之前，包装器会丢弃该数据包，因为整个操作由 ROB 序列化器负责处理。
 
-`VARITH_F` uses FP_RS to capture the f-register scalar, including dependencies
-on older FP writes. It has no scalar destination; its completion value carries
-the operand through the ROB into the committed vector queue.
+JAL、WFI、MRET、SRET、DRET 以及（`VECTOR=1` 的情况下）`VTOX`、`VTOF`、`VARITH_C`、`VARITH_M`、`VLOAD` 和 `VSTORE` 没有站点（`rs_type == RS_NONE`），并且会分配一个 ROB 条目（以及用于 `VLOAD` 和 `VSTORE` 的 VMT 条目）。JAL 在分配时就已经完成，因为其链接地址和目标在那时已经确定。 WFI 和 xRETs 也是在分配阶段完成的，之后会等待在序列化 FSM 的 ROB 头部（参见同一概述中的“序列化指令”，以及 [ROB](../reorder_buffer/README.md#serializing-instructions) 部分）。
 
-For a fetch-fault pseudo-op, dispatch clears the JAL, JALR, FENCE, FENCE.I,
-WFI, and xRET class bits in the ROB request. The faulting page's bytes can
-decode as any of them, and a done-at-allocation class would let the entry
-retire before its fault arrived.
+`VARITH_F` 使用 FP_RS 来捕获 f-寄存器的标量值，包括对较早的 FP 写操作的依赖关系。它没有标量目的地，其完成值会将操作数通过 ROB 传输到已提交的向量队列中。
 
-## PC-derived immediates
+对于取指错误伪操作，分派会清除 ROB 请求中的 JAL、JALR、FENCE、FENCE.I、WFI 和 xRET 类位。导致错误的页面的字节可以解析为其中的任何一个，而“在分配时完成”类则允许条目在错误发生之前就退休了。
 
-The RS immediate word carries values ID precomputes from the PC, so the ALU
-never needs the PC:
+## 基于 PC 的即时操作
 
-| Instruction | `imm` carries |
+RS 即时字携带的值 ID 是从 PC 预先计算得出的，因此 ALU 永远不需要使用 PC：
+
+| 指令 | `imm` 进位 |
 |-------------|---------------|
-| Conditional branch | `branch_target_precomputed`, the taken target |
-| AUIPC | PC + U-immediate |
-| JALR | The link address; the 12-bit offset travels in `jalr_imm` |
-| Fetch-fault pseudo-op | The xtval: the PC, or PC + 2 when only the second halfword of a page-straddling instruction faulted |
+| 条件分支 | `branch_target_precomputed`，被夺取的目标 |
+| AUIPC | PC + U-立即 |
+| JALR | 链接地址，12 位偏移量通过 `jalr_imm` 进行传输 |
+| 取指异常伪操作 | xtval：PC，或者当仅有一个页面跨接指令的后半字出现故障时，为 PC + 2。 |
 
-`jalr_imm` holds the I-immediate bits of every instruction. `fp_shim` reads the
-half-precision format of an FP operation from it
-(`riscv_pkg::FpHalfFmtBit`).
+`jalr_imm` 保存了每条指令的 I-immediate 位。`fp_shim` 从中读取浮点运算的半精度格式（`riscv_pkg::FpHalfFmtBit`）。
 
-A conditional branch also gets `predicted_target_ok`: ID's comparison of its
-target with the prediction, from the same source as `predicted_target` (PD's
-target after a taken PD redirect, otherwise the RAS if it predicted, else the
-BTB). Branch resolution checks this one bit instead of comparing addresses,
-and a simulation check compares it with the full comparison for every
-dispatched conditional branch predicted taken. JALR compares its computed
-target with `predicted_target` at execute.
+条件分支也会得到 `predicted_target_ok`：其目标与预测的对比，该预测来自与 `predicted_target` 相同的来源（如果预测了 PD 目标，则为 PD 的目标，否则为 RAS，如果预测了 BTB，则为 BTB）。分支解析会检查这一位，而不是比较地址，而仿真检查则会对每个分派的条件分支预测是否成功进行完整的比较。JALR 在执行时会将其计算出的目标与 `predicted_target` 进行比较。
 
-The INT station keeps `pc`, `link_addr`, and `predicted_target` in a
-ROB-tag-indexed side RAM for branch resolution and early recovery (see the
-[reservation station](../reservation_station/README.md)). The ROB request
-carries its own copies of the PC, link address, and targets for commit-time
-recovery and predictor training.
+INT 站将 `pc`、`link_addr` 和 `predicted_target` 保存在 ROB 标签索引的辅助 RAM 中，用于分支解析和早期恢复（参见 [预留站](../reservation_station/README.md)）。ROB 请求携带其自身的 PC、链接地址和目标，以便在进行提交时恢复数据并进行预测器训练。
 
-## Verification
+<a id="verification"></a>
 
-The `dispatch` cocotb target covers stalls, station routing, source
-resolution and renaming, two-slot bundles, checkpoints, immediates, and
-rounding modes. A stalled integer pair retries across the tag wrap. Both
-station packets and the registered repair requests are checked against the
-last writer of each source in program order. Two more pairs check that the
-second instruction waits for the first only on a register of the same file.
-The `dispatch_admission` formal target checks the bundle admission equations
-with `SLOT2_VALID_FROM_BUNDLE` off and on.
+## 验证
 
-See the [test runner](../../../../../../tests/README.md) for commands and the
-[formal guide](../../../../../../formal/README.md) for proof scope and assumptions.
+`dispatch` cocotb 目标涵盖了停顿、指令包路由、源地址解析与重命名、双槽指令包、检查点、立即执行指令以及舍入模式。一个停顿的整数对会在标签循环时重新尝试执行。无论是站点数据包还是已经寄存的维修请求，都会按照程序顺序，与每个源文件的最后写入者进行比对。还有两对比较，用于确保第二条指令仅在同一文件中的某个寄存器中等待第一条指令的完成。 `dispatch_admission` 形式验证对指令包进行验证，同时关闭和开启 `SLOT2_VALID_FROM_BUNDLE`。
 
-The decoded queue carries one instruction-only restart check beside its
-control shadow. It includes the fetch-fault and illegal-instruction overrides.
-`QUEUED_RESTART_CHECK` uses this registered bit; direct dispatch computes the
-check locally. The vill and arithmetic-legality classes use the existing
-registered operation, with the fault overrides applied after classification.
-The current `vtype`, arithmetic legality and `vstart` still qualify the classes
-at dispatch. Queue bypass, stalls and pops move the restart check with the
-instruction, so dispatch and allocation retain their existing cycles.
+有关命令的详细信息，请参阅 [测试运行器](../../../../../../tests/README.md)，有关证明范围与假设的信息，请参阅 [形式验证指南](../../../../../../formal/README.md)。
+
+分派队列在其控制阴影旁边携带一条仅包含重新启动检查的指令。它包含了取指错误和非法指令的覆盖信息。`QUEUED_RESTART_CHECK` 使用这个已寄存位，直接分派会在本地计算该检查。 vill 和算术合法性类使用现有的已寄存操作，在分类后应用故障覆盖。当前的 `vtype`、算术合法性和 `vstart` 在分派时仍然对类进行限定。旁路、停顿和弹出操作会将重新启动检查与指令相结合，因此分派和分配仍然保持原有的循环。

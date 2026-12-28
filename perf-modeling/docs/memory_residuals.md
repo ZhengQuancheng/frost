@@ -1,142 +1,80 @@
-# Memory residual audit
+# 内存剩余审计
 
-The [archived DDR profile evaluation](../results/measured_ddr_profile/evaluation.json)
-uses the sources and data at `38bcbab5f`. The later hashed L2 index changed
-the `faas_cold` eviction counts and the RTL alignment record, and changed
-the model and residual-study source hashes. The archived CoreMark and VCU118
-cycle and throughput results still apply to their recorded configurations.
+[归档的 DDR 性能评估](../results/measured_ddr_profile/evaluation.json) 使用 `38bcbab5f` 处的源数据和信息。后来哈希化的 L2 索引改变了 `faas_cold` 处的逐出计数和 RTL 对齐记录，并改变了模型和残差研究的源哈希值。存档的 CoreMark 和 VCU118 的循环性能及吞吐量结果仍然适用于其记录的配置。
 
-Stream look-ahead hints, the recall controller, the coherent home, full-line
-stores, and the experimental DDR and DMA mechanisms are opt-in. The coherent
-home requires the recall controller. Store look-ahead is enabled by default
-and can lend a load endpoint to a younger record.
+流式预取提示、回取控制器、连贯的归属节点、全线存储，以及实验性的 DDR 和 DMA 机制都是可选的。连贯的归属节点需要回取控制器。存储预取默认是启用的，它可以为较晚的记录提供加载端点。
 
-## Copy throughput on VCU118
+## VCU118 的复制吞吐量
 
-On `vcu118_sync10i` the CPU runs at 200 MHz and the home at 100 MHz. A
-64-byte copied line moves 128 bytes.
+在 `vcu118_sync10i` 上，CPU 的运行频率为 200 MHz，归属节点的运行频率为 100 MHz。复制的 64 字节行会移动 128 字节的数据。
 
-- Hardware `memcpy` measures 172.3 MB/s (148.58 cycles/line). The scalar
-  integer-copy sibling measures 171.5 MB/s (149.27 cycles/line).
-- With the restored default configuration, the model predicts 94.1 MB/s
-  (-45.36%).
-- With stream hints, recalls, and the coherent home at 148-cycle DDR read
-  and write latency, the model predicts 139.70 MB/s (-18.92%). This is
-  183.26 cycles/line, or 34.678 excess cycles/line. The archived model
-  counters record 383 dirty L2 evictions, 383 clean recall allocations,
-  and 383 completed L2 writebacks.
+- 硬件 `memcpy` 的吞吐量为 172.3 MB/s（每线 148.58 次循环）。其标量整数复制版本的吞吐量为 171.5 MB/s（每线 149.27 次循环）。
+- 在恢复默认配置后，模型的预测速度为 94.1 MB/s，低于默认值 45.36%。
+- 通过流提示、回显功能，以及具有 148 周期读写延迟的连贯归属节点，该模型预测得分为 139.70 MB/s（-18.92%）。这相当于每线路 183.26 个周期，或每线路多出 34.678 个周期。该归档模型计数器记录了 383 次脏的 L2 逐出操作、383 次干净的写回分配，以及 383 次完成的 L2 写回操作。
 
-### Measurement-derived DDR read and write inputs
+### 基于测量的 DDR 读写输入
 
-The [opt-in profile](../configs/vcu118_sync10i_measured_ddr.json) uses 115
-CPU cycles for reads and 81 for writes. It retains the stream hints,
-recalls, coherent home, ten-cycle lookup interval, and two-cycle room
-sampling delay used in the 148-cycle comparison.
+[自愿参与档案](../configs/vcu118_sync10i_measured_ddr.json) 在读取时消耗 115 个 CPU 周期，在写入时消耗 81 个 CPU 周期。它保留了在 148 个周期的比较中使用的流提示、回叫、连贯归属节点、十周期查找间隔以及两周期采样延迟。
 
-The VCU118 `stride_128` run covers 1,108 MB of buffer per second (23.10 CPU
-cycles per access), with 3,320 DTLB misses for 2,097,152 loads. The
-Little's-Law estimate of a 115-cycle read input assumes seven active L1D
-load endpoints and negligible prefetch, writeback, and translation effects.
-At 148 cycles, the opt-in model predicts 918.7 MB/s (-17.08%). At 115 cycles
-with the new write input, it predicts 1,107.1 MB/s (-0.08%).
+VCU118 的 `stride_128` 运行过程中，每秒加载 1,108 MB 的数据（每次访问需要 23.10 个 CPU 周期），在 2,097,152 次加载操作中出现了 3,320 次 DTLB 未命中。根据 Little's-Law 模型估算的 115 个周期读取输入过程，假设有七个活跃的 L1D 加载端点，并且预取、写回和转换等操作的影响可以忽略不计。在 148 个周期时，opt-in 模型预测得率为 918.7 MB/s（-17.08%）。在采用新的写入输入方式、在 115 个周期时，预测得率达到了 1,107.1 MB/s（-0.08%）。
 
-The X3 `copy_pair/chase_dram` and `copy_pair/read_dirty` windows give
-median counter intervals of 53.00984 and 33.97302 cycles. Subtracting the
-RTL control offsets of 12 and 5 gives read and write parameter estimates
-of 41.00984 and 28.97302 cycles. Their ratio of 0.70649 gives
-`round(115 * 0.70649) = 81` for the VCU118 write input.
-[`service_calibration.json`](../results/x3_copy_pair/service_calibration.json)
-records the counter and control values.
+X3 的 `copy_pair/chase_dram` 和 `copy_pair/read_dirty` 窗口分别给出了 53.00984 和 33.97302 个周期的中值计数间隔。减去 12 和 5 的 RTL 控制偏移量后，得到读写参数估计值分别为 41.00984 和 28.97302 个周期。它们的比值 0.70649 即为 VCU118 的写输入的 `round(115 * 0.70649) = 81` 值。 [`service_calibration.json`](../results/x3_copy_pair/service_calibration.json) 记录了计数器和控制值。
 
-Changing the two DDR inputs moves `memcpy` to 162.27 MB/s (-5.82%), or
-157.76 cycles/line. The difference of 25.494 cycles/line leaves 9.184 of
-the original 34.678 excess cycles/line.
+改变两个 DDR 输入后，`memcpy` 的值变为 162.27 MB/s（-5.82%），即每线的循环次数减少为 157.76 次。这相当于每线循环次数减少了 25.494 次，因此剩余的循环次数占原始总量的 34.678 次，即减少了 9.184 次。
 
-### Remaining copy error and scheduling evidence
+### 剩余副本错误与调度证据
 
-The remaining 9.184 cycles/line are unassigned. The fixed-latency RTL
-controls at `699b7068` identify home and L1D scheduling as possible
-contributors.
+剩余的 9.184 个缓存行尚未分配。在 `699b7068` 处的固定延迟 RTL 控制表明，归属节点和 L1D 调度可能是导致该问题的原因。
 
-- The modeled `copy_steady_h2` takes 25.77 more cycles/line at L80
-  (+18.39%) and 24.30 more at L160 (+11.87%). At L80, `read_steady_h2`
-  takes 15.60% more cycles than RTL. At L160, the modeled L2 prefetch fill
-  share is 96.9% for the read stream and 1.5% for the copy stream.
-- The [L160 schedule probe](../results/l1d_lookahead_r3/schedule_L160_copy.json)
-  shows primary grants forwarding one to seven home cycles before the L2
-  finishes its array update. The model holds primary grants until the update.
-  The probe also shows home writeback taking 14–42 edges from W to WA in
-  parallel with fill forwarding.
-- For 16,384 destination sectors, the model allocates 19,785 store records at
-  L80 and 17,728 at L160. Nominal controller service totals equal 81.4% and
-  58.2% of those respective model windows. These totals can count overlapping
-  work. The RTL probe reports scheduling events separately.
-- The VCU118 model schedules L1D endpoint release eight CPU cycles after
-  installation. The historical L160 RTL probe observed two home edges from
-  C to U and six to eight from L1D installation to U.
+- 在 L80 时，建模的 `copy_steady_h2` 每缓存行需要多花费 25.77 个周期，增幅为+18.39%，在 L160 时，需要多花费 24.30 个周期，增幅为+11.87%。在 L80 时，`read_steady_h2` 的循环次数比 RTL 多 15.60%。在 L160 时，建模的 L2 预取填充比例在读取流中为 96.9%，在复制流中为 1.5%。
+- [L160 调度探测](../results/l1d_lookahead_r3/schedule_L160_copy.json) 显示，在 L2 完成数组更新之前，转发会先进行一次到七次的对归属节点的写回操作。该模型会持续进行对归属节点的写回操作，直到更新完成。探测还显示，在对归属节点的写回过程中，有 14 到 42 个边缘从 W 并行传输到 WA。
+- 对于 16,384 个目标扇区，该模型在 L80 位置分配了 19,785 条存储记录，在 L160 位置分配了 17,728 条存储记录。这些存储记录的名义总数分别占相应模型窗口的 81.4%和 58.2%。这些总数可以包含重叠的工作。RTL 探测则分别报告了调度事件。
+- VCU118 模型在安装后八个 CPU 周期内安排 L1D 端点的释放。历史上的 L160 RTL 探测观察到从 C 到 U 有两个归属节点边缘，从 L1D 安装到 U 有六到八个归属节点边缘。
 
-### Controls on possible copy effects
+### 对可能的复制行为的控制
 
-| Candidate mechanism | Measured or modeled effect | Scope |
+| 候选机制 | 测量或模拟的效果 | 范围 |
 |---|---|---|
-| DDR4 row hits and row conflicts | X3 `row_conflicts - row_hits = 4.459` c/hop; shifting copy placement (`copy_offset_h2` vs `copy_steady_h2`) moves `RdLat` by `-0.87` c and slows copy by `+0.34` c/l; `Ddr4Service` row modeling alone slows `memcpy` by **`+3.70` c/l**. | Opposite sign in this experiment |
-| DDR4 bank parallelism and R/W turnaround | The X3 one-bank penalty is 1.022 cycles/load. The interpolated fixed-latency RTL control gives 0.680 cycles/load, leaving an estimated 0.342 cycles/load beyond that control; `read_dirty` slows reads `+7.49` c/l; `Ddr4Service` turnaround gives **`0.00` c/l** speedup on `memcpy`. | Small or opposite-sign effect in these controls |
-| DDR4 refresh cadence | X3 sampled tail above `mode + 20` is `2.209%` (`tRFC / tREFI = 4.49%`); `Ddr4Service` refresh slows `memcpy` by **`+2.66` c/l**. | Opposite sign in this experiment |
-| Periodic DMA prefetch pause | Periodic DMA raises cycle counts by 1.06% for X3 `copy_dmap_h2` and 8.28% for `read_dmap_h2`. | Opposite sign in this experiment |
-| Full-line `GetMZero` / `PREFETCH_PORT` / destination page edges | The historical `699b7068` protocol predates `GetMZero` and `PREFETCH_PORT`. Its 4 KiB page stop matches the model. On the newer `cf4736435` window, replay has 914 destination reads at retirement and RTL has 530, with 1,024 source reads in each. The model accepts one more destination read while draining. The region counts leave prefetch causes unmeasured. Replaying the recorded instructions removes 2,342 of 49,567 excess cycles (4.72%). | Separate revisions and windows |
-| Loop shape / `libc` vs `int-copy` / priming | `172.3` vs `171.5 MB/s` is only **`0.69` c/l (2.00%)**; random 50% dirty (`185.4–187.5` c/l), `+64B` offset (`188.1` c/l), and 8-load/8-store (`191.8` c/l) are all slower than `183.26` c/l. | Small or opposite-sign effect in these controls |
+| DDR4 行冲突与行冲突 | X3 `row_conflicts - row_hits = 4.459` 移动，复制位置的移动（`copy_offset_h2` 与 `copy_steady_h2` 之间的切换）会使 `RdLat` 移动 `-0.87` 单位，并将复制速度降低 `+0.34` 单位/秒，仅 `Ddr4Service` 行的建模操作会使 `memcpy` 的速度降低 **`+3.70` 计算机体系结构** 单位。 | 本实验中的相反符号 |
+| DDR4 组并行性及读写周转时间 | X3 单银行加载的惩罚为 1.022 个周期/加载。经过插值得到的固定延迟 RTL 控制方式为 0.680 个周期/加载，这意味着超出该控制方式的加载过程大约需要 0.342 个周期/加载，`read_dirty` 能减缓读取操作的速度，为 `+7.49` 个周期/加载，`Ddr4Service` 的周转时间使得 **`0.00` 计算机体系结构** 在 `memcpy` 上的运行速度有所提升。 | 这些控制中的小效应或相反符号效应 |
+| DDR4 刷新频率 | X3 采样后的尾部高于 `mode + 20` 时，其值为 `2.209%`（`tRFC / tREFI = 4.49%`），`Ddr4Service` 的刷新速度比 `memcpy` 慢 **`+2.66` 计算机体系结构**。 | 本实验中的相反符号 |
+| 周期性 DMA 预取暂停 | 周期性 DMA 操作使 X3 `copy_dmap_h2` 的周期计数增加了 1.06%，而 `read_dmap_h2` 则增加了 8.28%。 | 本实验中的相反符号 |
+| 全线 `GetMZero` / `PREFETCH_PORT` / 目标页面边缘 | 历史上的 `699b7068` 协议比 `GetMZero` 和 `PREFETCH_PORT` 更早出现。其 4 KiB 的页面停止功能与当前模型相匹配。在较新的 `cf4736435` 窗口中，指令退休时的目标读取次数为 914 次，RTL 时的目标读取次数为 530 次，而每个源读取次数为 1,024 次。该模型在指令退休时还能接受一次目标读取，同时还会继续消耗资源。该区域的预取操作导致了未测量的结果。重新播放录制的指令后，消除了 49,567 个周期中的 2,342 个多余周期（占 4.72%）。 | 单独修订和发布窗口 |
+| 循环形状 / `libc` 与 `int-copy` 的对比 / 启动过程 | `172.3` 与 `171.5 MB/s` 的性能仅相当于 **`0.69` 成本/长度 (2.00%)**，随机出现的 50%的存储负载（`185.4–187.5` 存储负载）、`+64B` 的偏移量（`188.1` 存储负载），以及 8 次加载/8 次存储操作（`191.8` 存储负载）都比 `183.26` 的存储负载要慢。 | 这些控制中的小效应或相反符号效应 |
 
-## Periodic DMA
+## 周期性直接内存访问
 
-The [X3 capture](../results/x3_copy_pair/README.md) gives cycle increases of
-8.28% for `read_dmap_h2`, 8.20% for `read_dmap_h1`, and 1.06% for
-`copy_dmap_h2`. These comparisons combine contention, cache effects,
-prefetch pause, and interrupts. The median ratios of pause counts to timed
-cycles range from 8.68% to 9.46%. The pause counter includes work outside
-the timed interval.
+[X3 捕获](../results/x3_copy_pair/README.md) 使得 `read_dmap_h2` 的循环次数增加 8.28%，`read_dmap_h1` 增加 8.20%，`copy_dmap_h2` 增加 1.06%。这些比较涵盖了争用、缓存效应、预取暂停以及中断等因素。暂停次数与计时循环次数的中位数比例在 8.68%到 9.46%之间。暂停计数器包含了超出定时间隔的工作内容。
 
-The firmware deadline-to-resume bound has a 0.165% median across periodic
-windows and a 0.219% maximum per-kernel median. Qualification requires the
-sum of the bounds to be below 0.5% of each window and at most 0.4% of
-`interrupts × 131072` cycles. The second limit averages across the
-interrupts in that window.
+固件恢复截止时间的上限中位数为 0.165%，每个周期窗口内的最大值中位数为 0.219%。资格要求这些上限之和低于每个周期窗口的 0.5%，且总计不超过 `interrupts × 131072` 周期的 0.4%。第二个限制是在该周期内的中断平均情况。
 
-The opt-in `CoherentDma` adapter represents the seven-quiet-edge prefetch
-pause and mandatory absent-sector probes. It predicts +0.43% and -0.10%
-periodic-read cycle changes for the two halves against measured increases
-of 8.20% and 8.28%. The first copy half predicts 26.52 pause cycles per
-accepted request against 97.78 measured. Use disjoint CPU and DMA buffers.
+可选的 `CoherentDma` 适配器代表了七次安静边缘预取暂停以及强制性的缺失扇区探测。它预测，相对于测量到的 8.20%和 8.28%的增长，两半部分的周期性读取周期将分别变化+0.43%和-0.10%。第一份副本预测每个被接受的请求会有 26.52 个暂停周期，而实际测量值为 97.78 个。使用不相交的 CPU 和 DMA 缓冲区。
 
-## DDR4 service controls
+## DDR4 服务控制
 
-The [X3 service calibration](../results/x3_copy_pair/service_calibration.json)
-compares derived service parameters and captures of row, bank, direction,
-and refresh effects.
+[X3 服务校准](../results/x3_copy_pair/service_calibration.json) 比较派生服务参数以及行、银行、方向和刷新效果的相关信息。
 
-| Observable | X3 capture or derived target | `Ddr4Service` model | Comparison |
+| 可观测的 | X3 目标或衍生目标 | `Ddr4Service` 模型 | 比较 |
 |---|---:|---:|---|
-| Read / write parameter estimates | 41.010 / 28.973 cycles | 41.717 / 29.635 | +0.707 / +0.662 cycles (model minus target) |
-| Row-conflict contrast | 4.459 cycles/hop | 6.299 cycles/hop | Row modeling adds 3.70 cycles per copied line |
-| One-bank vs seven-bank contrast | 1.022 cycles/load | 0.000 cycles/load | 0.342 cycles/load above the interpolated fixed-latency control |
-| Bus direction turnaround | `read_dirty` adds 7.49 cycles/load | 0.00 cycles/line in modeled `memcpy` | Different workloads |
-| Sampled refresh tail above mode + 20 | 2.209% | Unsupported in the model | Refresh modeling adds 2.66 cycles per copied line |
+| 读写参数估计值 | 41.010 / 28.973 周期 | 41.717 / 29.635 | +0.707 / +0.662 周期（模型与目标之差） |
+| 行冲突对比 | 4.459 循环/跳变 | 6.299 循环/跳变 | 行建模在每条复制行上增加了 3.70 个周期 |
+| 单银行与七银行对比 | 1.022 次加载/周期 | 0.000 周期/加载 | 加载量为 0.342 个周期，高于插值得到的固定延迟控制值 |
+| 总线方向反转 | `read_dirty` 加载时增加 7.49 个周期 | 0.00 周期/行，适用于建模的 `memcpy` | 不同的工作负载 |
+| 采样刷新值高于模式值 + 20 | 2.209% | 在模型中不受支持 | 刷新建模在每条复制行上增加了 2.66 个周期 |
 
-The [DDR4 service experiment](../configs/ddr4_service_experiment.json)
-exceeds the half-cycle parameter gates. Its one-bank contrast is zero and
-its model omits full command scheduling and refresh postponement.
+[DDR4 服务实验](../configs/ddr4_service_experiment.json) 超过了半周期参数门限。它的单库对比度为零，且其模型忽略了完整的命令调度和刷新延迟处理。
 
-## Evaluation of `configs/vcu118_sync10i_measured_ddr.json`
+## `configs/vcu118_sync10i_measured_ddr.json` 的评估
 
-### Published `vcu118_sync10i` budgets
+### 发布 `vcu118_sync10i` 预算
 
-This evaluation adds five percentage points to the absolute residuals
-of the restored default [board study](../results/vcu118_sync10i/residual_study.json).
+此次评估使恢复后的默认值 [小组讨论](../results/vcu118_sync10i/residual_study.json) 的绝对残差增加了五个百分点。
 
-| Benchmark | Unit | Board | Restored default | Opt-in (`148/148`) | Opt-in `measured_ddr` (`115/81`) | Residual | Ceiling | Budget | <=10% |
+| 基准测试 | 单位 | 开发板 | 恢复默认设置 | 选择加入（`148/148`） | 选择式加入 `measured_ddr` (`115/81`) | 残余 | 天花板 | 预算 | <=10% |
 |---|---|---:|---:|---:|---:|---:|---:|:---:|:---:|
 | `sequential_read` | MB/s | 132.2 | 129.7 (-1.93%) | 126.1 (-4.60%) | **137.8** | **+4.22%** | 6.93% | **PASS** | **PASS** |
 | `stride_16` | MB/s | 209.4 | 249.9 (+19.34%) | 192.2 (-8.23%) | **207.0** | **-1.12%** | 24.34% | **PASS** | **PASS** |
-| `stride_32` | MB/s | 327.5 | 462.3 (+41.16%) | 266.4 (-18.64%) | **280.6** | **-14.32%** | 46.16% | **PASS** | FAIL |
+| `stride_32` | MB/s | 327.5 | 462.3 (+41.16%) | 266.4 (-18.64%) | **280.6** | **-14.32%** | 46.16% | **PASS** | 失败 |
 | `stride_64` | MB/s | 518.1 | 524.2 (+1.18%) | 429.6 (-17.08%) | **505.1** | **-2.52%** | 6.18% | **PASS** | **PASS** |
 | `stride_128` | MB/s | 1108.0 | 868.2 (-21.64%) | 918.7 (-17.08%) | **1107.1** | **-0.08%** | 26.64% | **PASS** | **PASS** |
 | `sequential_write` | MB/s | 97.7 | 100.5 (+2.90%) | 65.3 (-33.20%) | **95.9** | **-1.86%** | 7.90% | **PASS** | **PASS** |
@@ -145,22 +83,13 @@ of the restored default [board study](../results/vcu118_sync10i/residual_study.j
 | `dram_chase` | ns/ld | 818.6 | 820.2 (+0.20%) | 880.2 (+7.53%) | **720.2** | **-12.02%** | 5.20% | **FAIL** | **FAIL** |
 | `l2_chain` | ns/ld | 181.9 | 182.0 (+0.07%) | 184.5 (+1.44%) | **184.0** | **+1.15%** | 5.07% | **PASS** | **PASS** |
 
-Changing the opt-in input from 148/148 to 115/81 reduces `dram_chase`
-from 880.22 to 720.18 ns per load, a 160.04 ns change (32.01 CPU cycles).
-The new result is 98.42 ns per load below the board (19.68 CPU cycles,
-12.02%, beyond the 5.20% ceiling). Unmodeled address translation is one
-possible contributor. It would take 36.5 additional cycles per DTLB miss
-to account for the full difference at the observed miss rate.
+将 opt-in 输入从 148/148 改为 115/81 后，`dram_chase` 从每加载 880.22 纳秒降低到 720.18 纳秒，减少了 160.04 纳秒（相当于 32.01 个 CPU 周期）。新的结果每加载 98.42 纳秒，低于主板的标准（19.68 个 CPU 周期，占 12.02%，超过了 5.20%的上限）。未命中是一种可能的成因。在观察到的未命中率下，每发生一次 DTLB 未命中，需要额外花费 36.5 个周期来弥补这一差异。
 
-### Historical `699b7068` RTL comparisons
+### 历史性的 `699b7068` RTL 对比
 
-On the constant-DDR `699b7068` RTL suite (`lookahead_validation.py`), the ten
-controls test the opt-in structural mechanisms (`CoherentHome` +
-recall/look-ahead L1D) under the historical symmetric RTL stub (`latency + 24`,
-i.e., `104/104` and `184/184` read/write cycles — not physical `115/81`
-latencies against a symmetric stub):
+在恒定 DDR `699b7068` 的 RTL 套件 `lookahead_validation.py` 中，这十个控制项测试了可选结构机制 `CoherentHome` 以及回退/预取 L1D 功能。这些测试是在历史对称的 RTL 原型 `latency + 24` 下进行的，即 `104/104` 和 `184/184` 的读写周期——并非针对对称原型的物理 `115/81` 延迟测试：
 
-| Kernel | DDR input | RTL cycles | Model cycles | Excess c/unit | Residual | Gate (<=5%) |
+| 内核 | DDR 输入 | RTL 周期 | 模型周期 | 单位过剩 | 残余 | 门限（<=5%） |
 |---|---:|---:|---:|---:|---:|:---:|
 | `copy_steady_h2` | 80 | 1,147,695 | 1,358,767 | +25.77 | +18.39% | **FAIL** |
 | `read_steady_h2` | 80 | 725,120 | 838,273 | +13.81 | +15.60% | **FAIL** |
@@ -173,31 +102,10 @@ latencies against a symmetric stub):
 | `chase_l2` | 160 | 109,479 | 110,375 | +0.44 | +0.82% | **PASS** |
 | `chase_dram` | 160 | 435,826 | 448,530 | +6.20 | +2.91% | **PASS** |
 
-## Disposition and archive references
+## 整理与归档参考
 
-- **Accuracy limits.** The `dram_chase` budget and the historical
-  `copy_steady_h2` and L80 `read_steady_h2` comparisons remain outside
-  their recorded tolerances.
-- **Opt-in mechanisms**: selectable via configuration files
-  ([`vcu118_sync10i_measured_ddr.json`](../configs/vcu118_sync10i_measured_ddr.json),
-  [`l1d_full_line_experiment.json`](../configs/l1d_full_line_experiment.json),
-  [`ddr4_service_experiment.json`](../configs/ddr4_service_experiment.json)) and
-  explicit `ModelConfig` switches (`l1d_lookahead_hints`,
-  `l1d_recall_controller`, `l2_coherent_home` [which requires
-  `l1d_recall_controller=true`], `l2_lookup_interval_cycles`,
-  `l2_prefetch_room_delay_cycles`, `l1d_full_line_stores`, `ddr.controller`,
-  `ddr.write_latency_cycles`).
-- **Evaluation sources.** Use `38bcbab5f` with
-  [`tools/measured_ddr_evaluation.py`](../tools/measured_ddr_evaluation.py)
-  to match the archived
-  [evaluation fingerprints](../results/measured_ddr_profile/evaluation.json).
-  The current automated checks in `tests/test_perf_measured_ddr.py` compare
-  board predictions against tolerances.
+- **精度限制。** `dram_chase` 预算、历史 `copy_steady_h2` 对比和 L80 `read_steady_h2` 对比仍超出记录的容差范围。
+- **自愿参与机制**: 可通过配置文件（[`vcu118_sync10i_measured_ddr.json`](../configs/vcu118_sync10i_measured_ddr.json)、[`l1d_full_line_experiment.json`](../configs/l1d_full_line_experiment.json)、[`ddr4_service_experiment.json`](../configs/ddr4_service_experiment.json)）以及明确的 `ModelConfig` 开关（`l1d_lookahead_hints`、`l1d_recall_controller`、`l2_coherent_home` [需要 `l1d_recall_controller=true`]、`l2_lookup_interval_cycles`、`l2_prefetch_room_delay_cycles`、`l1d_full_line_stores`、`ddr.controller`、`ddr.write_latency_cycles`）进行选择。
+- **评估来源。** 使用 `38bcbab5f` 与 [`tools/measured_ddr_evaluation.py`](../tools/measured_ddr_evaluation.py) 来匹配存档中的 [评估指纹](../results/measured_ddr_profile/evaluation.json)。当前在 `tests/test_perf_measured_ddr.py` 中进行的自动化检查会将板卡预测结果与允许的容差进行比较。
 
-- **Archived round audits**:
-  [R6](memory_residuals_round6.md),
-  [R5](memory_residuals_round5.md),
-  [R4](memory_residuals_round4.md),
-  [R3](memory_residuals_round3.md),
-  [R2](memory_residuals_round2.md),
-  [R1](memory_residuals_round1.md).
+- **已归档的审计报告**: [R6](memory_residuals_round6.md), [R5](memory_residuals_round5.md), [R4](memory_residuals_round4.md), [R3](memory_residuals_round3.md), [R2](memory_residuals_round2.md), [R1](memory_residuals_round1.md).

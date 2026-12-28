@@ -208,7 +208,7 @@ def test_sysfs_attributes_are_documented() -> None:
     source = DRIVER_SOURCE.read_text()
     attrs = set(re.findall(r"&dev_attr_(\w+)\.attr,", source))
     readme = (DRIVER_DIR / "README.md").read_text()
-    table = readme.split("| Attribute | Contents |", 1)[1].split("\n\n", 1)[0]
+    table = readme.split("| 属性 | 内容 |", 1)[1].split("\n\n", 1)[0]
     documented = {
         name
         for row in table.splitlines()

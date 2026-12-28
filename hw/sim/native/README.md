@@ -1,200 +1,37 @@
-# Native RTL Simulation
+# 原生 RTL 仿真
 
-`hw/sim/native` compiles the full `frost` SystemVerilog SoC from
-[`hw/rtl/frost.f`](../../rtl/frost.f) into a standalone C++ Verilator executable
-(`frost-native`) with no Python or VPI layer in the simulation loop.
+`hw/sim/native` 将完整的 `frost` SystemVerilog SoC 从 [`hw/rtl/frost.f`](../../rtl/frost.f) 编译成独立的 C++ Verilator 可执行文件（`frost-native`），且仿真循环中不包含 Python 或 VPI 层。
 
-`frost-native` instantiates `frost` with the default parameters of
-[`tests/Makefile`](../../../tests/Makefile): the two-wide out-of-order RV64GCB
-processor, instruction and data MMUs, L0 load-queue cache, coherent L1
-instruction and data caches, shared L2 coherence home, 256 KiB of on-chip BRAM,
-behavioral AXI memory model, UART, CLINT timer, APLIC and IMSIC interrupt
-controllers, memory error unit, and 10 Gigabit Ethernet subsystem.
-[`main.cpp`](main.cpp) initializes the idle ports and reset synchronizers to
-match `prepare_program_start` in
-[`verif/cocotb_tests/test_real_program.py`](../../../verif/cocotb_tests/test_real_program.py),
-loads the compiled `sw.mem`, `sw64.mem`, and `sw_ddr.mem` images at time zero
-through the RTL `$readmemh` blocks, drives the clocks and cold-reset sequence,
-and writes UART bytes to standard output as the CPU produces them.
+`frost-native` 以 [`tests/Makefile`](../../../tests/Makefile) 的默认参数实例化 `frost`：双发射无序的 RV64GCB 处理器、指令和数据 MMU、L0 加载-队列缓存、一致性 L1 指令和数据缓存、共享的 L2 归属节点、256 KiB 的片上 BRAM、行为级 AXI 内存模型、UART、CLINT 定时器、APLIC 和 IMSIC 中断控制器，内存错误单元，以及万兆以太网子系统。 [`main.cpp`](main.cpp) 将空闲端口和复位同步器初始化为与 [`verif/cocotb_tests/test_real_program.py`](../../../verif/cocotb_tests/test_real_program.py) 中的 `prepare_program_start` 匹配，在时间零点通过 RTL `$readmemh` 模块加载编译好的 `sw.mem`、`sw64.mem` 和 `sw_ddr.mem` 镜像，驱动时钟和冷复位序列，并将 UART 字节写入标准输出，由 CPU 负责生成这些字节。
 
-[`frost_native.vlt`](frost_native.vlt) exposes only the internal signals that
-[`main.cpp`](main.cpp) accesses: the CPU UART write strobe and byte, three
-reset-synchronizer registers, the reorder buffer's retirement-log file
-descriptor, NIC access and reset signals, four read-only activity signals for `--stats`, and two read-only
-reorder-buffer head PC signals for `--regions` (below).
-Keeping the rest of the hierarchy internal lets Verilator inline and partition
-combinational and sequential logic across C++ translation units without VPI
-signal tables.
+[`frost_native.vlt`](frost_native.vlt) 仅暴露 [`main.cpp`](main.cpp) 可以访问的内部信号：CPU UART 写选通和字节、三个复位同步器寄存器、重排序缓冲区的指令退休日志文件描述符、NIC 访问和复位信号、`--stats` 的四个只读活动信号，以及 `--regions` 的两个只读重排序缓冲区头部 PC 信号。将架构的其余部分保持在内部，可以让 Verilator 在 C++地址转换单元之间直接处理组合逻辑和顺序逻辑，而无需使用 VPI 信号表。
 
-On full CI runs, `test-native` builds the native runner with `g++`
-(`FROST_NATIVE_CXX=g++`) and compares BRAM and DDR `hello_world` and BRAM
-CoreMark against live unseeded `clang++` cocotb runs of this tree. It compares
-the three staged memory images by SHA-256, the measured cycle total, CoreMark
-ticks and each byte written by the CPU in Run 1. It also checks the program's
-verdict and summary. These checks do not compare individual retirements or
-establish when the last serial bit left the TX pin. `test-demo-image` builds
-and runs the packaged demo container. The full local suite adds DDR CoreMark
-and cached-tier `hello_world` checkpoint replay with both BRAM and DDR images. See
-[Verification and Portability](#verification-and-portability).
+在完整的 CI 运行过程中，`test-native` 使用 `g++`（`FROST_NATIVE_CXX=g++`）来构建原生运行环境，并比较 BRAM 和 DDR 的 `hello_world` 性能，同时对比 BRAM CoreMark 与未指定种子的 `clang++` 版本的 cocotb 运行结果。该工具通过 SHA-256 算法比较三种不同的内存映像，同时测量指令退休次数、CoreMark 得分以及 CPU 在 Run 1 中每字节的写入次数。此外，该工具还会检查程序的 verdict 和 summary。这些检查并不针对单个指令退休事件进行比较，也不确定最后一个串行位何时离开了 TX 引脚。 `test-demo-image` 负责构建并运行打包的演示容器。完整的本地套件会添加 DDR CoreMark 指标，并支持使用 BRAM 和 DDR 镜像进行缓存层的 `hello_world` 检查点重放。详情请参阅 [验证与可移植性](#verification-and-portability)。
 
-Both [`tests/Makefile`](../../../tests/Makefile) (`TOPLEVEL=frost`) and
-`hw/sim/native/Makefile` (`ASSERTIONS=1`, the default) build
-[`hw/sim/sim_assertions.cpp`](../sim_assertions.cpp) with
-`--assert +define+FROST_SIM_ASSERTIONS`. Cocotb uses `+verilator+noassert`
-at startup and enables assertions after the driven cold reset. The native
-runner disables assertions before model construction. On a cold start it arms
-assertions after the 18th rising edge of `i_clk` (zero-based edge 17). That is
-the fifth `i_clk_div4` rise overall and the third after power-on reset releases.
-In the native runner, either `--no-assert` or `+verilator+noassert` keeps
-assertions disabled.
+[`tests/Makefile`](../../../tests/Makefile) (`TOPLEVEL=frost`) 和 `hw/sim/native/Makefile` (`ASSERTIONS=1`, 默认值) 都会通过 `--assert +define+FROST_SIM_ASSERTIONS` 来构建 [`hw/sim/sim_assertions.cpp`](../sim_assertions.cpp)。Cocotb 在启动时会使用 `+verilator+noassert`，并在复位后启用断言功能。而原生运行器在模型构建之前会禁用断言功能。冷启动时，在 `i_clk` 的第 18 个上升沿（从 0 计数时为第 17 个）之后启用断言。这是 `i_clk_div4` 的第 5 个上升沿，也是上电复位释放后的第 3 个上升沿。原生运行器使用 `--no-assert` 或 `+verilator+noassert` 时始终禁用断言。
 
-Both full-chip builds use `+define+FROST_DDR_SOC` to bind
-[`ddr_line_monitor.sv`](../ddr_line_monitor.sv) to `soc_top`. It checks
-the complete DDR requests, including WLAST, AxSIZE and AxBURST, before
-the memory model discards those signals.
+这两种全芯片构建方式都使用 `+define+FROST_DDR_SOC` 来将 [`ddr_line_monitor.sv`](../ddr_line_monitor.sv) 绑定到 `soc_top`。在内存模型丢弃这些信号之前，它会检查完整的 DDR 请求，包括 WLAST、AxSIZE 和 AxBURST。
 
-Both Makefiles also run
-[`hw/sim/fix_verilator_mtask_ids.py`](../fix_verilator_mtask_ids.py) after
-verilation on multithreaded builds to shift every 0-based `*_mtaskK` graph's
-`Verilated::mtaskId(K)` calls up by one to 1-based IDs (`K + 1`), keeping
-`mtask0` out of the sentinel `0` ("outside any mtask") in
-`VerilatedThreadMsgQueue::post()`. `frost-native` itself is unaffected by the
-`$stop` deadlock because [`main.cpp`](main.cpp) sets
-`VerilatedContext::fatalOnError(false)`, so `vl_stop()` never calls
-`vl_fatal()`, `runExitCallbacks()`, or `threadPoolShutdown()`;
-`hw/sim/native/Makefile` still runs the pass so both multithreaded flows treat
-`mtask0` uniformly and remain safe if that setting changes.
+在多线程构建过程中，这两个 Makefile 还会运行 [`hw/sim/fix_verilator_mtask_ids.py`](../fix_verilator_mtask_ids.py)，以将每个以 0 为基数的 `*_mtaskK` 图的 `Verilated::mtaskId(K)` 调用次数，依次递增至以 1 为基数的 ID（`K + 1`），从而将 `mtask0` 排除在哨兵 `0`（“任何 mtask 之外”）之外，在 `VerilatedThreadMsgQueue::post()` 中保持不变。 `frost-native` 本身不受 `$stop` 死锁的影响，因为 [`main.cpp`](main.cpp) 会设置 `VerilatedContext::fatalOnError(false)`，所以 `vl_stop()` 永远不会调用 `vl_fatal()`、`runExitCallbacks()` 或 `threadPoolShutdown()`，`hw/sim/native/Makefile` 仍然会执行该操作，因此两种多线程流程都会统一处理 `mtask0`，即使该设置发生变化，系统仍然安全。
 
-Remaining build and runtime differences from [`tests/Makefile`](../../../tests/Makefile)
-and [`tests/test_run_cocotb.py`](../../../tests/test_run_cocotb.py) for the
-`frost` top level:
+`frost` 顶层架构与 [`tests/Makefile`](../../../tests/Makefile) 和 [`tests/test_run_cocotb.py`](../../../tests/test_run_cocotb.py) 相比，剩余的构建和运行时差异：
 
-- `hw/sim/native/Makefile` builds a C++ executable (`--cc`, `--exe`, `--MMD`,
-  `-o frost-native`, linking `main.cpp` alongside `hw/sim/sim_assertions.cpp`)
-  with selective signal visibility in [`frost_native.vlt`](frost_native.vlt)
-  and retirement-trace support compiled in, whereas `tests/Makefile` builds
-  `--vpi -o Vtop` with `verilator.cpp`, `hw/sim/sim_assertions.cpp`,
-  `-lcocotbvpi_verilator`, `+define+FROST_NO_RETIRE_TRACE` (unless
-  `FROST_RETIRE_TRACE=1`), and
-  [`frost_cocotb_visibility.vlt`](../frost_cocotb_visibility.vlt) plus
-  `-fico-change-detect` (or `--public-flat-rw` when toggle coverage, the
-  hang probe, or `FROST_FULL_VISIBILITY=1` is selected).
-- `hw/sim/native/Makefile` passes `-O3` to Verilator, whereas `tests/Makefile`
-  leaves Verilator at its default HDL optimization level.
-- `hw/sim/native/Makefile` passes `--threads $(THREADS)` and adds
-  `-Wno-UNOPTTHREADS` when `THREADS` exceeds one. In `tests/Makefile`,
-  selective-visibility `frost` builds without waveforms or coverage cap
-  `FROST_VERILATOR_THREADS` at `NUMBER_OF_CPU_CORES` and the available CPUs.
-  This Makefile passes both flags when the effective count exceeds one.
-  With `WAVES=1` or `FROST_COVERAGE=1` it uses one simulation thread.
-- `ASSERTIONS=1` (the default) matches `tests/Makefile` by passing
-  `--assert +define+FROST_SIM_ASSERTIONS`; setting `ASSERTIONS=0` omits both
-  flags and leaves runtime assertions disabled for the whole run, whereas
-  `tests/Makefile` always compiles `TOPLEVEL=frost` with them and passes
-  `+verilator+noassert` in `COCOTB_PLUSARGS` for initial startup.
-- When `SAVABLE=1`, `hw/sim/native/Makefile` passes `--savable` and includes
-  [`checkpoint_serializers.h`](checkpoint_serializers.h) with `-FI`. The
-  header supplies the stream operators Verilator 5.054 needs for queues
-  and wide elements. Checkpoints preserve pending AXI monitor transactions
-  and the bridge checker's optional sparse memory history.
-- `hw/sim/native/Makefile` defaults to `clang++` when it is on `PATH` and falls
-  back to `g++` otherwise. `FROST_NATIVE_CXX=g++` is the portable rollback
-  across `scripts/frost.py` and `make`; direct command-line `make CXX=g++`
-  overrides an inherited `FROST_NATIVE_CXX` (unless a non-empty
-  `FROST_NATIVE_CXX` is also passed on the command line), while environment
-  `CXX=g++` applies when `FROST_NATIVE_CXX` is unset or empty and is not
-  forwarded by `scripts/frost.py`. It passes `-CFLAGS` (`-march=native`, or
-  `-march=x86-64` when `PORTABLE=1`, `-std=c++17`, `-DFROST_COMPILED_THREADS`,
-  assertion/savable defines, and under Clang `-Wno-unknown-warning-option
-  -Wno-parentheses-equality`), preserves `-Wall -Wextra` alongside Verilator's
-  warning-option set strictly on `main.o` and `sim_assertions.o` (with
-  Verilator's include paths rewritten to `-isystem`), compiles `Vtop.mk` with
-  `OPT_FAST=-O3`, `OPT_SLOW=-O0`, and `OPT_GLOBAL=-O2` (plus Clang's
-  `-include-pch` and `.gch` PCH settings when using Clang), and links
-  `libstdc++`, `libgcc`, and `libatomic` statically when `STATIC_RUNTIME=1`.
-- One `frost-native` elaboration uses the `tests/Makefile` default parameters
-  across applications, whereas the `hello_world` entry in
-  `tests/test_run_cocotb.py` passes `-GCLK_FREQ_HZ=3686400` to check serial TX
-  pin timing.
-- `frost-native` loads `sw.mem`, `sw64.mem`, and `sw_ddr.mem` at time zero via
-  the RTL `$readmemh` initial blocks. It asserts `i_power_on_rst` after main
-  rising edge 0, clears it after edge 7 and raises `i_rst_n` after edge 19.
-  On a warm boot the first rise schedules assertion of `i_rst_n`. The next
-  20 rises sample it low. The divided clock runs continuously across boots.
-  Program boots hold the external `i_ddr_axi_rst_n` high. The behavioral
-  DDR model uses system reset.
-  When built with `RANDOM_START=1`, [`frost_native_random_start.vlt`](frost_native_random_start.vlt)
-  exposes `tdp_bram_dc_byte_en.sim_load_image` and
-  `axi_behavioral_memory.sim_load_image` so [`main.cpp`](main.cpp) reloads
-  `sw64.mem` and `sw_ddr.mem` after cold-reset writes drain at the 18th rising
-  edge. It also exposes the instruction memory's banks and
-  `imem_predecode.init_mem`, their image from `sw.mem`. The first evaluation
-  runs every clocked process on random registers, so it can store a random
-  programming write in each parity. `main.cpp` copies every row from that
-  image again on the same edge. Together this matches `load_program_images` in
-  [`verif/cocotb_tests/test_real_program.py`](../../../verif/cocotb_tests/test_real_program.py).
-  The same visibility file exposes the simulation-only assertion probes
-  on the cached tier's NIC engine and DMA bridge. The common visibility
-  file exposes the SoC reset request and DMA front's reset history.
-  Cocotb drives its own cold reset and loads memory with `sim_load_image`
-  and a Python instruction-memory predecode loader.
-- Program boots hold the NIC MAC clocks and clock-OK inputs low. A
-  post-reset `soc.nic_access_q` pulse fails the boot immediately, including
-  during the UART observation window. Programs that need the MAC clocks
-  use cocotb with `FROST_NIC_MAC_CLOCKS=1`.
-  Startup smoke drives both clock-OK inputs high and toggles TX and RX
-  together every 2,625 ps. On the cached tier, startup smoke and program
-  boots clear `nic.u_front.reset_seen_q` after cold-start settling and check
-  the system reset request. The front must see reset before release, even
-  when random initialization is off. Restores preserve the saved history.
-- By default (`RANDOM_START=0`, `RUNTIME_DDR=0`), `frost-native` omits
-  `+define+FROST_RUNTIME_DDR` and `+define+FROST_RANDOM_START`, fixing the
-  behavioral AXI memory model timing at elaboration (`DDR_MODEL_LATENCY=80`)
-  and using deterministic power-up state (matching unseeded local cocotb runs),
-  whereas `tests/Makefile` compiles `TOPLEVEL=frost` with
-  `+define+FROST_RUNTIME_DDR` so cocotb can pass per-job DDR timing plusargs
-  (`+DDR_MODEL_LATENCY`, `+DDR_MODEL_LATENCY_JITTER`, `+DDR_MODEL_REORDER`),
-  independent channel phases, request stalls and response scheduling. CI cocotb
-  jobs draw per-job memory timing and startup seeds from `FROST_DDR_MODEL_SEED`
-  and `FROST_RANDOM_START_SEED`.
-  Setting `RANDOM_START=1` adds `--x-assign unique --x-initial unique
-  --x-initial-edge +define+FROST_RANDOM_START`, tags the model directory with
-  `_r1`, defaults `VerilatedContext::randReset(2)` before model construction,
-  and accepts `+verilator+rand+reset+<0|1|2>` / `+verilator+seed+<N>` (or
-  `FROST_RANDOM_START_SEED` / `FROST_RANDOM_START_VERILATOR_SEED` via `make run`)
-  without recompiling across seeds.
-  Both runners pass an empty instance name to Verilator. The scope name
-  contributes to the initial values of randomized registers, including
-  the predictor write controls that can update tables on the first edge.
-  Setting `RUNTIME_DDR=1` adds `+define+FROST_RUNTIME_DDR`, tags the model
-  directory with `_d1`, and forwards runtime DDR timing/stress plusargs
-  (`FROST_DDR_TIMING_ARGS`, `FROST_DDR_PROFILE_ARGS`, or individual `+ddr_*`
-  settings). Leaving `RUNTIME_DDR` unset while passing any individual
-  `DDR_MODEL_STRESS`, `DDR_MODEL_MAX_STALL`, `DDR_MODEL_WATCHDOG`, or
-  `DDR_MODEL_SEED_*` variable implicitly enables the same runtime DDR mode,
-  while explicitly passing `RUNTIME_DDR=0` together with any of those
-  individual runtime DDR knobs is rejected by Make. `DDR_MODEL_LATENCY`
-  (default `80`) is always validated unconditionally as an unsigned ASCII
-  decimal integer in `0..65535`, even when `DDR_MODEL_LATENCY_JITTER` and
-  `DDR_MODEL_REORDER` are unset (GNU Make's command-line parser strips leading
-  whitespace after `=` before exposing values to the Makefile, whereas
-  environment variables preserve leading whitespace and are rejected); setting
-  `DDR_MODEL_LATENCY_JITTER` or `DDR_MODEL_REORDER` appends the matching `-G`
-  elaboration overrides and enforces the 16-bit total delay bound
-  (`DDR_MODEL_LATENCY + DDR_MODEL_LATENCY_JITTER + 7*DDR_MODEL_REORDER <=
-  65535`). Capture UART bytes with `--uart-out`
-  when `+define+FROST_RUNTIME_DDR` is enabled so the memory model's startup
-  `$display` lines stay separate from UART output.
-  The generated vector runner (`tests/rvv_simulator.py`) adds
-  `+define+FROST_RUNTIME_DDR` through `FROST_VERILATOR_EXTRA_ARGS` so a shared
-  executable accepts the three timing plusargs at launch while keeping native
-  channel defaults and `--uart-out` capture.
+- `hw/sim/native/Makefile` 构建了一个 C++ 可执行文件（`--cc`、`--exe`、`--MMD`、`-o frost-native`），其中将 `main.cpp` 与 `hw/sim/sim_assertions.cpp` 链接在一起，同时在 [`frost_native.vlt`](frost_native.vlt) 中实现了选择性信号可见性，并且内置了指令退休功能。`tests/Makefile` 则使用 `verilator.cpp`、`hw/sim/sim_assertions.cpp`、`-lcocotbvpi_verilator`、`+define+FROST_NO_RETIRE_TRACE`（除非 `FROST_RETIRE_TRACE=1`）以及 [`frost_cocotb_visibility.vlt`](../frost_cocotb_visibility.vlt) 和 `-fico-change-detect` 来构建 `--vpi -o Vtop`（在切换覆盖率时则使用 `--public-flat-rw`），探测工具，或称为 `FROST_FULL_VISIBILITY=1` 被选中了。
+- `hw/sim/native/Makefile` 将 `-O3` 传递给 Verilator，而 `tests/Makefile` 则让 Verilator 保持在默认的 HDL 优化级别。
+- 当 `THREADS` 超过一时，`hw/sim/native/Makefile` 会传递 `--threads $(THREADS)` 的值，并加上 `-Wno-UNOPTTHREADS` 的值。在 `tests/Makefile` 中，选择性可见性 `frost` 在没有波形或覆盖率限制 `FROST_VERILATOR_THREADS` 的情况下构建，在 `NUMBER_OF_CPU_CORES` 和可用的 CPU 上。当有效计数超过一时，这个 Makefile 会传递这两个标志。使用 `WAVES=1` 或 `FROST_COVERAGE=1` 时，它使用一个仿真线程。
+- `ASSERTIONS=1`（默认值）通过传递 `--assert +define+FROST_SIM_ASSERTIONS` 与 `tests/Makefile` 匹配，设置 `ASSERTIONS=0` 则省略了这两个标志位，并禁用整个运行过程中的运行时断言，而 `tests/Makefile` 则始终将 `TOPLEVEL=frost` 编译进去，并在 `COCOTB_PLUSARGS` 中传递 `+verilator+noassert` 以进行初始启动。
+- 当 `SAVABLE=1`、`hw/sim/native/Makefile` 通过 `--savable`，并包含 [`checkpoint_serializers.h`](checkpoint_serializers.h) 与 `-FI` 时。头部提供了 Verilator 5.054 队列和宽元素所需的流操作符。检查点保留了待处理的 AXI 监控事务以及桥接检查器的可选稀疏内存历史记录。
+- 当 `hw/sim/native/Makefile` 处于 `PATH` 状态时，默认会切换到 `clang++` 状态，在其他情况下则会回退到 `g++` 状态。 `FROST_NATIVE_CXX=g++` 是可以在 `scripts/frost.py` 和 `make` 之间进行回滚的临时机制，直接通过命令行传递的 `make CXX=g++` 会覆盖继承来的 `FROST_NATIVE_CXX`（除非在命令行中也传递了非空的 `FROST_NATIVE_CXX`），而当 `FROST_NATIVE_CXX` 未设置或为空时，环境变量 `CXX=g++` 会生效，且不会被 `scripts/frost.py` 转发。它传递 `-CFLAGS`（`-march=native`，或者当 `PORTABLE=1`、`-std=c++17`、`-DFROST_COMPILED_THREADS` 被定义，并且在使用 Clang 时为 `-Wno-unknown-warning-option -Wno-parentheses-equality` 时，则为 `-march=x86-64`），保留 `-Wall -Wextra`，同时 Verilator 的警告选项严格限制在 `main.o` 和 `sim_assertions.o` 上（Verilator 的包含路径被重写为 `-isystem`），以 `OPT_FAST=-O3`、`OPT_SLOW=-O0` 的方式编译 `Vtop.mk` 以及 `OPT_GLOBAL=-O2`（加上使用 Clang 时 Clang 的 `-include-pch` 和 `.gch` PCH 设置），并在 `STATIC_RUNTIME=1` 时静态链接 `libstdc++`、`libgcc` 和 `libatomic`。
+- 一种 `frost-native` 实现方式在多个应用中使用 `tests/Makefile` 的默认参数，而 `tests/test_run_cocotb.py` 中的 `hello_world` 条目会传递 `-GCLK_FREQ_HZ=3686400` 以检查串行 TX 引脚的时序。
+- `frost-native` 在仿真时刻零通过 RTL 的 `$readmemh` 初始化块加载 `sw.mem`、`sw64.mem` 和 `sw_ddr.mem`。主时钟第 0 个上升沿后置位 `i_power_on_rst`，第 7 个上升沿后清零，第 19 个上升沿后拉高 `i_rst_n`。热启动时，第一个上升沿安排 `i_rst_n` 进入复位有效状态，随后的 20 个上升沿均采样到低电平。复位时钟持续在 boots 之间运行。程序 boots 保持外部 `i_ddr_axi_rst_n` 为高电平。行为级 DDR 模型使用系统复位。当以 `RANDOM_START=1` 构建时，[`frost_native_random_start.vlt`](frost_native_random_start.vlt) 会暴露 `tdp_bram_dc_byte_en.sim_load_image` 和 `axi_behavioral_memory.sim_load_image`，因此 [`main.cpp`](main.cpp) 在冷复位写入在第 18 个上升沿消失后重新加载 `sw64.mem` 和 `sw_ddr.mem`。它还显示了指令存储器的各个存储库以及 `imem_predecode.init_mem`，以及从 `sw.mem` 获取的镜像。第一次评估会针对每个时钟周期的处理过程在随机寄存器中执行，因此可以在每个奇偶校验中存储一个随机的编程写入。`main.cpp` 则在同一边再次从该镜像中复制每一行数据。这样一来，就与 [`verif/cocotb_tests/test_real_program.py`](../../../verif/cocotb_tests/test_real_program.py) 中的 `load_program_images` 相匹配了。相同的可见性文件会暴露出仅在仿真阶段使用的断言探测，这些探测位于缓存层的 NIC 引擎和 DMA 桥上。共同的可见性文件则会暴露出 SoC 复位请求以及 DMA 前端的复位历史记录。 Cocotb 自行执行冷复位操作，并使用 `sim_load_image` 和 Python 指令-内存预解码加载器来加载内存。
+- 复位会保持 NIC 的 MAC 时钟以及时钟确认输入处于低状态。复位后产生的 `soc.nic_access_q` 脉冲会立即导致启动失败，即使在 UART 观察窗口期间也是如此。需要 MAC 时钟的程序应使用带有 `FROST_NIC_MAC_CLOCKS=1` 的 cocotb。复位操作使时钟输入变为高电平，并且每 2,625 皮秒同时切换 TX 和 RX 信号。在缓存层上，复位操作和程序启动会在冷启动稳定后清除 `nic.u_front.reset_seen_q`，并检查系统复位请求。在释放之前，前端必须看到复位操作，即使随机初始化功能已关闭。复位操作会保留已保存的历史记录。
+- 默认情况下（`RANDOM_START=0`、`RUNTIME_DDR=0`），`frost-native` 会省略 `+define+FROST_RUNTIME_DDR` 和 `+define+FROST_RANDOM_START`，从而在执行阶段（`DDR_MODEL_LATENCY=80`）固定 AXI 内存模型的时间行为，并采用确定性的启动状态（与未经过滤的本地 cocotb 运行相匹配）。而 `tests/Makefile` 则通过 `TOPLEVEL=frost` 与 `+define+FROST_RUNTIME_DDR` 进行编译，从而使 cocotb 能够传递每任务 DDR 时间参数（`+DDR_MODEL_LATENCY`、`+DDR_MODEL_LATENCY_JITTER`、`+DDR_MODEL_REORDER`），独立通道相位、请求停顿以及响应调度。 CI cocotb jobs 从 `FROST_DDR_MODEL_SEED` 和 `FROST_RANDOM_START_SEED` 中获取每作业的内存时序和启动种子值。设置 `RANDOM_START=1` 可以添加 `--x-assign unique --x-initial unique --x-initial-edge +define+FROST_RANDOM_START`，使用 `_r1` 为模型目录添加标签，在模型构建前默认设置 `VerilatedContext::randReset(2)`，并接受 `+verilator+rand+reset+<0|1|2>` / `+verilator+seed+<N>`（或通过 `make run` 的 `FROST_RANDOM_START_SEED` / `FROST_RANDOM_START_VERILATOR_SEED`）作为种子值，而无需重新编译。两位参赛者向 Verilator 传递了一个空实例名称。该范围名称为随机化寄存器的初始值提供了依据，其中包括可以更新第一边缘上表格的预测器写入控制。设置 `RUNTIME_DDR=1` 会添加 `+define+FROST_RUNTIME_DDR`，用 `_d1` 标记模型目录，并传递运行时 DDR 时序/附加参数(`FROST_DDR_TIMING_ARGS`、`FROST_DDR_PROFILE_ARGS` 或单独的 `+ddr_*` 设置)。在传递任何单个变量 `DDR_MODEL_STRESS`、`DDR_MODEL_MAX_STALL`、`DDR_MODEL_WATCHDOG` 或 `DDR_MODEL_SEED_*` 时，如果 `RUNTIME_DDR` 未被设置，则会启用相同的运行时 DDR 模式。而如果在传递 `RUNTIME_DDR=0` 时同时传递这些单独的运行时 DDR 参数，则会被 Make 拒绝。 `DDR_MODEL_LATENCY`（默认值为 `80`）始终作为无符号的 ASCII 十进制整数在 `0..65535` 中无条件验证，即使 `DDR_MODEL_LATENCY_JITTER` 和 `DDR_MODEL_REORDER` 未设置时也是如此。GNU Make 的命令行解析器会在将值传递给 Makefile 之前去除 `=` 之后的空白字符，而环境变量则保留空白字符，因此不会被接受。设置 `DDR_MODEL_LATENCY_JITTER` 或 `DDR_MODEL_REORDER` 会附加相应的 `-G` 详细说明，并强制执行 16 位的总延迟限制（`DDR_MODEL_LATENCY + DDR_MODEL_LATENCY_JITTER + 7*DDR_MODEL_REORDER <= 65535`）。当 `+define+FROST_RUNTIME_DDR` 被启用时，使用 `--uart-out` 捕获 UART 字节，这样内存模型的启动 `$display` 行会与 UART 输出分离。生成的向量运行程序（`tests/rvv_simulator.py`）会添加 `+define+FROST_RUNTIME_DDR` 到 `FROST_VERILATOR_EXTRA_ARGS`，因此共享的可执行文件在启动时会接受这三个时间参数，同时保留原生通道的默认设置以及 `--uart-out` 的捕获功能。
 
-## Running Applications
+<a id="running-applications"></a>
 
-From the repository root, [`scripts/frost.py`](../../../scripts/frost.py)
-compiles the RISC-V application, builds `frost-native` inside the `frost`
-Docker image if needed, and runs the simulation:
+## 运行应用程序
+
+从仓库根目录开始，[`scripts/frost.py`](../../../scripts/frost.py) 编译 RISC-V 应用程序，如果需要的话，在 `frost` Docker 镜像内构建 `frost-native`，然后运行仿真过程：
 
 ```bash
 ./scripts/frost.py native hello_world
@@ -203,10 +40,7 @@ Docker image if needed, and runs the simulation:
 ./scripts/frost.py native coremark --mem-config ddr --threads 4
 ```
 
-To run another bare-metal application, pass its name from
-[`sw/apps/`](../../../sw/apps/). Select a model that provides the hardware
-the application expects. The native shortcut builds and stages the program
-without applying the cocotb registry's hardware settings.
+要运行另一个裸机应用程序，请将其名称从 [`sw/apps/`](../../../sw/apps/) 中传入。选择一种能够提供应用程序所需硬件的模型。原生快捷方式会在不应用 cocotb 注册表的硬件设置的情况下构建和分阶段部署程序。
 
 ```bash
 ./scripts/frost.py native isa_test --threads 4
@@ -217,52 +51,17 @@ FROST_VERILATOR_EXTRA_ARGS='-GVECTOR=1 -GVLEN=128 -GVECTOR_ADVERTISE=1' \
     ./scripts/frost.py native vec_smoke
 ```
 
-The native runner and `make stage-app` use the model's `VECTOR`, `VLEN`
-and `FROST_VECTOR_ZVVM_*` settings for programs that check `vtype`. To
-disable matrix support, set all four switches to zero in the environment
-or in `FROST_VERILATOR_EXTRA_ARGS`. Conflicting settings fail the build.
-The X3 vector OpenSBI smoke image requires VLEN 256 and advertised V.
-With V hidden the smoke test uses the scalar payload and device tree.
+本地运行器和 `make stage-app` 会使用模型的 `VECTOR`、`VLEN` 和 `FROST_VECTOR_ZVVM_*` 设置来处理那些检查 `vtype` 的程序。要禁用矩阵支持，需要在环境中或将 `FROST_VERILATOR_EXTRA_ARGS` 设置为零，以关闭所有四个开关。如果存在冲突的设置，则构建将会失败。 X3 向量 OpenSBI 烟雾镜像需要 256 字节的 VLEN，并且 advertised V 值也符合要求。在 V 模式下，烟雾测试会利用标量载荷和设备树技术来进行操作。
 
-`stage-app` compiles the application for `bram` or `ddr` and copies `sw.mem`,
-`sw64.mem`, and `sw_ddr.mem` into
-`hw/sim/native/sim_build/apps/<app>_<mem_config>/`. All build directories stay
-under `hw/sim/native/sim_build`, separate from `tests/sim_build`.
+`stage-app` 负责为 `bram` 或 `ddr` 编译应用程序，并将 `sw.mem`、`sw64.mem` 和 `sw_ddr.mem` 复制到 `hw/sim/native/sim_build/apps/<app>_<mem_config>/` 中。所有构建目录都位于 `hw/sim/native/sim_build` 下，与 `tests/sim_build` 分离。
 
-The Makefile runs `hello_world` through 10,000 drain cycles after
-`Hello, world!`. The runner requires exactly the first timestamped greeting
-line.
-Other applications must emit one terminal `<<PASS>>` marker. It can start
-the output or follow a whitespace byte, including a space after a label.
-The Makefile and raw demo pass `--expect hello_world` or `--expect coremark`
-to require the corresponding greeting or report. `--expect hello_world`
-requires `--stop 'Hello, world!'` and `--expect coremark` requires
-`--stop '<<PASS>>'`, which is the raw runner's default. A conflicting stop
-value exits with status 2 before simulation starts.
+Makefile 在 `Hello, world!` 之后运行 `hello_world` 到 10,000 次排水循环。运行程序需要恰好包含第一条带有时间戳的问候语句。其他应用程序必须输出一个终端标记 `<<PASS>>`。该标记可以开始输出，或者跟随一个空白字符，包括在标签之后的一个空格。仿真过程中，`--expect hello_world` 或 `--expect coremark` 步骤需要相应的问候语或报告。`--expect hello_world` 步骤需要 `--stop 'Hello, world!'`，而 `--expect coremark` 步骤需要 `--stop '<<PASS>>'`，后者是原始运行器的默认设置。如果在仿真开始前出现冲突的停止值，则会以状态 2 退出。
 
-A PASS starts a bounded check for immediate trailing output. The window is
-32 cycles for the generic marker and 512 for CoreMark. An explicit drain
-counts toward that window. Only CR and LF bytes may follow a generic
-marker, in any number or order, matching the cocotb program bench.
-CoreMark requires the
-exact `\r\n<<PASS>>\r\n` ending. The runner checks every CPU write and rejects
-any surplus bytes. A failure marker wins even when it starts before a
-checkpoint and ends after restore.
-Guests must complete their checks before printing a verdict since the
-runner cannot observe writes after the window.
+A PASS 启动了一个有界检查，用于立即获取后续输出。对于通用标记，该窗口为 32 个周期，对于 CoreMark，该窗口为 512 个周期。显式的排水操作也计入该窗口内。在通用标记之后，只能有 CR 和 LF 字节，其数量或顺序可以任意，以与 cocotb 程序测试平台的要求相匹配。 CoreMark 要求以精确的 `\r\n<<PASS>>\r\n` 结尾。运行程序会检查每个 CPU 的写入操作，并丢弃多余的字节。即使某个失败标记的开始时间早于某个检查点，而结束时间晚于恢复操作，该失败标记仍然会被识别。宾客必须在打印判决结果之前完成他们的检查，因为跑腿人在窗口关闭后无法观察写入操作。
 
-The runner exits nonzero on a UART failure, HDL error, early HDL `$finish`
-or a timeout before the verdict completes. When an HDL finish coincides with
-the final byte of a failure marker, the runner reports the UART failure.
-The default limit is 5,000,000 cycles including any restored prefix and
-observation cycles. Use `0` for unlimited. For a limit-only run, stage the
-application and invoke `frost-native` directly with `--stop ""`. Omit
-`--expect` for these captures. A limit-only run or a successful
-checkpoint save with `--save-at` equal to `--max-cycles` can exit zero with
-`"passed": false` in the JSON summary.
+在 UART 故障、HDL 错误、提前的 HDL `$finish` 或 verdict 完成前的超时情况下，运行程序会返回非零值。当 HDL 的结束与故障标记的最后一位字节同时发生时，运行程序会报告 UART 故障。默认限制为 5,000,000 个周期，包括所有恢复的前缀和观察周期。使用 `0` 可实现无限限制。对于仅设置限制的运行，需分阶段执行应用程序，并直接使用 `frost-native` 与 `--stop ""` 进行调用。这些捕获操作无需使用 `--expect`。仅限限制运行的场景，或者当 `--save-at` 等于 `--max-cycles` 时成功保存检查点，可以在 JSON 摘要中表现为 `"passed": false` 为零。
 
-Applications with a custom UART completion string can be run through
-`make -C hw/sim/native` inside the `frost` image.
+具有自定义 UART 完成字符串的应用程序可以通过 `frost` 镜像中的 `make -C hw/sim/native` 运行。
 
 ```bash
 ./scripts/frost.py run make -C hw/sim/native run \
@@ -270,73 +69,40 @@ Applications with a custom UART completion string can be run through
     STOP_MARKER="Hello, world!" DRAIN_CYCLES=10000
 ```
 
-The simulation thread writes and flushes each new CPU UART byte to standard
-output. `--uart-out` holds the cumulative binary stream, including any
-restored prefix. These are writes before the TX FIFO. The separate cocotb
-hello check decodes 8N1 at a reduced UART clock, waits for the FIFO and
-transmitter to become idle and compares the entire decoded sequence.
+仿真线程将每个新的 CPU UART 字节写入并 flushing 到标准输出。`--uart-out` 保存着累积的二进制流，包括任何恢复的前缀。这些写入操作发生在 TX FIFO 之前。该独立模块“cocotb hello check”在较低的时钟频率下解码 8N1，等待 FIFO 和发射器空闲后，再比较整个解码后的序列。
 
-| Make / CLI variable | Default | Meaning |
+| 创建/CLI 变量 | 默认值 | 含义 |
 | --- | --- | --- |
-| `APP` | `hello_world` | Application name passed to `sw/apps/compile_app.py` |
-| `MEM_CONFIG` / `--mem-config` | `bram` | Memory tier (`bram` or `ddr`) |
-| `THREADS` / `--threads` | `1` (or compiled partition count when invoking `frost-native` directly) | Verilator partition and worker thread count |
-| `MAX_CYCLES` / `--max-cycles` | `5000000` | Cycle limit per boot (`0` runs without a cycle limit) |
-| `--runs <N>` | `1` | Repeat the workload across `N` boots (`1..100`) with a 20-cycle warm reset between boots (preserving BRAM/DDR images, continuous `i_clk_div4` phase, and armed RTL assertions) and per-boot verdict validation. Disallowed with `--save`, `--restore`, `--stats`, `--regions`, `--startup-smoke`, or empty `--stop`. |
-| `--startup-smoke` | off | Run cold reset plus 300 post-reset cycles on a `RANDOM_START=1 ASSERTIONS=1` build and require armed assertions, `reset_synchronized == 0`, no trap during the 300 cycles, at least two retirements, and the first two retired PCs equal to `0` (`STARTUP_SMOKE_PASS`). |
-| `--startup-control <name>` | off | With `--startup-smoke`, inject the cached tier's `bridge` or `nic_reset` violation eight edges after reset release. Each must trigger its RTL error. Only `bridge-withheld` skips arming and requires the same bridge injection to complete without an error. Missing probes fail the run. |
-| `STOP_MARKER` | `<<PASS>>` (`Hello, world!` for `hello_world`) | UART stop text. Use the default for `hello_world` and `coremark`. For other apps, an empty string captures through `MAX_CYCLES`. |
-| `DRAIN_CYCLES` | `0` (`10000` for `hello_world`) | Extra cycles simulated after `STOP_MARKER` appears |
-| `ASSERTIONS` | `1` | Compile SystemVerilog assertions (`1` or `0`) |
-| `SAVABLE` | `0` | Compile Verilator `--savable` checkpoint support (`1` or `0`) |
-| `RANDOM_START` | `0` | Enable Verilator seeded random power-up state (`--x-assign unique --x-initial unique --x-initial-edge +define+FROST_RANDOM_START`), cycle-18 reload of the instruction, data and DDR images via `frost_native_random_start.vlt`, and `_r1` model tagging (`1` or `0`). Seed runs with `FROST_RANDOM_START_VERILATOR_SEED`, `FROST_RANDOM_START_SEED`, or direct `+verilator+rand+reset+2 +verilator+seed+<N>` plusargs without rebuilding. Checkpoints (`--save`, `--save-at`, `--restore`) require saved cycle `>= 19` (after the cycle-18 reload). |
-| `RUNTIME_DDR` | `0` | Compile with `+define+FROST_RUNTIME_DDR` and `_d1` model tagging (`1` or `0`) so runtime `+DDR_MODEL_*` / `+ddr_*` plusargs (including `FROST_DDR_TIMING_ARGS` and `FROST_DDR_PROFILE_ARGS`) select DDR timing, stalls, watchdogs, and channel seeds without rebuilding. Leaving `RUNTIME_DDR` unset implicitly enables it when any individual `DDR_MODEL_STRESS`, `DDR_MODEL_MAX_STALL`, `DDR_MODEL_WATCHDOG`, or `DDR_MODEL_SEED_*` variable is set; explicitly passing `RUNTIME_DDR=0` alongside any of those knobs is rejected by Make. |
-| `DDR_MODEL_LATENCY` | `80` | Behavioral DDR base latency (`-GDDR_MODEL_LATENCY`). Always validated unconditionally as an unsigned ASCII decimal integer in `0..65535`, even when `DDR_MODEL_LATENCY_JITTER` and `DDR_MODEL_REORDER` are unset. |
-| `DDR_MODEL_LATENCY_JITTER`, `DDR_MODEL_REORDER` | unset | Optional elaboration overrides (`-GDDR_MODEL_LATENCY_JITTER` in `0..65535`, `-GDDR_MODEL_REORDER` in `0..1`, validated together with `DDR_MODEL_LATENCY` against the 16-bit total delay limit `<= 65535`). Omitted when unset so default builds stay unchanged. |
-| `DDR_MODEL_STRESS`, `DDR_MODEL_MAX_STALL`, `DDR_MODEL_WATCHDOG`, `DDR_MODEL_SEED_{RD,WR,AR,AW,W}` | unset | Optional runtime DDR stress, backpressure stall, watchdog, and nonzero 16-bit channel LFSR seeds (`1..65535`) emitted as `+ddr_*` plusargs when set. Mutually exclusive with `FROST_DDR_PROFILE_ARGS`. |
-| `PORTABLE` | `0` | Use baseline `-march=x86-64` (`1`) instead of `-march=native` (`0`) |
-| `STATIC_RUNTIME` | `0` | Link `libstdc++`, `libgcc`, and `libatomic` statically (`1` or `0`) |
-| `FROST_NATIVE_CXX` | `clang++` if on `PATH`, else `g++` | C++ compiler for `frost-native`: one bare executable name or absolute path without spaces or shell metacharacters. Forwarded by `scripts/frost.py` (`FROST_NATIVE_CXX=g++` is the portable rollback). For direct `make` invocations, command-line `CXX=g++` overrides an inherited `FROST_NATIVE_CXX` (unless a non-empty `FROST_NATIVE_CXX` is also passed on the command line), while environment `CXX` has lower precedence than `FROST_NATIVE_CXX` and is not forwarded by `scripts/frost.py`. |
-| `EXTRA_RUN_ARGS` | empty | Extra flags forwarded to `frost-native` (`--uart-out`, `--summary-json`, `--save`, `--restore`, `--retire-trace`, `--stats`, `--stats-interval`, `--regions`, `--no-assert`, `+verilator+...`, `+DDR_MODEL_*`, `+ddr_*`) |
+| `APP` | `hello_world` | 传递给 `sw/apps/compile_app.py` 的应用程序名称 |
+| `MEM_CONFIG` / `--mem-config` | `bram` | 内存层级（`bram` 或 `ddr`） |
+| `THREADS` / `--threads` | `1`（或直接调用 `frost-native` 时的编译后的分区数量） | Verilator 分区与工作线程数量 |
+| `MAX_CYCLES` / `--max-cycles` | `5000000` | 每次启动的循环限制（`0` 运行时不设循环限制） |
+| `--runs <N>` | `1` | 在 `N` 个启动过程中重复该工作负载（`1..100`），每次启动之间执行 20 次热复位（保留 BRAM/DDR 映像、连续的 `i_clk_div4` 阶段，以及已激活的 RTL 断言），并对每次启动的结果进行验证。当 `--save`、`--restore`、`--stats`、`--regions`、`--startup-smoke` 或 `--stop` 为空时，该操作是不允许的。 |
+| `--startup-smoke` | 关闭 | 在 `RANDOM_START=1 ASSERTIONS=1` 版本上执行指令退休操作，并继续进行 300 次复位循环，同时要求断言已武装状态。`reset_synchronized == 0` 在 300 次循环过程中没有陷入任何陷入情况，至少有两次指令退休，且前两次退休的 PC 值等于 `0`（`STARTUP_SMOKE_PASS`。 |
+| `--startup-control <name>` | 关闭 | 使用 `--startup-smoke`，在复位释放后，注入缓存层中的 `bridge` 或 `nic_reset` 未命中情况。每种情况都必须触发其 RTL 错误。只有 `bridge-withheld` 不会触发武装操作，并且需要相同的探测注入才能顺利完成，而不会出错。缺少探测的探测会导致运行失败。 |
+| `STOP_MARKER` | `<<PASS>>` (`Hello, world!` 代表 `hello_world`) | UART 停止文本传输。对于 `hello_world` 和 `coremark`，使用默认值。对于其他应用程序，可以通过 `MAX_CYCLES` 来捕获空字符串。 |
+| `DRAIN_CYCLES` | `0` (`10000` 代表 `hello_world`) | 在 `STOP_MARKER` 出现后模拟的额外周期 |
+| `ASSERTIONS` | `1` | 编译 SystemVerilog 断言（`1` 或 `0`） |
+| `SAVABLE` | `0` | 编译 Verilator `--savable` 检查点支持（`1` 或 `0`） |
+| `RANDOM_START` | `0` | 启用 Verilator 生成的随机启动状态（`--x-assign unique --x-initial unique --x-initial-edge +define+FROST_RANDOM_START`）、第 18 周期的指令、数据和 DDR 映像的重新加载，通过 `frost_native_random_start.vlt` 以及 `_r1` 模型标记（`1` 或 `0`）。使用 `FROST_RANDOM_START_VERILATOR_SEED`、`FROST_RANDOM_START_SEED` 或直接通过 `+verilator+rand+reset+2 +verilator+seed+<N>` 附加参数进行种子运行，无需重新构建。检查点（`--save`、`--save-at`、`--restore`）需要在循环 `>= 19` 之后保存（即在进行第 18 次循环加载之后）。 |
+| `RUNTIME_DDR` | `0` | 使用 `+define+FROST_RUNTIME_DDR` 和 `_d1` 模型标记（`1` 或 `0`）进行编译，使得运行时 `+DDR_MODEL_*` / `+ddr_*` 加上参数（`FROST_DDR_TIMING_ARGS` 和 `FROST_DDR_PROFILE_ARGS`）能够选择 DDR 时序、停顿、监控器以及通道种子，而无需重新构建。将 `RUNTIME_DDR` 设置为未设置状态，当任何一个 `DDR_MODEL_STRESS`、`DDR_MODEL_MAX_STALL`、`DDR_MODEL_WATCHDOG` 或 `DDR_MODEL_SEED_*` 变量被设置时，该状态会被自动启用，而显式地传递 `RUNTIME_DDR=0` 给这些变量则会被 Make 拒绝。 |
+| `DDR_MODEL_LATENCY` | `80` | 行为型 DDR 基础延迟（`-GDDR_MODEL_LATENCY`）。无论 `DDR_MODEL_LATENCY_JITTER` 和 `DDR_MODEL_REORDER` 是否设置，始终以无符号 ASCII 十进制整数形式在 `0..65535` 中无条件验证。 |
+| `DDR_MODEL_LATENCY_JITTER`, `DDR_MODEL_REORDER` | 未设置 | 可选的扩展覆盖项（`0..65535` 中的 `-GDDR_MODEL_LATENCY_JITTER`，`0..1` 中的 `-GDDR_MODEL_REORDER`，需与 `DDR_MODEL_LATENCY` 一起验证，以符合 16 位的总延迟限制 `<= 65535`）。若未设置该选项，则默认构建保持不变。 |
+| `DDR_MODEL_STRESS`, `DDR_MODEL_MAX_STALL`, `DDR_MODEL_WATCHDOG`, `DDR_MODEL_SEED_{RD,WR,AR,AW,W}` | 未设置 | 可选的运行时 DDR 压力测试、背压停顿、看门狗功能，以及非零的 16 位通道 LFSR 种子（`1..65535`），在设置时会被表示为 `+ddr_*` 加参数。这与 `FROST_DDR_PROFILE_ARGS` 是相互排斥的。 |
+| `PORTABLE` | `0` | 使用基准值 `-march=x86-64`（`1`）而不是 `-march=native`（`0`） |
+| `STATIC_RUNTIME` | `0` | 静态连接 `libstdc++`、`libgcc` 和 `libatomic`（`1` 或 `0`） |
+| `FROST_NATIVE_CXX` | 如果处于 `PATH` 状态，则输出 `clang++`，否则输出 `g++` | 适用于 `frost-native` 的 C++编译器：仅包含一个纯可执行文件名称或绝对路径，不得包含空格或 shell 元字符。由 `scripts/frost.py` 转发（`FROST_NATIVE_CXX=g++` 为可移植的回滚路径）。对于直接的 `make` 调用，命令行中的 `CXX=g++` 会覆盖继承的 `FROST_NATIVE_CXX`（除非命令行中还传递了非空的 `FROST_NATIVE_CXX`），而环境变量 `CXX` 的优先级低于 `FROST_NATIVE_CXX`，并且不会通过 `scripts/frost.py` 进行传递。 |
+| `EXTRA_RUN_ARGS` | 空白 | 额外标志被转发至 `frost-native`（`--uart-out`、`--summary-json`、`--save`、`--restore`、`--retire-trace`、`--stats`、`--stats-interval`、`--regions`、`--no-assert`、`+verilator+...`、`+DDR_MODEL_*`、`+ddr_*`） |
 
-Verilator embeds the thread partition count into each generated model
-(`Vtop::threads()`), so `Makefile` keys each build directory by thread count,
-assertion mode, savable mode, opt-in random-start / runtime-DDR modes, target
-architecture, and runtime linkage, and records the Verilator version, C++
-compiler, and compiler flags in `.build-config` (cleaning stale objects and
-precompiled headers automatically when the configuration changes).
+Verilator 将线程分区数量嵌入到每个生成的模型中（`Vtop::threads()`），因此 `Makefile` 会根据线程数量、断言模式、可保存模式、可选随机启动/运行时 DDR 模式、目标架构以及运行时链接信息来对每个构建目录进行命名，并记录 Verilator 版本、C++编译器等信息，以及 `.build-config` 中的编译器标志（当配置发生变化时，会自动清理过期的对象和预编译的头文件）。
 
-## Completion and measurements
+## 完成与测量
 
-`--summary-json <path>` writes one JSON object. A successful workload has
-`stop_reason="marker"`, `passed=true`, `failed=false` and positive
-`advanced_cycles`. Check the exit status as well. A diagnostic capture can
-exit zero with both booleans false and no CoreMark ticks. This includes
-`--stop ""` at the limit (`capture`), reaching a custom stop text
-(`custom_marker`) and stopping at `--save-at` equal to `--max-cycles` before
-completion (`checkpoint`). A restore that advances no cycles reports
-`no_progress` and fails if a marker was required. Other reasons include
-`timeout`, `missed_save`, `interrupted`, `uart_failure`, `invalid_verdict`,
-`nic_access`, `nic_reset`, `hdl_error` and `hdl_finish`.
+`--summary-json <path>` 会写入一个 JSON 对象。成功的工作负载会满足 `stop_reason="marker"`、`passed=true`、`failed=false` 的条件，并且 `advanced_cycles` 的值为正数。同时，请检查退出状态。如果诊断捕获的退出状态为零，且两个布尔值均为 false，并且没有 CoreMark 计数，则视为失败。这包括在极限情况下达到 `--stop ""`（`capture`），使用自定义的停止文本 `custom_marker`，并在达到 `--max-cycles` 的 `--save-at` 处停止，最终完成 `checkpoint`。如果恢复过程没有推进任何周期，则会报告 `no_progress`，并且如果需要标记的话，则会导致失败。其他原因包括 `timeout`、`missed_save`、`interrupted`、`uart_failure`、`invalid_verdict`、`nic_access`、`nic_reset`、`hdl_error` 和 `hdl_finish`。
 
-The measured endpoint is `cycles = marker_cycle + drain_cycles` for a
-successful run. `reset_cycles` gives the configured cold reset length.
-`advanced_cycles` excludes the saved prefix. `verdict_check_cycles` counts
-the extra observation edges after the measured endpoint. Checkpoints,
-retirement traces and activity counts stop at the measured endpoint.
-The UART capture and wall time include the observation window. Multi-boot runs
-record `runs_requested`, `runs_completed` and `total_cycles`. The top-level
-`uart_bytes` counts the whole `--uart-out` file. Each entry in `boots` gives
-the length of one consecutive transcript. The top-level marker and cycle
-fields describe the final boot. `--startup-smoke`
-writes `reset_synchronized`, `total_retired`, and `retired_pcs` in its summary
-JSON. The startup control sets the matching RTL plusarg and drives the probe
-after checking the simulator assertion state. The sweep checks each armed
-failure for `hdl_error` and the expected diagnostic. A passing reverse
-control reports `assertions_armed=false` and `STARTUP_WITHHELD_ASSERTIONS_PASS`.
+指令退休的测量终点为 `cycles = marker_cycle + drain_cycles`，表示运行成功。`reset_cycles` 表示配置的复位长度。`advanced_cycles` 排除了已保存的前缀信息。`verdict_check_cycles` 计算了测量终点之后的额外观测边数。检查点、指令退休跟踪以及活动计数在测量终点处停止。 UART 的捕获和等待时间包括观察窗口的时间。多启动运行会记录 `runs_requested`、`runs_completed` 和 `total_cycles`。顶层 `uart_bytes` 统计整个 `--uart-out` 文件的内容。`boots` 中的每个条目表示一段连续转录文本的长度。顶级标记和循环字段描述了最终的启动过程。`--startup-smoke` 将其摘要 JSON 中的 `reset_synchronized`、`total_retired` 和 `retired_pcs` 写入到摘要 JSON 中。启动控制设置匹配的 RTL plusarg，并在检查模拟器断言状态后驱动探测。该检查会针对每个武装故障进行 `hdl_error` 值的检测，并查看预期的诊断结果。如果通过，反向控制会报告 `assertions_armed=false` 和 `STARTUP_WITHHELD_ASSERTIONS_PASS` 的值。
 
-At the end of a run, `frost-native` writes a summary block to standard error
-(leaving standard output clean for raw UART bytes):
+在运行结束时，`frost-native` 会将摘要块写入标准错误输出（使标准输出保持为空，以便显示原始的 UART 字节）：
 
 ```text
 --- FROST RTL simulation summary ---
@@ -349,46 +115,25 @@ Wall time        : <seconds> s
 Simulation speed : <rate> cycles/s (threads: <N>)
 ```
 
-The verdict check line appears only for extra observation edges.
-For runs with a post-marker drain such as `hello_world`, `Simulated cycles`
-breaks out the active cycles before the stop marker and the drain window
-(`<total> (<active> to stop marker + 10,000 drain)`).
+“判决检查行”仅适用于额外的观察边缘。对于包含后标记排水的运行，例如 `hello_world`、`Simulated cycles`，活动周期会在停止标记和排水窗口（`<total> (<active> to stop marker + 10,000 drain)`）之前结束。
 
-| Summary field | Meaning |
+| 摘要字段 | 含义 |
 | --- | --- |
-| `Simulated cycles` | Rising edges of `i_clk` from time zero through the measured endpoint, including the 20-cycle cold reset sequence before `i_rst_n` releases (plus any post-marker drain cycles, and advanced cycles when resuming from a checkpoint) |
-| `CoreMark ticks` | Validated value of `Total 64-bit ticks` from the simulated CPU's cycle counter around the timed loop, excluding C startup and UART printing |
-| `RTL assertions` | Runtime assertion state (`enabled after reset` in checked runs once cold reset completes, `disabled` when `--no-assert` or `+verilator+noassert` is passed, `disabled (not compiled)` when built with `ASSERTIONS=0`) |
-| `Wall time` | Host elapsed time spent in the simulation loop, excluding software and Verilator compilation |
-| `Simulation speed` | Simulated clock cycles per host second (`Simulated cycles` divided by `Wall time`, or advanced cycles divided by `Wall time` after `--restore`) |
+| `Simulated cycles` | 从时间零点开始到测量终点，`i_clk` 的上升边缘，包括 `i_rst_n` 释放之前的 20 个周期的冷复位序列（加上任何标记后的排水周期，以及从检查点恢复时的额外周期） |
+| `CoreMark ticks` | 经过验证的 `Total 64-bit ticks` 值，来源于模拟的 CPU 周期计数器在定时循环中的计数结果，不包括 C 启动过程以及 UART 打印操作。 |
+| `RTL assertions` | 运行时断言状态（在冷复位完成后为 `enabled after reset`，当通过 `--no-assert` 或 `+verilator+noassert` 时变为 `disabled`，当使用 `ASSERTIONS=0` 构建时变为 `disabled (not compiled)`） |
+| `Wall time` | 仿真过程中主机所花费的时长，不包括软件开发和 Verilator 编译的时间 |
+| `Simulation speed` | 每个主机时钟的模拟时钟周期（`Simulated cycles` 除以 `Wall time`，或高级周期除以 `Wall time` 后的结果，减去 `--restore`） |
 
-On every simulated clock cycle, host software evaluates the combinational and
-sequential logic of the SoC in C++, depending on host processor, thread count,
-and memory-tier activity; RTL simulation is far slower than hardware.
+在每个模拟的时钟周期中，主机软件会使用 C++语言来评估 SoC 中的组合逻辑和顺序逻辑，这一过程取决于主机处理器、线程数量以及内存层的活动情况。RTL 仿真的速度远远低于硬件仿真。
 
-Bare-metal CoreMark prints `Baremetal Coremark 1 iterations, assuming 10000 Hz
-FPGA clock` because simulation builds compile CoreMark with `ITERATIONS=1` and
-a nominal 10 kHz constant to satisfy CoreMark's minimum-time check in a single
-iteration. The raw UART seconds and throughput use that synthetic frequency.
-The runner reports CoreMark ticks in its text and JSON summaries after checking
-the single-iteration banner, upstream validation line, reference CRCs,
-both UART tick counts and the final PASS line.
-A completed CoreMark run that fails those checks exits with an error.
+裸机 CoreMark 的打印结果为 `Baremetal Coremark 1 iterations, assuming 10000 Hz FPGA clock`，因为仿真在编译 CoreMark 时使用了 `ITERATIONS=1` 以及名义上的 10 kHz 恒定频率，以满足 CoreMark 在单次迭代中的最小时间要求。原始 UART 秒数和吞吐量数据也是基于该合成频率计算的。该运行器在检查单次迭代标志、上游验证行、参考 CRC、UART 计数以及最终的通过标志后，会在其文本和 JSON 摘要中报告 CoreMark 的计数。如果完成的 CoreMark 运行未能通过这些检查，则会产生错误。
 
-## Standalone Demo Image
+## 独立演示镜像
 
-[`demo/Dockerfile`](../../../demo/Dockerfile) packages checked, portable
-`frost-native` binaries (`1`, `4`, and `8` threads), the presenter `frost-show`
-([`demo/frost_show.cpp`](../../../demo/frost_show.cpp)), prebuilt `hello_world`
-and `coremark` images (`bram` and `ddr`), the ray tracer
-([`sw/apps/raytrace`](../../../sw/apps/raytrace), 76x44 and 24x12 pixels) into a small `ubuntu:26.04` container with
-no compiler, Python runtime, or repository checkout inside the runtime stage. The demo runs bare-metal programs only: Linux boots in this simulator,
-but reaching a shell prompt takes tens of millions of simulated cycles and each
-shell command then takes minutes, so an interactive Linux session is not
-offered as part of the demo.
+已检查 [`demo/Dockerfile`](../../../demo/Dockerfile) 包，可移植的 `frost-native` 二进制文件（`1`、`4` 和 `8` 线程），演示程序 `frost-show`（[`demo/frost_show.cpp`](../../../demo/frost_show.cpp)），预构建的 `hello_world` 和 `coremark` 镜像（`bram` 和 `ddr`），以及光线追踪器（[`sw/apps/raytrace`](../../../sw/apps/raytrace)，76x44 和 24x12 像素），这些都被放置在一个小型的 `ubuntu:26.04` 容器中，该容器内部没有编译器、Python 运行时环境或仓库下载功能。演示仅运行裸机程序。该仿真器能启动 Linux，但到达 shell 提示符需要数千万个仿真周期，此后每条 shell 命令都需要几分钟，因此演示不提供交互式 Linux 会话。
 
-Building `frost-demo:local` requires the local `frost` development image
-(`docker build -t frost .`) and an initialized CoreMark submodule:
+构建 `frost-demo:local` 需要当地的 `frost` 开发镜像（`docker build -t frost .`）以及一个初始化的 CoreMark 子模块：
 
 ```bash
 git submodule update --init --recursive sw/apps/coremark/coremark
@@ -396,65 +141,12 @@ docker build -f demo/Dockerfile -t frost-demo:local .
 docker run --rm -it -e COLORTERM frost-demo:local
 ```
 
-[`demo/run_demo.sh`](../../../demo/run_demo.sh) selects 4 simulator threads
-when at least 4 effective CPUs are available after CPU affinity and cgroup
-`--cpus` limits (`1` otherwise). By default it starts `frost-show`, which runs
-two programs in BRAM, each in its own `frost-native` process with `--stats`:
+当至少有 4 个有效的 CPU 可用时，[`demo/run_demo.sh`](../../../demo/run_demo.sh) 会选择 4 个模拟器线程。在 CPU 亲和性和 cgroup 约束下，`--cpus` 会进行限制（`1` 则不会）。默认情况下，会启动 `frost-show`，它在 BRAM 中运行两个程序，每个程序都运行在自己的 `frost-native` 进程中，由 `--stats` 进行管理：
 
-1. The ray tracer (a glossy red sphere and a glossy blue sphere on a cream and teal
-   tiled floor under a sunset, one ray a pixel, 8 bits a color channel, in the scene
-   header `scene_sunset.inc`) draws its 76x44-pixel picture in the terminal as the
-   simulated CPU sends it over the UART: a coarse pass of one pixel in every
-   4x4 block first, redrawn in place row by row in full detail when the
-   terminal is tall enough, and checks the frame's CRC-32 against its host
-   reference. On a terminal a status line under the
-   picture, redrawn in place and cut to the terminal's width, shows the pixel
-   rows received, an estimate of the time left from the measured simulation
-   rate, and, over a recent window of cycles, instructions per cycle, the share
-   of branches predicted correctly, reorder-buffer occupancy, and cycles that
-   retired two instructions. If the rate measured in the first seconds means
-   the full picture would take more than six minutes, `frost-show` says so,
-   stops it, and runs the small picture instead; `--full` keeps the full
-   picture.
-2. CoreMark runs one iteration; once CoreMark has validated its results,
-   `frost-show` prints the iteration count, that every CRC was correct, and
-   the cycle count by CoreMark's own tick count. It computes no score: the
-   published scores are in the top-level README.
+1. 光线追踪器（在日落时分，一个光滑的红色球体和一个光滑的蓝色球体位于奶油色和蓝绿色瓷砖铺成的地面上，每像素一条光线，每个颜色通道占用 8 位数据，这些信息存储在场景头部的 `scene_sunset.inc` 中）在终端中绘制其 76x44 像素的镜像，模拟的 CPU 通过 UART 将其传输出去：首先，每 4x4 块进行一次粗略的像素处理，当终端足够高时，会逐行详细重新绘制，并对比帧的 CRC-32 值与主机参考值。在终端上，图片下方的状态行会显示已接收的像素行数、根据测量到的仿真速率估算的剩余时间、最近一段时间内每个周期的指令数、预测正确的分支比例、重排序缓冲区的占用情况，以及已执行两个指令的周期数。如果最初几秒内的测量速率表明完整画面的呈现需要超过六分钟，那么 `frost-show` 会停止当前操作，转而显示小画面，而 `--full` 则继续显示完整画面。
+2. CoreMark 会运行一次迭代，一旦 CoreMark 验证了其结果，`frost-show` 会打印出迭代次数、每个 CRC 是否正确的信息，以及 CoreMark 自身计数的周期次数。它不会计算得分：公布的得分信息位于顶层 README 文件中。
 
-A table of what the core did in each program (instructions, cycles,
-instructions per cycle, dual-retirement share, average reorder-buffer
-occupancy of the 32 entries as built, branches and the share predicted
-correctly) closes the run. It counts the ray tracer's rendering (without
-start-up and without sending the picture's characters) and CoreMark's timed
-loop, whose cycles are the ones CoreMark reports; the totals for the whole
-programs stay in the lines above and below it. Every figure comes from the
-guest's UART output or the `--stats` counters. Both programs must exit
-cleanly with a terminal PASS and exactly one final counter sample. A failed
-self-check ends the run with exit status 1 and one sentence.
-`frost-show` draws in 24-bit color or in the 256-color palette (the nearest of
-the 6x6x6 cube and the gray ramp in CIELAB, no dithering). It decides only from
-these, in order: `--truecolor` or `--256` (also accepted by `run_demo.sh`;
-`--color auto|truecolor|256|none` is the long form); `NO_COLOR`; the
-`COLORTERM` variable (`truecolor` or `24bit`, forwarded into the container by
-`docker run -e COLORTERM`); a `TERM` that names direct color (such as
-`xterm-direct`); otherwise 256 colors, and on a terminal it then prints one
-line under the picture saying how to get full color (not with `--256`). It
-never queries the terminal and never changes the terminal's modes. It prints
-plain text with no status line, cursor or erase commands, and no color, when
-`NO_COLOR` is set (to any non-empty value), `TERM` is not one of the known
-cursor-addressable types (xterm and relatives, screen, tmux, rxvt, vt100 and
-later, linux, alacritty, kitty, foot, wezterm, ghostty, konsole, gnome, st,
-iterm; the terminfo database is not consulted), or the output is not a
-terminal. A picture wider than the terminal is scaled down by
-a whole factor (averaging blocks of pixels) and all prose is wrapped to the
-terminal's width; below the least width a picture can be drawn at (39 columns
-for 76x44) one sentence replaces it. The demo requires the guest's final
-frame checksum verdict and a validated CoreMark report with matching CRCs.
-Missing or malformed final counters also make `frost-show` exit 1. `--quick` runs
-the 24x12 picture instead. `--raw` runs `hello_world`
-and the single-iteration CoreMark with their unfiltered UART output and the
-runner's summaries, and `--app` runs one of them; `--mem-config` and
-`--max-cycles` apply to those:
+一份关于内核在每个程序中执行的各项操作的表格（指令数、周期数、每周期的指令数、双指令退休份额、32 个条目的平均重排序缓冲区占用率、分支处理以及预测正确的份额）用于总结运行结果。它计算射线追踪器的渲染结果（不包括启动过程，也不包括发送图片中的字符），以及 CoreMark 所报告的定时循环次数，所有程序的总计结果则显示在相应行上。每个数据图都来自客机的 UART 输出或 `--stats` 计数器。两个程序都必须以终端的“PASS”结果干净地退出，并且最后一个计数器样本必须准确无误。如果自检失败，程序将以退出状态 1 结束，并会显示一条消息。 `frost-show` 以 24 位颜色或 256 色调色板进行绘制（这是 6x6x6 立方体中最接近的颜色范围，也是 CIELAB 空间中的灰色渐变，无需进行抖动处理）。仅根据这些来决定，顺序如下：`--truecolor` 或 `--256`（`run_demo.sh` 也接受这个选项，`--color auto|truecolor|256|none` 是全称），`NO_COLOR`，`COLORTERM` 变量（`truecolor` 或 `24bit`，由 `docker run -e COLORTERM` 转发到容器中），一个表示直接颜色的 `TERM`（例如 `xterm-direct`），否则为 256 种颜色，在终端上，它会在该图片下方打印一行文字，说明如何获得全彩效果（而不是使用 `--256`）。它从不查询终端，也从不改变终端的模式。当设置 `NO_COLOR` 为任何非空值时，该命令会打印纯文本，不包含状态行、光标或删除命令，且不会添加颜色。`TERM` 不是已知的可以指向光标的类型之一（如 xterm 及其相关版本、screen、tmux、rxvt、vt100 及后续版本、linux、alacritty、kitty、foot、wezterm、ghostty、konsole、gnome、st、iterm 等）。未查询到 the terminfo 数据库，或者输出结果不是一个终端。比终端宽度更大的图片会被缩小一定比例（通过平均像素块来实现），所有文字也会被调整到终端的宽度范围内，在最小宽度下，图片可以绘制出来（76x44 像素，需要 39 列文字）。在这种情况下，一句话就会替代整个图片。该演示需要客户提供最终帧的校验和结果，以及经过验证的 CoreMark 报告，且这些报告的 CRC 码必须与演示中的相匹配。未命中或格式错误的最终计数器也会导致 `frost-show` 退出状态 1。`--quick` 则会显示 24x12 尺寸的图片。 `--raw` 运行 `hello_world` 以及单迭代的 CoreMark 测试，并输出未经过滤的 UART 数据以及测试者的总结。`--app` 则运行其中一项测试。`--mem-config` 和 `--max-cycles` 则适用于那些被测试的对象：
 
 ```bash
 docker run --rm -it -e COLORTERM frost-demo:local --quick
@@ -466,70 +158,32 @@ docker run --rm -it frost-demo:local --mem-config ddr --app coremark
 docker run --rm frost-demo:local --help
 ```
 
-With `--raw` or `--app`, the entry point joins simulator standard error to
-standard output before launching the simulator. UART bytes and summaries share
-one container output pipe, so log readers receive the complete UART marker
-before the summary.
+在 `--raw` 或 `--app` 模式下，入口点会在启动模拟器之前，将标准错误输出端与标准输出端连接。UART 字节和摘要共享一个输出流水线，因此日志读取器会在收到摘要之前先接收到完整的 UART 标记。
 
-The demo binaries are compiled with `ASSERTIONS=1`, `PORTABLE=1`
-(`-march=x86-64` across all C++ files, with `-O3` on hot model files and C++
-runner sources `main.cpp` and `sim_assertions.cpp`, `-O0` on cold/initializer
-files, and `-O2` on the Verilator runtime), and `STATIC_RUNTIME=1` so RTL
-checks stay enabled and `libstdc++`, `libgcc`, and `libatomic` are linked
-statically for baseline 64-bit x86 Linux hosts.
+这些演示二进制文件是使用 `ASSERTIONS=1`、`PORTABLE=1` 进行编译的（所有 C++文件中都包含 `-march=x86-64`，热模型文件和 C++运行程序源文件 `main.cpp` 和 `sim_assertions.cpp` 上使用 `-O3`，冷启动/初始化文件上使用 `-O0`，Verilator 运行时上使用 `-O2`）。同时，使用 `STATIC_RUNTIME=1` 确保 RTL 检查始终处于启用状态，并且 `libstdc++`、`libgcc` 和 `libatomic` 在 64 位 x86 Linux 主机上被静态链接。
 
-## Assertions, Retirement Trace, and Checkpoints
+## 断言、指令退休和检查点
 
-| Mechanism | Behavior |
+| 机制 | 行为 |
 | --- | --- |
-| Assertions (`ASSERTIONS=1`) | Default for `hw/sim/native/Makefile`, `./scripts/frost.py native`, `demo/Dockerfile`, and `tests/test_native_sim.py`. Verilator compiles immediate and concurrent SystemVerilog assertions (`--assert +define+FROST_SIM_ASSERTIONS`) and links [`hw/sim/sim_assertions.cpp`](../sim_assertions.cpp), matching `tests/Makefile` (`TOPLEVEL=frost`). `main.cpp` starts every run with `VerilatedContext::assertOn(false)` before model construction and time-zero evaluation so uninitialized state during cold reset cannot trip assertions, and calls `frost_sim_assertions_enable()` after rising edge 17 of `i_clk`, two edges before it raises `i_rst_n`. Pass `--no-assert` or `+verilator+noassert` to keep runtime assertions disabled in a checked build; in an `ASSERTIONS=0` build, assertions are neither compiled nor enabled. |
-| Retirement trace | Outside synthesis and when `FROST_NO_RETIRE_TRACE` is undefined, `reorder_buffer.sv` opens `retire_trace.log` in an `initial` block and calls `$fwrite(retire_trace_fd, ...)` on each retired instruction. `main.cpp` constructs the model inside a private temporary staging directory, closes `retire_trace_fd` and sets it to `0` before cycle 0 (for descriptor `0`, Verilator discards `$fwrite` output without writing a file), and removes the temporary directory. No `retire_trace.log` is written unless `--retire-trace <path>` is passed; when combined with `--restore`, the trace file is opened after checkpoint deserialization. |
-| Activity counters (`--stats <path>`) | Once per `i_clk` cycle after reset releases, `main.cpp` adds up `cpu_ooo`'s retired-instruction, retired-branch and misprediction counts (the inputs of HPM counters 10, 3 and 4) and the reorder buffer's occupancy (`count`). These are existing RTL signals; `frost_native.vlt` makes them readable and nothing in the RTL changes for them. Every `--stats-interval` cycles (default 10,000) and when the run ends it writes one line of cumulative counts: `cycle`, `instructions`, `branches`, `mispredicts`, `rob_occupancy_sum`, `retired0`, `retired1`, `retired2` (cycles that retired zero, one, or two or more instructions), `uart_bytes`, and `final=1` on the last line. After `--restore`, `cycle` and `uart_bytes` include the saved run. Activity and region counters start at zero. For IPC after a restore, use the cycles elapsed since the checkpoint. With `--regions <file>` the same counts are also kept over one region of the run and written as `region_cycles`, `region_instructions`, `region_branches`, `region_mispredicts`, `region_rob_occupancy_sum` and `region_retired0` to `region_retired2`, together with `rob_depth` (the reorder buffer's size). The file holds `start <pc>` (counting begins after the cycle in which that PC retires), `end <pc>` (the cycle in which that PC retires is the last one counted; a start and an end that retire in the same cycle bound an empty region), `skip <lo> <hi>` (cycles that end in the retirement of an instruction in the range are left out, the stall before an instruction being charged to it) and `rob_depth <N>`. `frost_native.vlt` also exposes the reorder buffer's head PCs for this (sampled one clock before the registered retirement count they are charged to, so the width, the branch events and the PCs that select the region all come from the same retirement; when the two instructions of a pair fall on different sides of a skipped range, two branch events count one and a single event goes with the first); the program and its timing are not touched. [`demo/make_regions.py`](../../../demo/make_regions.py) writes the file from a program's ELF symbols at image build. The demonstration image's `frost-show` reads these lines for its status line and closing table. |
-| Checkpoints (`SAVABLE=1`) | Enables `--save <path>`, `--save-at <cycle>` and `--restore <path>`. The checkpoint includes the serialized Verilator model with its AXI checker state, BRAM and behavioral AXI memory, the UART prefix and the stop request with its end edge. Savable builds use OpenSSL libcrypto for SHA-256 and Linux `/proc/self/exe` for executable identity. |
+| 断言（`ASSERTIONS=1`） | `hw/sim/native/Makefile`、`./scripts/frost.py native`、`demo/Dockerfile` 和 `tests/test_native_sim.py` 的默认情况。Verilator 会编译即时和并发的 SystemVerilog 断言（`--assert +define+FROST_SIM_ASSERTIONS`），并链接 [`hw/sim/sim_assertions.cpp`](../sim_assertions.cpp)，使其与 `tests/Makefile` 匹配（`TOPLEVEL=frost`）。 `main.cpp` 在每次运行开始时，都会在模型构建之前以及时间零点的评估之前将 `VerilatedContext::assertOn(false)` 设置为初始值，因此，在冷复位时处于未初始化状态并不会触发断言错误，在 `i_clk` 的第 17 个上升沿之后，会调用 `frost_sim_assertions_enable()`，而在 X1 上升沿之前的两个沿上，会调用 `i_rst_n`。在受检查的构建中，设置 `--no-assert` 或 `+verilator+noassert` 可以禁用运行时断言，在 `ASSERTIONS=0` 构建中，断言既不会被编译也不会被启用。 |
+| 指令退休追踪 | 在综合之外，当 `FROST_NO_RETIRE_TRACE` 未定义时，`reorder_buffer.sv` 会在 `initial` 块中打开 `retire_trace.log`，并对每条已退休的指令调用 `$fwrite(retire_trace_fd, ...)`。 `main.cpp` 在私有临时 staging 目录中构建模型，关闭 `retire_trace_fd` 并将其设置为 `0`，然后进入第 0 个周期（对于描述符 `0`，Verilator 会丢弃 `$fwrite` 的输出，而不会写入文件），最后删除临时目录。除非传递了 `--retire-trace <path>`，否则不会写入 `retire_trace.log`，当与 `--restore` 结合使用时，跟踪文件会在检查点反序列化后打开。 |
+| 活动计数器（`--stats <path>`） | 在复位释放后，`i_clk` 周期内，`main.cpp` 会累计 `cpu_ooo` 的已退休指令数、已退休分支数以及误预测次数（这些数值是 HPM 计数器 10、3 和 4 的输入），同时还会记录重排序缓冲区的占用情况（`count`）。这些是现有的 RTL 信号，`frost_native.vlt` 使它们变得可读，而 RTL 中的其他内容不会发生变化。每 `--stats-interval` 周期（默认为 10,000 个周期），在运行结束时，会记录一行累积计数：最后一行包含 `cycle`、`instructions`、`branches`、`mispredicts`、`rob_occupancy_sum`、`retired0`、`retired1`、`retired2`（已退休零次、一次或两次或更多条指令的周期），`uart_bytes` 和 `final=1`。在 `--restore`、`cycle` 和 `uart_bytes` 之后，会包含已保存的运行结果。活动和区域计数器会从零开始。对于恢复后的 IPC，应使用自检查点以来的循环次数。使用 `--regions <file>` 时，相同的数值也会在一个运行区域内被保留下来，并分别被写入 `region_cycles`、`region_instructions`、`region_branches`、`region_mispredicts`、`region_rob_occupancy_sum` 和 `region_retired0` 到 `region_retired2`，同时还会写入 `rob_depth`（重排序缓冲区的容量）。该文件包含 `start <pc>`（从该指令退休的循环之后开始计数）、`end <pc>`（该指令退休的循环是最后一个被计数的循环，在同一循环中开始和结束的退休操作会忽略一个空区域）、`skip <lo> <hi>`（在范围内以指令退休结束的循环会被忽略） 在一条指令被加载到该寄存器之前发生的停顿，以及 `rob_depth <N>`。 `frost_native.vlt` 还显示了重排序缓冲区的头部 PC 值（采样的时间点比它们被记录的指令退休计数早一个时钟周期），因此，宽度、分支事件以及选择该区域的 PCs 都来自同一个指令退休，当一对指令中的两个指令位于跳过范围的不同的侧边时，两个分支事件计为一次，而单个事件则与第一个事件一起发生，程序及其时序不会受到影响。 [`demo/make_regions.py`](../../../demo/make_regions.py) 在镜像构建时从程序的 ELF 符号中写入文件。`frost-show` 则读取这些行，用于生成状态行和关闭表。 |
+| 检查点（`SAVABLE=1`） | 启用 `--save <path>`、`--save-at <cycle>` 和 `--restore <path>`。检查点包含经过序列化的 Verilator 模型及其 AXI 检查器状态、BRAM 以及行为性 AXI 内存、UART 前缀，以及带有结束边的停止请求。可保存的构建版本使用 OpenSSL libcrypto 进行 SHA-256 哈希处理，并使用 Linux 的 `/proc/self/exe` 来处理可执行文件身份信息。 |
 
-### Restoring a checkpoint
+### 恢复检查点
 
-Reuse the **same executable**, thread count, NUMA settings, assertion options
-and ordered plusargs. The runner checks the format version, file integrity,
-executable, build-time source and configuration digests, assertion state and
-falling-edge time before resuming. Older checkpoints are incompatible. Use
-trusted files only. A checksum detects corruption but does not prove authorship.
+复用 **相同的可执行文件**、线程数、NUMA 设置、断言选项以及有序的加参数。运行器在恢复之前会检查格式版本、文件完整性、可执行文件、构建时的源代码以及配置摘要、断言状态以及下降沿时间。较早的检查点是不兼容的。仅使用可信文件。校验和可以检测文件是否损坏，但无法证明文件的真实出处。
 
-The checkpoint records the SHA-256 of each original image. On restore,
-`--mem-dir` verifies all three files against those digests. Omit it to run
-without image files. In either case, initialization uses placeholders so that
-only the checkpoint supplies the restored memory. Allow temporary space for a
-private copy of the checkpoint.
+该检查点记录了每个原始镜像的 SHA-256 哈希值。在恢复时，`--mem-dir` 会将这些哈希值与所有三个文件进行比对。如果不使用检查点，则可以直接运行，无需提供镜像文件。无论哪种情况，初始化过程都会使用占位符，因此只有检查点提供的数据会被用于恢复内存。允许临时存储一份检查点的私有副本。
 
-- Keep both `--stop` and `--drain` unchanged to continue an unfinished drain
-  from the saved marker edge. Replaying an already completed stop exits nonzero.
-  Changing either option requires a match ending on a newly emitted byte.
-  A marker can straddle the cut, and `<<FAIL>>` always takes precedence.
-- `--max-cycles` and `--save-at` count from reset, including the saved cycles.
-  Missing a save target or timing out before the required marker and drain
-  finish causes a nonzero exit. With `--stop ""` or a successful cut where
-  `--save-at` equals `--max-cycles`, an incomplete run can exit zero. Its JSON
-  `passed` and `failed` are both false. In `RANDOM_START=1` builds, checkpoints
-  (`--save`, `--save-at`, and `--restore`) require saved cycle `>= 19` so the
-  cycle-18 cold-reset image reload has already completed; pre-reload cuts or
-  checkpoints (`<= 18`) exit with status 2.
-- With `--save`, omitting `--save-at` or setting it to zero saves at a clean
-  stop, including a diagnostic run with `--stop ""`. The checkpoint records
-  the measured endpoint. After the stop and its verdict checks complete,
-  the runner renames the unique temporary file in the destination directory
-  into place. A missing marker, unfinished drain, failed verdict or interrupt
-  before publication discards the staged file.
-- `--uart-out` includes the saved prefix followed by newly emitted UART bytes.
-  Standard output shows only the new bytes. Use fresh `--retire-trace` and
-  `--stats` paths. The runner truncates existing files at those paths on
-  restore and starts recording again from the checkpoint.
-- A checked result requires `passed`, positive `advanced_cycles`, armed
-  assertions and `unchecked_prefix=false`. Resuming a prefix that ran past
-  the arming boundary without checks requires the same disabled settings and
-  reports `unchecked_prefix=true`.
+- 保持 `--stop` 和 `--drain` 不变，以继续从保存的标记边缘进行未完成的排水操作。重新播放已经完成的停止操作会生成非零结果。更改任一选项都需要匹配结果以新生成的字节结束。标记可以跨越切割线，而 `<<FAIL>>` 始终具有优先权。
+- `--max-cycles` 和 `--save-at` 从复位开始计数，包括已保存的循环次数。如果未命中目标或在规定标记和耗尽时间之前超时，则会导致非零退出结果。如果 `--stop ""` 或切割成功，且 `--save-at` 等于 `--max-cycles`，则未完成的运行可以以零退出。其 JSON 中的 `passed` 和 `failed` 均为 false。在 `RANDOM_START=1` 构建中，检查点（`--save`、`--save-at` 和 `--restore`）需要保存循环 `>= 19`，因此循环 18 的冷复位镜像重新加载已经完成，预重新加载的切割点或检查点（`<= 18`）以状态 2 退出。
+- 使用 `--save` 时，省略 `--save-at` 或将其设置为零，可以在干净的停止状态下进行保存，包括使用 `--stop ""` 进行诊断运行。检查点记录了测量的终点位置。在停止操作及其结果检查完成后，运行程序会将唯一的临时文件重命名为目标目录中的正确位置。未命中的标记、未完成的排水系统、失败的裁决或在发布前的中断会导致已分阶段处理的文件被丢弃。
+- `--uart-out` 包含了已保存的前缀以及新生成的 UART 字节。标准输出仅显示新生成的字节。使用新的 `--retire-trace` 和 `--stats` 路径。在恢复时，运行程序会截断这些路径上的现有文件，并从检查点重新开始记录。
+- 一个经过检查的结果需要 `passed`、正值 `advanced_cycles`、武装断言以及 `unchecked_prefix=false`。如果重新启动一个已经超出武装边界且未经检查的前缀，则需要相同的禁用设置，并且会报告 `unchecked_prefix=true`。
 
-Save the checkpoint under the mounted build directory so it is available to
-the restore command in a separate container.
+将检查点文件保存在挂载的构建目录下，这样在另一个容器中运行恢复命令时就可以使用到该文件。
 
 ```bash
 ./scripts/frost.py run make -C hw/sim/native build SAVABLE=1 THREADS=4
@@ -542,71 +196,28 @@ the restore command in a separate container.
     --restore hw/sim/native/sim_build/coremark_150k.ckpt --threads 4 --stop "<<PASS>>"
 ```
 
-## Verification and Portability
+<a id="verification-and-portability"></a>
 
-[`tests/test_native_sim.py`](../../../tests/test_native_sim.py) checks that
-`hw/sim/native/Makefile` matches `tests/Makefile`'s `frost` top-level
-parameters and differs from `tests/Makefile`'s Verilator flags only by the
-documented native runner options. A scripted test exercises assertion
-arming, HDL `$finish`, conflicting verdict options, split markers, partial
-and doubled CR tails, changed stops and UART ordering through a delayed
-container log relay. Both comparison modes run the test. The checkpoint
-checks cover incompatible saves, a `<<FAIL>>` marker spanning save and
-restore, and failed stops that discard staged saves. Replay also checks
-the order and full width of queued entries and a wide associative array
-entry populated before the checkpoint.
+## 验证与可移植性
 
-Each live run writes binary `cpu.uart` and a single `summary.json` into a fresh
-`FROST_NATIVE_CAPTURE` directory. No console text is filtered or decoded to
-reconstruct UART bytes. The cocotb program count includes the reset-release
-edge, so its marker must equal that count plus the preceding 19 edges. The
-suite checks the reset, marker, drain and extra observation counts and
-requires one reference and one comparison for each selected case, including
-under optimized Python.
+[`tests/test_native_sim.py`](../../../tests/test_native_sim.py) 会检查 `hw/sim/native/Makefile` 是否与 `tests/Makefile` 的 `frost` 顶层参数相匹配，并且仅与 `tests/Makefile` 的 Verilator 标志在已记录的本地运行选项上有所不同。一个脚本测试通过延迟的容器日志继电器，对断言武装、HDL `$finish`、冲突的判决选项、分割标记、部分及双倍的 CR 尾部、更改的停止功能以及 UART 排序进行了测试。两种比较模式都能运行该测试。检查点涵盖了不兼容的存档、跨越存档和还原的 `<<FAIL>>` 标记，以及丢弃了分阶段存档的失败停止操作。重放还会检查队列中条目的顺序和完整宽度，以及检查在检查点之前填充的广泛关联数组条目。
 
-- **CI mode (`--ci`, run by `test-native` in
-  [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) with
-  `FROST_NATIVE_CXX=g++`):** runs live
-  unseeded cocotb simulations of BRAM and DDR `hello_world` and BRAM `coremark`,
-  builds the checked 4-thread portable static binary (`ASSERTIONS=1 SAVABLE=0
-  PORTABLE=1 STATIC_RUNTIME=1`, or 1 thread when fewer than 4 CPUs are
-  available), checks `readelf -d`, verifies equal cycle totals, CoreMark ticks
-  and CPU UART bytes between the native runner and those three live
-  cocotb runs alongside each program's own pass conditions (`Frost: Hello,
-  world!`; CoreMark's `2K performance run` banner, all five CRC lines, `"Correct
-  operation validated."`, `<<PASS>>`, and a present non-zero tick count) and
-  summary invariants, and exercises `demo/run_demo.sh` (`--app hello_world`).
-  Alongside `test-native`, `test-demo-image` builds `demo/Dockerfile` into
-  `frost-demo:local` and runs the quick demonstration (`--quick`, checking
-  its self-check sentences), the unfiltered two-program run (`--raw`, with
-  CoreMark's CRC lines) and a single-application invocation (`--threads 1
-  --app hello_world`). The scripted test exercises checkpoints in CI.
-  DDR `coremark` and full SoC checkpoints run in full comparison mode.
-- **Full comparison mode (`--all`, the CLI default and the `slow` pytest
-  target):** runs live unseeded cocotb simulations of `hello_world` and
-  `coremark` in both `bram` and `ddr`, builds the checked native runner,
-  verifies equal cycle totals, CoreMark ticks and CPU UART bytes
-  against those four live cocotb runs alongside the program and summary
-  invariants, and compares `ENABLE_CACHED_TIER=1 SAVABLE=1` mid-execution
-  and mid-drain checkpoint replays against the live BRAM and DDR `hello_world`
-  references.
+每次实时运行都会将二进制数据 `cpu.uart` 和单个数据 `summary.json` 写入新的 `FROST_NATIVE_CAPTURE` 目录中。没有任何控制台文本被过滤或解码以重建 UART 字节。cocotb 程序的计数包括复位释放时刻，因此其标记必须等于该计数加上之前发生的 19 个时刻。该套件会检查复位、标记、排水以及额外的观察计数，并且对于每个选定的案例，都需要一个参考值和一个比较值，包括在优化不足的 Python 情况下。
+
+- **CI 模式（`--ci`，由 [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) 中的 `test-native` 负责，由 `FROST_NATIVE_CXX=g++` 执行）:** 运行未指定种子的 cocotb 仿真，分别针对 BRAM、DDR `hello_world` 以及 BRAM `coremark` 进行仿真。同时构建经过检查的 4 线程便携式静态二进制文件（`ASSERTIONS=1 SAVABLE=0 PORTABLE=1 STATIC_RUNTIME=1`，当可用 CPU 数量少于 4 个时则使用 1 线程版本）。随后检查 `readelf -d`，验证各循环的总量是否相等，在本地运行程序与那三个实时运行的 cocotb 程序之间，会进行 CoreMark 的计数以及 CPU UART 字节的传输。同时，每个程序还会根据自身的通过条件进行运行（`Frost: Hello, world!`，CoreMark 的 `2K performance run` 标志、所有五条 CRC 线路、`"Correct operation validated."`、`<<PASS>>`，以及一个非零的计数），并会执行总结性不变量操作，还会触发 `demo/run_demo.sh`（`--app hello_world`）的操作。在 `test-native` 的同时，`test-demo-image` 将 `demo/Dockerfile` 构建到 `frost-demo:local` 中，并运行快速演示（`--quick`，检查其自校验句子），未过滤的两种程序运行（`--raw`，使用 CoreMark 的 CRC 行），以及单一应用程序调用（`--threads 1 --app hello_world`）。脚本化的测试会检查 CI 中的检查点。 DDR `coremark` 和完整的 SoC 检查点以完全比较模式运行。
+- **完全比较模式（`--all`，CLI 默认模式以及 `slow` pytest 目标）：** 在 `bram` 和 `ddr` 环境中，对 `hello_world` 和 `coremark` 进行未指定种子的 cocotb 仿真，构建已检查的本地运行程序，验证循环次数、CoreMark 计数以及 CPU UART 数据等参数与这四次实时仿真结果的一致性，同时与程序及摘要中的不变量进行比对，并比较 `ENABLE_CACHED_TIER=1 SAVABLE=1` 在执行中途和耗尽资源时的检查点重放与实时 BRAM 和 DDR 中的 `hello_world` 引用。
 
 ```bash
 ./scripts/frost.py run python3 -m tests.test_native_sim --all
 ```
 
-The separate seeded DDR test runs CoreMark with a fixed power-up seed
-and two DDR profiles, one with request stalls and one without. It checks
-the image hash, reset and PASS cycles, observation window, validated ticks
-and CPU UART bytes against a live cocotb run for each profile.
+分别进行 DDR 测试，使用固定的启动种子值，并采用两种 DDR 配置：一种包含停顿请求，另一种则不包含停顿请求。它会对每个配置文件的镜像哈希值、复位和 PASS 周期、观察窗口、验证过的时钟以及 CPU UART 字节进行校验，这些校验都是基于实时运行的 cocotb 进行的。
 
 ```bash
 ./scripts/frost.py run python3 -m pytest tests/test_native_sim.py::test_seeded_ddr_coremark_parity
 ```
 
-Portability scope:
+可移植性范围：
 
-- Tested on x86-64 Linux inside Docker (`frost` development container and
-  `frost-demo:local` runtime container on Ubuntu 26.04).
-- Not tested natively outside Docker, on `linux/arm64` hosts, on macOS (Docker
-  Desktop Linux VMs or Apple Silicon emulation), or on Windows / WSL2.
+- 在 Docker 中的 x86-64 Linux 系统上进行了测试（测试环境为 Ubuntu 26.04，使用 `frost` 开发容器和 `frost-demo:local` 运行容器）。
+- 该计算机体系结构在 Docker 外部、`linux/arm64` 主机上、macOS 系统（使用 Docker Desktop Linux 虚拟机或 Apple Silicon 模拟环境）上，以及 Windows/WSL2 环境中均未经过原生测试。

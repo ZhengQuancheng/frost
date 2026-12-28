@@ -1,838 +1,278 @@
-# Tomasulo Wrapper
+# 托马索洛包装器
 
-`tomasulo_wrapper.sv` assembles the out-of-order back-end. `cpu_ooo`
-instantiates it once. It contains the reorder buffer (ROB), register alias
-table (RAT), four reservation stations, the load and store queues (LQ, SQ),
-the data MMU, the two-lane CDB arbiter, and the functional-unit shims and CDB
-adapters, plus the logic that connects them: commit and CDB registration,
-flush distribution, store-conditional resolution, the dispatch buffer for the
-FP station, and the early store-address path. The
-[back-end overview](../README.md) explains how the pieces fit together.
+`tomasulo_wrapper.sv` 负责组装无序的后端组件。`cpu_ooo` 会实例化一次该组件。它包含重排序缓冲区（ROB）、寄存器别名表（RAT）、四个预留站、加载和存储队列（LQ、SQ）、数据内存管理单元（data MMU）、双通道 CDB 仲裁器，以及功能单元垫片与 CDB 适配器，还包括连接它们的逻辑：提交和 CDB 注册、冲刷分配、存储条件化解析， FP 站的分派缓冲区，以及早期存储地址路径。 [后端概述](../README.md) 解释了各个部件是如何组合在一起的。
 
-## What it instantiates
+## 它所实例化的内容
 
-| Block | Count | Notes |
+| 块 | 计数 | 说明/注释 |
 |-------|-------|-------|
 | [`reorder_buffer`](../reorder_buffer/README.md) | 1 | |
 | [`register_alias_table`](../register_alias_table/README.md) | 1 | |
 | [`reservation_station`](../reservation_station/README.md) | 4 | INT, MUL, MEM, FP |
-| [`load_queue`](../load_queue/README.md), [`store_queue`](../store_queue/README.md) | 1 each | |
-| [`dmmu`](../../mmu/dmmu.sv) | 1 | Sv39 data translation between MEM_RS issue and the LQ/SQ address updates, bypassed while translation is off. The page-table walker lives in `cpu_ooo`, reached through the `*_walk_*` ports. |
-| [`cdb_arbiter`](../cdb_arbiter/README.md) | 1 | Two lanes |
-| [`fu_cdb_adapter`](../fu_cdb_adapter/README.md) | 7 (8 with `VECTOR=1`) | One per FU slot (ALU, ALU2, MUL, DIV, MEM, FP engine/div, FP pipe, plus vector-config on slot 5 when `VECTOR=1`) |
-| [FU shims](../fu_shims/README.md) | 4 | `int_alu_shim` ×2, `int_muldiv_shim` (feeds both the MUL and DIV slots), `fp_shim` |
+| [`load_queue`](../load_queue/README.md), [`store_queue`](../store_queue/README.md) | 每个 1 个 | |
+| [`dmmu`](../../mmu/dmmu.sv) | 1 | 在 MEM_RS 发射与 LQ/SQ 地址更新之间进行了数据转换，该转换在转换功能关闭时是旁路进行的。页表遍历器位于 `cpu_ooo` 中，通过 `*_walk_*` 端口进行访问。 |
+| [`cdb_arbiter`](../cdb_arbiter/README.md) | 1 | 两条通道 |
+| [`fu_cdb_adapter`](../fu_cdb_adapter/README.md) | 7（含 8 个 `VECTOR=1`） | 每个 FU 插槽一个向量单元（ALU、ALU2、MUL、DIV、MEM、FP 引擎/除法器、FP 流水线，此外在 `VECTOR=1` 模式下，第 5 个插槽上还有向量配置单元） |
+| [FU 垫片](../fu_shims/README.md) | 4 | `int_alu_shim` ×2，`int_muldiv_shim`（同时填充 MUL 和 DIV 槽位），`fp_shim` |
 
-The MEM slot's adapter has no shim: its input is a mux of the registered store
-fault, the registered SC result, the held uncached-store completion, and the
-LQ result. INT_RS's port-0 issue
-packet also goes out on `o_rs_issue` to branch resolution in `cpu_ooo`, and
-`o_rs_issue_branch_predicate_tag` is a separate register copy of its ROB tag
-that branch resolution uses only for its checkpoint and age compares.
+MEM 存储器的适配器没有垫片：其输入包括已经寄存的存储故障、已经寄存的 SC 结果、未缓存的存储完成结果以及 LQ 结果。 INT_RS 的 port-0 发射包也会发送到 `o_rs_issue`，以便在 `cpu_ooo` 进行分支解析，`o_rs_issue_branch_predicate_tag` 则是其 ROB 标签的单独寄存器副本，分支解析仅将其用于检查点和年龄比较。
 
-Glue that is large enough to stand alone lives in submodules:
+那些足够独立存在的胶水，存在于子模块中：
 
-| Submodule | Directory | Contents |
+| Submodule | 目录 | 内容 |
 |-----------|-----------|----------|
-| `commit_bus_pipeline` | `commit_bus/` | Registers of both ROB commit slots and their decoded fields |
-| `dispatch_rs_router` | `dispatch_routing/` | Per-station dispatch valids for both slots, and the slot-1 intent signals |
-| `sq_early_addr_pipeline` | `store_addr/` | Early store addresses for both dispatch slots, with persistent repair |
-| `sc_pending_unit` | `atomics/` | Store-conditional table and fire decision |
-| `lq_coherence_port` | `coherence/` | The core's side of the DMA coherence handshake: holds atomics off an admitted line, invalidates the LQ's copies, and marks loads that observed the line for replay (see the [cache library](../../../../lib/cache/README.md)) |
-| `mem_wakeup_merge` | `wakeup/` | Early load wakeup for INT_RS, MUL_RS, MEM_RS, and FP_RS |
-| `tomasulo_perf_counters` | `perf/` | The back-end profiling counters |
+| `commit_bus_pipeline` | `commit_bus/` | ROB 提交槽位及其解码字段的寄存器 |
+| `dispatch_rs_router` | `dispatch_routing/` | 每个预留站的分派适用于两个插槽，且插槽 1 的意图信号也有效 |
+| `sq_early_addr_pipeline` | `store_addr/` | 存储中分派槽位的早期存储地址，具有持续的修复功能 |
+| `sc_pending_unit` | `atomics/` | 存储条件表与触发决策 |
+| `lq_coherence_port` | `coherence/` | 内核端的 DMA 一致性握手过程：将原子操作暂停在一条已认可的线路上，使 LQ 的副本无效，并标记那些已观察到该线路上的加载操作以便重新执行（参见 [缓存库](../../../../lib/cache/README.md)） |
+| `mem_wakeup_merge` | `wakeup/` | INT_RS、MUL_RS、MEM_RS 和 FP_RS 的提前加载唤醒 |
+| `tomasulo_perf_counters` | `perf/` | 后端分析计数器 |
 
-The rest stays in `tomasulo_wrapper.sv`: CDB registration, flush
-distribution, the MEM-slot input mux, the FP dispatch buffer, and the shim and
-adapter wiring.
+其余部分保留在 `tomasulo_wrapper.sv` 中：CDB 注册、冲刷分发、MEM 插槽输入多路复用器、FP 分派缓冲区，以及垫片与适配器接线。
 
-## Parameters
+## 参数
 
-| Parameter | Default | Effect |
+| 参数 | 默认值 | 效果 |
 |-----------|---------|--------|
-| `SPLIT_RS_DISPATCH` | 0 | 1: per-station dispatch packets for both slots, as the CPU uses. 0: the single-slot `i_rs_dispatch` bus, decoded by `rs_type`, for wrapper benches |
-| `ENABLE_DISPATCH_DONE_REPAIR` | 0 | Answers dispatch's done-repair queries from the ROB (see the [reservation station](../reservation_station/README.md#done-repair)) |
-| `ROB_SHARED_LINK_BANK` | 0 | Shares the ROB value memories' allocation link bank when dispatch allocates at most one branch per pair. Enabled by `cpu_ooo` |
-| `INT_RS_DEPTH` | 16 (`riscv_pkg::IntRsDepth`) | INT_RS entries: a power of two from 2 to 32, the ROB depth. It changes only INT_RS and the width of its occupancy count; with `AGE_BRANCH_SCHED=1`, port 1 scans all `INT_RS_DEPTH` entries |
-| `EARLY_LOAD_WAKEUP` | 1 (`riscv_pkg::EarlyLoadWakeup`) | [Early load wakeup](#early-load-wakeup) |
-| `INT_B2B_WAKEUP` | 1 | INT_RS [back-to-back wakeup](#back-to-back-integer-issue): while the FP admission guard permits it, dependent ALU operations can issue on both port 0 and port 1 (`B2B_PORT1=INT_B2B_WAKEUP`) in the cycle after their producers |
-| `MEM_B2B_WAKEUP` | 1 | With `INT_B2B_WAKEUP` and the FP admission guard open, MEM_RS wakes from INT_RS's stage-2 registers: a load or store can issue in the cycle after the ALU operation that computes its address base or store data |
-| `MUL_B2B_WAKEUP` | 1 | With `INT_B2B_WAKEUP` and the FP admission guard open, MUL_RS wakes from INT_RS's stage-2 registers: a multiply can issue in the cycle after the ALU operations it reads |
-| `MEM_RS_FP_STORE_SCOPE` | 1 (`riscv_pkg::MemRsFpStoreScope`) | 1: FP work closes the admission guard only while MEM_RS holds at least two operations and one of them is an FP store. 0: any two operations close it |
-| `MEM_RS_FP_COOLDOWN_SHORT` | 0 (`riscv_pkg::MemRsFpCooldownShort`) | 1: the admission guard reopens after 4 consecutive cycles without the overlap that closes it. 0: after 16 |
-| `CL_PRODUCT_WAKEUP` | 0; 1 in `cpu_ooo` | With `EARLY_LOAD_WAKEUP`, INT_RS can wake a consumer of any completing multiply a cycle before the product's registered broadcast whenever lane 1 is idle ([early multiply products](#early-carry-less-products)) |
-| `PREPARE_LOAD_WHILE_BUSY` | 1 (`riscv_pkg::PrepareLoadWhileBusy`) | LQ: stage a load while the memory port is busy; the wrapper may separately permit unrelated L0 hits during buffered Normal stores and older Normal reads |
-| `LQ_PROBE_LAUNCH` | 0; 1 in `cpu_ooo` when `CACHED_TIER_EN` is set | LQ `PROBE_LAUNCH`: an ordinary cached load reads memory during its store-queue probe ([load queue](../load_queue/README.md#launch-during-the-probe)) |
-| `CACHE_NORMAL_MEMORY` | 0 | FROST enables the optional Normal read-cache/write-through policy outside the pages occupied by the debug slice |
-| `NORMAL_MEMORY_WRITER` | 0 | A second port can update Normal data during execution. Enable the read fence hold and clear L0 on these fences when Normal caching is enabled. |
-| `CMO_HOME` | 0 | Route cached-DDR Zicbom CMOs to the coherent hierarchy (`store_queue` `CMO_HOME`) |
-| `MEM_RESPONSE_ERRORS` | 0 | Enable memory response errors in the LQ, precise uncached stores in the SQ (`PRECISE_UNCACHED`), and uncached L0 bypass (`CACHE_UNCACHED_DATA=0`); `cpu_ooo` passes `VARIABLE_UNCACHED` |
-| `L0_CACHE_DEPTH` | 128 (`riscv_pkg::LqL0Depth`) | LQ L0 entries; FROST passes 512 with Normal read caching |
-| `L0_STORE_DEFER` | 0 | Deferred LQ L0 store write (load queue README, L0 cache); FROST sets it with Normal read caching |
-| `ENABLE_L0_CACHED_STORE_UPDATE` | 1 (`riscv_pkg::NormalL0CachedStoreUpdate`) | With `CACHE_NORMAL_MEMORY`, a plain cached store (not SC, `cbo.zero`, NC or IO) updates a matching L0 dword or allocates a full one at its router write, except during a coherent cut hold; see the [load queue](../load_queue/README.md#cached-stores). 0 clears the dword |
-| `CACHED_TIER_EN` | 1 | Pass the hart's cached-tier availability to the load queue for its DDR access check |
-| `CACHED_BASE`, `CACHED_SIZE_BYTES` | `0x8000_0000`, `0x4000_0000` | Cached (DDR) region, for LQ and SQ tier tagging |
-| `PERF_COUNTERS` | 1 | 0 leaves out `tomasulo_perf_counters`; `o_perf_counter_data` then reads zero |
-| `VECTOR` | 0 | 1 enables vector CSR legality at ROB allocation while `mstatus.VS` is not Off, runs `vsetvli`/`vsetivli`/`vsetvl` in `int_muldiv_shim` through `u_vcfg_adapter` on CDB slot 5, exports `o_vcfg_commit` and `o_vcfg_in_flight`, and passes `VECTOR` to `load_queue` for vector low-BRAM store invalidations (`i_vec_inval_*`) |
-| `VLEN` | 256 | Vector register width in bits (128, 256, or 512), passed to `int_muldiv_shim` for `vec_cfg_unit` when `VECTOR=1` |
-| `REGISTERED_SECTOR_MATCH` | 0 | Register the LQ's same-sector matches against coherent L1D store pushes and atomic state; `cpu_ooo` sets 1 |
+| `SPLIT_RS_DISPATCH` | 0 | 1：每个预留站的分派数据包，用于两个插槽，由 CPU 使用。 0：单个插槽的 `i_rs_dispatch` 总线，由 `rs_type` 解码，用于包装测试平台 |
+| `ENABLE_DISPATCH_DONE_REPAIR` | 0 | 分派已完成对 ROB 的修复请求（参见 [预留站](../reservation_station/README.md#done-repair)） |
+| `ROB_SHARED_LINK_BANK` | 0 | 在分派时，每个分支最多分配一个 ROB 值内存的分配链接库。该功能由 `cpu_ooo` 启用。 |
+| `INT_RS_DEPTH` | 16 (`riscv_pkg::IntRsDepth`) | INT_RS 条目：从 2 到 32 的 2 的幂次方，表示 ROB 的深度。它只会影响 INT_RS 以及其占用计数的宽度，而 `AGE_BRANCH_SCHED=1` 则用于指示端口 1 会扫描所有的 `INT_RS_DEPTH` 条目。 |
+| `EARLY_LOAD_WAKEUP` | 1 (`riscv_pkg::EarlyLoadWakeup`) | [早期加载唤醒](#early-load-wakeup) |
+| `INT_B2B_WAKEUP` | 1 | INT_RS [连续唤醒](#back-to-back-integer-issue)：只要浮点运算准入机制允许，依赖 ALU 的操作可以在其产生器之后的周期中在端口 0 和端口 1（`B2B_PORT1=INT_B2B_WAKEUP`）上发射。 |
+| `MEM_B2B_WAKEUP` | 1 | 在 `INT_B2B_WAKEUP` 和 FP 访问保护机制开启的情况下，MEM_RS 从 INT_RS 的第二阶段寄存器状态中唤醒：在算术逻辑单元操作之后，可以进行加载或存储操作，从而发射出其地址基或存储数据。 |
+| `MUL_B2B_WAKEUP` | 1 | 在 `INT_B2B_WAKEUP` 和 FP 准入保护机制开启的情况下，MUL_RS 从 INT_RS 的第二阶段寄存器状态中唤醒：在 ALU 运算读取数据后的周期中，可以发射乘法操作。 |
+| `MEM_RS_FP_STORE_SCOPE` | 1 (`riscv_pkg::MemRsFpStoreScope`) | 1: FP 操作只有在 MEM_RS 至少持有两个操作，且其中一个操作是 FP 存储时，才能关闭准入保护。0: 任意两个操作都可以关闭它。 |
+| `MEM_RS_FP_COOLDOWN_SHORT` | 0 (`riscv_pkg::MemRsFpCooldownShort`) | 1：在连续 4 个周期没有重叠的情况下，入口闸机重新开放。0：经过 16 个周期后 |
+| `CL_PRODUCT_WAKEUP` | `cpu_ooo` 中的 0; 1 | 当通道 1 空闲时（[早期乘法产品](#early-carry-less-products)），`EARLY_LOAD_WAKEUP` 和 INT_RS 可以在任何正在完成乘法运算的循环之前，唤醒产品的寄存广播的消费者。 |
+| `PREPARE_LOAD_WHILE_BUSY` | 1 (`riscv_pkg::PrepareLoadWhileBusy`) | LQ：在内存端口繁忙时加载数据，包装器可以单独允许在存储的普通数据读取和较早的普通数据读取过程中发生不相关的 L0 访问 |
+| `LQ_PROBE_LAUNCH` | 当 `CACHED_TIER_EN` 被设置为 0 时，在 `cpu_ooo` 中会有 1 | LQ `PROBE_LAUNCH`: 一个普通的缓存加载在存储-队列探测期间读取内存（[加载队列](../load_queue/README.md#launch-during-the-probe)） |
+| `CACHE_NORMAL_MEMORY` | 0 | FROST 允许在被调试代码块占用的页面之外使用可选的普通读取-缓存/直接写入策略 |
+| `NORMAL_MEMORY_WRITER` | 0 | 第二个端口可以在执行过程中更新普通数据。当启用普通缓存时，应启用读取屏障，并在这些屏障上清除 L0。 |
+| `CMO_HOME` | 0 | 缓存路由——将 DDR Zicbom 的 CMO 们分配到相应的层次结构中（`store_queue` `CMO_HOME`） |
+| `MEM_RESPONSE_ERRORS` | 0 | 在 LQ 中启用内存响应错误，在 SQ 中实现精确的未缓存存储（`PRECISE_UNCACHED`），以及未缓存的 L0 旁路（`CACHE_UNCACHED_DATA=0`），`cpu_ooo` 传递 `VARIABLE_UNCACHED` |
+| `L0_CACHE_DEPTH` | 128 (`riscv_pkg::LqL0Depth`) | LQ L0 条目，FROST 通过 512 个数据块进行正常读取缓存 |
+| `L0_STORE_DEFER` | 0 | 延迟的 LQ L0 存储写入（加载队列 README，L0 缓存），FROST 通过普通读取缓存来设置它 |
+| `ENABLE_L0_CACHED_STORE_UPDATE` | 1 (`riscv_pkg::NormalL0CachedStoreUpdate`) | 在 `CACHE_NORMAL_MEMORY` 模式下，普通的存储缓存存储（不是 SC、`cbo.zero`、NC 或 IO 模式）会在其路由器写入时更新匹配的 L0 dword，或者分配一个完整的存储空间，但在进行 coherent cut hold 操作期间除外，详见 [加载队列](../load_queue/README.md#cached-stores)。0 会清除该 dword。 |
+| `CACHED_TIER_EN` | 1 | 将 hart 的缓存层可用性传递给加载队列，以便进行 DDR 访问检查 |
+| `CACHED_BASE`, `CACHED_SIZE_BYTES` | `0x8000_0000`, `0x4000_0000` | 缓存（DDR）区域，用于 LQ 和 SQ 层标记 |
+| `PERF_COUNTERS` | 1 | 0 省略了 `tomasulo_perf_counters`，`o_perf_counter_data` 则读取零值 |
+| `VECTOR` | 0 | 1 在 `mstatus.VS` 未关闭的情况下，能够确保向量 CSR 的合法性在 ROB 分配时得到保障，在 CDB 第 5 个插槽中，运行 `vsetvli`/`vsetivli`/`vsetvl` 到 `int_muldiv_shim` 到 `u_vcfg_adapter`，同时输出 `o_vcfg_commit` 和 `o_vcfg_in_flight`，并将 `VECTOR` 传递给 `load_queue`，用于向量低端的 BRAM 存储无效性处理（`i_vec_inval_*`） |
+| `VLEN` | 256 | 向量寄存器宽度以位为单位（128、256 或 512），在 `VECTOR=1` 时传递给 `vec_cfg_unit` 的 `int_muldiv_shim` |
+| `REGISTERED_SECTOR_MATCH` | 0 | 将 LQ 的相同扇区匹配项注册到连贯的 L1D 存储推送和原子状态中，`cpu_ooo` 设置为 1 |
 
-`cpu_ooo` sets `SPLIT_RS_DISPATCH=1`, `ENABLE_DISPATCH_DONE_REPAIR=1`,
-`ROB_SHARED_LINK_BANK=1`, and `REGISTERED_SECTOR_MATCH=1`, passes
-`VARIABLE_UNCACHED` to `MEM_RESPONSE_ERRORS`, and passes its own values for the
-rest. Its `PERF_COUNTERS` defaults to 0; FPGA builds choose it with
-`build.py --perf-counters`.
+`cpu_ooo` 会设置 `SPLIT_RS_DISPATCH=1`、`ENABLE_DISPATCH_DONE_REPAIR=1`、`ROB_SHARED_LINK_BANK=1` 和 `REGISTERED_SECTOR_MATCH=1`，将 `VARIABLE_UNCACHED` 传递给 `MEM_RESPONSE_ERRORS`，并为其余下的值设置自己的数值。`PERF_COUNTERS` 的默认值设为 0，FPGA 构建通过 `build.py --perf-counters` 来设置该值。
 
-## Dispatch routing
+## 分派路由
 
-`dispatch_rs_router` turns the dispatch packets into a valid bit per station
-and slot, and a slot-1 intent bit per station that each station uses to pick
-slot 2's entry early. All of them are gated by `i_backend_recovery_hold`. Each
-station reports full and full-for-2 status to dispatch; for FP_RS the
-wrapper adds its one-entry dispatch buffer to that count. The LQ and SQ
-allocate from the MEM_RS packets of both slots, slot 1 first.
-The wrapper passes live SQ slots with their beat keys, and the post-commit
-write buffer's beat sets and veto, to the
-[LQ capture check](../load_queue/README.md#staging-and-the-sq-check).
-These are physical addresses, so the shortcut also works under translation.
-Probe and forwarding results still merge as usual.
+`dispatch_rs_router` 将分派的数据包转换为每个站和每个时隙一个有效位，以及每个站一个时隙 1 意图位，每个站都使用这些位来提前选择时隙 2 的条目。所有这些操作都受到 `i_backend_recovery_hold` 的控制。每个站点向分派单元报告“完整”和“完整-供 2 个设备使用”的状态，对于 FP_RS，包装器会将其自身的单个条目分派缓冲区添加到该计数中。LQ 和 SQ 从两个时隙的 MEM_RS 数据包中分配资源，先分配时隙 1 的数据包。转发器将带有传输拍的实时 SQ 槽位，以及提交后的写缓冲区中的传输拍集合和否决信息，传递给 [LQ 捕获检查](../load_queue/README.md#staging-and-the-sq-check)。这些都是物理地址，因此该快捷方式在转换后同样有效。探测和转发结果仍然像往常一样合并。
 
-Dispatch checks MEM_RS capacity for `FENCE` and `FENCE.I`. Both are complete
-at ROB allocation and use neither queue. The ROB serializer handles store
-drain and instruction synchronization. Plain `FENCE` retirement leaves
-younger work in place, so an unissued row could outlive its ROB tag. The
-wrapper excludes it from both MEM_RS slots and from slot-1 intent, leaving
-the first free entry for a paired slot-2 operation. `FENCE.I` still takes a
-row and its retirement flushes any remaining work. `SFENCE.VMA` delivers
-its address and ASID operands through MEM_RS to the ROB.
+分派系统检查 `FENCE` 和 `FENCE.I` 指令的 MEM_RS 容量。在 ROB 分配时，这两个指令的存储空间已满，且两者均未使用队列。ROB 序列化器负责处理存储空间的释放以及指令的同步。普通的 `FENCE` 指令退休操作会使较晚的指令保持原处，因此未分派的行可能会超过其 ROB 标签所指示的存储期限。该封装器将其从 MEM_RS 两个槽位以及槽位-1 的意图中排除，从而为槽位-2 的操作留下第一个空闲位置。`FENCE.I` 仍然接收一行数据，其指令退休操作会清除剩余的工作。`SFENCE.VMA` 将其地址和 ASID 操作数通过 MEM_RS 传递给 ROB。
 
-With strict Normal reads or an independent Normal writer, both dispatch
-lanes record the read fence class by ROB tag. The ROB valid vector removes
-retired and flushed entries. The wrapper selects the lowest live fence tag
-at or above the head, wrapping to the lowest live fence tag when needed.
-The [load queue](../load_queue/README.md#read-fences)
-holds younger loads while an older read fence is live.The shared and split dispatch tests check store draining, instruction sync,
-SFENCE operand capture, and mixed fence/store pairs at MEM_RS capacity.
+在严格的普通读取或独立的普通写入模式下，两个分派通道都会根据 ROB 标签记录读取栅栏类。ROB 有效向量会移除已退休和已冲刷的条目。包装器会选择在头部或以上的最低活动栅栏标签，并在需要时切换到最低活动栅栏标签。 [加载队列](../load_queue/README.md#read-fences) 在分派较早的加载时，会存储较晚的加载结果。共享和分派测试会检查存储器的释放、指令同步、SFENCE 操作数的捕获，以及 MEM_RS 容量下的混合分派/存储组合。
 
-## Flush coordination
+## 冲刷式协调
 
-The wrapper receives four flush inputs and distributes them, with the ROB head
-tag for age comparisons, to every block.
+该包装器接收四个冲刷输入，并将它们分配给每个块，同时使用 ROB 头标签进行年龄比较。
 
-| Input | Raised for | Effect |
+| 输入 | 为……而设立 | 效果 |
 |-------|------------|--------|
-| `i_flush_en`, `i_flush_tag` | Branch misprediction recovery | Partial flush: removes work younger than `i_flush_tag` |
-| `i_flush_all` | Trap, xRET, and FENCE-class recovery (FENCE.I, SFENCE.VMA, a translation CSR write) | Full flush of everything, including the ROB and RAT |
-| `i_flush_after_head_commit` | Commit-time recovery, after the mispredicted instruction retired at the head | Everything left is younger, so the speculative blocks take it as a full flush |
-| `i_early_recovery_flush` | Execute-time (early) branch recovery | The LQ's partial-flush input |
+| `i_flush_en`, `i_flush_tag` | 分支误预测恢复 | 冲刷：清除早于 `i_flush_tag` 的工作 |
+| `i_flush_all` | 陷入、xRET 以及 FENCE 类恢复机制（FENCE.I、SFENCE.VMA，由 CSR 编写） | 将所有内容都进行冲刷，包括 ROB 和 RAT |
+| `i_flush_after_head_commit` | 提交时间恢复，在已退休的指令出现误预测之后 | 剩下的都是较晚的版本，所以推测性区块将其视为一次彻底的冲刷 |
+| `i_early_recovery_flush` | 执行时（早期）分支恢复 | LQ 的部分冲刷输入 |
 
-The speculative blocks (the stations, adapters, FU shims, data MMU, SC table,
-FP dispatch buffer, coherence port, and the CDB arbiter's `i_kill`, which
-suppresses both lanes on a full flush) use two derived terms:
-`speculative_flush_all = i_flush_all || i_flush_after_head_commit` and
-`speculative_flush_en = i_flush_en && !i_flush_after_head_commit`. The LQ takes
-`speculative_flush_all` as its full flush and `i_early_recovery_flush` as its
-partial flush. The ROB, the SQ, and the store early-address path take the raw
-inputs; the ROB and SQ handle commit-time recovery themselves, and the SQ keeps
-committed stores through it. The RAT takes `i_flush_all` only, because
-misprediction recovery restores a RAT checkpoint through its own interface.
+这些推测性块（通道、适配器、FU 垫片、数据 MMU、SC 表、FP 分派缓冲区、一致性端口以及 CDB 仲裁器的 `i_kill`，该寄存器在完全冲刷时会抑制两个通道）使用两个派生术语：`speculative_flush_all = i_flush_all || i_flush_after_head_commit` 和 `speculative_flush_en = i_flush_en && !i_flush_after_head_commit`。 LQ 将 `speculative_flush_all` 视为完全冲刷，将 `i_early_recovery_flush` 视为部分冲刷。ROB、SQ 以及提前存储路径则使用原始输入数据，ROB 和 SQ 自行处理提交时的恢复操作，而 SQ 则会将已提交的存储数据保留下来。 RAT 仅需要 `i_flush_all`，因为误预测恢复可以通过其自身的接口来恢复 RAT 检查点。
 
-Since commit-time recovery becomes a full flush, every partial flush that
-reaches the speculative blocks and the LQ comes from early recovery. The
-wrapper asserts that `i_early_recovery_flush` equals `speculative_flush_en`
-whenever `speculative_flush_all` is low. When they differ, the LQ's full-flush
-input is also high and clears everything visible.
+由于提交时间的恢复会导致完全冲刷，因此所有到达推测性块和 LQ 的局部冲刷都来自早期恢复。包装器在 `speculative_flush_all` 为低时断言 `i_early_recovery_flush` 等于 `speculative_flush_en`。当它们不同时，LQ 的完全冲刷输入也会为高，从而清除所有可见的内容。
 
-The FP shim enables `LAUNCH_SQUASH`: a launch that a flush covers is killed
-in its first decode cycle, and busy stays low for that discarded cycle. This
-relies on FP_RS issuing nothing in the cycle after a flushed issue, which
-holds because the station and the shim use the same speculative flush
-signals and ROB head tag.
+FP shim 使得 `LAUNCH_SQUASH` 生效：在冲刷首次解码周期中，被冲刷的启动会被终止，且该被丢弃的周期内忙标记会保持较低状态。这依赖于在冲刷发射之后，FP_RS 在循环中不会发出任何信号，这一假设成立是因为站点和垫片使用相同的推测性冲刷信号以及 ROB 头部标签。
 
-`i_backend_recovery_hold` is not a flush. While it is high, the wrapper blocks
-dispatch into every station, blocks issue, and holds the FP dispatch buffer.
-A fatal memory error stops architectural retirement and new data-side requests
-from its latched flag, on the cycle after the failure. Front-end admission
-stops through local fatal registers one clock later. The execution-only
-hold also reaches the wrapper one clock later, keeping
-the fatal flag out of the branch completion path; results produced in that
-interval cannot retire or launch new side effects.
-The early-recovery controller registers the combined execution hold on the
-same edge as its early-recovery pending bit. A full flush cancels the early
-request but leaves a sampled fatal request asserted. Reset clears both.
+`i_backend_recovery_hold` 并不属于冲刷范围。虽然它的数值很高，但它会阻止分派到每个站点，阻止发射，并占用 FP 分派缓冲区。一次致命的内存错误会中断指令退休过程，而在故障发生的下一个周期，其锁定的标志会触发新的数据侧请求。前端准入在本地致命寄存器之后一个时钟点停止。仅用于执行的保留也在一个时钟点后到达包装器，从而将致命标志排除在分支完成路径之外，在该时间间隔内产生的结果无法退休或引发新的副作用。早期恢复控制器将冲刷操作与早期恢复挂起位设置在同一边缘。完全冲刷会取消早期请求，但会使采样到的致命请求保持有效。复位操作会同时清除这两种状态。
 
-Some wide payload registers are written even when the write will be
-discarded. The SQ writes a store's address and data payload even if the store
-faults or a flush kills it, and the SC table writes a tag and address even
-when a same-cycle flush vetoes the entry. The coherence observation table
-also writes a pending line even if reset or flush discards the observation.
-A separate valid bit, which does see reset, flush, or fault, is the only
-thing that makes each payload observable; a later insertion overwrites the
-payload on the same edge that sets its valid bit. The data MMU's pre-kill
-result pulses follow the same pattern: the SQ uses
-`dmmu_out_sq_capture_valid` for payload only, the SC table uses
-`dmmu_out_sq_capture_valid && dmmu_out_is_sc` for its physical-address payload
-while keeping `sct_addr_valid` gated by `dmmu_store_ok && dmmu_out_is_sc`, uses
-`mem_rs_issue_staged && mem_rs_issue_is_sc` for issue-time payload capture into
-free slots (keeping the original VA in distributed RAM for coherent fault
-reporting), and
-the LQ uses
-`dmmu_out_lq_capture_valid` as its address-update valid because a flush clears
-the targeted LQ entry on the same edge.
+即使写入的数据将被丢弃，某些宽存储寄存器仍然会被写入。SQ 会写入存储的地址和数据内容，即使存储操作失败或被冲刷掉，SC 表则会在同周期冲刷否决该条目的情况下，仍然写入标签和地址。即使复位或冲刷使该观察结果无效，一致性观察表仍然会记录一条待处理记录。一个独立的有效位，该位不会受到复位、冲刷或故障的影响，是使每个有效载荷可观察的唯一因素，后续插入的字节会覆盖同一边缘上的有效载荷。数据 MMU 的预 kill 结果脉冲遵循相同的模式：SQ 仅使用 `dmmu_out_sq_capture_valid` 来表示有效载荷，SC 表使用 `dmmu_out_sq_capture_valid && dmmu_out_is_sc` 来表示物理地址上的有效载荷，同时让 `sct_addr_valid` 通过 `dmmu_store_ok && dmmu_out_is_sc` 进行门控，使用 `mem_rs_issue_staged && mem_rs_issue_is_sc` 将发射时间的有效载荷捕获到空闲插槽中（在分布式 RAM 中保留原始 VA，以便进行一致的故障报告），并且 LQ 使用 `dmmu_out_lq_capture_valid` 作为地址更新的有效值，因为冲刷会清除同一边缘上的目标 LQ 条目。
 
-## Commit and CDB registration
+## 提交并注册 CDB
 
-The ROB's commit outputs are combinational. `commit_bus_pipeline` registers
-both commit slots, and every internal consumer (RAT commit, SQ commit, SC
-discard, the LR reservation clear, and the coherence port) uses the registered
-view. The combinational buses are also exported (`o_commit_comb`,
-`o_commit_comb_2`) for `cpu_ooo`'s same-cycle misprediction detection.
+ROB 的提交输出是组合式的。`commit_bus_pipeline` 寄存器同时包含两个提交槽位，每个内部消费者（RAT 提交、SQ 提交、SC 丢弃、LR 预留清除以及一致性端口）都使用已经寄存的视图。组合式总线也被导出（`o_commit_comb`、`o_commit_comb_2`），用于检测 `cpu_ooo` 的相同周期误预测问题。
 
-The registered commit valids are masked by the full flush (`i_flush_all`) in
-the flush cycle itself. The valid register clears on the flush edge, but
-without the mask its old value would stay visible for that cycle, and a
-commit overlapping a trap, xRET, or FENCE-class flush could perform one more
-architectural side effect. The SQ's forwarding scan uses the unmasked copies
-(`*_valid_raw`); its result is discarded on a flush cycle anyway.
+在冲刷周期中，已提交的记录会被完整的冲刷（`i_flush_all`）所覆盖。在冲刷时刻，有效寄存器会被清除，但如果没有使用掩码，其旧值仍会在该周期内保持可见。而提交操作如果与陷入、xRET 或 FENCE 类冲刷同时发生，可能会再产生一个架构级副作用。 SQ 的转发扫描使用未屏蔽的副本（`*_valid_raw`），无论如何，其结果在冲刷周期会被丢弃。
 
-The SQ also receives the ROB's raw store-commit pulses for both slots
-(`i_commit_valid_comb`, `i_commit_valid_comb_2`), a cycle before the registered
-commit reaches it. They keep its committed-empty status from reading empty
-while a just-committed store is still on its way, which a trap such as a timer
-interrupt could otherwise act on and squash the store (see the
-[store queue](../store_queue/README.md)).
+SQ 还接收 ROB 的存储-提交脉冲，这些脉冲分别对应于两个槽位（`i_commit_valid_comb`、`i_commit_valid_comb_2`），且这些脉冲在已经寄存的提交到达 SQ 之前的某个周期内产生。当刚刚被标记为空的存储仍在传输过程中时，系统会保持其空状态。而像定时器中断这样的陷入机制则可以作用于该存储，从而将其清除（参见 [存储队列](../store_queue/README.md)）。
 
-`o_fence_class_flush_event`, `o_translation_csr_commit_shadow`, and
-`o_fence_i_flush` come straight from the ROB; `o_fence_i_flush` is the
-registered fence event. For FENCE.I and SFENCE.VMA it coincides with the
-instruction in the registered commit bus, whose `is_fence_i` bit is set. For a
-translation CSR write it arrives a cycle after the CSR has left that bus, with
-`is_fence_i` clear. So a registered `is_fence_i` implies `o_fence_i_flush`, but
-not the reverse. `cpu_ooo`'s early recovery relies on the forward direction,
-which the wrapper formal target checks. `o_tlb_invalidate` is the ROB's
-SFENCE.VMA window OR the CSR file's `i_csr_translation_flush_req`.
+`o_fence_class_flush_event`、`o_translation_csr_commit_shadow` 和 `o_fence_i_flush` 直接来自 ROB，`o_fence_i_flush` 是已经寄存的围栏事件。对于 FENCE.I 和 SFENCE.VMA，它与已注册提交总线中的指令一致，该指令的 `is_fence_i` 位被设置。对于地址转换工作来说，需要等到 CSR 离开那辆总线之后，再进行一次地址转换操作。在地址转换过程中，需要确保 `is_fence_i` 位处于清位状态。因此，一个已经寄存的 `is_fence_i` 意味着对应的等级是 `o_fence_i_flush`，但反过来则不成立。`cpu_ooo` 的早期恢复依赖于形式验证所检查的前向方向这一目标。 `o_tlb_invalidate` 是 ROB 的 SFENCE.VMA 窗口，或者是 CSR 文件的 `i_csr_translation_flush_req`。
 
-Both CDB lanes are registered once after the arbiter. The ROB and stations
-receive the registered lanes; INT_RS, MUL_RS, MEM_RS, and FP_RS also receive
-early load results as described below. The grants stay combinational, so an
-adapter can clear its holding register in the cycle it is granted. The
-wrapper also keeps copies of each lane's register for particular consumers
-(per-station tag copies, INT_RS and MUL_RS copies with their own issue-compare
-tags, INT_RS's issue-compare valid, four further copies of that tag for
-INT_RS's entry compares (two in a two-entry INT_RS), the ROB's head-match tags,
-and a 64-bit copy for the store early-address path). Simulation assertions
-check that the station and SQ copies always match the main register.
+在仲裁器之后，两个 CDB 通道都被注册一次。ROB 和通道会收到已经寄存的通道信息，INT_RS、MUL_RS、MEM_RS 和 FP_RS 也会收到如下所述的提前加载结果。授权是组合式的，因此适配器可以在获得授权的周期内清除其保持寄存器。该存储库还为每个通道的寄存器保存副本，这些副本分别用于特定的消费者（每个站点的标签副本、INT_RS 和 MUL_RS 副本及其各自的发射-比较标签、INT_RS 的发射-比较标签有效，以及该标签的另外四个副本，用于 INT_RS 的条目比较（两个通道的 INT_RS 中），ROB 的头部匹配标签，以及用于存储提前地址路径的 64 位副本）。仿真断言用于检查站点和 SQ 副本始终与主寄存器保持一致。
 
-A registered ALU result does not store a second copy of the ALU output. For
-other sources the registered value comes from the arbiter's value tree. For a
-live ALU or ALU2 result the wrapper registers only a select bit, and after the
-edge takes the value from that ALU adapter's holding register, which captured
-the same result on the same edge. This works because the adapter captures
-every valid ALU result, which follows from the rule in the next section. The
-[CDB arbiter](../cdb_arbiter/README.md) describes the live-value path.
+已经寄存的 ALU 结果不会存储 ALU 输出的第二个副本。对于其他来源，已经寄存的值来自仲裁器的数值树。对于实时 ALU 或 ALU2 的结果，包装器寄存器仅包含一个选择位。在边缘处理完成后，该值会从 ALU 适配器的保持寄存器中获取，而该寄存器在同一边缘上捕获了相同的结果。这是因为适配器会捕获每一个有效的 ALU 结果，这是根据下一节中的规则得出的。[CDB 仲裁器](../cdb_arbiter/README.md) 描述了活值路径。
 
-## CDB adapters
+## CDB 适配器
 
-| Slot | Adapter | `ALLOW_GRANT_REFILL` | `REGISTER_OUTPUT` | Other |
+| 插槽 | 适配器 | `ALLOW_GRANT_REFILL` | `REGISTER_OUTPUT` | 其他 |
 |------|---------|----------------------|-------------------|-------|
-| 0 | ALU | 1 (default) | 0 | `ALLOW_GRANT_REFILL_PAYLOAD_WRITE=0` |
-| 7 | ALU2 | 1 (default) | 0 | `DEPTH=2` two-entry FIFO with `INPUT_YOUNGER_PRECOMPUTED=1`; `o_result_pending` marks occupancy >= 1 and `o_result_full` marks occupancy 2 |
-| 1 | MUL | 0 | 0 | `ALWAYS_GRANTED=1`: highest priority; pending is constant zero; `DIRECT_MUL=1` presents the tracker tail without a FIFO (see the [adapter proof](../fu_cdb_adapter/README.md)) |
+| 0 | ALU | 1（默认） | 0 | `ALLOW_GRANT_REFILL_PAYLOAD_WRITE=0` |
+| 7 | ALU2 | 1（默认） | 0 | `DEPTH=2` 为双入口 FIFO，带有 `INPUT_YOUNGER_PRECOMPUTED=1`，`o_result_pending` 表示占用数大于等于 1，`o_result_full` 表示占用数为 2 |
+| 1 | MUL | 0 | 0 | `ALWAYS_GRANTED=1`：最高优先级，待处理状态始终为 0，`DIRECT_MUL=1` 表示跟踪器尾部，没有 FIFO 机制（参见 [适配器验证](../fu_cdb_adapter/README.md)） |
 | 2 | DIV | 0 | 1 | |
-| 3 | MEM | 0 | 0 | `ALWAYS_GRANTED=1`: second priority on a two-lane bus; pending is constant zero |
-| 4 | FP engine and divider | 0 | 1 | |
-| 6 | FP pipeline | 0 | 0 | Fed by `fp_shim`'s result FIFO, which pops whenever the adapter holds nothing |
+| 3 | MEM | 0 | 0 | `ALWAYS_GRANTED=1`：双通道总线上的第二优先级，待处理事项的数量始终为零 |
+| 4 | FP 引擎与分频器 | 0 | 1 | |
+| 6 | FP 流水线 | 0 | 0 | 由 `fp_shim` 的结果 FIFO 驱动，每当适配器中没有任何数据时就会弹出数据 |
 
-Slot 5 (`FU_FP_MUL`) carries the vector-config unit's results through its own
-registered adapter when `VECTOR` is set. The wrapper keeps a side record per ROB
-tag of each vector-config result (new `vtype`, `vl`, VLMAX, whether rs1 was
-x0) and, when that tag commits, presents the `vl`/`vtype` update to the CSR
-file on `o_vcfg_commit`. Slot 6 (`FU_FP_DIV`) carries the FP pipeline's adapter
-and `cpu_ooo`'s test input, which the vector unit drives with its off-head
-vector-to-scalar results and ROB-head completions (held until granted) and
-which is zero without the unit. The test input takes the
-slot first: the arbiter sees it whenever it is valid, and the FP pipeline
-adapter's grant is slot 6's grant without it; slot 5's test input does the same without
-the unit.
+Slot 5 (`FU_FP_MUL`) 在 `VECTOR` 被设置时，会通过其自身的寄存适配器将向量配置单元的结果传递出去。该封装器为每个向量配置结果（新的 `vtype`、`vl`、VLMAX，以及 rs1 是否为 x0）保存一个标签记录，当该标签被提交时，会将 `vl`/`vtype` 的更新信息呈现到 `o_vcfg_commit` 上的 CSR 文件中。槽 6（`FU_FP_DIV`）承载 FP 流水线的适配器以及 `cpu_ooo` 的测试输入，该输入由向量单元通过其非头部向量到标量结果以及 ROB 头部完成结果来驱动（这些结果会保留到获得授权为止），在没有该单元的情况下，该输入的值为零。测试输入首先处理插槽：每当该输入有效时，仲裁器会对其进行处理，而 FP 流水线适配器的授权则依赖于插槽 6 的授权，而不依赖于该输入，插槽 5 的测试输入在没有该单元的情况下也会执行相同的操作。
 
-With refill off, a granted adapter always returns to idle.
-`REGISTER_OUTPUT=1` removes the same-cycle pass-through, adding a cycle to
-every DIV, FP engine/divider, and vector-config result (the FP pipeline adapter
-keeps `REGISTER_OUTPUT=0`). The [adapter README](../fu_cdb_adapter/README.md)
-describes each parameter.
+在回填模式下，已授予的适配器始终处于空闲状态。`REGISTER_OUTPUT=1` 取消了相同周期的直通处理，并在每个 DIV、FP 引擎/分割器以及向量配置结果中增加了一个周期（FP 流水线适配器保留 `REGISTER_OUTPUT=0`）。[适配器使用说明](../fu_cdb_adapter/README.md) 描述了每个参数。
 
-A pending ALU adapter and a full ALU2 adapter receive no input. The
-common enable `int_rs_issue_ready_base` requires `i_rs_fu_ready` and
-no `i_backend_recovery_hold`. It gates both issue and refill on both ports.
-When enabled, either empty stage-2 register can refill regardless of
-adapter occupancy.
+一个待命的 ALU 适配器和一个完整的 ALU2 适配器不接受任何输入。共同的使能信号 `int_rs_issue_ready_base` 需要 `i_rs_fu_ready` 的驱动，而不需要 `i_backend_recovery_hold` 的驱动。该信号会在两个端口上同时触发发射和回填操作。当使能时，无论哪个适配器处于忙碌状态，都可以回填空的第二阶段寄存器。
 
-- Port 1 can issue a staged packet at ALU2 occupancy zero or one.
-- Port 0 can issue if the ALU adapter is idle or the packet is a
-  non-writing conditional branch. When the ALU adapter is pending,
-  a non-`JALR` writer can issue through ALU2 if port 1 is empty and ALU2
-  has space (`alu_result_via_alu2`). The older result keeps the ALU slot.
-- A `JALR` waits for the ALU adapter because its branch update marks it
-  done before its link broadcast. Keeping its link in the ALU slot lets
-  the held-result mask below guard retirement.
+- 端口 1 可以在 ALU2 的占用率为零或一的情况下发射一个分阶段数据包。
+- 如果 ALU 适配器处于空闲状态，或者数据包是一个非写入条件分支，则端口 0 可以发射。当 ALU 适配器处于等待状态时，如果一个非 `JALR` 写入器能够通过 ALU2 发射，前提是端口 1 为空，且 ALU2 有空间（`alu_result_via_alu2`）。较早的结果会保留 ALU 插槽。
+- A `JALR` 等待 ALU 适配器，因为其分支更新标记使其完成操作，而此时它的链接广播尚未进行。将它的链接保留在 ALU 插槽中，可以让被保留的结果掩码在指令退休之前发挥作用。
 
-The wrapper uses the registered stage valid, writeback and JALR signals
-to select the port and form admission and adapter input valids. The issue
-packets depend on ready. The ALU adapter uses
-`ALLOW_GRANT_REFILL_PAYLOAD_WRITE=0` and captures each valid result.
-ALU2 captures idle arrivals for live restore. At occupancy one or two
-the arbiter takes the held front value through its fallback tree so a
-replacement on grant cannot disturb the registered broadcast.
+该封装器利用已经寄存的阶段有效、写回以及 JALR 信号来选择端口，并生成准入和适配器输入有效值。发射包取决于准备状态。ALU 适配器使用 `ALLOW_GRANT_REFILL_PAYLOAD_WRITE=0`，并捕获每个有效结果。ALU2 捕获闲置的到达数据，用于实时恢复。在占用状态中，仲裁器会通过其回退路径获取当前持有的前端值，这样在授予资源时进行的替换操作就不会干扰已经寄存的广播。
 
-While the ALU adapter holds a result, the wrapper marks that entry in the
-ROB's `i_result_held`, a register with one bit per entry beside the adapter's
-pending bit, and the ROB does not count a marked head as done. While the
-adapter holds head+1's result, the wrapper keeps slot 2 from retiring
-(`i_widen_commit_ok`). Only a JALR, done on its branch update, can be done
-while its result is held; the
-[tag-reuse rule](../README.md#cdb-priority-and-tag-reuse) explains why it must
-wait. The mask joins the per-entry done bits rather than cpu_ooo's commit
-hold, which arrives late in the cycle. Simulation checks that no entry retires
-while either ALU adapter holds its result, and that the mask matches the
-adapter; formal checks both for the ALU adapter.
+虽然 ALU 适配器保存了结果，但包装器会将该结果标记在 ROB 的 `i_result_held` 寄存器中，该寄存器每个条目对应一位。此外，ROB 不会将已标记的头部视为已完成。当适配器保存了头部+1 的结果时，包装器会保留第 2 个插槽的释放状态（`i_widen_commit_ok`）。只有在其分支更新上完成的 JALR 才能在其结果被保留的情况下进行，[标签重用规则](../README.md#cdb-priority-and-tag-reuse) 解释了为什么必须等待。掩码会加入每条记录的完成位，而不是 cpu_ooo 的提交保留位，后者会在周期后期到达。形式验证会检查在 ALU 适配器保持结果的情况下，没有条目会退休，并且掩码与适配器相匹配，形式验证还会对 ALU 适配器进行相关检查。
 
-Test inputs `i_fu_complete_0` to `i_fu_complete_7` also feed the arbiter slots.
-Slots 0 to 5 and 7 fall through to `i_fu_complete_*` only when that slot's
-adapter presents nothing (always for slot 5 when `VECTOR=0`). On slot 6,
-`i_fu_complete_6` takes priority over `u_fp_pipe_adapter`; `cpu_ooo` connects
-`i_fu_complete_6` to the vector unit's scalar and ROB-head completions and ties
-the other seven ports to zero.
+测试输入 `i_fu_complete_0` 至 `i_fu_complete_7` 也会触发仲裁槽位。槽位 0 至 5 以及 7 只有在对应槽位的适配器没有数据时才会流转至 `i_fu_complete_*`（当 `VECTOR=0` 生效时，槽位 5 始终会如此）。在第 6 个插槽中，`i_fu_complete_6` 的优先级高于 `u_fp_pipe_adapter`，`cpu_ooo` 将 `i_fu_complete_6` 连接到向量单元的标量输出和 ROB 头输出，并将其他七个端口连接至零。
 
-## FP dispatch buffer
+<a id="fp-dispatch-buffer"></a>
 
-FP_RS does not take dispatch packets directly. A one-entry buffer in the
-wrapper captures the packet, applies done repair to it, and then passes it to
-the station, so the station ties its own repair inputs to zero. Only slot 1
-carries FP compute ops, so the buffer uses repair channels 1 to 3, one per
-source (an FMA takes three).
+## FP 分派缓冲区
 
-With done repair disabled (the standalone default), the incoming packet
-snoops both registered CDB lanes on the capture edge. This includes a refill
-as the previous packet enters FP_RS. Already-ready sources keep their values,
-and lane 0 has priority for each unresolved source.
+FP_RS 不会直接分派数据包。包装器中的单入口缓冲区会捕获数据包，对其应用修复操作，然后将其传递给站点，因此站点会将自身的修复输入设置为零。只有第 1 个插槽具备浮点计算功能，因此缓冲区使用第 1 到第 3 个修复通道，每个源设备一个通道（一次浮点运算需要三个通道）。
 
-With done repair enabled, as in the CPU, the buffer captures the raw packet.
-The ROB records a coincident broadcast and supplies its value in the next
-cycle (E1), marked by `fp_pending_repair_capture_q`.
+在修复功能被禁用的情况下（默认情况下是独立的），传入的数据包会检查捕获边缘上经寄存的 CDB 通道。这包括在之前的数据包进入 FP_RS 时进行的回填操作。已经准备好的源数据会保持其值不变，而通道 0 则具有对每个未解决的源的优先权。
 
-- If a source is unresolved and was queried, the buffer holds the packet
-  through E1, merges the response, and passes it on in E2 at the earliest. A
-  packet with nothing to repair can pass in E1.
-- Both CDB lanes update a buffered packet in every cycle it waits. Lane 0 wins
-  over lane 1, and both win over the repair response.
-- Repair responses are accepted only in E1, so a packet held longer by
-  recovery or a full station cannot take a later query's response for the
-  same tag.
-- The buffer decides at capture whether to hold in E1, from its
-  unresolved-source bits alone. That relies on dispatch querying every
-  unresolved source, which production dispatch does. It can take a new packet
-  in the cycle it passes one on, except during the repair window.
-- A full flush empties the buffer, and so does a partial flush when the
-  buffered packet is younger than the flush tag. No packet passes during a
-  flush or `i_backend_recovery_hold`.
+在修复功能开启的情况下，如 CPU 的情况，缓冲区会捕获原始数据包。ROB 会记录一次并发的广播，并在下一个周期（E1）提供其值，该周期由 `fp_pending_repair_capture_q` 标记。
 
-## Store address pipeline
+- 如果源地址无法解析且已被查询，缓冲区会在 E1 阶段保留该数据包，随后合并响应数据，并在 E2 阶段将其传递下去。如果数据包无需修复，则可以直接在 E1 阶段传递。
+- 两个 CDB 通道在每次等待时都会更新一个缓冲过的数据包。通道 0 会胜过通道 1，而两者又都会胜过修复响应。
+- 修复响应仅在 E1 中才被接受，因此，因恢复或完整站点而长时间保留的数据包无法接收同一标签的后续查询响应。
+- 在捕获过程中，缓冲区决定是否仅根据未解析的源位来保留 E1。这一决策依赖于对每一个未解析源进行分派查询，而分派操作是由生产分派机制来完成的。在分派过程中，缓冲区可以在其传递一个数据包的循环时间内接收新的数据包，但在修复窗口期间则不会这样做。
+- 一次完整的冲刷会清空缓冲区，而当缓冲中的数据包比冲刷标签还要新时，部分冲刷也会使缓冲区为空。在冲刷或 `i_backend_recovery_hold` 过程中，没有任何数据包会被处理。
 
-A store's address can reach the SQ before MEM_RS issues the store while
-pointer masking is off. When a store dispatches with its base register ready,
-`sq_early_addr_pipeline` registers the
-base and immediate, adds them in the next cycle, and writes the address into
-the store's SQ entry, matched by ROB tag. Each dispatch slot has its own
-registers, adders, and SQ update port. Each sum's device-region flag is formed
-beside its adder: the test that the upper half is zero reads the operands bit by
-bit and waits only for the low half's carry.
+## 存储地址流水线
 
-With Ssnpm masking enabled, stores receive their addresses at MEM_RS issue.
-The issue base is sign-extended from bit 56 or 47 before addition. For the
-supported physical maps and Sv39, every accepted address equals the ignore
-transformation of the effective address; rejected sums can differ in the
-ignored bits. The store PMA check and the test that an untranslated store
-completes at issue take the base as issued and apply the mode only to terms
-of the operands (`coherent_store_pm_select`). With FROST's bounded map the
-page decoder's upper-bit qualifiers are whole groups of base bits, and the
-mode chooses the groups each masked base needs; the completion test reads
-the sum's low bits, which are the same for every mode, and decides the upper
-bits from the operands bit by bit, with the mode choosing between the terms
-of each base. Data fault values use the exact transformation, and the
-misaligned-access engine starts from that value. A senvcfg write updates the
-registered PMM on the CSR write edge, before a younger store can allocate.
-CSR serialization and full flushes prevent an early-address candidate from
-surviving a mode change.
+在指针掩码关闭的情况下，MEM_RS 发射存储指令之前，存储器的地址可以到达 SQ。当存储器以基址寄存器为发射目标时，`sq_early_addr_pipeline` 会记录基址和立即数，并在下一个周期将它们相加，然后将地址写入存储器的 SQ 条目中，该条目与 ROB 标签相匹配。每个分派槽都有自己的寄存器、加法器以及 SQ 更新端口。每个求和器的设备区域标志位于其加法器旁边：检测上半部分是否为零的操作会逐位读取操作数，并且只等待下半部分的进位信号。
 
-A store whose base is not ready becomes the slot's repair candidate. Dispatch
-asks the ROB about its base, and the answer arrives on the slot's own
-done-repair channel (1 for slot 1, 4 for slot 2) in the next cycle. When the
-answer reports the base done, the match is registered with the store's ROB tag
-and immediate beside the channel's base, and the following cycle adds them the
-way a ready store's base and immediate are added: the address reaches the SQ
-two cycles after dispatch, even if a newer store has replaced the candidate in
-between. Otherwise the candidate watches both CDB lanes (lane 0 first), adds
-the matching value to its immediate, and latches the address with its ROB tag
-into the slot's hold register. A fresh ready-base store takes the slot's SQ
-port first, then the hold, then an own-answer address; an own-answer address
-that finds the port taken moves to the hold when the hold is free. A candidate
-is replaced by a newer unready store on the same slot (the old store then gets
-its address from its own answer or at MEM_RS issue), cancelled when MEM_RS
-issues the store (the issue delivers the address anyway), and cleared by any
-flush; MEM_RS issue also cancels a waiting hold with that ROB tag. Cancelling at
-issue keeps a stale candidate or hold from writing into a later store that
-reuses the ROB tag: a store cannot complete, and so its tag cannot be reused,
-before MEM_RS issues it.
+在启用 Ssnpm 存储功能后，存储会在 MEM_RS 发射时收到地址信息。发射前的发射基址会从第 56 位或第 47 位开始扩展。对于支持的物理映射和 Sv39，每个被接受的地址都等于有效地址的忽略变换结果，被拒绝的地址在忽略的位上可能会有所不同。存储的 PMA 检查以及发射时未地址转换存储所完成的测试，会将基础数据视为已发射的数据，并将模式仅应用于操作数（`coherent_store_pm_select`）的条件。在 FROST 的有界映射中，页面解码器的高位限定符是由一组完整的基位数组成，而模式则决定了每个掩蔽基数所需的组数，完成测试会读取总和的低位，这些低位对于每个模式都是相同的，然后模式会逐位决定高位操作数，同时模式会在每个基数的各项之间进行选择。数据故障值使用相同的转换方式，不对齐访问引擎从该值开始。在较晚的存储分配之前，senvcfg 写操作会更新 CSR 写边缘上经寄存的 PMM。 CSR 序列化技术和完全清空状态机制可以防止早期地址候选者在模式变更时存活下来。
 
-Under data translation the early address goes through the
-data MMU's opportunistic lookup and is dropped unless that lookup hits and
-passes every store check; MEM_RS issue translates every store anyway and
-reports any fault.
+一个存储尚未准备好的存储将成为该插槽的修复候选对象。分派系统会向 ROB 询问其存储情况，答案将在下一个周期通过该插槽的修复专用通道传来（插槽 1 对应通道 1，插槽 2 对应通道 4）。当答案报告基础已完成时，该匹配项会被存储在存储中，并带有存储的 ROB 标签，同时位于通道的基础旁边。在下一个周期中，这些匹配项会被像准备中的存储基础一样添加：地址在分派后两个周期内会到达 SQ，即使在此期间有新的存储替换了原来的候选存储。否则，候选者会观察两个 CDB 通道（先观察通道 0），将匹配的值添加到其当前位置，并将该地址与标签一起锁存到插槽的保持寄存器中。一个新的、已准备好的存储对象会首先占用该插槽的 SQ 端口，然后才是持有状态，接着是一个自己的答案地址，当持有状态空闲时，该答案地址会找到被占用的端口并进入持有状态。候选存储会在同一插槽被更新的未准备好的存储所替换（旧的存储随后会从自己的应答中获取地址，或者在 MEM_RS 发射时获取地址），当 MEM_RS 发射时，该存储会被取消（无论如何，发射都会传递地址），并且会被任何冲刷操作清除，MEM_RS 发射还会取消带有该 ROB 标签的等待持有。取消存储会保留一个过时的候选者或持有物，无法将其写入后续的存储中，因为该存储会重用 ROB 标签：存储无法完成这一操作，因此，在 MEM_RS 发射之前，这个标签无法被重复使用。
 
-The pipeline supplies two separate address copies (one per store-queue half)
-and a device flag for each SQ port.
-Their select terms include the current translation enable directly: the copies
-equal the early packet fields when translation is inactive and zero when it is
-active. The wrapper combines each copy with the translation-qualified MMU
-result.
-The MMU virtual address and its two-cycle packet delay use the original fields.
+在数据转换过程中，早期的地址会经过数据 MMU 的查找操作，如果查找结果没有通过所有存储检查，那么该地址就会被丢弃，而 MEM_RS 发射则无论如何都会对每次存储操作进行发射，并报告任何错误。
 
-## Store-conditional resolution
+该流水线为每个存储-队列半部分提供两个独立的地址副本，并为每个 SQ 端口提供一个设备标志。它们的选择术语包括当前地址转换启用状态：当地址转换不活跃时，这些副本等于早期数据包字段的值，当地址转换活跃时，这些副本的值为零。该包装器将每个副本与经过地址转换处理的 MMU 结果相结合。MMU 的虚拟地址及其两周期数据包延迟使用原有的字段。
 
-MEM_RS issues an SC like a store: its address and data go to the SQ. The SC
-completes after `sc_pending_unit` selects it at the ROB head. Selection
-requires a known physical address, an empty committed-store drain including
-the write buffer and L1D, and a quiet VMT. The VMT check includes retired
-vector loads even to other addresses. The MEM result slot must also be free
-of an LQ result, a pending MEM adapter result, a registered store fault and
-an earlier SC result. A pending interrupt can block new SC selection and
-LQ atomic issue with `i_atomic_start_hold`. A cached SC that matches the
-reservation waits for atomic protection before selection. An already
-selected SC can always accept its result when the MEM slot is free.
+<a id="store-conditional-resolution"></a>
 
-Coherent atomic candidate selection compares each source tag with the ROB head
-before selection. SC has priority over AMO. A qualified candidate carries the
-head tag; an invalid candidate's tag is unqualified.
+## 条件存储解析
 
-Coherent SC completion supplies a zero-value flag from the selected success
-or fault-address source. The uncached store permit uses this flag with the
-completion valid bit and cached-region classification.
+MEM_RS 像存储一样发射一个 SC：它的地址和数据被传输到 SQ 中。SC 在 `sc_pending_unit` 在 ROB 头部选择它之后完成。选择需要一个已知的物理地址、一个包含写缓冲区和 L1D 的空已提交存储区，以及一个安静的 VMT。 VMT 检查包括已退休的向量加载，甚至是对其他地址的加载。MEM 结果槽位也必须没有 LQ 结果、未处理的 MEM 适配器结果、已经寄存的存储故障，以及更早的 SC 结果。未处理的中断可能会阻塞新的 SC 选择和 `i_atomic_start_hold` 的 LQ 原子发射。与预订信息匹配的缓存 SC 在选择前会等待原子保护。已经选定的 SC 在 MEM 插槽空闲时始终可以接受其结果。
 
-The coherent SC table stores physical addresses in a two-write-port distributed
-RAM (allocation and MMU PA fill) and latches the ROB-head SC into a single-entry
-head register once its physical address is known. Cached-region classification,
-reservation comparison, and DMA coherence line queries read that single head
-register. Aligned power-of-two cached regions use an address mask; empty,
-unaligned, non-power-of-two or wrapping regions use the unsigned range
-comparison.
+连贯的原子候选标签选择机制在筛选前会将每个源标签与 ROB 头部标签进行比较。SC 具有高于 AMO 的优先级。合格的候选标签会携带头部标签，无效的候选标签则被视为不合格。
 
-Every SC requires the exact physical address and W/D size recorded by LR.
-An SC.W to the other word in the same doubleword fails in both BRAM and
-DDR. The reservation set is a 32-byte sector. Local
-writes and DMA invalidations to that sector clear it; read probes preserve
-it. The SC table holds the virtual address for access-fault completion.
-A selected SC owns an immutable request and result context independently
-of the speculative SC table. Its completion requires the matching local or home
-result and an available result slot, independently of SQ committed-empty
-status. The CPU arms interrupt/debug protection before
-request presentation. Local Modified classification or home CheckSC checks
-the reservation; the conditional write rechecks it. A successful cached SC retires before its tagged SQ write;
-that write blocks younger retirement and drain completion until it finishes.
-The reservation stays valid during the registered SC write-done pulse and
-clears on the following rising edge when the load queue samples the pulse. A failed SC drops
-its SQ entry without a write. Ungranted AMO and LR candidates yield probes.
+Coherent SC 完成操作会从选定的成功或故障地址来源提供一个零值标志。未缓存的存储允许将此标志与完成有效位以及缓存区域分类一起使用。
 
-An uncached SC requires the exact physical address and width of its LR.
-With `MEM_RESPONSE_ERRORS=1`, a reservation match authorizes the SQ write.
-The SC waits for the AXI B response before reporting success or an access
-fault. When Normal caching permits an L0 update, the wrapper saves the
-physical write address at launch. The first cycle of a faulting SQ completion
-passes that address to the LQ and clears the pending flag. The LQ registers
-the request and applies it once on L0 port 2 the next cycle, even if the
-completion waits for the adapter. The trap flush discards younger loads
-that saw the update before the clear. An OKAY response leaves the update in
-place. A reservation mismatch reports failure without issuing a write. At
-its commit, `sc_discard` makes the SQ drop that entry.
+该连贯的 SC 表在双写端口分布式 RAM 中存储物理地址（分配和 MMU PA 填充），并在其物理地址已知后，将 ROB-head SC 锁存到单入口头寄存器中。缓存行分类、预留比较以及 DMA 一致性缓存行查询都会读取该单个头部寄存器。对齐的 2 的幂次缓存行使用地址掩码，未对齐的、非 2 幂次的或环绕的缓存行则使用无符号范围比较。
 
-The pending table is keyed by ROB tag because MEM_RS issues SCs out of order:
-a speculated LR/SC retry loop can issue several SCs before the oldest reaches
-the head. Each waits in the table until it is at the head, so a younger SC can
-never block the one that must complete first. The table has `SqDepth`
-(sixteen) entries. That is enough because every waiting SC also holds an SQ
-entry, so at most `SqDepth` can wait at once. An SC that found the table full
-would never fire; a simulation assertion checks that every issuing SC finds a
-free entry. A partial flush clears only entries younger than the flush tag,
-since an older SC may still be waiting for the head; a full flush clears the
-table.
+每个 SC 都需要由 LR 记录的精确物理地址和 W/D 大小。在同一双字中的另一个字进行 SC.W 操作会在 BRAM 和 DDR 中失败。预留集是一个 32 字节的扇区。对该扇区的本地写入和 DMA 无效操作可以清除该扇区，探测操作则能够保留该扇区的状态。 SC 表保存了用于处理访问错误的虚拟地址。选定的 SC 拥有与推测性 SC 表无关的、不可变的请求和结果上下文。其完成需要匹配到的本地或归属节点结果，以及一个可用的结果槽位，这与 SQ 的已提交-空状态无关。CPU 在请求提交之前会启用中断/调试保护功能。本地修改后的分类或归属节点 CheckSC 会检查该预留操作，有条件的写入操作会再次检查该操作。如果缓存中的 SC 操作成功，那么在标记为 SQ 写入操作之前，该写入操作会阻塞较晚的退休操作和排水完成操作，直到该操作完成。该预留在经寄存的 SC 写完成脉冲期间保持有效，并在后续上升沿时随着加载队列探测到该脉冲而清除。如果 SC 操作失败，它会不执行写入操作就放弃其 SQ 条目。未被批准的 AMO 和 LR 候选者将进行探测。
 
-Store PMA classification keeps the page-offset carry separate from the
-permission decoder. For the default bounded map, the decoder classifies the
-low 33 address bits and applies the high-address match afterward, including
-the full-width wrap from the last page into page zero. Wider or relocated
-maps retain the full configured predicate. SC and `cbo.zero` select the
-atomic map, which excludes devices. Both implementations preserve the same
-combinational permission and fault priority.
+无缓存的 SC 需要其 LR 的确切物理地址和宽度。通过 `MEM_RESPONSE_ERRORS=1`，预留匹配可以授权 SQ 进行写入操作。SC 在报告成功或发生访问错误之前，会等待 AXI B 的响应。当正常缓存允许进行 L0 更新时，包装器会在启动时保存物理写入地址。在发生错误的 SQ 完成操作的第一个循环中，该地址会被传递给 LQ，并清除待处理标志。 LQ 记录该请求，并在下一个周期的第 2 个 L0 端口上执行该请求，即使完成操作需要等待适配器处理。陷入则丢弃在冲刷之前已经更新的较晚的加载操作。OK 响应则使更新保持原状。提交时，如果出现预留不匹配的情况，系统会报告错误而不会执行写入操作。在提交过程中，`sc_discard` 会触发 SQ 删除该条目。
 
-The MEM adapter's input gives priority to the registered store fault, then the
-registered SC result, then a held uncached-store completion, then the LQ
-result. (The SC result's valid bit has
-separate copies for the adapter mux, LQ result acceptance, MEM_RS issue
-readiness, and the early-wakeup enable, which an assertion keeps equal.) The
-fault register cannot wait, because another store fault can arrive the next
-cycle, so a colliding SC result waits behind it. An SC that faults completes through the fault path: the
-registered fault strobe kills its table entry before it can fire. Each SC
-result must reach the CDB exactly once, since a second broadcast could land on
-a reused ROB tag; simulation assertions check this, and they are also part of
-the wrapper formal target.
+该待处理的表由 ROB 标签进行索引，因为 MEM_RS 以无序的方式发射 SC：推测的 LR/SC 重试循环会在最旧的 SC 到达头部之前继续发射多个 SC。每个 SC 都在表中等待，直到到达头部，因此较晚的 SC 永远无法阻塞必须首先完成的 SC。该表中包含 `SqDepth` 个条目（十六个）。这个数量已经足够了，因为每个等待的 SC 也会持有一个 SQ 条目，因此最多只能同时有 `SqDepth` 个 SC 等待。如果一个 SC 发现表中已满，它将永远无法触发，而仿真断言则确保每个发出请求的 SC 都能找到一个空闲的条目。冲刷只会清除早于冲刷标签的条目，因为较早的扫描请求可能仍在等待头部数据，而完全冲刷则会清除整个表。
 
-The SC completion checker starts disarmed and arms on the first rising edge
-that samples reset. Run the local probe with
-`./scripts/frost.py cocotb tomasulo_wrapper_sc_checker`. It clocks inconsistent
-completion state before reset and then runs a successful LR/SC sequence with
-assertions enabled. Set `FROST_RANDOM_START_SEED` to exercise randomized startup.
-Set `COCOTB_PLUSARGS=+frost_corrupt_sc_result` to corrupt the live SC value and
-trip `p_sc_completion_payload_exact`.
+存储 PMA 分类将页偏移数据与权限解码器分离。对于默认的有限映射，解码器会分类低 33 位地址，之后再执行高地址匹配，包括从最后一页到页面零的完整宽度转换。更宽或重新定位的地图保留了完整的配置谓词。SC 和 `cbo.zero` 选择原子地图，这排除了设备。这两种实现都保留了相同的组合权限和故障优先级。
 
-A pending uncached-store completion also inhibits early load wakeup: the
-early token may only announce the load selected for the actual MEM broadcast.
-The Xilinx INT issue path prepares the other load-eligibility conditions and
-applies the uncached-store completion in the final valid-bit selection.
-Packet payloads still come from the shared merge's registered-lane selection.
-No additional state or cycle is introduced; the generic path is unchanged.
+MEM 适配器的输入会优先处理已经寄存的存储故障，然后是已经寄存的 SC 结果，接着是未缓存的存储完成结果，最后是 LQ 结果。 (SC 结果的有效位有单独的副本，用于适配器多路复用器、LQ 结果接受、MEM_RS 发射准备状态，)，以及早起的断言功能，这一断言使得两者保持相等。错误寄存器无法等待，因为下一个周期可能会再次出现存储错误，所以与之相冲突的 SC 结果会被延迟处理。一个发生故障的 SC 会通过故障路径完成处理：在故障信号触发之前，已经寄存的故障信号会先终止其表项。每个 SC 结果必须恰好达到一次 CDB，因为第二次广播可能会落在被重用的 ROB 标签上，仿真断言会检查这一点，它们也是形式验证目标的一部分。
 
-## Bus-fault trap values
+SC 完成检查器在第一个检测到复位时的上升沿时开始复位并重新启动。使用 `./scripts/frost.py cocotb tomasulo_wrapper_sc_checker` 运行本地探测。它会在复位前探测到不一致的完成状态，然后执行一个成功的 LR/SC 序列，同时启用断言功能。将 `FROST_RANDOM_START_SEED` 设置为以随机方式启动系统。将 `COCOTB_PLUSARGS=+frost_corrupt_sc_result` 设置为破坏实时 SC 值，并触发 `p_sc_completion_payload_exact` 的触发。
 
-A load, LR or AMO whose bus response fails, and a precise uncached store, SC
-or `cbo.zero` whose write response fails, complete with an access fault and a
-zero value: the LQ and SQ entries hold only the physical address. Sstvala
-requires the virtual address in `mtval` or `stval`, so the wrapper keeps it
-by ROB tag. A 32-entry distributed RAM records `rs1` plus the offset one cycle
-after issue, before a response can arrive. The staged LQ and SQ allocation
-bits qualify the write so a fence cannot overwrite a fault address. A register names the oldest live
-instruction whose LQ or SQ result is such a fault (the LQ marks it with
-`o_fu_complete_bus_error`; every SQ uncached-store fault is one). It is set
-while the result is presented to the MEM adapter, so no later than the ROB
-records the exception, and a full flush, or a partial flush that kills that
-instruction, clears it. When it names the ROB head, `o_head_bus_fault` is set
-and `o_head_bus_fault_va` is the RAM's entry for it, which cpu_ooo writes to
-`mtval` or `stval` for cause 5 or 7. Nothing on the issue, result or retire
-path waits for either.
+一个待处理的未缓存存储完成操作也会抑制早期的加载唤醒：早期的令牌只能宣布为实际内存广播所选定的加载操作。Xilinx INT 发射路径会准备其他加载资格条件，并在最终的有效位选择中应用未缓存存储完成操作。数据包的有效载荷仍然来自共享合并机制中经寄存的通道选择。没有引入额外的状态或循环，通用路径保持不变。
 
-## Early load wakeup
+## 总线故障陷入值
 
-With `EARLY_LOAD_WAKEUP=1` (the default), a staged load result can wake its
-dependents in INT_RS, MUL_RS, MEM_RS, and FP_RS one cycle before the registered
-CDB broadcast through per-station merges. Like INT_RS, MUL_RS registers its
-issue-compare lane tags one edge earlier via `issue_lane_tag_bit` (with
-`LANE1=1` on lane 1 since MUL_RS does not take early multiply wakeup) so its
-tag compares start at flops. The ROB and the SQ receive the registered result.
+一个加载操作、加载寄存器或地址管理操作，其总线响应失败，以及一个精确的未缓存存储操作、存储寄存器或 `cbo.zero`，其写入响应失败，并伴有访问故障和零值：LQ 和 SQ 条目仅包含物理地址。 Sstvala 需要 `mtval` 或 `stval` 中的虚拟地址，因此包装器通过 ROB 标签将其保留。32 个字节的分布式 RAM 可以记录 `rs1` 以及发射后一个周期后的偏移量，这样在响应到达之前就可以进行记录。分阶段分配的 LQ 和 SQ 位确保了写入操作的安全性，从而防止存储屏障覆盖错误地址。寄存器会记录最旧的活跃指令，其 LQ 或 SQ 结果就是错误地址（LQ 会将该地址标记为 `o_fu_complete_bus_error`，每个未缓存的 SQ 存储错误都算作一个错误）。该设置是在结果呈现给 MEM 适配器时进行的，因此必须在 ROB 记录该异常之后进行，并且需要进行彻底的冲刷，或者进行部分冲刷以清除该指令。当它命名 ROB 头部时，`o_head_bus_fault` 被设置，`o_head_bus_fault_va` 是 RAM 中对该头部的记录，而 cpu_ooo 会将该记录写入 `mtval` 或 `stval`，以应对情况 5 或 7。发射过程中，发射器上没有任何内容等待这些操作。
 
-`mem_wakeup_merge` places the LQ's staged, nonfaulting result into an idle
-registered CDB lane on each station's inputs. Valid registered broadcasts
-have priority. If both lanes are busy, dependents wait for the registered
-load result. The merge requires the LQ result to own the MEM adapter's input,
-with no store fault, SC result, or uncached-store completion ahead of it and
-the adapter idle.
+<a id="early-load-wakeup"></a>
 
-INT_RS merges the token into its local CDB copies. Its issue tag inputs are
-registers that make the same lane selection one edge earlier, from the next
-CDB valids and the LQ's next staged tag, so the issue compares start at a
-flop. Each tag register has four copies loaded from the same next value (two
-in a two-entry INT_RS), and each copy serves the compares of an equal group of
-entries (`ISSUE_CDB_TAG_BANKS`). A simulation assertion in INT_RS and the
-wrapper's formal target check that every copy equals its tag, and
-`rs_issue_tag_copies` proves by induction that each copy equals its tag after
-one clock edge, from any initial state. Both issue ports capture the final
-operands in stage 2, including the early load value. A stalled packet holds
-those operands. An assertion checks that issue and resident wakeup see
-matching valid bits, and matching tags on a valid lane.
+## 早期加载唤醒
 
-The merged lanes also decide MEM_RS's next issue. MEM_RS exports one
-look-ahead candidate per combination of lane valids, and the LQ selects among
-them after registering (see the
-[reservation station](../reservation_station/README.md#pre-issue-look-ahead)).
+在 `EARLY_LOAD_WAKEUP=1` 模式下（默认情况），分阶段加载的结果可以在经寄存的 CDB 广播通过每个站点的合并操作之前，提前一个周期唤醒 INT_RS、MUL_RS、MEM_RS 和 FP_RS 中的依赖项。与 INT_RS 类似，MUL_RS 通过 `issue_lane_tag_bit` 提前一个通道来标记发射-比较通道的标签（由于 MUL_RS 不会提前进行乘法唤醒，所以 `LANE1=1` 位于通道 1 上），因此其标签比较从 flops 开始。ROB 和 SQ 接收已标记的结果。
 
-This is safe because:
+`mem_wakeup_merge` 将 LQ 的加载后、无故障的结果放入每个站点的空闲注册 CDB 通道中。有效的注册广播具有优先权。如果两个通道都处于繁忙状态，则相关操作将等待已经寄存的加载结果。该合并要求 LQ 结果拥有 MEM 适配器的输入，且不存在存储故障、SC 结果，也没有未缓存存储的完成操作，同时适配器处于空闲状态。
 
-- Outside recovery, the early token is a real broadcast, not a prediction: a
-  presented MEM result always wins a CDB lane, since only MUL outranks MEM and
-  the CDB is two lanes wide. The wrapper asserts that every injected packet is
-  also broadcast in the same cycle.
-- The token is built from registered LQ state and ignores recovery. During
-  recovery INT_RS, MUL_RS, MEM_RS, and FP_RS accept no dispatch and select no
-  entry for stage 2.
-  A packet in stage 2 captured its operands earlier, so a token in a
-  recovery cycle can only mark sources ready in surviving resident entries. A
-  surviving consumer is older than the recovery point, so its producer load is
-  too; that load is delayed, not discarded, and its staged value is final. A
-  consumer of a discarded load is younger than it and is discarded in the same
-  cycle.
-- The early packet never repeats the tag of a valid registered lane: an
-  accepted load leaves the LQ's staging register before its registered
-  broadcast, and in-flight tags are unique. When the registered broadcast
-  arrives a cycle later, the source is already ready or about to receive the
-  same value, so the duplicate has no effect.
+INT_RS 将标签合并到其本地 CDB 副本中。其发射标签的输入来自下一个 CDB 有效值和 LQ 的下一个阶段标签，这些输入使得通道选择提前一个边，因此发射的起始点位于一个“flop”位置。每个标签寄存器有四个从同一个下一个值加载的副本（两个在双入口的 INT_RS 中），每个副本用于比较一组相等的条目（`ISSUE_CDB_TAG_BANKS`）。在 INT_RS 中的仿真断言以及包装器的形式验证目标要求每个副本等于其标签，`rs_issue_tag_copies` 通过归纳法证明，从任何初始状态开始，每个副本在一个时钟周期后等于其标签。两个发射端口都捕获了第二阶段的最终操作数，包括早期的加载值。一个停顿的包会保留那些操作数。断言会检查发射和驻留唤醒是否看到匹配的有效位，以及匹配通道上的标签。
 
-## Early carry-less products
+合并后的通道还决定了 MEM_RS 的下一个发射。MEM_RS 为每个通道组合输出一个预测候选，而 LQ 在记录这些信息后从中选择一个（参见 [预留站](../reservation_station/README.md#pre-issue-look-ahead)）。
 
-With `CL_PRODUCT_WAKEUP=1` and `EARLY_LOAD_WAKEUP=1`, any completing multiply result (`MUL`, `MULH*`,
-`MULW`, `CLMUL`, `CLMULH`, or `CLMULR`) wakes its INT_RS dependents in the
-cycle the CDB arbiter grants it, one cycle before the registered broadcast. A
-dependent ALU operation resident in INT_RS is then eligible to issue one cycle
-sooner. With the defaults this is two cycles after a `MULW` or a
-carry-less multiply, five after a `MUL` and seven after a high product.
-With `MULW_TWO_STAGE=0` the interval is four cycles for `MULW`.
-With `MUL_LOW_EARLY=0` it is seven for `MUL`. Whether it issues
-then depends on selection priority and port availability. Every other station
-and the ROB keep the registered broadcast.
+这是安全的，因为：
 
-The product uses INT_RS's lane 1 whenever
+- 在外部恢复过程中，早期的令牌实际上是一种广播，而不是一种预测：呈现的 MEM 结果总是会赢得一个 CDB 通道，因为 MUL 的优先级高于 MEM，而 CDB 通道有两条通道。包装器声明，每个注入的数据包也会在同一周期内进行广播。
+- 该令牌由已经寄存的 LQ 状态构建，并忽略恢复过程。在恢复过程中，INT_RS、MUL_RS、MEM_RS 和 FP_RS 不接受任何分派，也不选择任何进入第二阶段的条目。第 2 阶段捕获的操作数较早，因此恢复周期中的标记只能标记在存活的驻留条目中已准备好的操作数。存活的消费者比恢复点更早，因此其加载操作也较早，该加载操作会被延迟，而不是被丢弃，其分阶段的值才是最终的。一个正在加载的废弃数据的消费者，其年龄较较晚，也会在同一周期中被丢弃。
+- 早期的加载永远不会重复某个有效已注册通道的标签：被接受的加载会在其已经寄存的广播之前离开 LQ 的暂存寄存器，而正在加载的标签是唯一的。当寄存广播在下一个周期到达时，源设备已经准备好，或者即将接收到相同的值，因此重复的数据是没有效果的。
 
-- registered lane 1 is idle (registered lane 0 may carry a broadcast, including
-  a preceding multiply's registered broadcast),
-- a cycle earlier the LQ neither held nor took a load result, so none is
-  staged, and
-- the registered FP admission guard of
-  [back-to-back issue](#back-to-back-integer-issue) is open. It closes after FP
-  activity overlaps at least two occupied MEM_RS rows, one of them holding an FP
-  store, and reopens after 16 consecutive cycles without that overlap.
+<a id="early-carry-less-products"></a>
 
-Otherwise its dependents wait for the registered broadcast. The lane's issue tag
-must already be in a register. In the cycle before, the shim's
-`o_mul_next_tag` takes the place of the LQ's staged tag when the LQ holds no
-result, and a registered flag records that the LQ neither held nor took one.
-The penultimate tracker entry supplies the tag if live. Otherwise only a
-one-cycle word or carry-less multiply can complete next, and its issue tag
-is in the station. The CDB grant passes through one gate per tag bit.
+## 早期无进位产品
 
-This is safe because:
+当 `CL_PRODUCT_WAKEUP=1` 和 `EARLY_LOAD_WAKEUP=1` 完成乘法运算后，`MUL`、`MULH*`、`MULW`、`CLMUL`、`CLMULH` 或 `CLMULR` 会触发其 INT_RS 依赖项的唤醒，这一过程会在 CDB 仲裁器授予的周期内发生，比经寄存的广播时间提前一个周期。位于 INT_RS 中的依赖 ALU 操作有资格在发射时间提前一个周期进行。按照默认设置，这相当于在 `MULW` 或无进位乘法操作之后两个周期进行发射，在 `MUL` 操作之后是五个周期，在高乘积操作之后则是七个周期。对于 `MULW_TWO_STAGE=0`，在 `MULW` 操作之后是四个周期进行发射。当使用 `MUL_LOW_EARLY=0` 时，`MUL` 的值为七。它是否发射则取决于选择优先级和端口的可用性。每个其他电台以及 ROB 都会保留已经寄存的广播信息。
 
-- MUL has the highest CDB priority (always lane 0) and `DIRECT_MUL` completions
-  never wait in the shim, so the arbiter grants a live product's request on
-  lane 0 in its own cycle unless a flush kills it. The early packet is that
-  grant, with the same tag and value.
-- The registered broadcast follows on lane 0. A source that took the early
-  packet is ready by then, and the duplicate has no effect. Consecutive
-  completing multiplies both wake early when lane 1 is idle and no load is
-  staged: the first broadcasts on lane 0 while the second wakes INT_RS on
-  lane 1. A busy lane 1 refuses the second early packet.
-- Dispatch does not see the early packet (`DISPATCH_CDB_2_VIEW`). A source
-  dispatched in the grant cycle is written unready, so it can use the next
-  registered broadcast without an extra deferred-capture cycle. Actual issue
-  still depends on priority and port availability.
-- The offer is built from registers and ignores recovery. Only a flush in the
-  grant cycle can drop an offered product. INT_RS selects no entry for stage 2
-  in that cycle, and every row that reads the product is younger than it, so
-  the same flush removes those rows. In any other recovery cycle the product is
-  a real completion, and a surviving row keeps its value until it can issue.
+该产品在需要时使用 INT_RS 的通道 1
 
-An early wakeup can change which ready entry INT_RS selects in the next cycle,
-so a program's issue order can differ from the registered schedule.
+- 寄存通道 1 处于空闲状态（寄存通道 0 可以承载广播，包括前一个乘法操作的寄存广播），
+- 在上一个周期中，LQ 既没有保持负载，也没有加载负载，因此没有进行任何处理。
+- [连续发射](#back-to-back-integer-issue) 的寄存 FP 存储保护状态是开放的。当 FP 活动至少与两个被占用的 MEM_RS 行发生重叠，且其中一个行中存储有 FP 存储时，该保护状态会关闭。在连续 16 个周期未发生重叠的情况下，该保护状态会重新开启。
 
-`cl_product_wakeup` proves the packet, tag, lane and drop rules, and that
-dispatch's view of lane 1 omits the product, in the portable and Xilinx forms
-with every other unit's outputs free subject to the load-queue contract, and in the Xilinx form
-also with two-stage carry-less multiplies. After reset, when neither a load
-completion is staged nor the queue captures a completion tag on an edge,
-no load completion is staged in the next cycle. The proof also checks that
-flush, recovery and hold inputs reach
-the offer only through registers. `rs_dispatch_defer` proves the station's match
-and deferral equations on dispatch's view. The `tomasulo_cl_product_wakeup`
-simulation checks issue cycles and operands end to end, and simulation asserts
-that each early packet is granted unless a flush drops it.
+否则，其依赖项会等待已经寄存的发射。该通道的发射标签必须已经存在于寄存器中。在之前的循环中，当 LQ 没有获得结果时，shim 的 `o_mul_next_tag` 会替代 LQ 的标签，并且会有一个已经寄存的标志记录 LQ 既没有获得结果也没有获得任何结果。倒数第二个跟踪器条目会提供标签，如果设备处于运行状态的话。否则，只有单个周期的词或无进位乘法操作可以完成下一个步骤，其发射标签则保存在站点中。CDB 的授权会按照每个标签位通过一个门。
 
-## Back-to-back integer issue
+这是安全的，因为：
 
-With `INT_B2B_WAKEUP=1` (the default), INT_RS wakes its entries from both of
-its stage-2 registers as well as from the CDB, and with `MEM_B2B_WAKEUP` and
-`MUL_B2B_WAKEUP` (also the defaults) MEM_RS and MUL_RS wake from the same two
-registers (see the
-[reservation station](../reservation_station/README.md#back-to-back-wakeup)).
-INT_RS exports one register copy of its lanes for each of the other two
-stations. The wrapper feeds each ALU shim's result to the three stations
-(`i_b2b_value` from `u_alu_shim`, `i_b2b_value_2` from `u_alu2_shim`). The
-shims compute from the stage-2 payload, so the forwarded word is the result
-that port's adapter takes when the unit accepts the packet, including a
-port-0 result that passes through the ALU2 adapter. A load, store or
-multiply can therefore issue and complete while port 0 still holds its
-producer behind a pending ALU adapter.
+- MUL 具有最高的 CDB 优先级（始终为通道 0），而 `DIRECT_MUL` 完成操作在 shim 中永远不会等待，因此仲裁器会按照自己的周期在通道 0 上批准活体产品的请求，除非有冲刷操作将其杀死。早期的数据包就是该批准结果，具有相同的标签和值。
+- 加载后，广播将在通道 0 上进行。在加载完成后，获取了早期数据包的源设备已经准备好，而重复的数据包则不会产生任何效果。当通道 1 处于空闲状态且没有加载任务时，通道 0 上的第一个广播会唤醒 INT_RS 在通道 1 上。一个繁忙的通道 1 拒绝接收第二个提前的数据包。
+- 分派系统并未看到早期的包（`DISPATCH_CDB_2_VIEW`）。在授予周期中分派到的数据包会被标记为未准备好，因此可以使用下一个已经寄存的传播数据包，而无需额外的延迟捕获周期。实际的发射仍然取决于优先级和端口的可用性。
+- 该报价是基于寄存器构建的，并忽略了恢复机制。只有在授予周期中的冲刷操作才能删除已提供的产品。INT_RS 在該周期的第二阶段不选择任何条目，而读取该产品的每一行都比它更晚，因此同样的冲刷操作也会删除这些行。在任何其他的恢复周期中，发射的结果是一种真正的完成，而存活下来的行会保持其价值，直到它能够再次发射。
 
-The integer stage-2 lanes remain exported while FP work is active. The INT,
-MEM, and MUL stations use ordinary CDB wakeup when at least two MEM_RS rows
-are occupied and the FP station or its dispatch buffer, stage-2 packet
-(including one held by backpressure), engine, pipeline, result FIFO, or
-either result adapter is active. With `MEM_RS_FP_STORE_SCOPE=1`, the default,
-one of the rows must also hold an FP store. The registered MEM_RS count excludes
-its stage-2 packet. This overlap clears the saturating quiet counter and closes
-the registered admission bit.
-Admission reopens after 16 consecutive cycles without the overlap, or after 4
-with `MEM_RS_FP_COOLDOWN_SHORT=1`: FP may remain active when fewer than two
-MEM_RS rows are occupied. A new overlap restarts the whole interval.
-Reset starts with admission enabled, so integer-only work does not
-wait through an initial idle interval. The `tomasulo_b2b_wakeup` regression
-checks the two-row threshold, CDB delivery while admission is closed, every
-quiet cycle with FP either active or idle, and
-consecutive dependent issue after admission reopens. INT_RS registers
-admitted-valid copies alongside raw producer validity using the next guard.
-The stations compare source tags against those copies, so the separate
-admission register does not feed their ready selection through the ALU lanes.
-It does gate the [early multiply product](#early-carry-less-products) on
-INT_RS's lane 1. Assertions compare the admitted exports with raw validity
-qualified by the reference guard.
+提前发射可以改变下一个周期中选择的就绪条目 INT_RS，因此程序的发射顺序可能与经寄存的计划有所不同。
 
-The guard does not change a station's fixed priority among ready entries.
-Blocking an early ALU lane delays that wakeup to the CDB broadcast, so it can
-change which entry is ready and therefore which one issues first. The quiet
-interval keeps short gaps between FP operations from changing that order. It is
-a performance choice and does not bound how long a store waits: younger loads
-can pass a ready store at any interval, until the ROB is full. The
-`rs_mem_progress` proof leaves the guard free and bounds the wait of a memory
-operation whose operands are both resident, through its selection into the
-issue stage. The `cdb_fp_progress` proof covers only the presentation of an FP
-result at the arbiter's input. It assumes the ROB completion budget, in which
-at most 62 other results are delivered during the wait, in an interval without
-recovery and with the vector input to slot 6 idle. The arbiter then passes the
-result over in at most 31 cycles before it grants a lane. The proof does not
-cover the FP pipeline, the result FIFO, the adapters, the slot-6 multiplexer
-or competing vector results, so it does not bound the latency of an FP
-operation.
+`cl_product_wakeup` 证明了数据包、标签、通道和丢弃规则，并且分派对通道 1 的视图中省略了乘积，在可移植形式和 Xilinx 形式中，其他单元的输出不受加载-队列约定的限制，在 Xilinx 形式中，还适用于两阶段无进位乘法。复位后，当没有加载完成事件被记录，且队列中没有捕获到完成标签时，下一个周期将不会记录任何加载完成事件。证明还确保了冲刷、恢复和保持输入只能通过寄存器到达提供端。 `rs_dispatch_defer` 证明了该站的分派和延迟方程在分派视角下是成立的。`tomasulo_cl_product_wakeup` 仿真检查了发射周期以及操作数之间的连接，仿真表明，除非被冲刷掉，否则每个早期数据包都会获得分派。
 
-`rs_mem_guard` checks the overlap, the quiet counter and lane admission
-against this description with `MEM_RS_FP_STORE_SCOPE` at 0 and at 1.
-`rs_mem_cooldown` repeats those checks with the 4-cycle interval. It also
-proves the `rs_mem_progress` bounds for a ready FP store in the wrapper, with
-the real guard, lanes and station parameters, at both intervals.
+<a id="back-to-back-integer-issue"></a>
 
-In simulation the wrapper checks, for every ROB tag, that each consumer of a
-producer, in any of the three stations, takes the same word, that the
-producer's ROB entry stays live, and that the producer's CDB broadcast
-carries that word, until the broadcast or a flush that removes the producer.
+## 连续发射整数
 
-## Memory issue selection
+使用 `INT_B2B_WAKEUP=1`（默认设置）时，INT_RS 从其两个第二阶段寄存器中以及 CDB 中唤醒其条目，而使用 `MEM_B2B_WAKEUP` 和 `MUL_B2B_WAKEUP`（也是默认设置）时，MEM_RS 和 MUL_RS 则从相同的两个寄存器中被唤醒（参见 [预留站](../reservation_station/README.md#back-to-back-wakeup)）。 INT_RS 为其他两个站点分别导出其通道的一个寄存器副本。包装器将每个 ALU 垫片的结果传递给这三个站点（`u_alu_shim` 的 `i_b2b_value`，`u_alu2_shim` 的 `i_b2b_value_2`）。这些垫片的计算基于第二阶段的有效载荷，因此，转发后的数据就是端口适配器在接收数据包时处理的结果，其中包括一个通过 ALU2 适配器传递的端口-0 结果。因此，加载、存储或乘法操作可以在端口 0 仍然保留着其生产者（即执行该操作的设备）处于待处理状态的情况下，进行发射和完成。
 
-MEM_RS selects the lowest-index ready entry. It enables `ONEHOT_INDEX_ISSUE=1`
-so the station exports a one-hot winner for each LQ pre-issue candidate; the
-LQ reduces the matching row directly and retains entry-zero fallback for an
-empty mask.
+在 FP 工作处于活动状态期间，整数阶段的 2 个通道仍然被导出。 INT、MEM 和 MUL 站当至少有两行 MEM_RS 被占用时，会使用普通的 CDB 唤醒机制，同时如果 FP 站或其分派缓冲区、第二阶段数据包（包括由背压持有的一个）、引擎、流水线、结果 FIFO 或任一结果适配器处于活动状态，则也会使用该唤醒机制。在默认情况下，使用 `MEM_RS_FP_STORE_SCOPE=1` 时，其中一行还必须包含 FP 存储。已经寄存的 MEM_RS 计数不包括其第二阶段的数据包。这种重叠会清除饱和静默计数器，并关闭已经寄存的准入位。在连续 16 个周期没有重叠的情况下，或者当有 4 个周期出现 `MEM_RS_FP_COOLDOWN_SHORT=1` 时，准入功能会重新开启。当少于两行 MEM_RS 被占用时，功能可能仍然处于激活状态。新的重叠会重新开始整个周期。复位过程以启用准入功能开始，因此仅整数操作不会在初始的空闲间隔中等待。 `tomasulo_b2b_wakeup` 发射检查了两行阈值、CDB 交付情况，以及在准入关闭时、每个安静周期中 FP 处于活动或空闲状态的情况，还包括在准入重新开放后连续出现的依赖发射情况。INT_RS 使用下一个保护机制，记录被准入的有效副本以及原始生产者的有效性。这些通道将源标签与副本标签进行比较，因此独立的准入寄存器不会将已选中的数据通过算术逻辑单元通道传输。它会在 INT_RS 通道的第 1 通道上控制 [早期乘法乘积](#early-carry-less-products) 的传输。断言则会将已准入的数据与由参考保护机制所确定的原始有效性进行比较。
 
-Without translation, a stalled stage-2 load repeats its registered tag on
-the LQ's direct input each cycle. A stall prevents stage-2 refill. When the
-load transfers, the LQ already has its match and the station can announce
-the next winner on that same cycle. Under translation the direct input
-always carries the data MMU's look-ahead.
+该保护机制不会改变通道中某个站点的固定优先级。阻塞早期的 ALU 通道会延迟对 CDB 广播的响应，这样就能改变哪个通道处于就绪状态，从而决定哪个通道先被发射。这段安静的间隔可以防止加载操作之间的短时间间隔改变这种顺序。这是一种性能上的选择，并不限制存储等待的时间：较晚的加载操作可以在任何时间间隔访问存储中的就绪状态，直到 ROB 已满为止。 `rs_mem_progress` 证明使保护机制保持自由状态，并通过将其选择到发射阶段，限制了操作数均为驻留内存的操作的等待时间。`cdb_fp_progress` 证明仅涉及在仲裁器输入处呈现一个浮点结果。它假设了 ROB 完成预算，即在等待期间，最多有 62 个其他结果被交付，且这个过程没有恢复时间，同时向量输入到通道 6 的状态为空闲状态。然后，仲裁器在最多 31 个周期后将结果传递出去，之后才会授予一个通道的使用权。该证明并未涵盖流水线、结果 FIFO、适配器、slot-6 多路复用器或竞争向量结果，因此并未对 FP 操作的延迟进行限制。
 
-## Performance counters
+`rs_mem_guard` 根据此描述检查重叠、安静计数以及通道的接纳能力，其中 `MEM_RS_FP_STORE_SCOPE` 在 0 和 1 时分别执行这些检查。`rs_mem_cooldown` 以 4 个周期的时间间隔重复这些检查。这也证明了在存储器的 `rs_mem_progress` 范围内，通道、通道数和站点参数在两个间隔内都是有效的。
 
-With `PERF_COUNTERS` nonzero, `perf/tomasulo_perf_counters.sv` keeps the
-back-end counters: ROB head-wait and commit-blocked cycles and their
-breakdowns, per-FU back-pressure, memory disambiguation, occupancy sums, L0
-hits and fills, and two-wide commit opportunities and blockers. A snapshot is
-captured one cycle after the `mperfctl` trigger, on the same cycle as the
-top-level and cache counter blocks. See the
-[counter reference](../../cpu_ooo/perf/README.md) for indices and definitions.
+在仿真中，包装器会检查每个 ROB 标签，确保三个站点中的每个消费者都能接收到相同的字，确保生产者的 ROB 条目始终有效，并且生产者的 CDB 广播能够传递该字，直到广播结束，或者发生冲刷操作从而移除生产者为止。
 
-## Verification
+<a id="memory-issue-selection"></a>
 
-- `tomasulo_wrapper` (cocotb) runs the integration tests with done repair
-  enabled: FP buffer repair timing, CDB contention, SC flows and store-fault
-  collisions, flushes, and stale-tag probes. `tomasulo_wrapper_no_early_load`
-  runs the same suite with early load wakeup off,
-  `tomasulo_wrapper_probe_launch` with `LQ_PROBE_LAUNCH=1`, and
-  `tomasulo_wrapper_split_rs` tests per-station dispatch as the CPU uses it.
-  The split test holds an FP completion with three more in the FIFO and
-  checks a slot-two store's base and FP data through done repair, partial
-  flush and reuse of younger MEM_RS rows and ROB tags.
-  `tomasulo_issue_default` checks FP buffer capture, refill and held FP
-  packets. `tomasulo_issue_split` checks fault addresses across FENCE tag
-  reuse and load selection on release from an SC hold.
-  `tomasulo_load_wakeup` covers integer, multiply, and memory wakeup, both
-  integer issue ports, operand capture, lane contention, stalls, recovery, and
-  tag reuse through retirement wraparound. `tomasulo_cl_product_wakeup` covers
-  early multiply products (`CLMUL`, `CLMULH`, `CLMULR`, `MUL`, and `MULW`) on
-  idle CDB lane 1: each operation on both sources and both ports, a dependent
-  chain, MUL_RS consumers on the registered schedule, lane 0 busy with lane 1
-  idle vs both lanes busy, consecutive products, a product right behind one that
-  a flush drops, dispatch in and around the grant cycle, stalls and recovery
-  holds, flushes in every cycle from issue past the broadcast, and random
-  programs checked against a reference. `tomasulo_b2b_wakeup` covers back-to-back
-  integer issue: a five-operation chain on consecutive cycles, both port 0 and
-  port 1 woken by producers on either ALU port (including variable shifts on
-  port 1), port 1 issuing the entry beside port 0's lane
-  wake, loads, stores and multiplies that issue the cycle after their
-  producers (a multiply on both lanes at once), a load that issues on the
-  result of a producer port 0 holds, and partial flushes in the cycle a
-  consumer would issue. It also checks CDB wakeup while FP work overlaps
-  two resident MEM_RS rows, activity after FP_RS empties, and reopening
-  after the quiet interval when FP drains or memory occupancy falls below two.
-  With a live ADD on the reopening edge, the test restores the second memory
-  row one edge earlier, on that edge or one edge later, and checks that the
-  dependent XOR issues once with the right operand and broadcasts one correct
-  result.
-  Its memory-order case fills the SQ, reuses a low MEM row behind older
-  waiting loads, runs a partial flush, and checks that ready loads still issue
-  in index order.
-  One case keeps loads and an integer store resident while an FP store
-  arrives, is flushed with its producer, and arrives again and issues, and
-  compares the guard with its rule on every edge.
-  Another case squashes an FP store and the FP addition it waits for, at each
-  cycle of that addition's latency and just after the store has captured its
-  result, and gives their ROB tags and MEM row to another pair. The surviving
-  store must stay unready until its own producer broadcasts: neither the data
-  captured earlier in that row nor a squashed result that reaches the end of
-  the FP pipeline under the reused tag may wake it. Younger loads then take
-  each row that frees below that store until the ROB is full, and the store
-  must be selected within the `rs_mem_progress` bounds, hold through a blocked
-  port, issue with its own data and write memory once. Every memory operation
-  in the case must issue exactly once.
-  The last guard case keeps a ready FP store in row 7 behind ready loads.
-  The memory port opens on the edge when tracked dependent loads can
-  select the address base from an admitted lane. FP additions close the
-  guard several times. The store must be selected within the
-  `rs_mem_progress` bounds and write memory once. A second run holds the quiet
-  counter full, so that the guard reopens at once, and checks the same bounds.
-  `tomasulo_b2b_wakeup` clears `MEM_RS_FP_STORE_SCOPE`.
-  `tomasulo_b2b_wakeup_fp_store_scope` runs all of these cases with it set, and
-  `tomasulo_b2b_wakeup_fp_cooldown_short` with `MEM_RS_FP_COOLDOWN_SHORT=1` as
-  well.
-  `tomasulo_coherence` and `tomasulo_coherence_l0_256` cover DMA coherence races.
-  They sweep partial flushes across a store-to-load forward, check its
-  tag, address and value, and verify that DMA invalidation leaves a reused
-  tag free of replay.
-- `tomasulo_wrapper_wbuf` holds the acknowledgement of a cached store after
-  its SQ entry frees, with the external cache reporting no pending stores.
-  A word load forwards, while a doubleword load must discard a stale probe
-  response and retry. The bench checks FENCE and FENCE.I, LR, AMOADD, SC,
-  Zicbom requests and MMIO writes through release. A cached CBO.ZERO
-  can enter the buffer early but must drain alone. Short programs against a
-  byte-accurate cache move a load's address across the cycles in which an
-  older store enters the buffer. They check when the load may skip the store
-  check and the bytes it returns, for disjoint, equal and colliding beats,
-  merges, zero blocks and Sv39 aliases. A random program checks every load
-  against program order. At the CPU boundary
-  `cpu_top_writethrough` checks a device load that parks in the router
-  while the buffer drains and then pops the device exactly once.
-- The `tomasulo_wrapper` formal target checks the combinational commit
-  ports, flush composition, INT_RS's side-RAM tag rule against the real ROB,
-  and the SC and CDB-copy assertions above, with translation off. Its
-  `fp_repair_bmc` task checks the FP buffer's repair timing and values.
-- `tomasulo_wrapper_commit_bus` checks the registered commit effects on the
-  RAT's stored mappings, same-cycle rename priority, and fence flushes.
-- The FP forward checker follows each live offer through the pipeline tail,
-  result FIFO, adapter and registered CDB. It checks the forwarded word on
-  either result lane, tag allocation, and recovery of its consumers. FP_RS
-  checks all three source selects against both of its wakeup lanes. These
-  checks run after reset in simulation and in the composed formal target.
-- In Verilator simulation, the wrapper logs CDB broadcasts that target a free
-  ROB entry, naming the FU that produced each, to help track down results
-  that escaped a flush.
+## 内存发射选择
 
-See the [test runner](../../../../../../tests/README.md) for commands and the
-[formal guide](../../../../../../formal/README.md) for proof scope and assumptions.
+MEM_RS 选择最低索引的就绪条目。它使 `ONEHOT_INDEX_ISSUE=1` 生效，因此该站为每个 LQ 发射前候选者输出一个独热胜者，LQ 直接减少匹配行数，并为空掩码保留条目零作为后备方案。
 
-The `coherent_cut_fabric` bench connects the private cache's probe and cut
-channels to the wrapper. It exercises dirty invalidation, held replies,
-returned L1 and L0 observations, SQ forwarding, delayed load and LR responses,
-flush and tag reuse, and both retirement lanes. CPU read responses have
-independent timing controls at the wrapper boundary. The private cache's
-modified line is installed through D/G/C/U before its probe response is
-checked. The bench controls cut admission and invalidation delays at their
-handshake boundary.
+在没有地址转换的情况下，一个停顿在阶段 2 的加载过程会在每个周期重复其已经寄存的标签。停顿会阻止阶段 2 的回填过程。当加载过程发生时，LQ 已经准备好接收该加载项，因此站点可以在同一周期宣布下一个获胜者。在地址转换过程中，直接输入的数据通常带有 MMU 的预取信息。
+
+## 性能计数器
+
+当 `PERF_COUNTERS` 非零时，`perf/tomasulo_perf_counters.sv` 会保留后端计数器：ROB 等待时间、提交阻塞周期及其故障、每 FU 背压、内存消歧、占用总数、L0 命中与填充次数，以及双发射提交机会和阻塞情况。缓存快照是在 `mperfctl` 触发事件后的一个周期内捕获的，与顶层和缓存计数器块处于同一周期。有关索引和定义，请参见 [参考计数器](../../cpu_ooo/perf/README.md)。
+
+<a id="verification"></a>
+
+## 验证
+
+- `tomasulo_wrapper` (cocotb) 在启用修复功能的情况下运行集成测试：FP 缓冲区修复时机、CDB 争用、SC 流以及存储故障冲突、刷新操作，还有陈旧标签探测。 `tomasulo_wrapper_no_early_load` 使用相同的套件，但早期加载唤醒功能关闭，`tomasulo_wrapper_probe_launch` 则使用 `LQ_PROBE_LAUNCH=1`，而 `tomasulo_wrapper_split_rs` 则测试每个站点的分派情况，作为 CPU 的实际使用方式。该分割测试包含了一个完整的 FP 完成操作，FIFO 中还多了三个标签，同时检查了存储器的基础数据和 FP 数据，经过修复、部分冲刷以及重新使用较晚的 MEM_RS 行和 ROB 标签后进行处理。`tomasulo_issue_default` 则负责检查 FP 缓冲区的捕获情况、回填操作以及保留的 FP 数据包。 `tomasulo_issue_split` 检查在从 SC 控制下释放时，FENCE 标签的重复使用以及加载选择过程中的故障地址。`tomasulo_load_wakeup` 涵盖整数运算、乘法运算、内存唤醒，包括整数发射端口、操作数捕获、通道争用、停顿、恢复，以及通过指令退休处理实现的标签重复使用。 `tomasulo_cl_product_wakeup` 涵盖了空闲的 CDB 通道 1 上的早期乘法运算（`CLMUL`、`CLMULH`、`CLMULR`、`MUL` 和 `MULW`）：对两个源数据和两个端口的每次操作，都是依赖性的链式操作，MUL_RS 消费者在经寄存的时间表中执行操作，通道 0 处于忙碌状态，而通道 1 则处于空闲状态，或者两个通道都处于忙碌状态，连续进行运算，最后一个运算紧接在冲刷操作之后，在发射周期中分派任务，出现停顿和恢复等待，每个周期从发射开始到广播结束都会进行冲洗，同时还会随机检查程序是否与参考值一致。 `tomasulo_b2b_wakeup` 覆盖了连续发射的整数加载操作：在连续几个周期中，端口 0 和端口 1 都被位于 ALU 端口上的生产者唤醒（包括端口 1 上的变量移位操作），端口 1 在端口 0 的通道被唤醒之后发射数据。这些发射操作包括加载、存储以及乘法操作，这些操作会在其生产者发射数据后的下一个周期继续进行（两条通道同时执行乘法操作），一个加载器在生产者端口 0 的负载结果上发射，并且在周期中部分清空时，消费者会进行发射。它还会在以下情况下检查 CDB 的唤醒：FP 操作与两个驻留的 MEM_RS 行重叠，FP_RS 之后的活动被清空，在 FP 资源耗尽或内存占用低于两个时重新开启。在重新开启的边缘上执行发射操作，测试会恢复第二行内存数据，在更早或更晚的边缘处进行恢复，并检查依赖的 XOR 操作是否仅使用正确的操作数进行一次发射，并广播一个正确的结果。其内存顺序处理方式会填充 SQ，重用较早的加载操作之后剩余的较低内存行，执行部分冲刷操作，并确保准备中的加载操作仍按索引顺序进行发射。有一种情况，当加载和整数存储处于驻留状态，而浮点存储发射出来后，会被其生产者冲刷掉，然后浮点存储再次到达，并发射出来，接着在每条边上都会将保护位与其规则进行比较。另一个案例在存储完成其结果之后，在该结果添加操作的延迟周期中，挤压了存储和等待的标签，并将它们的 ROB 标签和 MEM 行分配给了另一对存储和标签。存活的存储必须保持未准备好状态，直到其自身的生产者进行广播：无论是之前在该行捕获的数据，还是在流水线末端因重新使用的标签而到达的压缩结果，都不会使其恢复为准备状态。较晚的加载会依次处理那些在存储以下释放的行，直到 ROB 已满为止。存储必须在 `rs_mem_progress` 范围内被选中，通过阻塞的端口进行等待，发射自己的数据，并一次性写入内存。在这种情况下，每个内存操作必须恰好发射一次。最后一个保护通道在第 7 行存储一个准备好的 FP 存储，位于准备好的加载项之后。当依赖的加载项可以从某个通道中选择地址基时，内存端口会在该通道的边缘打开。FP 加法操作会多次关闭这个保护通道。存储必须在 `rs_mem_progress` 范围内被选中，并且一次写入内存。第二次运行时，安静计数器会充满，因此保护机制会立即重新启动，并检查相同的范围。`tomasulo_b2b_wakeup` 会清除 `MEM_RS_FP_STORE_SCOPE`。`tomasulo_b2b_wakeup_fp_store_scope` 会处理所有这些情况，同时 `tomasulo_b2b_wakeup_fp_cooldown_short` 也会以 `MEM_RS_FP_COOLDOWN_SHORT=1` 的状态进行处理。 `tomasulo_coherence` 和 `tomasulo_coherence_l0_256` 涵盖了 DMA 一致性竞争问题。它们会遍历存储到加载过程中的部分刷新情况，检查其标签、地址和值，并验证 DMA 无效操作后是否留下一个可重新使用的无重复标签。
+- `tomasulo_wrapper_wbuf` 保存了缓存存储在 SQ 条目释放后的确认信息，此时外部缓存没有未处理的存储请求。单字加载会进行转发，而双字加载则必须丢弃旧的探测响应并重新尝试。该测试平台会检查 FENCE 和 FENCE.I、LR、AMOADD、SC、Zicbom 请求以及 MMIO 写入操作。一个已缓存的 CBO.ZERO 可以在存储器缓冲区中提前进入，但必须独自完成存储操作。针对字节精确缓存的简短程序会在一个较早的存储操作进入存储器的周期中，改变加载地址。他们检查在加载过程中是否可能跳过存储检查以及返回的数据字节，以处理不相交、相等和冲突的传输拍、合并、零块以及 Sv39 别名的情况。一个随机程序会逐一检查每个加载操作是否符合程序顺序。在 CPU 边界处，`cpu_top_writethrough` 会检查设备的加载情况，该加载操作会在缓冲区清空后暂停在路由器中，然后仅对设备执行一次操作。
+- `tomasulo_wrapper` 形式验证会检查组合式提交端口、冲刷组成、INT_RS 的侧 RAM 标签规则与真实的 ROB 之间的匹配情况，以及上述 SC 和 CDB 复制断言的匹配情况。其 `fp_repair_bmc` 任务则负责检查 FP 缓冲区的修复时机和数值。
+- `tomasulo_wrapper_commit_bus` 检查已经寄存的提交对 RAT 存储的映射、相同周期的重命名优先级以及屏障清除的影响。
+- FP 转发检查器会沿着流水线尾端、结果 FIFO、适配器以及已经寄存的 CDB，逐一检查每个实时提交的内容。它会检查在任一结果通道、标签分配以及消费者恢复方面的转发结果。FP_RS 会对其所有三个源选择进行验证，同时检查其唤醒通道。这些检查在复位后、仿真过程中以及形式验证后的目标中都会执行。
+- 在 Verilator 仿真中，封装器会记录针对目标自由 ROB 条目的 CDB 广播，并记录产生每个广播的 FU，以帮助追踪那些未能被冲刷掉的结果。
+
+有关命令的详细信息，请参阅 [测试运行器](../../../../../../tests/README.md)，有关证明范围与假设的信息，请参阅 [形式验证指南](../../../../../../formal/README.md)。
+
+`coherent_cut_fabric` 测试平台将私有缓存的探测通道和切割通道连接到包装层。它执行了以下操作：指令退休、加载、转发、冲刷、通道复用，以及两个指令退休通道。同时，它还处理了回复、返回的第 L1 和第 L0 级观察结果、SQ 转发、延迟加载和 LR 响应等任务。 CPU 的读取响应在缓存边界处具有独立的时序控制。私有缓存中修改过的缓存行会在通过 D/G/C/U 处理后被安装，之后才会检查其探测响应。测试平台则控制着准入和无效化的延迟，这些延迟发生在它们的握手边界处。

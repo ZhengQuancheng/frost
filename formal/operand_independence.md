@@ -1,249 +1,107 @@
-# Operand-independent execution
+# 操作数无关执行
 
-The Zkt and Zvkt targets compare two copies of the production execution RTL
-from reset. Instruction and external control streams are equal; data operands
-are independent symbolic values. The properties compare completion cycles,
-backpressure and write handshakes on every cycle. These are unbounded safety
-proofs, with separate reachable covers; they do not infer latency from
-instruction-result equivalence or a few chosen operand pairs.
+Zkt 和 Zvkt 目标会比较从复位状态开始时的两个生产执行 RTL 副本。指令和外部控制流是相同的，数据操作数是独立的符号值。这些目标会比较每个周期中的完成周期、背压以及写握手机制。这些是无界安全性证明，具有独立的可达覆盖，它们不会从指令-结果等价性或少数选定的操作数对推断出延迟。
 
-The instruction inventory follows the ratified ISA manual, version 20260120:
-[Zkt, scalar cryptography 1.0.1, section 31.1.5](https://docs.riscv.org/reference/isa/v20260120/unpriv/scalar-crypto.html)
-and [Zvkt, vector cryptography 1.0, section 32.1.2.15](https://docs.riscv.org/reference/isa/v20260120/unpriv/vector-crypto.html).
-The copy inventory also applies the merged [Zvkt erratum #3118](https://github.com/riscv/riscv-isa-manual/pull/3118).
-The [current manual source](https://github.com/riscv/riscv-isa-manual/blob/665815afbb78715e1cd51d560a7006bdad53be31/src/unpriv/zvk.adoc#L996-L1005)
-explicitly lists VMV.X.S: the older `vmv.v.s` spelling in `vmv.v.[ivxs]`
-was a typo for VMV.X.S.
-Zkt constrains implemented instructions on its list; it does not require
-implementation of every listed extension. Vector AES, SHA-2 and GHASH carry
-their own operand-independent latency requirement and are included here.
+指令集遵循已批准的 ISA 手册版本 20260120：[Zkt, 标量密码学 1.0.1, 第 31.1.5 节](https://docs.riscv.org/reference/isa/v20260120/unpriv/scalar-crypto.html) 和 [Zvkt, 向量密码学 1.0, 第 32.1.2.15 节](https://docs.riscv.org/reference/isa/v20260120/unpriv/vector-crypto.html)。副本集也应用了合并后的 [Zvkt 勘误表 #3118](https://github.com/riscv/riscv-isa-manual/pull/3118)。[当前手册来源](https://github.com/riscv/riscv-isa-manual/blob/665815afbb78715e1cd51d560a7006bdad53be31/src/unpriv/zvk.adoc#L996-L1005) 明确列出了 VMV.X.S：在 `vmv.v.[ivxs]` 中出现的较早的 `vmv.v.s` 拼写实际上是一个笔误，代表的是 VMV.X.S。 Zkt 对其列表中的实现指令进行了限制，它并不要求实现列表中的每个扩展。Vector AES、SHA-2 和 GHASH 具有独立的操作数延迟要求，因此被包含在此列表中。
 
-## Proof boundaries
+## 证明边界
 
-| Target | Observations and scope |
+| 目标 | 观察与范围 |
 | --- | --- |
-| `zkt_scalar` | Both ALU shift-hint settings and their production adapter parameters, including ALU2's two-entry buffer (`DEPTH=2`) and precomputed flush-age input; scalar multiply with production `VECTOR=1`, direct/buffered output and short/full-width MULW. Compares FU busy, FU completion valid/tag, CDB completion valid/tag, adapter pending, and adapter full. Full/partial flushes, tags, write hints, age hints and grants vary freely but equally. The ALU operation code is unrestricted, also covering Zicond and the other implemented ALU operations. |
-| `zkt_products` | Actual 64-bit signed-correction multiplier, 32-bit word multiplier and carry-less multiplier, the last with one stage and, in the `*_cl2` tasks, with two. Compares result-valid and completion preview between copies and against the exact pipeline delay, including resets and consecutive launches. |
-| `zvkt_lane` | All 32 integer lane operation selectors and SEW 8/16/32/64. Compares valid and proves the three-cycle pipeline delay with independent operands and merge-mask bits. |
-| `zvkt_exec` | Production integer, crypto and floating-point slide-one executors, at VLEN 128/256/512. Compares idle/completion and the register-file write strobe; result values, register addresses and byte masks are outside this latency contract. Uses the registered VRF-read setting used by `vec_engine`. The FP slide tasks issue an instruction only while the executor is ready, as `vec_engine` does. The proof tracks a single slide context in each copy and excludes the lane-result and broadcast states. It checks entry, selection and return strobes on both full lanes and, at VLEN 256 and 512, both reduced lanes. It proves that every FP lane, the beat FIFO and the separate sum unit stay empty from reset. No sum can reserve a write or return flags, and the ordered adder remains idle. Slide covers use idle stand-ins for the lanes and adder (`zvkt_fp_idle_units.sv`). The slide proofs use the real units. |
-| `zvkt_group` | Production group sequencer, dependency masks and integer lanes, at VLEN 128/256/512. Compares idle, group-ready, pending destination register masks, VRF write strobes and unsupported indication, including overlapping group instructions. Registered VRF read responses are cut to independent unconstrained values, overapproximating all stored data. Auxiliary execution units are quiescent; their active contracts are checked separately. The proofs also keep the idle FP executor's contexts, beats and lane entries empty, so the cover tasks replace the FP lanes and the ordered-sum adder with the same idle stand-ins. |
-| `zvkt_vtox` | Off-head VMV.X.S at VLEN 128/256/512: oldest-tag selection, older-ROB/backend hazards, the production port-4 arbiter, data capture and CDB grant. Compares state, acceptance, port-4 request/grant, read enable, active read address, completion valid/tag, grant completion and local idle. Independent port-4 data can change every cycle. |
+| `zkt_scalar` | 冲刷设置以及它们的生成适配器参数，包括 ALU2 的双输入缓冲区（`DEPTH=2`）和预计算的冲刷年龄输入，标量乘法以生成 `VECTOR=1` 为输出，采用直接/缓冲输出方式，以及短宽 MULW 操作。比较 FU 繁忙状态、FU 完成有效/标签、CDB 完成有效/标签、适配器待处理以及适配器已满。完全/部分冲洗、标签、写入提示、年龄提示和权限的分配可以自由但平等地变化。算术逻辑单元的操作代码是不受限制的，同时也涵盖了 Zicond 以及其他实现的算术逻辑单元操作。 |
+| `zkt_products` | 实际的 64 位带符号修正乘法器、32 位字长乘法器以及无进位乘法器，后者包含一个阶段，在 `*_cl2` 任务中则包含两个阶段。比较了副本之间的结果有效性和完成预览情况，并与精确的流水线延迟进行了对比，包括复位操作和连续启动的情况。 |
+| `zvkt_lane` | 所有 32 个整数通道操作选择器以及 SEW 8/16/32/64。能够比较有效的操作数，并证明三周期流水线延迟，采用独立操作数和合并掩码位。 |
+| `zvkt_exec` | 生产型整数、加密处理以及浮点运算的滑动指令执行器，在 VLEN 为 128/256/512 的情况下运行。该执行器会比较空闲状态与完成状态，以及寄存器堆写入的时序，结果值、寄存器地址以及字节掩码均不受此延迟限制的影响。该执行器使用与 `vec_engine` 相同的已注册 VRF 读取设置。 FP 滑动指令任务仅在执行器准备就绪时才会发出指令，就像 `vec_engine` 一样。该证明跟踪每个副本中的单个滑动指令上下文，并排除了通道-结果和广播状态。它检查两个完整通道上的传输拍、选择拍和返回拍，并且在 VLEN 为 256 和 512 时，还检查两个缩减通道上的这些信号。结果表明，每个 FP 通道上的传输拍 FIFO 和单独的计算单元在复位后保持为空状态。没有任何计算单元能够保留写入或返回标志，而有序加法器也保持空闲状态。通道通道使用空闲的替代项来表示通道和加法器（`zvkt_fp_idle_units.sv`）。滑动指令校对版本则使用真实的单元来表示。 |
+| `zvkt_group` | 生产组序列器、依赖掩码和整数通道，在 VLEN 为 128/256/512 的情况下。比较空闲状态、组准备状态、待定目标寄存器掩码、VRF 写入脉冲以及不支持的指示，包括重叠的组指令。经寄存的 VRF 读取响应被切割为独立的、不受限制的值，从而对所有存储的数据进行了近似处理。辅助执行单元处于静止状态，它们的活跃约定则分别进行核查。这些证明还保留了闲置的 FP 执行器的上下文、传输拍以及通道条目为空的状态，因此覆盖任务会用相同的闲置替代组件来替换 FP 通道和有序求和加法器。 |
+| `zvkt_vtox` | 在 VLEN 128/256/512 模式下进行离题的 VMV.X.S 操作：选择较早的标签、处理较早的 ROB/后端异常、处理端口 4 的仲裁器、数据捕获以及 CDB 授权。比较状态、接受情况、端口 4 的请求/授权、读取使能、活动读取地址、完成有效性/标签、授权完成以及本地空闲状态。独立的端口 4 数据可以在每个周期发生变化。 |
 
-The integer executor proof uses standalone issue. It compares both copies
-in the current frame and proves the relation across one arbitrary step.
-The relation includes the first-read flag, widening selector, predicate
-capture, beat index, product strobes and final-read history. Carry, borrow
-and extension occupy the short packed pipe. The proof pairs every read and
-last tag through the final write. Carry data cannot disable an element.
-For extensions even an entirely masked beat retains its write slot.
-The proof frees write data and unused byte enables, divider completion
-decisions and compression results independently in each copy. All
-selected operations must preserve the observed timing for every value
-on those wires. Overlapping issue is checked separately.
+整数执行器证明使用了独立的发射。它比较了当前帧中的两个副本，并证明了跨越一个任意步骤的关系。这种关系包括首次读取标志、扩展选择器、谓词捕获、传输拍索引、乘积脉冲以及最终读取历史。传输拍、借用和扩展会占用短打包流水线。每个读取操作和最后一个标签都会通过最终的写入操作进行传递。传输拍无法使某个元素失效。对于扩展操作，即使完全被屏蔽的传输拍也仍然保留着写入位置。发射的数据和未使用的字节使能、分频完成决策以及压缩结果在每个副本中都是独立的。所有选定的操作都必须保持这些线路上每个值的时序不变。重叠的发射需要单独进行检查。
 
-The group proof keeps four induction frames. It checks that the idle
-auxiliary pipelines cannot produce a write, including after an arbitrary
-history of group operations. It frees arithmetic results below those
-idle sequencers, along with VRF contents and inactive write enables.
-The comparison keeps the production group lanes, issue logic and the
-assertions on control, occupancy and write strobes. Integer and group
-covers keep the arithmetic connected and emit Yosys witnesses without
-formatting the whole executor as waveforms.
+该组证明包含四个归纳框架。它检查了闲置的辅助流水线在任意组操作历史之后，是否无法产生写入操作。它释放了那些处于闲置状态的算术结果，以及 VRF 内容和不活跃的写入使能状态。该比较保留了生产组的通道、发射逻辑以及关于控制、占用和写脉冲的断言。整数和组的覆盖使得算术运算能够保持连贯性，并输出 Yosys 的 Witness 结果，而不会将整个执行器以波形形式显示。
 
-The off-head target includes a source projection of `vec_unit.sv`'s complete
-`OV_*` region and its two helper functions. The formal runner and a fast test
-require identical executable tokens; the projection retains the actual state
-transitions and data formatting, including the `OV_IDLE -> OV_CHK -> OV_CAP_MV -> OV_OUT` path
-and a granted `OV_OUT -> OV_CHK` handoff to the next pending tag.
-All six off-head task reuse keys include both `vec_unit.sv` and
-`tests/zvkt_vtox_projection.py`, in addition to the SBY inputs. Private proof
-fixtures also stage both files, so changes to either invalidate those keys.
-Pending tags, per-tag VMV.X.S metadata, older-ROB metadata, backend write masks,
-memory and head-service requests and read strobes, head-service state, CDB grants
-and flush controls are equal symbolic boundary inputs. The arithmetic
-write mask includes all draining integer destinations. Each copy instantiates
-the production port-4 arbiter, including retained read ownership. The four
-metadata flags are zero for VMV.X.S; SEW and vs2
-remain symbolic. VRF port-4 data are free independently. An address comparison
-is qualified by a read request or another port owner because inactive addresses
-can contain uninitialized metadata. This boundary proves the local off-head
-path and shared VRF read arbitration. Upstream allocation, VIQ, memory and
-CDB arbitration remain outside it.
-The target also proves that a partial flush suppresses completion and retains
-an older pending result and its tag. Its covers include offering a grant during
-that pause and completing the retained result afterward. Additional assertions
-retain an ungranted result and check the next tag immediately after a granted
-handoff; covers reach that handoff and completion of the following result.
+目标包括 `vec_unit.sv` 的完整 `OV_*` 区域的源投影以及其两个辅助函数。形式验证和快速测试需要相同的形式验证标记，该模型保留了实际的状态转换和数据格式，包括 `OV_IDLE -> OV_CHK -> OV_CAP_MV -> OV_OUT` 路径以及授予的 `OV_OUT -> OV_CHK` 转移给下一个待处理标签。所有六个离题任务重用键都包含 `vec_unit.sv` 和 `tests/zvkt_vtox_projection.py`，此外还有 SBY 输入。私有证明固定装置也会处理这两个文件，因此对其中任何一个文件的修改都会使这些键失效。冲刷标签、每个标签的 VMV.X.S 元数据、较早的 ROB 元数据、后端写入掩码、内存和头部服务请求以及读取脉冲、头部服务状态、CDB 授权和冲刷控制都是相同的符号边界输入。算术写入掩码包括所有被排空的整数目标。每一份副本都实例化了一个生产端口-4 仲裁器，包括保留的读取所有权。这四个元数据标志对于 VMV.X.S 来说都是零，SEW 和 vs2 仍然具有象征意义。VRF 端口-4 的数据是独立可用的。地址比较是由读取请求或其他端口所有者来执行的，因为不活跃的地址可能包含未初始化的元数据。这一边界确保了本地旁路路径和共享 VRF 读取的仲裁功能得到保障。而上游分配、VIQ、内存和 CDB 的仲裁则属于其他范围。该目标还证明，部分冲刷会抑制完成操作，并保留较早的待处理结果及其标签。其操作包括在该暂停期间提供资源，以及之后完成保留的结果。额外的断言仍然会得出未经授权的结果，并立即检查在授权转移之后的下一个标签，这涵盖了该转移的过程以及后续结果的完成。
 
-The scalar copies have independent source registers, immediate payload words
-(including the precomputed AUIPC address), and shift-amount hints. Multiply
-streams include MUL, MULH, MULHSU, MULHU, MULW, CLMUL, CLMULH and CLMULR, with
-arbitrary interleaving. The product proof separately checks the validity of
-the actual arithmetic pipelines, rather than relying only on the shim's
-completion tracker. Buffered adapters admit arbitrary shared grants; direct
-multiply uses its production always-accepted contract.
+标量副本具有独立的源寄存器、即时有效载荷字（包括预计算的 AUIPC 地址）以及位移量提示。乘法流包括 MUL、MULH、MULHSU、MULHU、MULW、CLMUL、CLMULH 和 CLMULR，并且可以任意交错。产品验证会单独检查实际算术流水线的有效性，而不是仅仅依赖于垫片完成跟踪器。缓冲适配器允许任意的共享授权，直接乘法操作则始终遵循其已接受的协议。
 
-Vector instruction words, SEW, LMUL, VL, VSTART and launch/reset controls are
-equal. Integer-executor VXRM is equal and symbolic. The FP slide-one executor's
-FRM is tied to zero, as are group-sequencer VXRM and FRM; those paths do not use
-the rounding inputs for the covered operations. The executor proofs leave all
-operand read-data bits free, including inactive elements and old destination
-values, except for these explicit architectural control exemptions:
+向量指令字、SEW、LMUL、VL、VSTART 以及复位/启动控制参数相等。整数执行器 VXRM 既相等又具有符号属性。浮点向量执行器的 FRM 与零相等，组序列执行器 VXRM 和 FRM 也是如此，这些路径不会使用用于覆盖操作的舍入输入。执行器证明会保留所有操作数中的读取数据位，包括不活跃的元素和旧的目标值，但以下明确的架构控制例外情况除外：
 
-- Execution masks are shared except for extensions in the integer executor,
-  where predicates are independent. Carry and borrow inputs also vary
-  independently. The integer lane and group scheduling proofs
-  also allow independent masks used by merge.
-- Vector gather indices in the vs1 read port are equal for VRGATHER.VV and
-  VRGATHEREI16.VV. Their source vector data remain independent.
-- The scalar operand is equal for VRGATHER.VX and VSLIDEUP/DOWN.VX. It remains
-  independent for VSLIDE1UP/DOWN.VX and VFSLIDE1UP/DOWN.VF.
+- 执行掩码是共享的，除了整数执行器的扩展部分，因为这里的谓词是独立的。进位和借位输入也是独立变化的。整数通道和组的调度证明也允许使用独立的掩码来进行合并操作。
+- VRGATHER.VV 和 VRGATHEREI16.VV 中，vs1 读取端口的向量聚集索引是相等的。它们的源向量数据保持独立。
+- 标量操作数在 VRGATHER.VX 和 VSLIDEUP/DOWN.VX 中是相等的。而在 VSLIDE1UP/DOWN.VX 和 VFSLIDE1UP/DOWN.VF 中，它们仍然保持独立。
 
-Reset is required initially and remains free afterward. Vector configuration
-is symbolic across its full port widths; the proofs do not fix VL=2, LMUL=1,
-a particular mask or a particular operand distribution. Covers qualify
-completed executor operations with the production legality predicate and VL
-capacity. Additional assertions establish equality of control state and
-counters to support induction; none assumes equality of internal DUT state.
-Production `FORMAL` assumptions are disabled, and the normal undefined-value
-handling is retained. Payload cuts leave the scheduling and completion checks in place.
+复位是初始阶段必需的，之后则保持自由状态。向量配置在其整个端口宽度范围内都是符号化的，这些证明并未解决 VL=2、LMUL=1、特定掩码或特定操作数分布的问题。断言了执行器操作的生产合法性以及 VL 能力。额外的断言建立了控制状态和对数的平等性，以支持归纳推理，但没有假设内部 DUT 状态的平等性。生产环境 `FORMAL` 的假设被禁用，而正常的未定义值处理方式仍被保留。载荷的削减并未影响调度和完成检查的功能。
 
-The integer executor's packed mask-logical path uses `ML_WRITE` (state 29),
-after the pipelined slide/gather states 22..23, grouped multiply states 24..25,
-compress state 26, and excluded reduction states 27..28.
-The older harness rejected every state above 25 and classified every state
-at or above 22 as grouped multiply. On the packed executor, its induction
-trace for VMXOR.MM (`0x6e48abd7`) reached state 29 in both copies, with equal
-idle and write strobes; those two auxiliary state assertions failed.
-This was a harness mismatch, not a data-dependent handshake difference.
-The corrected state classification admits packed mask writes only for mask
-logic and still excludes reductions. New assertions prove equality of the
-current, first and last beat controls and the last active bit after PRE has
-initialized them. Completion, write-strobe and state equality remain
-unchanged, with no new assumptions or operand restrictions.
+整数执行器的打包掩码-逻辑路径使用 `ML_WRITE`（状态 29），位于流水线滑动/收集状态 22..23 之后，分组乘法状态 24..25 之后，压缩状态 26 之后，以及被排除的减少状态 27..28 之后。较早的验证框架拒绝所有状态高于 25 的情况，并将所有状态等于或高于 22 的状态归类为分组多状态。在打包的执行器中，其对于 VMXOR.MM（`0x6e48abd7`）的断言在两份副本中都达到了状态 29，且空闲和写入脉冲相同，这两个辅助状态的断言失败了。这是一个验证框架不匹配的问题，而不是数据依赖的握手过程差异。经过修正的状态分类仅允许对掩码逻辑进行打包掩码写入操作，同时仍然排除了 reductions 操作。新的断言证明了当前传输拍、第一个传输拍以及最后一个传输拍控制项在 PRE 初始化后与最后一个活动位之间的相等性。完成、写入传输拍以及状态相等性保持不变，没有新的假设或操作数限制。
 
-## Scalar instruction inventory
+## 标量指令集
 
-Every implemented member of the Zkt list reaches one of the paths below.
-Compressed instructions expand to their ordinary scalar operation before
-execution; decompression has no data-register inputs.
+Zkt 列表中的每个实现成员都会到达下面的某个路径。压缩后的指令在执行前会扩展为普通的标量操作，解压缩过程中不需要数据寄存器输入。
 
-| Instructions | Evidence |
+| 指令 | 证据 |
 | --- | --- |
 | LUI, AUIPC; ADDI, SLTI, SLTIU, XORI, ORI, ANDI; SLLI, SRLI, SRAI | `zkt_scalar:alu*` |
 | ADD, SUB, SLL, SLT, SLTU, XOR, SRL, SRA, OR, AND | `zkt_scalar:alu*` |
 | ADDIW, SLLIW, SRLIW, SRAIW; ADDW, SUBW, SLLW, SRLW, SRAW | `zkt_scalar:alu*` |
 | MUL, MULH, MULHSU, MULHU, MULW | `zkt_scalar:mul*`, `zkt_products` |
-| C.NOP, C.ADDI, C.ADDIW, C.LUI, C.SRLI, C.SRAI, C.ANDI, C.SUB, C.XOR, C.OR, C.AND, C.SUBW, C.ADDW, C.SLLI, C.MV, C.ADD | Expansion to the covered ALU operations; HINT forms are exempt but do not require a different proof |
-| C.MUL, C.NOT, C.ZEXT.B | Expansion to MUL, XORI and ANDI respectively |
+| C.NOP, C.ADDI, C.ADDIW, C.LUI, C.SRLI, C.SRAI, C.ANDI, C.SUB, C.XOR, C.OR, C.AND, C.SUBW, C.ADDW, C.SLLI, C.MV, C.ADD | 扩展至已涵盖的算术逻辑单元操作，提示形式除外，但无需提供不同的证明。 |
+| C.MUL, C.NOT, C.ZEXT.B | 分别扩展到 MUL、XORI 和 ANDI |
 | ROL, ROR, RORI, ROLW, RORW, RORIW; ANDN, ORN, XNOR; PACK, PACKH, PACKW; BREV8, REV8; XPERM4, XPERM8 | `zkt_scalar:alu*` |
-| CLMUL, CLMULH | `zkt_scalar:mul*`, `zkt_products`; CLMULR is additionally checked |
-| Scalar AES, SHA-256, SHA-512, SM3, SM4; entropy-source CSR | Not implemented by this core; no passing execution claim |
-| RV32-only AES/SHA forms, ZIP and UNZIP | Outside this RV64 implementation |
+| CLMUL, CLMULH | `zkt_scalar:mul*`, `zkt_products`，还会检查 CLMULR |
+| 标量加密算法：AES、SHA-256、SHA-512、SM3、SM4，熵源：CSR | 该内核未实现，不保证可传递执行 |
+| 仅支持 RV32 架构的 AES/SHA 加密格式、ZIP 文件处理及 UNZIP 工具 | 在此 RV64 实现之外 |
 
-`int_muldiv_shim`'s `MULW_TWO_STAGE=1` replaces the 32-bit word multiplier with
-`mul_low_half`. Its proof leaves both operands free in every cycle and shows a
-valid result one cycle after every launch unless reset cancels it.
-`zkt_products` checks both the single-cycle word result and the four-cycle
-low-64 tap against launch history. Only the arithmetic datapath sees
-the partial products and carry. The completion-slot guard and next-tag
-selection use the operation and tracker state.
+`int_muldiv_shim` 的 `MULW_TWO_STAGE=1` 将 32 位字乘运算符替换为 `mul_low_half`。其证明机制使得在每个周期中两个操作数都保持空闲状态，并且每次启动后都能得到有效的结果，除非复位操作取消了这一结果。`zkt_products` 会检查单周期字结果以及四周期低 64 位结果是否与启动历史记录一致。只有算术数据路径能够看到部分乘积和进位。完成槽保护机制以及下一个标签的选择，都是基于运算和跟踪器的状态来进行的。
 
-Division/remainder, memory, conditional branches, ordinary CSR accesses and
-general floating-point arithmetic are outside the scalar Zkt list; the seed
-CSR exception is listed above. In particular,
-the scalar divider's leading-zero skipping is operand-dependent and is not
-covered by a Zkt guarantee. CZERO.EQZ/NEZ and implemented bit operations outside
-the Zkt list are included by the unrestricted ALU-selector proof.
+除法/余数运算、内存操作、条件性分支、普通的 CSR 访问以及一般的浮点运算都不在标量 Zkt 列表中，种子 CSR 异常则被列在前面。特别是，标量除数的前零跳过操作是依赖于操作数的，并不受 Zkt 保证的约束。 CZERO.EQZ/NEZ，以及在 Zkt 列表之外实现的位操作，都包含在不受限制的 ALU 选择证明中。
 
-## Vector instruction inventory
+## 向量指令集
 
-Braces below denote all implemented forms of the named family. Legality and
-result correctness remain the responsibility of the existing ISA and RTL
-functional tests.
+下方的括号表示该命名家族的所有实现形式。合法性和结果正确性仍由现有的 ISA 和 RTL 功能测试负责。
 
-| Instructions | Evidence |
+| 指令 | 证据 |
 | --- | --- |
 | VANDN.{VV,VX}; VBREV.V, VBREV8.V, VREV8.V, VCLZ.V, VCTZ.V, VCPOP.V; VROL.{VV,VX}, VROR.{VV,VX,VI} | `zvkt_lane`, `zvkt_group` |
 | VWSLL.{VV,VX,VI} | `zvkt_lane`, `zvkt_group` |
-| VCLMUL.{VV,VX}, VCLMULH.{VV,VX} | `zvkt_exec:crypto*` with the real shared 2/4-lane carry-less units (`u_ghash` and, at VLEN 256/512, `g_ghash_hi.u_ghash_hi`) |
-| VADD.{VV,VX,VI}, VSUB.{VV,VX}, VRSUB.{VX,VI}; VWADD/U and VWSUB/U in .VV/.VX/.WV/.WX forms | `zvkt_lane`, `zvkt_group` |
-| VADC, VMADC, VSBC, VMSBC in their supported vector/scalar/immediate carry forms | `int*`, with independent carry mask data |
-| VMSEQ, VMSNE, VMSLT/U, VMSLE/U, VMSGT/U in their supported vector/scalar/immediate forms | `zvkt_lane`, `zvkt_group` |
-| VMV.V.{V,X,I}, VMV.S.X, VMV1R.V, VMV2R.V, VMV4R.V, VMV8R.V | Group/lane for broadcasts and whole-register moves, `int*` for scalar-element moves |
-| VMV.X.S | `zvkt_vtox:move*`, including signed element-zero extraction at every SEW |
+| VCLMUL.{VV,VX}, VCLMULH.{VV,VX} | `zvkt_exec:crypto*`，包含真正的共享 2/4 通道无进位单元（`u_ghash`），在 VLEN 为 256/512 时还包括 `g_ghash_hi.u_ghash_hi` |
+| VADD.{VV, VX, VI}, VSUB.{VV, VX}, VRSUB.{VX, VI}; VWADD/U 和 VWSUB/U 在 .VV/.VX/.WV/.WX 形式中 | `zvkt_lane`, `zvkt_group` |
+| VADC、VMADC、VSBC、VMSBC 在其支持的向量/标量/立即进位形式中 | `int*`，具有独立的进位掩码数据 |
+| VMSEQ、VMSNE、VMSLT/U、VMSLE/U、VMSGT/U 以它们支持的向量/标量/立即形式呈现 | `zvkt_lane`, `zvkt_group` |
+| VMV.V.{V,X,I}, VMV.S.X, VMV1R.V, VMV2R.V, VMV4R.V, VMV8R.V | 用于广播和整寄存器移动的通道，`int*` 用于标量元素移动 |
+| VMV.X.S | `zvkt_vtox:move*`，包括在每个 SEW 操作中的有符号元素零提取 |
 | VSEXT.VF{2,4,8}, VZEXT.VF{2,4,8} | `int*` |
-| VAND, VOR, VXOR in .VV/.VX/.VI forms | `zvkt_lane`, `zvkt_group` |
-| VMAND.MM, VMNAND.MM, VMANDN.MM, VMXOR.MM, VMOR.MM, VMNOR.MM, VMORN.MM, VMXNOR.MM | `int*`, including packed 64-bit mask writes with independent mask-register operands |
-| VMUL, VMULH, VMULHU, VMULHSU, VWMUL, VWMULU, VWMULSU in .VV/.VX forms | `int*`, including the production multiply lane |
-| VMACC, VMADD, VNMSAC, VNMSUB, VWMACC, VWMACCU, VWMACCSU in .VV/.VX forms; VWMACCUS.VX | `int*`, including independent accumulator operands |
+| VAND、VOR、VXOR 在.VV/.VX/.VI 形式下的表现 | `zvkt_lane`, `zvkt_group` |
+| VMAND.MM, VMNAND.MM, VMANDN.MM, VMXOR.MM, VMOR.MM, VMNOR.MM, VMORN.MM, VMXNOR.MM | `int*`，包括使用独立掩码寄存器操作数的打包 64 位掩码写入 |
+| VMUL、VMULH、VMULHU、VMULHSU、VWMUL、VWMULU、VWMULSU 在 .VV/.VX 格式中 | `int*`，包括用于生产的乘法通道 |
+| VMACC、VMADD、VNMSAC、VNMSUB、VWMACC、VWMACCU、VWMACCSU 在 .VV/.VX 形式中，VWMACCUS.VX | `int*`，包括独立的累加器操作数 |
 | VMERGE.{VVM,VXM,VIM} | `zvkt_lane`, `zvkt_group` |
-| VRGATHER.{VV,VX,VI}, VRGATHEREI16.VV | `int*`; index operands are public controls |
-| VSLL, VSRL, VSRA in .VV/.VX/.VI forms; VNSRL/VNSRA in .WV/.WX/.WI forms | `zvkt_lane`, `zvkt_group` |
-| VSLIDEUP/DOWN.{VX,VI}, VSLIDE1UP/DOWN.VX | `int*`; only the variable slide amount is public |
-| VFSLIDE1UP/DOWN.VF | `zvkt_exec:slide*`; scalar FP bits, including NaNs, remain free |
-| VAESDF/DM/EF/EM.{VV,VS}, VAESZ.VS, VAESKF1/2.VI; VSHA2MS.VV, VSHA2CH/CL.VV at SEW32/64; VGHSH.VV, VGMUL.VV | `crypto*`, including real AES, SHA-2 and GHASH groups |
+| VRGATHER.{VV,VX,VI}, VRGATHEREI16.VV | `int*`; 索引操作数是公共控件 |
+| 在 .VV/.VX/.VI 格式中表示为 VSLL、VSRL、VSRA，在 .WV/.WX/.WI 格式中表示为 VNSRL/VNSRA | `zvkt_lane`, `zvkt_group` |
+| 上下滑动.{VX,VI}，左右滑动.VX | `int*`，只有变量 slide amount 是公开的 |
+| VFSLIDE1UP/DOWN.VF | `zvkt_exec:slide*`，标量浮点位数，包括 NaN 值，仍然空闲 |
+| VAESDF/DM/EF/EM.{VV,VS}, VAESZ.VS, VAESKF1/2.VI; VSHA2MS.VV, VSHA2CH/CL.VV 位于 SEW32/64; VGHSH.VV, VGMUL.VV | `crypto*`，包括真正的 AES、SHA-2 和 GHASH 组 |
 
-Vector SM3/SM4 are not implemented. Storage, divide/remainder, saturating and
-averaging operations, clip, compress, mask scans/population-count-to-scalar,
-min/max, reductions, rounded shifts and vector configuration are excluded by
-Zvkt. FP slide-one is explicitly included despite the general FP exclusion.
+向量 SM3/SM4 并未被实现。Zvkt 排除了存储操作、除法/取余操作、饱和操作与平均操作、裁剪操作、压缩操作、掩码扫描/人口计数到标量操作、最小/最大值操作、 Reduction 操作、舍入移位操作以及向量配置操作。尽管通常不包括浮点运算，但 FP slide-one 仍然被明确包含在内。
 
-The packed fixed-point operations additionally have a data-independent
-schedule, checked by `vec_fixed_packed` at VLEN 128, 256 and 512. The
-first read follows issue and preparation. Nonempty instructions read
-one destination beat per clock, starting at the register containing
-`vstart`. The registered write slot follows each read by seven clocks
-(eleven for `vsmul`). Predication controls byte enables and may suppress
-the entire write. The final slot allows handoff whether it writes or
-not. Empty bodies release after preparation. These predictions use
-the instruction, SEW, length, restart and mask. The same check covers carry,
-borrow and extension. A mask result writes once, on the last beat. Neither
-v0 nor any other data changes those three families' timing. Scalar and vector data,
-including shift amounts and saturation, cannot move any slot. The
-proof allows both pair controls to change on every edge. It covers
-executor timing, without fixing stalls upstream of acceptance.
+这些密集的定点操作还包含一个与数据相关的传输拍时间表，该时间表在 VLEN 为 128、256 和 512 时由 `vec_fixed_packed` 进行验证。第一次读取操作在发射和准备之后进行。非空指令以每时钟传输一个传输拍的速度读取数据，从包含 `vstart` 的寄存器开始。寄存写入时，每次读取之后会有一个时钟的间隔（对于 `vsmul` 来说是七个时钟的间隔）。预置控制字节可以启用写入操作，并且可能会抑制整个写入过程。最后一个间隔则用于进行数据转移，无论是否进行写入操作。在准备完成后，这些空体会被释放。这些预测使用了“SEW”、“长度”、“重新开始”以及“掩码”这些指令。同样的检查涵盖了进位、借位以及扩展操作。传输拍的结果只会在最后一拍时写入一次。无论是 v0 还是其他任何数据，都不会改变这三个家族的时序。标量数据和向量数据，包括位移量和饱和度，无法移动任何插槽。该证明允许在每条边上同时改变这两种控制参数。它涵盖了执行器的时序问题，同时不会在接收操作之前造成停顿。
 
-## Results and limits
+## 结果与极限
 
-On 2026-12-02, all 23 unbounded proof tasks and all 23 cover tasks passed
-through the registered formal runner in the pinned image. No operand-dependent
-completion or handshake was found for the covered instructions. No production
-RTL was changed.
-The default 256-bit and 512-bit slide proofs allow 600 and 660 seconds,
-respectively. The corresponding group proofs allow 660 and 840 seconds.
+在 2026-12-02 时，所有 23 个无界证明任务以及所有 23 个覆盖任务都通过已经寄存的形式验证器进行验证。对于所覆盖的指令，未发现与操作数相关的完成或握手过程。也没有对生产 RTL 进行任何修改。默认的 256 位和 512 位滑动指令演示分别允许 600 秒和 660 秒。相应的小组演示分别允许 660 秒和 840 秒。
 
-The local two-lane proofs at VLEN 256 and 512 use the same four induction
-frames and the same data cuts as the default four-lane proofs. The lane
-count sets both the executor width and the number of extra lanes checked
-for idle state. Each limit is at least the default limit and at least 2.2
-times the elapsed measurement, rounded up to whole minutes. The table
-keeps the largest elapsed time and memory reading per case. Container
-samples taken every 50 ms include other tasks running at the same time.
+在 VLEN 256 和 512 的本地双通道证明中，使用了与默认的四通道证明相同的四个归纳框架和相同的数据分割方式。通道数量同时决定了执行器的宽度以及用于检查空闲状态的额外通道数量。每个限制值至少等于默认限制值，并且至少是经过测量时间的 2.2 倍，结果舍入为整分钟。表格中记录了每个案例中的最大经过时间以及内存读取量。每 50 毫秒采集一次容器样本时，会包含同时运行的其他任务。
 
-| Local proof | Elapsed seconds | Peak bytes | Limit in seconds |
+| 局部证明 | 已过去的秒数 | 峰值字节数 | 秒数限制 |
 |---|---:|---:|---:|
 | `slide256_lanes2_prove` | 216.947 | 2,792,337,408 | 600 |
 | `slide512_lanes2_prove` | 374.501 | 3,685,761,024 | 840 |
 | `group256_lanes2_prove` | 250.374 | 3,685,761,024 | 660 |
 | `group512_lanes2_prove` | 418.770 | 3,685,752,832 | 960 |
 
-The integer proofs preserve the initial state and every transition by
-one-step induction. The other induction tasks retain four frames.
-Covers use 90 frames for the integer executor.
+整数证明能够保持初始状态以及每一步的转移。其他归纳任务则保留四个框架。整数执行器使用 90 个框架来进行操作。
 
-Times include elaboration and round up to whole seconds. The integer
-executor and group rows retain the larger of earlier costs and the CPU
-seconds for the full proof or cover command with packed carry and extension.
-Crypto proofs and the VLEN 256 and 512 slide proofs also use CPU seconds.
-The CI budget files list each measurement and its source. The SBY and
-runner limits allow at least 2.2 times the recorded cost including
-two-worker contention. The VLEN 256 integer proof allows 480 seconds.
-The scalar proofs use PDR and the other proofs use induction over
-arbitrary execution length.
-Covers are separate bounded reachability checks.
+时间记录包括详细的说明，精确到整秒。整数执行器和组行会保留之前的成本和 CPU 使用时间中的较大值，用于完整的证明或覆盖命令，同时采用打包进位和扩展方式进行处理。Crypto 证明以及 VLEN 256 和 512 的滑动指令证明也使用 CPU 使用时间作为记录依据。 CI 预算文件列出了每一项测量及其来源。SBY 和运行限制至少允许记录成本的 2.2 倍，其中包括双线程竞争的情况。VLEN 256 整数证明允许 480 秒的时间限制。标量证明使用 PDR，其他证明则通过对任意执行长度进行归纳来得到结果。覆盖功能属于独立的有界可达性检查。
 
-| Target / task prefix | Prove (s) | Cover (s) |
+| 目标/任务前缀 | 证明 | 覆盖 |
 | --- | ---: | ---: |
 | `zkt_scalar` `alu` | 8 | 10 |
 | `zkt_scalar` `alu_hint` | 9 | 13 |
@@ -270,122 +128,33 @@ Covers are separate bounded reachability checks.
 | `zvkt_vtox` `move256` | 8 | 14 |
 | `zvkt_vtox` `move512` | 10 | 32 |
 
-Slide and group proofs use two FP lanes at VLEN 128 and four at VLEN
-256 and 512. Their covers substitute idle FP units. The four-lane proof
-limits include the 1.10 factor for two workers and a 2.2 margin. The SBY files and `tests/test_run_formal.py` set the
-same task limits against `tests/fixtures/ci_formal_budgets/`.
+通道证明和分组证明使用两个 FP 通道在 VLEN 128 时，以及四个通道在 VLEN 256 和 512 时。它们的覆盖方式是用空闲的 FP 单元来替代。四通道的证明限制包括两名工作线程的 1.10 系数，以及 2.2 的裕度。SBY 文件和 `tests/test_run_formal.py` 为 `tests/fixtures/ci_formal_budgets/` 设置了相同的任务限制。
 
-All 48 operand-independence cases run in the `test-formal` matrix of
-`.github/workflows/ci.yml`. Fast tests enforce unique shard selection, matching
-SBY/runner limits, and at least a 2.2-times margin against
-`tests/fixtures/ci_formal_budgets/`.
+所有 48 种与操作数无关的情况都运行在 `.github/workflows/ci.yml` 的 `test-formal` 矩阵中。快速测试会强制使用唯一的分片选择，满足 SBY/运行者限制，并且与 `tests/fixtures/ci_formal_budgets/` 相比至少有 2.2 倍的裕度。
 
-The scalar covers require an unflushed, granted completion associated with
-differing operands; ALU witnesses use ADD so both differing source registers
-are consumed, with a valid write hint and result on that same operation. A
-separate cover stalls a buffered differing result and drains it with a later
-grant with differing payload values. An ALU payload overwrite clears the
-buffered witness and stall markers; FU valid remains unconstrained while
-pending in the proof. Group covers allow only legal, supported, nonempty Zvkt
-group instructions in the witness history and observe actual VRF write
-strobes. They separately reach ordinary writes, compare-mask writes, active
-overlap, RAW stalls and recovery, multiple register groups, and four accepted
-instructions completing. The recovery cover follows the stalled sequencer
-entry through issue and the pipeline to that entry's own final writeback,
-including the extra compare-mask write cycle. Additional covers track the
-final writes of whole moves, widening arithmetic, narrowing shifts and
-widening shifts. The witness requires differing register operands at E0
-after half selection and a nonzero byte enable at writeback. Register
-moves use operand B and arithmetic uses operand A.
+该标量操作需要与不同的操作数相关联的未冲洗的、已确认完成的处理，算术逻辑单元使用 ADD 指令，因此会消耗两个不同的源寄存器，同时该操作还会产生有效的写入提示和结果。一个单独的停顿会导致缓冲的结果产生差异，并通过后续的授予操作以不同的有效载荷值来清除该结果。算术逻辑单元的有效载荷覆盖操作会清除缓冲的见证数据和停顿标记，FU 有效状态在等待验证的过程中保持不变。该组仅允许在见证历史中使用的合法、受支持的、非空的 Zvkt 组指令，并能够观察实际的 VRF 写脉冲。他们分别讨论了普通写入、比较掩码写入、主动重叠、RAW 停顿与恢复、多个寄存器组，以及四种被认可的指令完成方式。恢复流程从停顿的序列器条目开始，经过发射和流水线，直到该条目最终的写回操作，其中包括额外的比较掩码写周期。其他恢复流程则跟踪整个移动操作、扩大算术运算、缩小移位操作以及扩大移位操作的最终写回过程。在半选之后，见证者需要在 E0 处使用不同的操作数，并且在写回时需要使用非零字节使能。寄存器移动使用操作数 B，而算术运算则使用操作数 A。
 
-The three RAW recovery traces issue the previously stalled instruction at
-step 8 and write its own destination at step 13; the differing source bits
-overlap active elements. Both ALU buffer traces capture at step 1, stall at
-step 2 and drain on a grant at step 3, retaining the original differing
-payload. These steps exclude the VCD's final clock-only frame.
+这三个 RAW 恢复路径在步骤 8 发射了之前被停顿的指令，并在步骤 13 将其自己的目标地址写入，不同的源位与活跃的元素发生了重叠。 ALU 缓冲器轨迹在步骤 1 处停顿，在步骤 2 处停顿，并在步骤 3 处释放，同时保留原始的不同负载信息。这些步骤不包括 VCD 最后仅包含时钟帧的部分。
 
-The crypto proof compares the read and destination tags, valid bits,
-write strobes, addresses, enables and handoff controls across both copies.
-It allows replacement on the final read and during drain. Completion
-witnesses track an isolated instruction from idle through a write and
-return to idle. Replacement clears that witness. On the first valid
-VRF response, the first element must be active and the low 64 bits of
-the vs2 group being captured must differ between copies. Both copies
-must select the VRF. Scalar keys select lane zero even on restart.
-This comparison uses bits consumed by every form, including the first
-half of a split SHA-512 group. Every nonempty crypto completion cover
-requires this difference, including VCLMUL/H, VAESKF1/2 and VGHSH.
-The empty-length cover first completes a nonempty operation with differing
-captured operands, then completes the empty operation without a write.
+该加密验证功能会比较两个副本的标签、有效位、写脉冲、地址、使能功能以及切换控制信息。它允许在最终读取操作以及数据清除过程中进行替换。完成见证功能能够追踪一条指令从空闲状态到写入操作再到再次回到空闲状态的整个过程。替换操作会清除该见证。在第一个有效的 VRF 响应中，第一个元素必须处于活动状态，且捕获的 vs2 组的低 64 位必须在两个副本之间有所不同。两个副本都必须选择 VRF。即使在重启时，标量键也会选择通道零。此比较考虑了每种形式所消耗的位数，包括分割的 SHA-512 组的前半部分。每个非空的加密完成覆盖都需要这个差异，包括 VCLMUL/H、VAESKF1/2 和 VGHSH。空长度覆盖首先执行一个包含不同捕获操作数的非空操作，然后在不进行写入的情况下执行空操作。
 
-In each copy the proof also shows that exactly one of the AES, SHA-2, GHASH
-and carry-less units holds each launched slot, from the unit's input through
-core return and the separate write register. All four units launch from
-extraction. AES returns at age one and forwards at distance two. The
-next two registers provide distance-three forwarding and align the result
-with GHASH, SHA-2 and carry-less multiply at age three. Each non-split
-producer supports a four-cycle bypass. Age four realigns the result in `s4_align_q` and tracks
-its owner with `aes_valid_q`, `sv_q`, `gv_q` and `cv4_q`. At VLEN 128,
-`split_align_q` holds the upper half of a split SHA-512 result.
-The proof checks the owner at each age so induction excludes returns
-for empty slots.
+在每一份副本中，证明还表明，内核、SHA-2、GHASH 以及无进位单元中，恰好有一个单元负责处理每个启动的槽位，从单元的输入端开始，经过内核返回，最后通过单独的写入寄存器进行存储。这四个单元都是从提取阶段开始启动的。AES 在启动后的一秒内返回数据，而 GHASH 则在距离第二的位置进行数据转发。接下来的两个寄存器负责进行三距离转发操作，并将结果与 GHASH、SHA-2 以及无进位乘法在第三阶段进行对齐。每个非分割的生产器都支持四周期旁路操作。第四阶段会将结果重新定位到 `s4_align_q` 中，并通过 `aes_valid_q`、`sv_q`、`gv_q` 和 `cv4_q` 来跟踪其所有者。在 VLEN 为 128 时，`split_align_q` 保存了 SHA-512 哈希结果的上半部分。证明过程会在每个年龄阶段检查所有者，因此归纳法排除了空槽位的返回值。
 
-At VLEN 128, 256 and 512, streaming witnesses issue a legal producer first
-after reset and accept a legal same-width consumer on stream-ready.
-The witnesses exercise AES, GHASH, SHA-2 and carry-less multiply.
-`stream_bypass_aes_s2` requires the first AES return to reach a dependent
-read at distance two. The proof compares both early match histories
-and their validity across copies with independent operand data.
-`stream_bypass_ghash_s4` selects a differing GHASH or GMUL result for an
-AES or SHA-256 consumer. `stream_bypass_sha_s4` exercises a non-split SHA
-producer with differing first-source data and a SHA consumer.
-Both covers select the distance-four VS2 tap and require the upper half
-to be active and forwarded at VLEN 256 and 512. The split SHA-512 witness
-at VLEN 128 selects the distance-eight write tap.
-Both start at zero with the same LMUL, and the consumer's vector VS2 names
-the producer's destination. Each witness follows the consumer's first response
-through the registered VRF read pipeline, verifies the active VS2 bypass tap
-on the extraction edge, and launches that active group.
+在 VLEN 为 128、256 和 512 时，流 witnesses 在复位后首先发射一个合法生产者，并在流准备好时接受一个合法相同宽度的消费者。这些 witnesses 执行 AES、GHASH、SHA-2 以及无进位乘法操作。`stream_bypass_aes_s2` 需要第一个 AES 的返回结果才能在距离两处进行依赖读取。该证明比较了早期匹配历史记录以及不同操作数数据下这些记录的有效性。`stream_bypass_ghash_s4` 为 AES 或 SHA-256 处理器选择不同的 GHASH 或 GMUL 结果。`stream_bypass_sha_s4` 则使用具有不同初始数据来源的非分割 SHA 生成器以及 SHA 处理器进行实验。两种方案都选择距离四的 VS2 通道，并要求上半部分在 VLEN 256 和 512 时处于激活状态并进行转发。在 VLEN 128 处的分割 SHA-512 见证节点则选择距离八的写入通道。这两种方案都从零开始，使用相同的 LMUL，而消费者使用的向量 VS2 则指向生产者的目标地址。每个见证都会跟踪消费者首次响应经过的已寄存 VRF 流水线，验证提取边缘上的活跃 VS2 旁路节点，并启动该活跃组。
 
-For the GHASH witness, a common nonzero multiplier, equal VS1 values
-and different destination operands imply different products. Each
-witness establishes reachability for one opcode pair per width.
+对于 GHASH 见证，一个常见的非零乘数，相等的 VS1 值以及不同的目标操作数意味着不同的乘积。每个见证为每宽度的一对操作码建立可达性。
 
-Crypto covers distinguish all AES round subencodings in both .VV and .VS,
-VAESZ.VS, VGMUL.VV, and each SHA-2 opcode at both SEW32 and SEW64. The VLEN128
-SHA-512 covers require an actual write through `split_group`. Off-head covers
-complete VMV.X.S with differing captured results at each SEW, including hazard,
-port-ownership and CDB-grant stalls before completion.
+Crypto 能够区分 .VV 和 .VS 中的所有 AES 轮次子编码，以及 VAESZ.VS、VGMUL.VV 和每个 SHA-2 操作码在 SEW32 和 SEW64 下的编码方式。对于 VLEN128 SHA-512 编码方式，需要实际进行写通操作以写入 `split_group`。停顿期间，VMV.X.S 的覆盖情况各不相同，每个 SEW 阶段的停顿情况包括危险情况、端口所有权以及 CDB 授予的停顿。
 
-The first VRF response initializes the broadcast key and mask. In the
-split case the low half is captured before the high half triggers launch.
+第一个 VRF 响应会初始化广播密钥和掩码。在分割情况下，低半部分会在高半部分触发启动之前被捕获。
 
-The other cover operands were checked for the same use of uninitialized
-state. The integer executor captures the entire carry-mask register before
-using it; group witnesses use the live VRF read word and reset pipeline
-markers. The product and lane witnesses qualify pipeline data with valid
-outputs after filling the pipeline. Off-head witnesses observe the fully
-assigned scalar result after capture. The scalar buffer witness now discards
-its association when a later input overwrites the held result.
+其他操作数也经过了检查，确认它们同样使用了未初始化的状态。整数执行器在使用整个进位掩码寄存器之前会先将其捕获，组见证程序则使用当前的 VRF 读取字，并复比特流水线标记。该产品和通道见证者在填充流水线后，能够确保流水线数据的有效输出。非头部见证者在捕获后观察已完全分配的标量结果。当后续输入覆盖了所保存的结果时，标量缓冲区见证者会丢弃其关联信息。
 
-At each of VLEN 128, 256 and 512, every packed mask-logical opcode has a
-completed witness with at least two 64-bit writes, a nonzero start within
-the first beat and a partial final beat.
-Both captured source operands must differ in active bits of a consumed beat;
-unused scalar inputs, inactive bits and reset-free dead state cannot satisfy
-these witnesses.
+在 VLEN 为 128、256 和 512 的情况下，每个打包的掩码逻辑操作码都有一个已完成的见证记录，该记录至少包含两次 64 位写入操作，在第一个传输拍中有非零值，而最后一个传输拍则尚未完成。捕获到的两个操作数在传输拍的活跃位上必须有所不同，未使用的标量输入、不活跃的位以及无复位的死状态无法满足这些条件。
 
-These proofs cover execution-unit completion and the stated local scheduling
-interfaces under equal public control streams. They do not establish a
-whole-core retirement/dependent-use noninterference theorem across the ROB,
-reservation stations, interrupts or unrelated memory traffic. Vector integration
-also remains open: VIQ admission, head-service draining for crypto and FP
-slide-one, VMU serialization, and the off-head path's upstream hazards and CDB
-arbitration can interact with variable-latency peers. That integration
-part of route T10 remains open. They also do not prove functional instruction
-results, analog leakage or whole-program constant-time behavior.
+这些证明涵盖了在相同的公共控制环境下，执行单元完成情况以及所指定的局部调度接口的相关内容。他们并未在 ROB、预留站、中断或无关的内存传输过程中，建立起一个关于内核指令退休/受控使用不干扰的定理。向量集成也仍然是一个未解决的问题：VIQ 的接入、针对加密和 FP 滑动指令一的服务卸载、VMU 的序列化，以及非头部路径的上游风险与 CDB 仲裁可能会与延迟不同的节点产生交互。T10 路由中的该集成部分仍然是一个未解决的问题。它们也没有证明功能指令结果、模拟泄漏或整个程序的恒定时间行为。
 
-Run the targets through the pinned image:
+让目标对象通过固定的镜像进行运行：
 
 ```bash
 ./scripts/frost.py formal --target zkt_scalar

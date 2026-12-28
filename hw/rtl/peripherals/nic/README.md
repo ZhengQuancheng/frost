@@ -1,953 +1,368 @@
-# NIC (net10g on the coherent DMA port)
+# NIC（在 coherent DMA 端口上的 net10g）
 
-FROST's NIC puts the [10GBASE-R MAC/PCS](../../net10g/README.md) on the SoC.
-Software sees a 4 KiB register window at `0x4003_0000` and one interrupt
-(APLIC source 4). Frames move through RX and TX descriptor rings in cached
-DDR, which the NIC reads and writes through its AXI4 master and the
-cache hierarchy's coherent DMA port, so the driver needs no cache
-maintenance. Packet FIFOs cross between
-the CPU clock and the MAC's two transceiver user clocks (TX and RX). This file
-is the hardware reference the Linux
-driver ([`frost_net10g`](../../../../linux/frost-net10g/README.md)) follows.
+FROST 的 NIC 将 [10GBASE-R MAC/PCS](../../net10g/README.md) 地址设置在 SoC 上。软件在 `0x4003_0000` 地址处看到一个 4 KiB 的寄存器窗口，并且有一个中断（来自 APLIC 源文件 4）。缓存中的时钟通过 RX 和 TX 描述符环进行传输，NIC 通过 AXI4 主控制器以及缓存层次结构的连贯 DMA 端口来读写这些数据，因此驱动程序无需进行缓存维护。数据包 FIFO 在 CPU 时钟与 MAC 的两个收发器用户时钟（TX 和 RX）之间传输。此文件是 Linux 驱动程序（[`frost_net10g`](../../../../linux/frost-net10g/README.md)）所遵循的硬件参考文档。
 
-| Module | Domain | Responsibility |
+| 模块 | 领域 | 责任 |
 | --- | --- | --- |
-| `nic_pkg.sv` | - | Register map, interrupt bits, beat codes, request kinds, and descriptor bits, shared with the benches and `sw/lib/include/nic.h` |
-| `nic_top.sv` | all | Structural wrapper composing `nic_engine` with either `nic_mac_10g` (`GMII_MODE=0`) or `nic_mac_1g` (`GMII_MODE=1`) for single-block benches |
-| `nic_engine.sv` | core | MAC-agnostic NIC core: AXI4-Lite register slave (`axil_reg_bridge`), CSRs, interrupt controller, RX/TX descriptor engines, DMA front end, AXI4 DMA master (`line_port_axi_bridge`), and `nic_core_reset_ctrl`, facing the attached MAC block over core-clock 64-bit AXI4-Stream TX/RX and sideband ports |
-| `nic_csr.sv` | core | Register file: control, status, station address, rings, link and PHY registers, 64-bit counters |
-| `nic_irq.sv` | core | Interrupt status, mask, and per-direction completion moderation |
-| `nic_pause_rx.sv`, `nic_pause_tx.sv` | MAC | 802.3x flow control around the MACs (see Registers) |
-| `nic_pause_rx_wire.sv` | RX MAC | Validates PAUSE on decoded XGMII before packet storage, independently of host backpressure |
-| `nic_mac_cdc.sv` | MAC + core | Shared core-to-MAC crossing shell: core-clock 64-bit AXI4-Stream TX/RX to 68-bit packet FIFOs and TX checksum side FIFO, `nic_mac_reset_ctrl` and `nic_domain_reset`, 802.3x pause control, status synchronizers, and event counters |
-| `nic_pause_recovery.sv`, `nic_pause_endpoint.sv` | MAC + core | Clock probes, held TX trip, applied PAUSE commands and grant |
-| `nic_mac_10g.sv` | MAC + core | Pluggable 10GBASE-R MAC/PCS block (`eth10g_mac_pcs` behind `nic_mac_cdc`) with raw 64-bit PMA ports and optional raw loopback (`RAW_LOOPBACK`) |
-| `nic_mac_1g.sv` | MAC + core | Pluggable 1 Gb/s GMII MAC block behind `nic_mac_cdc` with native GMII TX/RX ports, 1G PCS status-vector diagnostics, and optional preamble error tolerance (`RX_PREAMBLE_ER_TOLERANT`) |
-| `nic_dma_front.sv` | core | Both engines' requests onto the one DMA line port: eight entries with at most six per side, an order guard for a read and a write of one line, RX priority with grant-counted TX aging, response steering, aperture refusal, and the RESET drain |
-| `nic_desc_fetch.sv` | core | One ring's descriptor supply: prefetch cursor, two-line cache, eligibility fixed when the read is requested |
-| `nic_completion.sv` | core | One ring's status writes, retries, completion pulses and descriptor error events |
-| `nic_rx_engine.sv` | core | Frames from the RX FIFO into ring buffers: filter, `nic_byte_pack`, truncation, status writes |
-| `nic_tx_engine.sv` | core | Ring buffers into the TX FIFO: validation, reads through a reorder buffer, `nic_byte_unpack`, status writes |
-| `nic_tx_beat_merge.sv` | core | Joins discontiguous segments into a continuous stream of 8-byte beats |
-| `nic_tx_segment.sv` | core | Frame stream segmentation stage: cuts large frames at segment limits with header updates |
-| `nic_byte_pack.sv` | core | 8-byte beats to strobed 32-byte line writes at any byte address |
-| `nic_byte_unpack.sv` | core | 32-byte lines to 8-byte beats from any byte offset |
-| `nic_core_reset_ctrl.sv` | core | Core-domain RESET drain and reset pulse sequencer, emitting a single-cycle `o_mac_restart` pulse |
-| `nic_mac_reset_ctrl.sv` | core | Per-domain reset generation handshake for a MAC block's TX and RX clock domains |
-| `nic_reset_ctrl.sv` | core | Structural composition of `nic_core_reset_ctrl` and `nic_mac_reset_ctrl` |
-| `nic_domain_reset.sv` | MAC (one per domain) | Isolates the domain, applies its registered reset and acknowledges the generation |
-| `nic_reset_test_harness.sv` | bench | Controller, two domains, two `async_fifo`s, and a `cdc_gray_count` across three clocks |
+| `nic_pkg.sv` | - | 寄存器映射、中断位、传输拍代码、请求类型以及与各测试平台和 `sw/lib/include/nic.h` 共享的描述符位 |
+| `nic_top.sv` | 全部 | 使用 `nic_mac_10g`（`GMII_MODE=0`）或 `nic_mac_1g`（`GMII_MODE=1`）作为结构包装器，用于单块测试平台，构成 `nic_engine` |
+| `nic_engine.sv` | 内核 | MAC 不可知的网卡内核：AXI4-Lite 寄存器从设备（`axil_reg_bridge`）、CSRs、中断控制器、RX/TX 描述符引擎、DMA 前端、AXI4 DMA 主设备（`line_port_axi_bridge`）以及 `nic_core_reset_ctrl`，通过内核时钟为 64 位的 AXI4-Stream TX/RX 和侧带端口与连接的 MAC 块相连。 |
+| `nic_csr.sv` | 内核 | 寄存器堆：控制寄存器、状态寄存器、站地址寄存器、环寄存器、链路寄存器以及 PHY 寄存器，以及 64 位计数器 |
+| `nic_irq.sv` | 内核 | 中断状态、屏蔽以及各方向的完成调节 |
+| `nic_pause_rx.sv`, `nic_pause_tx.sv` | MAC | 基于 MAC 的 802.3x 流量控制（参见寄存器部分） |
+| `nic_pause_rx_wire.sv` | RX MAC | 在数据包存储之前，对解码后的 XGMII 进行 PAUSE 验证，这一过程与主机背压无关 |
+| `nic_mac_cdc.sv` | MAC + 内核 | 共享内核到 MAC 交叉外壳：内核-时钟 64 位 AXI4-Stream TX/RX 接口，连接到 68 位数据包 FIFO 以及 TX 校验和侧 FIFO，`nic_mac_reset_ctrl` 和 `nic_domain_reset`，802.3x 暂停控制，状态同步器以及事件计数器 |
+| `nic_pause_recovery.sv`, `nic_pause_endpoint.sv` | MAC + 内核 | 探测时钟，保持 TX 状态，应用 PAUSE 命令并授予权限 |
+| `nic_mac_10g.sv` | MAC + 内核 | 可插拔的 10GBASE-R MAC/PCS 块设备（`eth10g_mac_pcs` 位于 `nic_mac_cdc` 之后），具有原始的 64 位 PMA 端口，并可选配备原始回环功能（`RAW_LOOPBACK`） |
+| `nic_mac_1g.sv` | MAC + 内核 | 可插拔的 1 Gb/s GMII MAC 块，位于 `nic_mac_cdc` 之后，具有天然的 GMII 发送/接收端口、1G PCS 状态向量诊断功能，并具备可选的前导码错误容忍功能（`RX_PREAMBLE_ER_TOLERANT`） |
+| `nic_dma_front.sv` | 内核 | 两种引擎的请求都通过同一个 DMA 线路端口进行传输：共有八个条目，每侧最多六个条目，有一个用于读取和写入一条数据的顺序保护机制，RX 优先级与通过计数处理的 TX 老化机制，响应导向机制，数据扇区拒绝机制，以及复位操作。 |
+| `nic_desc_fetch.sv` | 内核 | 一个缓存行的描述符供应：预取光标、双缓存行、在请求读取时确定有效性 |
+| `nic_completion.sv` | 内核 | 一环的状态记录、重试、完成脉冲以及描述符错误事件 |
+| `nic_rx_engine.sv` | 内核 | 从 RX FIFO 将帧传输到环形缓冲区：过滤、`nic_byte_pack`、截断、状态写入 |
+| `nic_tx_engine.sv` | 内核 | 将环形缓冲区重排序缓冲区中的数据放入 TX FIFO：验证、通过重排序缓冲区进行读取、`nic_byte_unpack`、状态写入 |
+| `nic_tx_beat_merge.sv` | 内核 | 将不连续的传输拍连接成连续的 8 字节传输拍流 |
+| `nic_tx_segment.sv` | 内核 | 帧流分割阶段：在分割边界处对大帧进行切割，并同时更新头部信息 |
+| `nic_byte_pack.sv` | 内核 | 在任意字节地址处，将 8 字节的传输拍传输到 32 字节的线写入操作 |
+| `nic_byte_unpack.sv` | 内核 | 从任何字节偏移位置开始，使用 32 字节的线路进行 8 字节的传输拍 |
+| `nic_core_reset_ctrl.sv` | 内核 | 内核域复位放电和复位脉冲序列器，发出一个单周期 `o_mac_restart` 脉冲 |
+| `nic_mac_reset_ctrl.sv` | 内核 | 针对 MAC 块的数据发送时钟域和接收时钟域的每域复位生成握手机制 |
+| `nic_reset_ctrl.sv` | 内核 | `nic_core_reset_ctrl` 和 `nic_mac_reset_ctrl` 的结构组成 |
+| `nic_domain_reset.sv` | 单域 MAC | 隔离该域，应用其已经寄存的复位操作，并确认生成的结果 |
+| `nic_reset_test_harness.sv` | 测试平台 | 控制器，两个域，两个 `async_fifo`，以及跨越三个时钟的 `cdc_gray_count` |
 
-The crossing primitives live in `hw/rtl/lib/cdc` (`cdc_sync`,
-`cdc_reset_sync`, `cdc_gray_count`, `cdc_mailbox`) and
-`hw/rtl/lib/fifo/async_fifo.sv`.
+这些交叉原语存在于 `hw/rtl/lib/cdc`（`cdc_sync`、`cdc_reset_sync`、`cdc_gray_count`、`cdc_mailbox`）以及 `hw/rtl/lib/fifo/async_fifo.sv` 中。
 
-## Integration
+<a id="integration"></a>
 
-`soc_top.sv` instantiates `nic_engine` beside `nic_mac_10g` for the 10GBASE-R
-port (or omits `nic_mac_10g` and exports `nic_engine`'s core-clock AXI4-Stream
-and sideband ports up to `frost.sv` when `EXTERNAL_MAC != 0`), and when
-`ENABLE_1G_ETH != 0` instantiates a second `nic_engine` beside
-`nic_mac_1g` for the 1 Gb/s GMII port. Each pair connects in the core clock
-domain (`i_clk`) over 64-bit AXI4-Stream TX/RX ports plus reset, flow-control,
-link-status, and counter-total sideband signals. A different MAC block that
-implements this boundary attaches to `nic_engine` without changing the engine.
-Beat-code/TKEEP conversion at the boundary (`nic_pkg::beat_code_to_tkeep` and
-`nic_pkg::tkeep_to_beat_code`) is purely combinational and adds zero registers.
+## 整合
 
-| Interface | Connection |
+`soc_top.sv` 在 `nic_mac_10g` 旁边为 10GBASE-R 端口实例化 `nic_engine`（或者省略 `nic_mac_10g`，并将 `nic_engine` 的内核时钟 AXI4-Stream 和边带端口导出到 `frost.sv`，当 `EXTERNAL_MAC != 0` 时），而当 `ENABLE_1G_ETH != 0` 在 `nic_mac_1g` 旁边为 1 Gb/s GMII 端口实例化第二个 `nic_engine`。每对连接都在内核时钟域（`i_clk`）中，通过 64 位 AXI4-Stream TX/RX 端口实现，同时还包含复位、流量控制、链路状态以及计数器总侧带信号。另一个实现该边界功能的 MAC 模块连接到 `nic_engine`，而引擎本身则保持不变。在边界（`nic_pkg::beat_code_to_tkeep` 和 `nic_pkg::tkeep_to_beat_code`）进行的 Beat-code/TKEEP 转换完全是组合式的，并且只会增加零个寄存器。
+
+| 接口 | 连接 |
 | --- | --- |
-| Registers | A 4 KiB window at `0x4003_0000` (and `0x4002_2000` for the optional 1G port), inside the strongly ordered MMIO range |
-| Interrupt | APLIC source 4 (and source 2, wired-OR with `i_external_interrupt`, for the optional 1G port) |
-| DMA | An AXI4 master with 256-bit data, 3-bit ids and 64-bit addresses. Each line request is one 32-byte beat (AxLEN 0, AxSIZE 5, INCR) at its full physical address, and an SLVERR or DECERR response fails it. `soc_top` connects it to `axi_mux` alongside the DMA test engine, the hart's non-cacheable alias port, and any optional 1G NIC or external DMA ports, round-robin per burst, and `axi_coherent_bridge` (after `axi_cdc` when `ASYNC_CPU_CLOCK != 0`) takes the bursts to the cache hierarchy's coherent DMA port ([AXI library](../../lib/axi/README.md)) |
-| MAC clocks | `frost.sv` brings in the TX and RX clocks separately, each with a presence level (`i_nic_tx_clk`, `i_nic_rx_clk`, `i_nic_tx_clk_ok`, `i_nic_rx_clk_ok`), and gives the PHY inputs defaults |
-| Block lock | `o_nic_rx_block_lock` exports the PCS block lock (LINK's RX_LOCKED, already synchronized to the core clock) for a board's transceiver supervisor |
+| 寄存器 | 位于 `0x4003_0000` 处的 4 KiB 窗口（对于可选的 1G 端口，则位于 `0x4002_2000` 处），位于强有序的 MMIO 范围内 |
+| 中断 | APLIC 源 4（以及源 2，通过 `i_external_interrupt` 进行有线或选择性的 1G 端口） |
+| DMA | 一个 AXI4 主设备，具有 256 位的数据长度、3 位的 ID 以及 64 位的地址。每条传输拍都是 32 字节的传输拍（AxLEN 0，AxSIZE 5，INCR），其完整的物理地址为每条传输拍的地址，并且会收到 SLVERR 或 DECERR 的响应来确认传输成功。 `soc_top` 将其与 `axi_mux` 连接在一起，同时与 DMA 测试引擎、hart 的非缓存端口以及任何可选的 1G 网卡或外部 DMA 端口相连。数据以轮询方式传输。而 `axi_coherent_bridge`（在 `axi_cdc` 之后，当 `ASYNC_CPU_CLOCK != 0` 存在时）则将数据传输到缓存层次结构的 coherent DMA 端口（[AXI 库](../../lib/axi/README.md)）。 |
+| MAC 时钟 | `frost.sv` 分别引入 TX 和 RX 时钟，每个时钟都有存在级别（`i_nic_tx_clk`、`i_nic_rx_clk`、`i_nic_tx_clk_ok`、`i_nic_rx_clk_ok`），并为 PHY 输入提供默认值 |
+| 块锁 | `o_nic_rx_block_lock` 将 PCS 块锁导出（LINK 的 RX_LOCKED，已与内核时钟同步）供板的收发器管理器使用 |
 
-`RAW_LOOPBACK` (a `frost.sv` parameter, default 1, passed down to
-`nic_mac_10g`) builds the raw loopback behind PHY_CTRL's MAC_LOOPBACK. That
-path feeds the raw TX word into the RX PCS with no crossing logic, so it
-needs one clock on both MAC clock ports, as simulation provides. With
-`RAW_LOOPBACK=0`, for a transceiver's independent TX and RX clocks, the
-loopback is not built: raw RX comes only from the PHY inputs, and PHY_CTRL
-stores MAC_LOOPBACK but it selects nothing. Software chooses MAC_LOOPBACK
-from PHY_STATUS's CLK_SHARED, so that build reads CLK_SHARED as 0 whatever
-the board drives; the other PHY_STATUS bits follow the board.
+`RAW_LOOPBACK`（一个 `frost.sv` 参数，默认值为 1，传递给 `nic_mac_10g`）在 PHY_CTRL 的 MAC_LOOPBACK 后面构建原始的回环传输路径。该路径直接将原始发送字数据输入到 RX PCS 中，且不存在交叉逻辑，因此需要在两个 MAC 时钟端口上各使用一个时钟，这一点在仿真过程中是必需的。对于具有独立 TX 和 RX 时钟的收发器，`RAW_LOOPBACK=0` 不会构建回环功能：原始的 RX 数据仅来自 PHY 输入，PHY_CTRL 存储 MAC_LOOPBACK，但它不会选择任何数据。软件从 PHY_STATUS 的 CLK_SHARED 中选择 MAC_LOOPBACK，这样无论电路板如何驱动，构建过程都会将 CLK_SHARED 视为 0，其余的 PHY_STATUS 位则遵循电路板的驱动方式。
 
-The ASIC sets `MAC_CLOCKS_SHARED=0` and `RAW_LOOPBACK=0` at
-`platform_top`. The first parameter declares the clock wiring independently
-of the loopback option. `nic_mac_10g` rejects raw loopback when the clocks
-are declared separate, even when their nominal periods match.
+该 ASIC 将 `MAC_CLOCKS_SHARED=0` 和 `RAW_LOOPBACK=0` 设置为 `platform_top`。第一个参数表明时钟线路与回环选项独立。当时钟被分别定义时，`nic_mac_10g` 会拒绝原始回环，即使它们的标称周期相同。
 
-Constrain the clock crossings one by one, as the
-[X3 constraints](../../../../boards/x3/constr/x3.xdc) do for Gray-bus delay and
-skew, held mailbox payloads, single-bit synchronizers and reset assertion. Cutting the whole clock
-pair would hide an unconstrained crossing. The constraints find each
-synchronizer by its first-stage register, `stage_q` in `cdc_sync`.
+逐一限制时钟交叉点，就像 [X3 约束](../../../../boards/x3/constr/x3.xdc) 对格雷总线延迟和歪斜、保持邮箱有效载荷、单比特同步器以及复位断言所做的那样。切断整个时钟对会隐藏掉不受限制的时钟交叉点。这些约束通过第一个阶段的寄存器 `cdc_sync` 中的 `stage_q` 来查找每个同步器。
 
-Inside the [10G MAC/PCS](../../net10g/README.md#link-status-and-errors),
-`fault_sync` carries registered RX faults to TX. After a TX reset,
-`startup_request` crosses to RX and `startup_reply` returns to TX.
-TX stays in local fault until RX has answered and needs healthy status
-and an enabled full idle before accepting a packet. STATUS.TX_READY and
-LINK.TX_LINK_READY are separate indications. X3 bounds the first stages
-of all three crossings with `nic_sync_d`. The [VCU118 constraints](../../../../boards/vcu118/constr/vcu118.xdc)
-cut the paths to those first stages. The [ASIC constraints](../../../../asic/constraint.sdc)
-group the two clocks as asynchronous to each other.
+在 [10G MAC/PCS](../../net10g/README.md#link-status-and-errors) 内部，`fault_sync` 将已经寄存的接收错误传递给发送端。在发送端复位后，`startup_request` 会切换到接收端，而 `startup_reply` 则回到发送端。发送端会持续处于本地错误状态，直到接收端做出响应，并且接收端的状态为健康，同时需要处于启用且空闲状态，才能接受数据包。 STATUS.TX_READY 和 LINK.TX_LINK_READY 是两种不同的指示。X3 限定了所有三个交叉点的第一阶段与 `nic_sync_d` 之间的边界。[VCU118 约束条件](../../../../boards/vcu118/constr/vcu118.xdc) 切断了通往这些第一阶段的路径。[ASIC 约束条件](../../../../asic/constraint.sdc) 将这两个时钟视为异步的。
 
-On the X3 the link carries Debian's NFS root over fiber. The bare-metal
-examples `sw/apps/nic_loopback` (internal loopback),
-`sw/apps/nic_dma_stress` (loopback during coherent DMA copies) and `sw/apps/nic_echo`
-(echoes frames from a link partner) have full-system simulation tests.
-The Linux driver is a DKMS module for Debian's kernel; see the
-[driver guide](../../../../linux/frost-net10g/README.md). The hardware
-regression's Linux stage tests it with `frost_nettest` (from the
-`frost-stress` package) through the driver's loopback feature: the raw
-loopback when both MAC directions share a clock, the transceiver's PMA
-loopback otherwise.
+在 X3 上，该链接通过光纤传输 Debian 的 NFS 根目录。裸机示例 `sw/apps/nic_loopback`（内部回环）、`sw/apps/nic_dma_stress`（在 coherent DMA 复制过程中进行回环）和 `sw/apps/nic_echo`（从链接伙伴处回传帧）都经过了完整的系统仿真测试。该 Linux 驱动程序是 Debian 内核的 DKMS 模块，请参阅 [驱动程序指南](../../../../linux/frost-net10g/README.md)。在硬件回归的 Linux 阶段测试中，该驱动程序通过 `frost_nettest`（来自 `frost-stress` 包）进行测试，利用驱动程序的回环功能：当两个 MAC 方向共享同一时钟时采用原始回环方式，否则采用收发器的 PMA 回环方式。
 
-### The X3 transceiver
+### X3 收发器
 
-The X3 (`boards/x3/x3_frost.sv`, `RAW_LOOPBACK = 0`) runs the MAC over a GTY
-transceiver, wrapped by `boards/x3/x3_nic_gty.sv`:
+X3（`boards/x3/x3_frost.sv`，`RAW_LOOPBACK = 0`）通过 GTY 收发器执行 MAC 操作，该操作由 `boards/x3/x3_nic_gty.sv` 进行封装：
 
-| Part | X3 setting |
+| 部分 | X3 设置 |
 | --- | --- |
-| Channel | Channel 0 of quad 231 (GTYE4_CHANNEL_X0Y28), lane 1 of the DSFP28 cage labelled 2 |
-| Line | Raw 64-bit PMA at 10.3125 Gb/s; the soft PCS does the 64b/66b coding |
-| Clocks | QPLL0 from the card's Ethernet reference clock. The TX USRCLK2 and the recovered RX USRCLK2 are the MAC clocks |
-| Supervisor | Runs on a free-running supervisor clock and controls the transceiver's resets |
+| 通道 | 四路 231 的通道 0（GTYE4_CHANNEL_X0Y28），标记为 2 的 DSFP28 封装的通道 1 |
+| 线路 | 原始 64 位 PMA，传输速率为 10.3125 Gb/s，软 PCS 负责执行 64b/66b 编码处理 |
+| 时钟 | 来自卡片的以太网参考时钟的 QPLL0。TX USRCLK2 和恢复的 RX USRCLK2 是 MAC 时钟 |
+| Supervisor | 以自由运行的 supervisor 时钟为基准，并控制收发器的复位操作 |
 
-The supervisor's clock-OK means its user clock is running and no reset that
-stops that clock is pending (an RX PCS reset leaves it up); every low
-interval lasts at least 1 ms, so the NIC's synchronizers see it whenever the
-core clock runs during that stretched low (a subsystem reset on clock return
-resets the core side directly instead). Any drop of the RX reset done takes
-RX clock-OK down without waiting for a clock edge, even one too short for
-the supervisor to sample. When a stopped receive clock returns, the MAC can
-still finish a frame it held before the loss. With a running core clock
-during that stretched low (or a subsystem reset on return), the core side of
-the receive FIFO is in reset by the time such a word could arrive, and READY
-returns only after a new reset handshake. The X3 and VCU118 constraints
-bound that path so that the core samples the loss within two core clocks,
-and both wrappers assert subsystem reset on monitored CPU clock lock loss; a
-reusable integration that parks the core clock without reset across the
-entire 1 ms stretched low can miss a short RX loss once the supervisor
-finishes stretching it.
-RX_SIGNAL_OK means the transceiver's RX reset is done and no loopback change
-or reset is in progress; it drops before any reset that can stop the RX
-clock.
+复位器的时钟正常意味着其用户的时钟正在运行，且没有任何可以停止该时钟的复位操作正在进行（接收方 PCS 复位不会中断时钟），每个低间隔至少持续 1 毫秒，因此每当内核时钟在这段持续的低间隔期间运行时，NIC 的同步器就能检测到这一情况（而在时钟返回时进行的子系统复位则直接复位了内核部分）。任何一次 RX 复位操作都会立即使 RX 时钟恢复正常，无需等待时钟边沿的到来，即使这个边沿对于监控器来说太短而无法检测。当停止的接收时钟恢复时，MAC 仍然可以完成在丢失之前已经处理过的帧。在时钟频率较低的情况下（或者在返回时执行子系统复位），接收 FIFO 的内核部分会在这样的字到达之前就处于复位状态，而 READY 状态只有在重新执行复位握手操作之后才会返回。 X3 和 VCU118 的约束条件限制了该路径，使得内核能够在两个时钟周期内检测到丢失数据的情况。两个封装器在检测到 CPU 时钟锁丢失时都会执行子系统复位操作，这种可复用的集成方式可以在整个 1 毫秒的时间内使内核时钟停止运行，而不会进行复位操作。不过，一旦监督程序完成了对该路径的扩展处理，未命中的情况就有可能发生。 RX_SIGNAL_OK 表示收发器的 RX 复位已完成，且没有进行任何回环或复位操作，在可能停止 RX 时钟的任何复位之前，该位会变为低电平。
 
-If block lock stays absent for 100 ms, the supervisor resets the RX PCS,
-which keeps both clocks and READY, and retries after each further 100 ms
-without lock. Every tenth retry in a row is a full RX reset (GTRXRESET)
-instead. UG578 asks for that after the receive inputs are connected or the
-far end powers up, so a fiber plugged in later can still lock. Block lock, or any
-reset other than the PCS reset, restarts the count. A synchronized lock
-sample on the deadline cancels even the tenth retry. On a full restart
-the supervisor waits for TX done low, TX recovery and a subsequent RX
-done low. RUN requires synchronized PLL lock and both done levels. PHY
-reset or collateral loss preempts RX or PCS completion. A healthy
-completion wins on the last timeout sample. RX signal permission follows
-the decision through its own synchronizer.
+如果块锁保持关闭状态超过 100 毫秒，管理员将复位 RX PCS，从而保持时钟和 READY 状态，并在每 100 毫秒后重试，无需锁定。连续第十次重试时则会发生完整的 RX 复位（GTRXRESET）。 UG578 要求在接收输入连接或远端电源开启之后进行复位操作，这样之后插入的光纤仍然可以锁定。块锁或除 PCS 复位之外的任何复位操作都会重新启动计数。如果在截止日期之前发生同步锁定，即使进行十次重试也会被取消。在完全重启时， supervisor 会等待 TX 完成、TX 恢复，以及后续的 RX 完成。RUN 需要同步的 PLL 锁定，并且需要两个阶段的完成。PHY 复位或 collateral 丢失会中断 RX 或 PCS 的完成过程。在最后一次超时采样中，能够成功完成操作则视为成功。 RX 信号的许可通过自身的同步器来跟随决策。
 
-These events take clock-OK down:
+这些事件在时钟正常的情况下发生：
 
-| Event | Directions |
+| 事件 | 说明 |
 | --- | --- |
-| A PLL lock loss, a TX or RX reset done that drops unasked, or a reset that does not complete in time (each restarts the whole transceiver) | TX and RX |
-| PHY_RESET | TX and RX |
-| A PMA_LOOPBACK change or a full RX reset | RX |
+| PLL 锁定丢失、未请求的情况下进行的发送或接收复位，或者未能及时完成的复位（这些情况都会使整个收发器重新启动） | TX 和 RX |
+| PHY_RESET | TX 和 RX |
+| 一个 PMA_LOOPBACK 的更改或完全的 RX 复位 | RX |
 
-The NIC then starts a new reset generation in those domains and disables
-those directions, as for any lost MAC clock. So while no link partner is
-present, RX READY drops about once a second and the NIC disables receive.
-The Linux driver [checks for disabled directions](../../../../linux/frost-net10g/README.md#recovery-after-a-mac-restart)
-periodically and on LINK events, so RX can resume once READY and configuration
-replay allow it, even without a carrier change.
+然后，NIC 在这些域中开始一个新的复位过程，并禁用这些方向，就像处理任何丢失的 MAC 时钟一样。因此，当没有链路伙伴存在时，RX READY 信号大约每秒下降一次，NIC 会禁用接收功能。 Linux 驱动程序 [检查禁用方向](../../../../linux/frost-net10g/README.md#recovery-after-a-mac-restart) 会在 LINK 事件发生时定期执行操作，因此即使在没有信号变化的情况下，当达到 READY 状态且配置可以重新执行时，RX 也能恢复工作。
 
-PHY registers on the X3:
+X3 上的 PHY 寄存器：
 
-| Bit | Behavior |
+| 比特 | 行为 |
 | --- | --- |
-| PHY_CTRL.PHY_RESET | While set, the NIC sees both MAC clocks absent and no receive signal (the transceiver keeps running, with its reset controller's reset-all held). Clearing it runs the full reset sequence |
-| PHY_CTRL.PMA_LOOPBACK | Near-end PMA loopback, the NIC's self-test path on this build, applied through an RX reset. The line TX still transmits |
-| PHY_CTRL.TX_DISABLE | No effect: the module's transmit disable is not an FPGA pin on this card |
+| PHY_CTRL.PHY_RESET | 在复位状态下，网卡会看到两个 MAC 时钟都缺失，且没有接收信号（收发器继续运行，但复位控制器的全部复位功能被禁用）。清除该状态会执行完整的复位序列。 |
+| PHY_CTRL.PMA_LOOPBACK | 近端 PMA 回环，在此版本中，网卡的自检路径通过 RX 复位实现。线路 TX 仍然处于传输状态。 |
+| PHY_CTRL.TX_DISABLE | 无影响：该模块的传输禁用功能并非此卡上的 FPGA 引脚。 |
 | PHY_STATUS.CLK_SHARED | 0 |
-| PHY_STATUS.GT_RESET_DONE | The transceiver's TX and RX reset done |
-| PHY_STATUS.CDR_LOCK | The transceiver's RX reset done (its own CDR lock output is reserved) |
-| PHY_STATUS.MODULE_PRESENT, LOS | 1 and 0, because no module status reaches the FPGA |
+| PHY_STATUS.GT_RESET_DONE | 收发器的 TX 和 RX 复位已完成 |
+| PHY_STATUS.CDR_LOCK | 收发器的 RX 复位已完成（其自身的 CDR 锁定输出被保留） |
+| PHY_STATUS.MODULE_PRESENT, LOS | 1 和 0，因为没有任何模块状态能够到达 FPGA |
 
-### PHY registers on the VCU118
+### VCU118 上的 PHY 寄存器
 
-The VCU118 10G port uses QSFP1 with `RAW_LOOPBACK=0`. Bits above the listed
-fields read zero.
+VCU118 10G 端口采用带有 `RAW_LOOPBACK=0` 接口的 QSFP1 接口。所列字段以上的位值为零。
 
-| Bit | Behavior |
+| 比特 | 行为 |
 | --- | --- |
-| PHY_CTRL.MAC_LOOPBACK | Stored only |
-| PHY_CTRL.PHY_RESET | Requests a full GTY reset, with both MAC clock-OK signals and RX_SIGNAL_OK held low. Clearing the bit lets the reset sequence finish |
-| PHY_CTRL.PMA_LOOPBACK | Selects near-end PMA loopback. A change resets the RX datapath and line TX continues |
-| PHY_CTRL.TX_DISABLE | Stored only |
-| PHY_STATUS.CLK_SHARED | 0 (separate TX and RX MAC clocks) |
-| PHY_STATUS.GT_RESET_DONE | Both GTY TX and RX reset done signals are high |
-| PHY_STATUS.CDR_LOCK | The GTY RX reset done signal (the GTY's CDR-stable output is unused) |
-| PHY_STATUS.MODULE_PRESENT | 1 regardless of whether a module is present. The QSFP1 MODPRSL input is unused |
-| PHY_STATUS.LOS | 0 regardless of the QSFP1 receive signal |
+| PHY_CTRL.MAC_LOOPBACK | 仅存储 |
+| PHY_CTRL.PHY_RESET | 请求进行完整的 GTY 复位，同时使 MAC 时钟信号和 RX_SIGNAL_OK 保持低电平。清除该位可使复位序列完成 |
+| PHY_CTRL.PMA_LOOPBACK | 选择近端 PMA 回环。更改会复位 RX 数据路径，而线路 TX 继续工作。 |
+| PHY_CTRL.TX_DISABLE | 仅存储 |
+| PHY_STATUS.CLK_SHARED | 0（独立的 TX 和 RX MAC 时钟） |
+| PHY_STATUS.GT_RESET_DONE | GTY TX 和 RX 复位完成信号均为高电平 |
+| PHY_STATUS.CDR_LOCK | GTY 复位完成信号（GTY 的 CDR 稳定输出未使用） |
+| PHY_STATUS.MODULE_PRESENT | 1 无论是否存在该模块。QSFP1 MODPRSL 输入未被使用 |
+| PHY_STATUS.LOS | 0 无论 QSFP1 接收信号如何 |
 
-## Reset and clock domains
+<a id="reset-and-clock-domains"></a>
 
-The NIC has three clock domains: the core clock and the MAC's TX and RX
-clocks (one shared clock in simulation, the transceiver's two clocks on the
-X3). Each MAC domain's reset comes from a handshake:
+## 复位和时钟域
 
-- `nic_core_reset_ctrl` runs the core drain and reset pulse and emits a
-  one-cycle `o_mac_restart` pulse; `nic_mac_reset_ctrl` inside `nic_mac_cdc`
-  raises a request with a generation bit per MAC domain.
-- `nic_domain_reset` captures the request and the subsystem reset through
-  `cdc_reset_sync` without waiting for a clock edge. It samples both levels
-  on its own clock and drives the domain's reset from a register, so the MAC
-  logic sees an ordinary synchronous reset. `o_isolate` rises one clock
-  earlier and blocks TX transfers until the reset ends. It also comes from
-  registers on that clock, so the TX FIFO and the MAC's frame buffer always
-  agree on whether a beat was taken. The X3 and VCU118 constraints bound the
-  TX domain's assertion paths below one TX clock, so a reset reaches its
-  samplers long before the TX FIFO could deliver a stale word.
-  Once its own clock has held the reset for at least `HOLD_CYCLES` (8)
-  cycles, it answers with the generation it applied; an `applied_valid` bit
-  distinguishes the generation's reset value from an answer. Subsystem reset
-  asynchronously clears the acknowledgement's valid bit, even if the MAC
-  clock is stopped, and keeps it clear until that clock has sampled the
-  reset. Reusing a generation therefore requires a fresh acknowledgement
-  even when clock-OK arrives before the first edge.
-- After the controller drops the request, the reset stays asserted for at
-  least another `HOLD_CYCLES` domain clocks, with no gap in between. A gap
-  would let the core side see the domain out of reset and report it READY
-  while the reset came back.
+网卡有三个时钟域：内核时钟、MAC 的 TX 时钟和 RX 时钟（在仿真中是一个共享时钟，X3 上的收发器有两个时钟）。每个 MAC 时钟域的复位是通过握手机制实现的：
 
-The core probes both raw MAC clocks separately with held, alternating
-challenges. Each clock-OK bit in LINK requires both its synchronized pin
-and measured progress. A TX-clocked probe of RX also holds a trip until
-the core has seen it and revoked PAUSE. This drops RX clock-OK even if
-RX recovered while the core was stopped, once the RX gap is long enough to
-expire that TX-clocked watch; a shorter RX loss captured only by the
-supervisor's stretched clock-OK low still requires a running core sampling
-clock during that low or a subsystem reset on clock return. The registered
-block-lock diagnostic still goes to the PHY supervisor independently.
+- `nic_core_reset_ctrl` 执行内核放电和复位脉冲操作，并发出一个周期为 `o_mac_restart` 的脉冲，`nic_mac_reset_ctrl` 在 `nic_mac_cdc` 内部发起请求，每个 MAC 域包含一个生成位。
+- `nic_domain_reset` 通过 `cdc_reset_sync` 捕获请求和子系统复位，而无需等待时钟边沿。它自行采样这两个电平，并从寄存器驱动域的复位，因此 MAC 逻辑会看到一个普通的同步复位。 `o_isolate` 提前一个时钟周期上升，并阻塞 TX 传输，直到复位结束。它也来自该时钟上的寄存器，因此 TX FIFO 和 MAC 的帧缓冲区始终能够确定是否发生了传输拍。 X3 和 VCU118 的约束条件限制了 TX 域的断言路径在低于一个 TX 时钟的频率下运行，因此，在 TX FIFO 无法传递过时数据之前，复位就已经到达了采样器。当其自身的时钟至少保持复位状态 `HOLD_CYCLES`（8）个周期后，它将发出所生成的复位值作为响应，`applied_valid` 位用于区分该复位值与正常响应。子系统复位会异步清除确认的有效位，即使时钟停止了，也会保持该位为清除状态，直到时钟再次采样到复位信号。因此，在重新使用同一代设备时，即使时钟正常到达之前，也需要一个新的确认信号。
+- 在控制器撤销请求后，复位状态会持续保持至少 `HOLD_CYCLES` 个域时钟时间，期间没有中断。如果有中断，内核方面就会认为域已脱离复位状态，并在复位状态恢复时报告 READY 状态。
 
-After priming, two alternating replies qualify each clock. Expiry takes
-128 unmatched reference edges. Choose periods so that 128 reference
-periods exceed three observed periods plus four reference periods,
-both crossing delays and uncertainty. At 6 ns core and 140 ns TX the
-budget is 768 ns against 444 ns before paths and uncertainty. For a
-silent RX stop allow five TX edges for a final echo, 128 for expiry,
-one for registered down and one for timer clear. A registered core
-revocation takes up to five advancing destination edges for notification
-and one more TX edge for timer clear, assuming each path fits within
-one destination period and each first sample can slip one edge.
+探测内核分别使用保持的原始 MAC 时钟进行交替探测。在 LINK 中，每个时钟 OK 位都需要其同步的引脚以及已测量的进度。一个在 RX 时钟下进行的探测，在内核看到该探测并撤销 PAUSE 之前，仍然会保持暂停状态。即使在内核停止时接收到 RX 信号，只要 RX 中断的时间足够长，以至于 TX 时钟检测机制失效，系统仍然会显示 RX 时钟正常。然而，如果 RX 中断的时间较短，且只有主管系统能够检测到这种状态，那么仍然需要在该状态下持续进行内核采样操作，或者在时钟恢复时对整个子系统进行复位。已经寄存的块锁诊断仍然会独立地提交给 PHY 监督器。
 
-A domain is READY when its current generation has been applied, it is out of
-reset, and its clock is qualified. READY can precede PAUSE grant and PCS
-startup completion. Until then the domain's core-side
-FIFO half and the engines' MAC-facing state are held in reset, the register
-block refuses an enable, and the domain's event counters rebase. A clock loss
-in operation starts a new generation by itself, so nothing resumes on stale
-state when the clock returns.
+在初始化之后，两个交替的响应用于标记每个时钟。过期需要 128 个未匹配的参考边。选择周期，使得 128 个参考周期超过 3 个观察到的周期加上 4 个参考周期，包括交叉延迟和不确定性。在 6 纳秒的内核时间和 140 纳秒的传输时间下，预算为 768 纳秒，而在此之前是 444 纳秒，再加上路径不确定性的影响。对于无声的接收停止操作，允许有五个传输边沿用于最终回声，128 个用于到期处理，一个用于已经寄存的数据的下降操作，还有一个用于计时器的清除操作。经寄存的内核撤销需要最多五个前进的目标边缘来进行通知，还需要一个 TX 边缘来清除计时器，前提是每条路径都适合在一个目标周期内完成，并且每个第一个样本可以移动一个边缘。
 
-Losing either clock drops CARRIER and generates a LINK event if carrier was up.
-The MAC status bits in LINK[5:0] can retain their last samples while a clock is
-stopped. Neither a reset nor the return of clock-OK alone restores carrier.
-Both domains must be READY and report a healthy link before CARRIER rises again.
+当某个域的当前生成已应用，处于复位状态，且其时钟已合格时，该域即为就绪状态。READY 状态可以出现在 PAUSE 许可和 PCS 启动完成之前。在复位状态下，内核端的 FIFO 半部分以及引擎的 MAC 相关状态都会被保留，寄存器块会拒绝启用，同时域的事件计数器也会重新计数。在运行过程中发生时钟丢失时，会自动开始新一轮的计时，因此当时钟恢复时，旧的状态不会自动恢复。
 
-From reset with both MAC clocks absent and their clock-OK levels low, as on
-a board with no link clock, the core sides of both domains stay in reset with
-their requests pending and neither direction becomes READY. While a MAC clock
-is stopped, a subsystem reset still clears `o_applied_valid` in
-`nic_domain_reset` without a clock edge (a clock loss or a software RESET
-alone does not). `o_domain_rst` (a register) and `o_isolate` (the OR of its
-local synchronous reset and sample registers) retain their prior values (or
-uninitialized cold state) until that MAC clock returns; the first two returning
-MAC edges sample the reset or request, raising `o_isolate` on the second
-returning edge, and the third raises `o_domain_rst`. A word already staged
-at the TX output before the stop may still be presented before isolation
-takes effect. The register block works: STATUS shows both directions idle
-and not READY, LINK shows neither clock and no carrier, an enable is refused
-with CONFIG_ERR and DESC_ERR, and RESET completes. The engines and the DMA
-front end stay idle, the interrupt rises only for an event that software
-unmasks, such as that DESC_ERR, and nothing else in the SoC waits for the
-NIC. Full-system simulations of applications that never use the NIC run it
-this way ([tests/README.md](../../../../tests/README.md#test_run_cocotbpy)).
+如果时钟停止，无论是丢失哪个时钟都会导致 CARRIER 状态下降，并且如果载波曾经存在的话，还会产生 LINK 事件。在 LINK[5:0]中的 MAC 状态位可以在时钟停止时保留其最后的采样值。无论是复位还是时钟恢复正常，都无法恢复载波的状态。在 CARRIER 再次崛起之前，这两个领域必须都已准备就绪，并报告出健康的链接状态。
 
-RESET (the CTRL bit) stops the engines, waits until the DMA front end owes no
-response, pulses the core-domain reset, and starts a new generation in both
-MAC domains. RESET_BUSY covers exactly that and never waits for a MAC clock,
-so RESET completes even while the transceiver is in reset. The core's own
-reset clears all NIC state, including the station address, PROMISC, and
-PHY_CTRL, and then runs the same sequence.
+在复位状态下，当两个 MAC 时钟都缺失且时钟水平较低时，就像在没有链接时钟的板上一样，两个域的内核都处于复位状态，它们的请求处于待处理状态，两种状态都无法变为 READY 状态。当 MAC 时钟停止时，即使没有时钟边沿，子系统复位仍然可以清除 `nic_domain_reset` 中的 `o_applied_valid`（仅发生时钟丢失或软件复位是无法实现的）。 `o_domain_rst`（一个寄存器）和 `o_isolate`（其本地同步复位寄存器和采样寄存器的或值）会保持之前的数值（或未初始化的冷态），直到那个 MAC 时钟恢复，前两个恢复的 MAC 脉冲会采样复位或请求信号，在第二个恢复的脉冲中使 `o_isolate` 被置高，而第三个脉冲则使 `o_domain_rst` 被置高。在停止之前已经在 TX 输出处被置位的字，仍可能在隔离生效之前被显示出来。寄存器块工作正常：STATUS 显示两个方向均为空闲状态且未处于 READY 状态，LINK 显示没有时钟信号且没有载波信号，当使用 CONFIG_ERR 和 DESC_ERR 时，复位操作会被拒绝，而复位操作则能够成功完成。仿真中的引擎和 DMA 前端保持空闲状态，中断仅在软件解除屏蔽的事件发生时才被触发，比如 DESC_ERR 事件，SoC 中没有任何其他组件等待 NIC 的响应。对于那些从不使用 NIC 的应用程序，系统的仿真会以这种方式运行（[tests/README.md](../../../../tests/README.md#test_run_cocotbpy)）。
 
-Packets cross in `async_fifo`: Gray-coded pointers through `cdc_sync`,
-dual-clock block RAM, and a two-entry output skid over the RAM's registered
-read, so no word is presented twice or skipped. Each side resets in its own
-domain and clears everything on that side, so no old word can reappear; the
-two sides must be in reset together for one window with no traffic, which the
-reset controller arranges. MAC event counts cross in `cdc_gray_count`, which
-keeps a Gray-coded count in the source domain and accumulates 64-bit totals
-in the core domain. Its rebase input, driven while the domain is not READY,
-keeps a source reset from reading as a counter wrap.
+复位（CTRL 位）会停止引擎的运行，等待直到 DMA 前端不再有响应，然后触发内核域的复位，并在两个 MAC 域中开始新的生成过程。RESET_BUSY 正好涵盖了这一过程，并且不会等待 MAC 时钟的触发，因此即使在收发器处于复位状态时，复位也能完成。内核自身的复位会清除所有网络接口状态，包括站点地址、PROMISC 以及 PHY_CTRL，然后会执行相同的序列。
 
-The MAC's frame and packet buffers use `sdp_block_ram_dc_init` from
-`hw/rtl/lib/ram`. Both ports of the TX frame buffer run on the TX clock;
-both ports of each RX packet byte lane run on the RX clock. These buffers
-have no initial image or reset of their contents. The MAC's full flags and
-published packet descriptors qualify the use of read data. The wrappers
-infer block RAM on the FPGA and use SRAM macros in the ASIC flow.
+在 `async_fifo` 中交叉处理数据包：通过 `cdc_sync` 传递灰码指针、双时钟块 RAM，以及关于 RAM 寄存读取的两条输出信息，因此没有任何数据被重复呈现或遗漏。每一侧都在自己的领域内进行复位，并清除该侧的所有内容，因此不会有旧的信息再次出现，两个侧必须同时处于复位状态，才能在一个没有流量的窗口中操作，而复位操作是由复位控制器来安排的。 MAC 事件计数在 `cdc_gray_count` 中交叉，该计数在源域中保持格雷码计数，并在内核域中累计 64 位总数。其重新基数输入在域未准备好时驱动，以保持从读取中获得的源复位作为计数器溢出。
 
-## Descriptor rings and the DMA path
+MAC 的帧缓冲区和数据包缓冲区使用来自 `hw/rtl/lib/ram` 的 `sdp_block_ram_dc_init`。TX 帧缓冲区的两个端口运行在 TX 时钟上，每个 RX 数据包通道的两个端口运行在 RX 时钟上。这些缓冲区的内容在初始化时没有任何初始状态或复位操作。 MAC 的全部标志和已发布的数据包描述符决定了读取数据的使用方式。这些封装层会推断 FPGA 上的块 RAM，并在 ASIC 流中使用 SRAM 宏。
 
-Descriptors are 16 bytes, two per 32-byte line:
+## 描述符环和直接内存访问路径
 
-| Word | Contents |
+描述符为 16 字节，每 32 字节的线包含两个描述符：
+
+| 字 | 内容 |
 | --- | --- |
-| 0 | Buffer address, any byte alignment |
-| 1 | Length in `[15:0]`: the buffer length for RX, the frame length for TX. TX also sets FIRST (bit 16) and LAST (bit 17) |
-| 2 | Status, written by hardware: `[15:0]` received length (RX), 16 DONE, 17 TRUNC, 18 ERR, 19 ABORT |
-| 3 | Reserved (ignored even if nonzero in legacy mode) |
+| 0 | 缓冲区地址，任意字节对齐 |
+| 1 | `[15:0]` 中的长度：用于接收的缓冲区长度，用于发送的帧长度。发送端还会设置 FIRST 位（第 16 位）和 LAST 位（第 17 位）。 |
+| 2 | 硬件生成的状态：`[15:0]` 接收了长度信息（RX），16 表示完成，17 表示截断，18 表示错误，19 表示中止。 |
+| 3 | 保留（即使在旧模式下为非零值也会被忽略） |
 
-The reset-default layout above is ABI version 1. Writing ABI_CTRL bit 0
-while both directions are disabled and idle selects the extended layout:
-words 0–1 are one little-endian 64-bit buffer address, word 2 holds the
-length/flags, and word 3 is the hardware-written status. The descriptor is
-still 16 bytes and two descriptors still share a line. A mode change clears
-both ring bases/sizes/tails and restarts both descriptor caches; software
-must fully reprogram the rings before enabling. A RESET returns to legacy
-mode. The old reserved word is **not** an implicit address high half.
+上述复位默认布局是 ABI 版本 1。当两个方向都被禁用且处于空闲状态时，写入 ABI_CTRL 位 0 会选择扩展布局：第 0-1 个字是一个小端格式的 64 位缓冲区地址，第 2 个字保存长度/标志信息，第 3 个字则保存硬件写入的状态。该描述符仍然是 16 字节，两个描述符仍然共享同一缓存行。模式变更会清除两个环形缓冲区/大小/尾部，并重新初始化两个描述符缓存，在启用之前，软件必须完全重新编程这些环形缓冲区。复位操作会返回到传统模式。旧的保留字是 **不**，它是一个隐式的地址高位半位。
 
-A ring has 2^SIZE entries at a 32-byte-aligned BASE in cached DDR. Software
-posts descriptors below TAIL, zeroing the status word: word 2 in the legacy
-layout or word 3 in the extended layout. Hardware consumes them in order from
-HEAD (one frame per descriptor on RX; one or more chained descriptors per frame
-on TX, optionally preceded by a segmentation parameter descriptor) and writes
-that status word when it is done. Software polls DONE in the same word; extended word 2 retains the
-length and flags.
+该环在缓存的 DDR 内存中，以 32 字节的对齐方式，拥有 2^SIZE 个条目。软件将描述符放置在 TAIL 以下的位置，并将状态字置零：在传统布局中，该状态字位于第 2 个位置，在扩展布局中，则位于第 3 个位置。硬件按照顺序处理这些描述符：在接收端，每个描述符对应一个帧，在发送端，一个或多个描述符组成一个帧，并且可能还会有一个分段参数描述符作为前缀。处理完成后，硬件会写入该状态字。软件在相同的字中进行了轮询操作，扩展的字 2 保留了其长度及标志。
 
-`nic_desc_fetch` runs a prefetch cursor ahead of HEAD. When the cursor is
-below TAIL, it reads the line holding the cursor's descriptor into a two-line
-cache. Which descriptors of that line may be used is fixed when the read is
-handed to the DMA front end, never when it returns: the cursor's, and the
-next one if it is in the same line and below TAIL at that moment. A
-descriptor posted later is therefore always read again after its doorbell,
-so descriptor stores ordered before the MMIO TAIL write are visible to that
-read through the coherent DMA port. Disabling the direction or RESET drops
-the cache; a BASE or SIZE write also zeroes HEAD and TAIL.
+`nic_desc_fetch` 在 HEAD 之前运行预取光标。当光标位于 TAIL 下方时，它会将包含光标描述符的缓存行读取到两行缓存中。在数据被传递给 DMA 前端时，会确定可以使用哪一行中的哪些描述符，而不会在数据返回时确定：此时会使用当前行的描述符，如果当前行在 TAIL 之下，则也会使用下一行的描述符。因此，稍后发布的描述符在读取时总会再次被读取，所以，在 MMIO TAIL 写入之前有序存储的描述符可以通过连贯的 DMA 端口被读取。禁用方向或复位功能会清除缓存，进行 BASE 或 SIZE 写入时，也会使 HEAD 和 TAIL 变为零。
 
-`nic_rx_engine` admits a frame only when an eligible descriptor is cached; an
-empty ring holds the frame in the FIFO. It applies the filter to the first
-beat: PROMISC, a group address, or the station address. A rejected frame is
-consumed without a descriptor. An accepted frame goes through
-`nic_byte_pack`. Every byte of a frame moves by the same amount (the buffer
-address modulo 8), so the packer rotates each 8-byte beat once and places it
-in a two-line window, and each time the window's lower line is complete it
-issues one line write with the strobes it collected. Bytes beyond the buffer
-length are dropped, and the status carries TRUNC with the full received
-length. A buffer of length 0 or not wholly inside cached DDR consumes the
-frame and completes with DONE|ERR.
+`nic_rx_engine` 只有在有合适的描述符被缓存时才会接受传输拍，空的环则会将传输拍保存在 FIFO 中。它会将过滤器应用于第一个传输拍：PROMISC、组地址或电台地址。被拒绝的传输拍会直接被丢弃，无需描述符。被接受的传输拍则会进入 `nic_byte_pack`。每一帧的每一个字节都以相同的量进行传输（即缓冲区地址除以 8 的余数），因此打包器每传输 8 个字节时旋转一次传输拍，并将它放置在一个两行的窗口中。每当窗口的下行完成时，就会发送一行数据，同时发送其收集到的传输拍。超出缓冲区长度的字节将被丢弃，状态将标记为“TRUNC”，并附带完整的接收长度。如果缓冲区长度为 0，或者并未完全存储在缓存的 DDR 中，则会导致帧丢失，并触发“DONE|ERR”状态。
 
-The status write is issued only after every data write of the frame has been
-acknowledged, and each direction has one status write in flight at a time.
-DONE becomes visible in ring order, including across status retries. After
-a clean DONE, a reader that then reads the buffer sees the received data.
+状态写入仅在每帧的数据写入被确认后才会进行，并且每个方向一次只能有一个状态写入在 진행中。DONE 的状态会在环形顺序中变得可见，包括通过状态重试过程。在 DONE 操作完成后，读取器会看到接收到的数据。
 
-`nic_tx_engine` checks the descriptor length, FIRST flag and cached DDR
-aperture. It reads each valid buffer in address order, with up to four lines
-in flight or in the reorder buffer. `nic_byte_unpack` turns the lines into
-beats. On a successful read the engine issues status once the last beat
-enters the merge stage. DONE tells software it can reuse the buffer.
-An invalid descriptor received with no frame open completes with
-DONE|ERR and sends nothing.
+`nic_tx_engine` 检查描述符长度、FIRST 标志以及缓存的 DDR 地址窗口。它按地址顺序读取每个有效的缓存行，最多可同时处理四行缓存行或重排序缓冲区中的缓存行。`nic_byte_unpack` 将缓存行转换为传输拍。在成功读取后，引擎会在最后一个传输拍进入合并阶段时发出状态信号。 “DONE”信号告诉软件可以重新使用该缓冲区。如果接收到无效的描述符且没有帧处于开放状态，则会以“DONE|ERR”状态结束操作，并且不会发送任何数据。
 
-**Segments and abandoned frames.** A frame may span several descriptors (FIRST on the first,
-LAST on the last). The first takes at most 9216 bytes unless a parameter descriptor precedes
-it; every later segment takes the full 16-bit length, up to 65535 bytes, and the frame total
-is bounded by the MAC's maximum frame (an oversize frame is dropped and counted) or by the
-segmentation stage. ABI_CTRL bit 6 reads one when the hardware has these limits and the abort below; the
-Linux driver then stops splitting segments at 9216 bytes. If a descriptor inside an open
-frame is rejected (length 0 or out of range, buffer outside DDR, duplicate FIRST), the engine
-honors any outstanding FIFO offer and discards the remaining buffered bytes. If the FIFO
-then holds an unfinished frame, the engine sends a separate one-byte final beat with the
-abort flag (`tuser` at the MAC). The MAC drops that frame and counts it in TX_MAC_DROP.
-The rejected descriptor completes with DONE|ERR|ABORT (counted in TX_ABORTED).
-The segments before it keep their clean DONE; the remaining segments of the frame arrive with
-no frame open and complete with DONE|ERR.
+**分段与废弃的帧。** 一个帧可能包含多个描述符（第一个描述符为 FIRST，最后一个描述符为 LAST）。第一个段最多占用 9216 字节，除非前面有参数描述符，之后的每个段都占用完整的 16 位长度，最多可达 65535 字节。整个帧的总大小受限于 MAC 的最大帧大小（过大的帧将被丢弃并计入总数），或者受限于分段阶段的能力。当硬件存在这些限制并且需要中止时，ABI_CTRL 位的第 6 位会被置为 1，此时 Linux 驱动程序会停止在 9216 字节处分割段。如果开放帧内的描述符被拒绝（长度为零或超出范围，缓冲区位于 DDR 之外，或包含重复的 FIRST），引擎会处理任何未完成的 FIFO 请求，并丢弃剩余的缓冲字节。如果 FIFO 中仍然保留着未完成的传输拍，那么引擎会发送一个单独的一字节最终传输拍，同时设置 abort 标志（MAC 中的 `tuser`）。MAC 会丢弃该帧，并将其记录在 TX_MAC_DROP 中。被拒绝的描述符会附带“DONE|ERR|ABORT”标识（在 TX_ABORTED 阶段进行计数）。它之前的各个段都保持完整的状态，已处理完毕，而帧的剩余部分则没有打开，且包含“DONE|ERR”错误信息。
 
-**TX stream handshake.** The MAC wrapper accepts a beat on a core clock edge with both
-VALID and READY high. After an edge with VALID high and READY low, the engine holds
-VALID, all 64 data bits, the last/byte-count code, checksum request and abort flag
-unchanged through the accepting edge. This includes stalled first, middle, final,
-and abort beats. Descriptor rejection, data read errors and the software reset
-drain preserve an outstanding offer. Core reset or loss of TX-domain readiness
-cancels the offer.
+**TX 流握手。** 该 MAC 封装器在时钟边沿上接受传输拍，且 VALID 和 READY 位都为高电平。在 VALID 位为高电平、READY 位为低电平的边沿之后，引擎保持 VALID 位、所有 64 位数据位、最后/字节计数码、校验和请求以及中止标志不变，直到下一个边沿。这包括停顿后的传输拍、中间传输拍、最终传输拍以及传输拍中断。描述符拒绝、数据读取错误以及软件复位会导致现有传输拍被取消。内核复位或 TX 域状态的丧失也会使现有传输拍失效。
 
-The TX FIFO stores 68 bits per beat: data and the four-bit beat code. A 32-entry
-side FIFO holds one checksum request per frame. A first beat is accepted only
-when both FIFOs have room, and leaves only with its checksum entry. Ordinary
-non-final beats contain eight bytes (code `0111`); final codes are `1000` through
-`1111`. The reserved code `0000` carries an abort and decodes as a one-byte final
-beat with the abort flag set. The checksum request is consumed at frame start.
+TX FIFO 存储每传输拍 68 位数据以及 4 位传输拍代码。一个 32 个元素的侧边 FIFO 每帧存储一个校验和请求。只有当两个 FIFO 都有空间时，才会接受第一个传输拍，并且该传输拍只会保留其校验和条目。普通的非最终传输拍包含八个字节（代码 `0111`），最终代码为 `1000` 至 `1111`。预留代码 `0000` 表示中止信号，并解码为一个字节的最终传输拍，同时设置中止标志。校验和请求在帧开始时被处理。
 
-Packet data requests carry AxCACHE `0011`. Descriptor and status requests
-carry `1111`. The coherent home steers packet data misses to way 0. A new
-hit pinning way 0 in the same set lets a retry use normal replacement.
-Descriptor and status misses may use any unpinned way. All requests
-probe private caches and can hit in any L2 way.
+数据包请求携带 AxCACHE `0011`。描述符和状态请求携带 `1111`。一致的归属节点将数据包未命中情况导向路径 0。将新的命中情况固定在同一集合中路径 0，使得重试操作可以使用正常的替换方式。描述符和状态未命中情况则可以使用任何未固定的路径。所有请求都会探测缓存，并且可以以任何二级缓存方式命中。
 
-`nic_dma_front` puts both engines on the one DMA port. It owes one response
-for every request it accepts from an engine.
+`nic_dma_front` 将两台引擎都配置在同一个 DMA 端口上。它对于每台引擎发出的请求都需要做出相应的响应。
 
-- It has eight entries, and the port id is the entry index, so every
-  accepted request has a place for its response. Each engine may hold at most
-  six, so the other always finds one.
-- It presents a request only while no entry of the other kind (a read
-  against a write, or a write against a read) holds its line. The AXI4
-  master carries reads and writes on separate channels, which AXI does not
-  order against each other, so a read and a write of one line keep the order
-  in which the front end issued them. Once a request has been held this
-  way for `HOLD_LIMIT` (64) cycles in all, the other engine hands over no
-  new requests until it has gone, so a stream of requests to its line
-  cannot hold it forever.
-- It presents RX before TX, but a TX request that has watched
-  `STARVATION_LIMIT` (8) RX grants goes first.
-- After a refusal, an eligible peer normally gets the next turn. Each
-  group of eight grants to that peer while both engines are eligible
-  gives the priority request a run of consecutive offers. The first run
-  suppresses seven handoffs. If all those offers are refused, the next
-  run grows by half, rounded up. The runs suppress 7, 11, 17, 26, 39, 59
-  and then 64 handoffs. Only a priority grant, an uncontested grant,
-  stop or reset clears this history. `HOLD_LIMIT` also caps retry growth
-  and must be at least 8 so the first run can grow with the default
-  `STARVATION_LIMIT`.
-- With these defaults, the bound requires the port to accept whatever
-  request is offered on at least one cycle in every `G` consecutive
-  cycles, `1 <= G <= 64`. A request that stays eligible
-  (buffered, free entry, no same-line veto, no stop or reset) fires
-  within `57G` cycles of having priority. At most seven groups of eight
-  peer grants precede a run that covers the next ready opportunity.
-  From first eligibility, TX may wait for eight RX grants to gain
-  priority, giving a bound of `65G` cycles. RX may wait for one grant
-  to an already aged TX, giving a bound of `58G` cycles.
-- If the priority line stays locked, its peer has no service bound.
-  The peer still gets turns, but every ready cycle can coincide with
-  an offer of the locked line. With ready every second or fourth cycle,
-  the peer received zero or one grant in 2,000 cycles. With the port
-  accepting unlocked requests every cycle, the peer received about
-  8–12 grants per 100 cycles once retries reached the cap. Under the
-  same lock, fixing each run at seven suppressed handoffs allowed
-  24–27 grants per 100 cycles.
-- It refuses an address outside cached DDR with an error response instead of
-  a port request.
-- During the RESET drain it answers its registered requests with error
-  responses instead of issuing them, and waits for the fired ones.
-- It relies on the port answering only ids it was given; simulation asserts
-  this rather than the hardware filtering responses.
+- 它包含八个条目，端口编号就是这些条目的索引号，因此每个被接受的请求都有一个对应的响应位置。每个引擎最多可以存储六个这样的条目，所以其他引擎总能找到一个空闲的位置来存放响应。
+- 它仅在没有其他类型的请求（即读操作针对写操作，或写操作针对读操作）占用其资源时才会处理该请求。 AXI4 主设备通过独立的通道进行读写操作，AXI 不会对这两种操作进行排序。因此，对某一行的读写操作会保持前端发起操作的顺序。一旦请求以这种方式被保留总共 `HOLD_LIMIT` 个 64 个周期，另一个引擎在不再处理该请求之前不会提交新的请求。因此，向其线路传输的请求流无法永远保持这种状态。
+- 它先呈现接收请求，然后再处理发送请求。但是，那些已经获得了 `STARVATION_LIMIT`（8 次）接收许可的发送请求会优先处理。
+- 在拒绝之后，符合条件的对手通常会获得下一个机会。当两组各八名对手都符合条件时，优先级请求会获得连续一轮的提议机会。第一轮提议会淘汰七次传递机会。如果所有这些请求都被拒绝，那么下一次的尝试次数将增加一半，取整后继续尝试。这些尝试会抑制 7 次、11 次、17 次、26 次、39 次、59 次以及 64 次的中断。只有优先级的授予、无竞争的授予、停止或复位才能清除这段历史记录。 `HOLD_LIMIT` 也限制了重试次数的增长，并且必须至少为 8，这样第一次运行时就可以按照默认的 `STARVATION_LIMIT` 来增长。
+- 在这些默认设置下，复位要求端口在每 `G` 个连续周期中，至少有一次接受所提供的任何请求。`1 <= G <= 64` 个周期内，只要请求仍然有效（已缓冲、可进入、没有同线路否决、没有停止或复位），该请求就会在 `57G` 个周期内触发优先级。在下一个合适的机会到来之前，最多会有七组、每组八次的 Peer 授予。从首次资格开始，TX 可能需要等待八次 RX 的授予才能获得优先权，这相当于 `65G` 个周期。而 RX 则可能需要等待一次授予，才能给已经处于老化状态的 TX 提供优先权，这相当于 `58G` 个周期。
+- 如果优先级线保持锁定状态，其对应的设备将没有服务绑定。该设备仍然会获得轮转机会，但每个“就绪周期”都可能遇到锁定线的请求。每两秒或四秒有一次“就绪”机会，该设备在 2000 个周期中接收到的许可次数为零或一次。由于端口每周期都接受未锁定的请求，因此当重试次数达到上限时，每个对等节点每 100 个周期大约能获得 8 到 12 个授权。在相同的锁定状态下，如果每次运行都减少 7 次手送操作，那么每 100 个周期可以获得 24 到 27 个授权。
+- 它拒绝了一个位于缓存的 DDR 之外的地址，而是返回了错误响应，而不是端口请求。
+- 在复位过程中，它会以错误响应来回应已经寄存的请求，而不是立即执行这些请求，而是等待那些已经被执行的请求完成。
+- 它依赖于端口仅响应所接收到的 ID，仿真则强调这一点，而不是由硬件来过滤响应。
 
-### DMA error responses
+<a id="dma-error-responses"></a>
 
-Outside the RESET drain, SLVERR and DECERR set IRQ_STATUS.DESC_ERR and
-increment RX_DESC_ERR or TX_DESC_ERR (`ethtool -S` names `rx_desc_err` and
-`tx_desc_err`). Each failed descriptor fetch or status write counts once
-per attempt. Buffer errors count once per descriptor, on the first failed
-data response. A failed buffer read followed by a failed status write thus
-counts twice, even before the status retry succeeds. A malformed descriptor
-that completes with ERR and no ABORT also counts once. ABORT completions
-have separate counters.
+### DMA 错误响应
 
-- **Descriptor read.** The engine discards the response data and keeps the
-  prefetch cursor at the first descriptor of the failed request. It retries
-  while enabled, sampling eligibility again on each request. Software need
-  not repost the slot. A disable invalidates the cache as usual.
-- **Status write.** HEAD advances when the engine takes a descriptor. It
-  may already point past the next descriptor when the write fails.
-  Retrying leaves HEAD unchanged. The engine repeats only the saved write with
-  its original flags, byte strobes and any RX checksum. It never repeats
-  the frame transfer. Later status writes wait until this one succeeds,
-  including at ring wrap. Only success generates a completion and counts
-  toward the moderated RX or TX interrupt. Software reclaims slots by DONE.
-  This assumes a rejected status write leaves the descriptor unchanged.
-  If a memory target published DONE and then reported failure, a retry
-  could overwrite a slot that software had already reused.
-- **TX buffer read.** Failed data never enters the reorder buffer. TX stops
-  issuing reads for the descriptor, drains outstanding reads and completes
-  with DONE|ERR. It discards unsent data and closes any partial FIFO frame
-  with the abort beat described above, so the MAC drops that frame. The
-  descriptor's ABORT bit stays clear for a read error. Already transmitted
-  segments of a segmented frame cannot be recalled.
-- **RX buffer write.** RX waits for outstanding writes and reports DONE|ERR
-  with SUM_VALID clear. Software must discard the buffer.
+在复位引脚之外，SLVERR 和 DECERR 会设置 IRQ_STATUS.DESC_ERR，并递增 RX_DESC_ERR 或 TX_DESC_ERR（`ethtool -S` 被命名为 `rx_desc_err` 和 `tx_desc_err`）。每次取指失败或状态写入都会计一次。对于缓冲区错误，只有在第一次数据响应失败时才会计一次。一次失败的缓冲器读取，随后又发生了失败的状态写入，这种情况会被计为两次，即使状态重试成功之前也是如此。一个以 ERR 结束且没有发生 ABORT 的畸形描述符也会被计为一次。发生 ABORT 的情况则有单独的计算器。
 
-A status retry keeps the direction busy even if software clears its enable.
-If a ring access keeps failing, CTRL.RESET stops retries, drains accepted
-requests and clears the rings, interrupts and counters. Read diagnostics
-before resetting and reprogram the rings afterward. Withdrawals during the
-drain produce neither retries nor error events.
+- **描述符读取。** 该引擎丢弃响应数据，并将预取光标保留在失败请求的第一个描述符处。在启用状态下，它会继续重试，并在每次请求时重新评估可行性。软件无需重新发布该插槽。禁用状态下，缓存会像往常一样失效。
+- **状态写入。** 当引擎获取描述符时，HEAD 会向前推进。在写入失败的情况下，HEAD 可能已经指向下一个描述符。重试操作会使 HEAD 保持不变。引擎只会重复保存的写入操作，包括原始的标志、字节突发以及任何 RX 校验和。引擎不会重复帧传输过程。后续的写入操作会等待当前写入操作成功完成，甚至在环交换完成后也是如此。只有成功的情况下才会产生完成信号，并计入调节后的接收或发送中断计数。软件通过“DONE”状态来回收插槽。这里假设被拒绝的写入操作不会使描述符发生任何变化。如果某个内存目标发布了“DONE”信号，然后又报告了故障，那么重试操作可能会覆盖软件已经重新使用的某个插槽。
+- **TX 缓冲区读取。** 失败的数据永远不会进入重排序缓冲区。发送方停止对描述符的读取操作，释放未完成的读取操作，并返回 DONE|ERR 状态。它会丢弃未发送的数据，并关闭任何部分填充的 FIFO 帧，如上所述的传输拍，因此 MAC 会丢弃该帧。描述符的 ABORT 位在读取错误时保持清晰状态。已经传输的分段帧中的部分内容无法被恢复。
+- **RX 缓冲区写入。** 接收端等待未完成的写入操作，并报告“DONE”或“ERR”状态，同时使 SUM_VALID 字段清空。软件必须丢弃该缓冲区中的数据。
 
-### MAC reset during a frame
+即使软件清除了复位状态，复位操作仍会占用资源。如果环形访问持续失败，CTRL.RESET 会停止重试操作，释放已接受的请求，并清除环形结构、中断和计数器。在复位之前，请先读取诊断信息，之后重新编程环形结构。在排水过程中进行的撤回操作不会产生重试或错误事件。
 
-A MAC-domain reset outside a NIC RESET (a lost clock or a transceiver reset)
-abandons the frame in progress; the engines see it as the `i_abort` level.
-RX writes no more bytes and completes the descriptor with DONE|ERR|ABORT once
-its outstanding writes are acknowledged; a frame whose last beat has already
-arrived completes normally, since it needs nothing more from the MAC.
+### 在帧传输过程中进行 MAC 复位
 
-If the TX domain loses READY while the engine is still feeding the merge
-stage, the engine stops sending beats, drains outstanding reads and reports
-DONE|ERR|ABORT. After the last transfer into the merge stage, losing domain
-readiness can discard a stalled final MAC beat while the pending status
-still reports a clean DONE. Both directions resume at a frame boundary when
-the reset ends. The RESET drain (`i_stop`) abandons the frame without a
-completion. The reset controller waits for DMA responses, then core reset
-cancels any remaining stalled TX offer.
+在网卡外部的 MAC 域复位（时钟丢失或收发器复位）会放弃正在进行的帧，相关设备将其视为 `i_abort` 级别。传输拍结束后，RX 不再写入字节，并在其未完成的传输拍被确认后，以 DONE|ERR|ABORT 完成描述符的传输，如果最后一传输拍已经到达，则传输会正常完成，因为 MAC 不再需要任何数据。
 
-## Buffer chaining and integrity offload
+如果 TX 域在引擎仍在向合并阶段传输数据时失去 READY 信号，引擎将停止传送数据拍，释放未完成的读取操作，并报告 DONE|ERR|ABORT。在最后一次传输进入合并阶段之后，如果失去域准备状态，可能会导致一个停顿的最终 MAC 传输拍被丢弃，而待处理状态仍然显示“干净”的 DONE 状态。当复位结束时，两个方向会在帧边界处恢复。复位操作（`i_stop`）会放弃该帧，而不会完成传输。复位控制器等待 DMA 响应，然后内核复位会取消所有仍在停顿中的 TX 请求。
 
-These are the NIC's hardware offloads for Linux (`ethtool -k`: `tx-scatter-gather`,
-`tx-checksum-ip-generic`, `rx-checksumming`, `tcp-segmentation-offload`).
+## 缓冲区链和完整性卸载
 
-**Transmit buffer chaining.** A frame is a chain of descriptors, the first with FIRST and the
-last with LAST, each pointing at a byte range of any alignment. `nic_byte_unpack` turns each
-range into beats and `nic_tx_beat_merge` joins the segments so a beat carries 8 bytes
-across a segment boundary. Each descriptor gets its own status write.
+这些是 Linux 系统的 NIC 硬件卸载功能（`ethtool -k`：`tx-scatter-gather`、`tx-checksum-ip-generic`、`rx-checksumming`、`tcp-segmentation-offload`）。
 
-**Transmit frame check / checksum.** The first descriptor's length word carries a request in the bits
-above LAST: `[24:18]` is the checksum start / 2 and `[31:25]` is the offset / 2 (zero offset
-means no request). This is Linux `CHECKSUM_PARTIAL`: the MAC sums the frame from start to
-its end and stores the result at start + offset, where the field holds the pseudo-header sum
-and is part of the sum (an all-zero result is stored as `0xFFFF`). The MAC's transmit
-frame RAMs hold the whole frame before sending (store and forward), so the sum is written
-ahead of the first byte on the wire, the frame CRC covers it, and nothing needs
-the frame's length in advance. A request is ignored when the start or offset is odd or the
-field lies beyond the frame.
+**传输缓冲区链接。**：一个帧是由一系列描述符组成的链，第一个描述符标记为 FIRST，最后一个描述符标记为 LAST，每个描述符都指向一个字节范围，该字节范围可以处于任何对齐方式下。`nic_byte_unpack` 将每个字节范围转换为传输拍，`nic_tx_beat_merge` 则将这些段连接在一起，使得一个传输拍能够在段边界之间传输 8 个字节。每个描述符都有自己独立的写入状态。
 
-**Hardware frame segmentation.** A parameter descriptor ahead of a frame's chain makes the frame
-a segmented frame. The parameter descriptor has length 0, neither FIRST nor LAST, and bit 18 (PARAM) set; it
-carries no buffer. Word 0 `[13:0]` is the max segment size and `[31:16]` the payload length (the frame
-minus its headers, at most 65535). Its length word holds, above bit 18, `[25:19]` the L4
-offset / 2, `[29:26]` the transport header length / 4, `[30]` set for IPv6 and `[31]` set when a
-VLAN tag precedes the IP header (in the extended layout these are word 2 and word 0 is the
-low half of the address field). The parameter descriptor completes like any descriptor, with DONE and no
-error. The next FIRST consumes the parameters even if the engine rejects that
-descriptor. If TX loses READY between PARAM and FIRST, HEAD already points
-past PARAM, so the engine retains the parameters for that FIRST when software
-re-enables TX. A later frame needs its own PARAM to request segmentation.
+**传输帧校验/校验和。** 第一个描述符的长度字在 LAST 位以上的位中携带请求信息：`[24:18]` 表示校验和起始位置/2，`[31:25]` 表示偏移量/2（零偏移表示没有请求）。这是 Linux `CHECKSUM_PARTIAL`：存储从帧开始到结束的 MAC 地址，并将结果存储在起始地址加上偏移量处。其中，该字段保存了伪头信息的汇总结果，同时也是汇总结果的一部分（全零的结果被存储为 `0xFFFF`）。 MAC 的传输帧 RAM 在发送之前会先存储整个帧（存储并转发），因此数据会在第一字节之前被写入线路中，帧的 CRC 校验也会覆盖这些数据，因此无需提前知道帧的长度。当起始点或偏移量为奇数，或者该字段位于帧的边界之外时，该请求将被忽略。
 
-`nic_tx_segment` cuts that frame, which arrives as one stream of headers then payload, into
-segments of at most MSS payload bytes. Each gets a copy of the headers with Linux's
-per-segment changes: IPv4 total length, identification (+1 a segment) and header checksum,
-or IPv6 payload length; the TCP sequence number (plus the payload sent so far), FIN and PSH
-only on the last segment, CWR only on the first, and the checksum field set to the
-pseudo-header sum plus the segment's TCP length. The software must write that field as
-the pseudo-header sum without the length. The MAC's checksum
-insertion, requested for every segment, then completes the TCP checksum over the segment.
-The stage requires nonzero MSS and declared payload, at most 160 bytes of headers
-and at least 20 bytes of TCP header. The IP header begins at byte 14, or 18 with
-VLAN. For IPv4 the version must be 4 and the L4 offset must match the end of the
-header given by IHL (20 to 60 bytes in four-byte steps). For IPv6 the L4 offset
-must allow at least 40 bytes for the IP header. Software must supply the correct
-VLAN and IP type, TCP header length and any IPv6 extension header lengths.
+**硬件框架分割。** 在帧链之前的参数描述符使得该帧成为一个分段帧。该参数描述符的长度为 0，既不属于 FIRST 也不属于 LAST，且第 18 位（PARAM）被设置，它不携带任何缓冲区。 Word 0 `[13:0]` 表示最大段大小，而 `[31:16]` 表示有效载荷长度（即帧本身减去头部后的长度，最多为 65535）。其标签字段的长度，在第 18 位以上，包含 `[25:19]` 表示 L4 偏移量/2，`[29:26]` 表示传输头部长度/4，`[30]` 用于 IPv6，而 `[31]` 则用于当 IP 头部前带有 VLAN 标签时设置（在扩展布局中，这些分别对应于第 2 个标签和第 0 个标签，其中第 0 个标签是地址字段的低半部分）。参数描述符的完成过程与其他描述符相同，会返回 DONE 状态，且不会产生错误。即使引擎拒绝了该描述符，下一个 FIRST 仍然会处理这些参数。如果 TX 在 PARAM 和 FIRST 之间丢失 READY 信号，那么 HEAD 已经指向 PARAM 之后的位置。因此，当软件重新启用 TX 时，引擎会保留该 FIRST 对应的参数。后续的帧需要自己的 PARAM 来请求分段操作。
 
-The stage drops frames that fail these checks or end before the declared headers.
-If the payload differs from the declared length, the stage pads it with zeros or discards the excess.
-Either raises DESC_ERR. A clean DONE releases the descriptor's buffer and
-can precede transmission of the last segment. The segments leave in order.
+`nic_tx_segment` 将那个帧切割成多个片段，每个片段的负载大小最多为 MSS 个负载字节。这些片段以头部流和负载流的形式出现。每个节点都会获得一份包含 Linux 对各个段所做的修改的头部信息：IPv4 地址的总长度、标识字段（每个段增加 1 位）以及头部校验和，对于 IPv6 地址，则是净荷长度，TCP 序列号（加上迄今为止发送到的净荷），FIN 和 PSH 字段仅出现在最后一个段中，CWR 字段仅出现在第一个段中，校验和字段则设置为伪头部之和加上该段的 TCP 长度。该软件必须将该字段作为伪头部数据写入，而不包含长度信息。随后，对于每个段，都会插入 MAC 校验和，从而完成对段的 TCP 校验和的计算。该阶段需要非零的 MSS 值和声明的数据载荷，头部最多为 160 字节，TCP 头部至少需 20 字节。IP 头部从第 14 字节开始，或者如果包含 VLAN 信息，则从第 18 字节开始。对于 IPv4，版本号必须为 4，L4 偏移量必须与头部长度（以 4 字节为单位，范围从 20 到 60 字节）所指示的头部末尾相匹配。对于 IPv6，L4 偏移必须至少提供 40 字节的 IP 头部空间。软件必须提供正确的 VLAN 和 IP 类型、TCP 头部长度以及任何 IPv6 扩展头部长度。
 
-**Receive integrity assist / checksum.** With ABI_CTRL bit 2 set, each RX
-status write carries descriptor words 2 and 3 together, including the
-ones-complement sum from byte offset 14 to the end of the frame. It sets
-status bit 20 (`SUM_VALID`) for a frame of at least 14 bytes without an
-error, bad descriptor, abort or truncation. A 14-byte frame has a valid sum
-of zero. For Linux `CHECKSUM_COMPLETE` the kernel adds the pseudo-header
-and checks for zero, so it works for
-IPv4, IPv6 and any L4 protocol, VLAN tags and short-frame padding included. The checksum is
-the bytes in the order they sit in memory, so a little-endian CPU reads the kernel's folded
-sum: in word 3 `[15:0]` in the legacy layout, in word 2 `[31:16]` (the buffer length stays in
-`[15:0]`) in the extended layout. With bit 2 clear the status write is the 4-byte word of ABI
-version 1.
+如果帧未能通过这些检查，或者在声明的首行结束之前就终止了，那么该阶段就会丢弃这些帧。如果有效载荷的长度与声明的长度不同，该阶段会用零填充该部分，或者丢弃多余的内容。这种情况下，会触发 DESC_ERR 信号。一个干净的“DONE”信号会释放描述符的缓冲区，并且可以先于最后一个分段的传输。这些分段会按顺序离开。
 
-## Registers
+**接收完整性辅助/校验和。** 当 ABI_CTRL 的第 2 位被设置时，每次 RX 状态写入都会同时携带描述符的第 2 和第 3 个字，包括从字节偏移量 14 到帧末尾的按位补码求和结果。这会使状态位 20（`SUM_VALID`）被设置，适用于至少包含 14 个字节且不存在错误、错误描述符、中断或截断情况的帧。一个 14 字节的帧，其有效和为零。在 Linux 系统中，`CHECKSUM_COMPLETE` 标签内核会添加伪头部，并检查该和是否为零，因此该机制适用于 IPv4、IPv6 以及任何 L4 协议，包括 VLAN 标签和短帧填充。校验和是按照内存中存储的顺序排列的字节，因此小端格式的 CPU 会读取内核的折叠求和值：在旧布局中，第 3 个字位为 `[15:0]`，在扩展布局中，第 2 个字位为 `[31:16]`（缓冲区长度则保留在 `[15:0]` 位）。当第 2 位被清除时，状态写入操作就是 ABI 版本 1 中的 4 字节字。
 
-`nic_csr` implements the map in `nic_pkg.sv`, which `sw/lib/include/nic.h`
-mirrors. Offsets are bytes within the 4 KiB window, and registers are 32
-bits:
+<a id="registers"></a>
 
-| Offset | Register | Contents |
+## 寄存器
+
+`nic_csr` 实现了 `nic_pkg.sv` 所示的映射，`sw/lib/include/nic.h` 也采用相同映射。偏移量以字节为单位，相对于 4 KiB 窗口的起始地址，寄存器宽 32 位。
+
+| 偏移量 | 寄存器 | 内容 |
 | --- | --- | --- |
-| `0x000` | ID | `0x4E49_4301`: "NIC", ABI version 1 |
-| `0x004` | CTRL | 0 RX_EN, 1 TX_EN, 2 PROMISC, 8 RESET (reads back as RESET_BUSY) |
+| `0x000` | ID | `0x4E49_4301`: "NIC", ABI 版本 1 |
+| `0x004` | CTRL | 0 RX_EN, 1 TX_EN, 2 PROMISC, 8 复位 (读回为 RESET_BUSY) |
 | `0x008` | STATUS | 0 RX_IDLE, 1 TX_IDLE, 2 RESET_BUSY, 3 RX_FIFO_EMPTY, 4 RX_READY, 5 TX_READY, 6 RX_CONFIG_ERR, 7 TX_CONFIG_ERR |
-| `0x00C`, `0x010` | MAC_LO, MAC_HI | Station address: bytes 0 to 3 in MAC_LO (byte 0 in `[7:0]`), bytes 4 and 5 in MAC_HI `[15:0]` |
-| `0x014` | RX_FIFO_LIMIT | RX ingress FIFO cap in 8-byte words. The writer stops two words below the cap. Resets to 512 (or the built depth, if smaller). A write is clamped to 8 through the built depth and a CSR read confirms the clamped programmed value immediately. The FIFO applies the cap one RX clock edge after mailbox delivery. Writable only while RX is disabled and idle, like RX_SIZE. A busy mailbox defers delivery of the latest configuration to the MAC, and an RX enable is refused until the crossings complete |
-| `0x018` | RX_FIFO_DEPTH | Read-only: the built depth of the RX ingress FIFO in words (8192 in the SoC) |
-| `0x01C` | PAUSE_CTRL | 0 honour received PAUSE frames (the transmitter stops for the pause time), 1 send pause and release frames from the RX FIFO occupancy. Writable only while RX is disabled and idle, like RX_FIFO_LIMIT (the same mailbox carries them); reset 0. ABI_CTRL bit 5 reads one when the register exists |
-| `0x020`–`0x02C` | RX_BASE, RX_SIZE, RX_TAIL, RX_HEAD | RX ring: base address, log2 of the entry count, producer index, consumer index (read-only) |
-| `0x030`–`0x03C` | TX_BASE, TX_SIZE, TX_TAIL, TX_HEAD | TX ring, same layout |
-| `0x040`–`0x058` | IRQ_STATUS, IRQ_MASK, RX_COALESCE, TX_COALESCE, TICK, IRQ_MASK_SET, IRQ_MASK_CLR | See [Interrupts](#interrupts) |
-| `0x060` | LINK | 0 RX_LOCKED, 1 RX_HIGH_BER, 2 RX_LOCAL_FAULT, 3 RX_REMOTE_FAULT, 4 TX_LINK_READY, 5 RX_SIGNAL_OK, 6 TX_CLK_OK, 7 RX_CLK_OK, 8 CARRIER (both clocks OK, both domains READY, RX locked with no high BER or fault, and TX link ready) |
+| `0x00C`, `0x010` | MAC_LO, MAC_HI | 站点地址：MAC_LO 中的第 0 至 3 字节（`[7:0]` 中的第 0 字节），MAC_HI 和 `[15:0]` 中的第 4 和第 5 字节 |
+| `0x014` | RX_FIFO_LIMIT | RX 入口 FIFO 的容量以 8 字节为单位存储。写入操作会在容量以下两个字节处停止。复位后，该容量将变为 512 字节（或者内置深度，如果内置深度更小的话）。写入操作会被限制在 8 字节以内，而 CSR 读取操作会立即确认被限制的编程值。 FIFO 在邮箱传输后的下一个时钟边沿应用上限值。仅在 RX 被禁用且处于空闲状态时方可写入，例如 RX_SIZE。当邮箱处于繁忙状态时，最新的配置将延迟传输给 MAC，并且在交叉完成之前将拒绝 RX 的启用请求。 |
+| `0x018` | RX_FIFO_DEPTH | 只读：RX 入站 FIFO 的构建深度，以字为单位（SoC 中为 8192） |
+| `0x01C` | PAUSE_CTRL | 0 表示接收 PAUSE 帧（发射器在暂停时间内停止），1 表示发送暂停帧并从 RX FIFO 中释放帧。仅在 RX 禁用且空闲时可写入，类似于 RX_FIFO_LIMIT（相同的邮箱会存储这些帧），复位后值为 0。ABI_CTRL 位第 5 位，当寄存器存在时，该位会被置为 1。 |
+| `0x020`–`0x02C` | RX_BASE, RX_SIZE, RX_TAIL, RX_HEAD | RX 环：基础地址，条目数量的 log2 次方，生产者索引，消费者索引（只读） |
+| `0x030`–`0x03C` | TX_BASE, TX_SIZE, TX_TAIL, TX_HEAD | TX 环，相同的布局 |
+| `0x040`–`0x058` | IRQ_STATUS, IRQ_MASK, RX_COALESCE, TX_COALESCE, TICK, IRQ_MASK_SET, IRQ_MASK_CLR | 参见 [中断](#interrupts) |
+| `0x060` | LINK | 0 RX_LOCKED, 1 RX_HIGH_BER, 2 RX_LOCAL_FAULT, 3 RX_REMOTE_FAULT, 4 TX_LINK_READY, 5 RX_SIGNAL_OK, 6 TX_CLK_OK, 7 RX_CLK_OK, 8 载波（两个时钟正常，两个域均已准备就绪，接收端锁定且无高误码率或故障，发送端链接已准备就绪） |
 | `0x064` | PHY_CTRL | 0 MAC_LOOPBACK, 1 PHY_RESET, 2 PMA_LOOPBACK, 3 TX_DISABLE |
 | `0x068` | PHY_STATUS | 0 CLK_SHARED, 1 GT_RESET_DONE, 2 CDR_LOCK, 3 MODULE_PRESENT, 4 LOS |
-| `0x06C` | ABI_CTRL | R: bit 0 extended mode, bit 1 extended mode supported, bit 2 RX checksum enabled, bit 3 checksum offload supported, bit 4 packet segmentation supported, bit 5 pause supported, bit 6 long TX segments with descriptor chaining and frame abort supported; W: bits 0 and 2 change only while both directions are disabled and idle (bit 0 also clears the rings) |
-| `0x070`, `0x078` | RX_BASE64, TX_BASE64 | Aligned 64-bit ring bases; accept only one complete eight-byte store in extended mode while disabled and idle. Partial writes, unaligned values (nonzero bits `[4:0]`), and values with any bit set at or above `ADDR_WIDTH` are ignored as a whole |
-| `0x130`, `0x134`, `0x138` | PAUSE_HIGH_WATER, PAUSE_LOW_WATER, PAUSE_INTERVAL | Flow control high and low water thresholds in RX FIFO words (0 selects default relative to RX_FIFO_LIMIT) and pause duration. Same write rule as PAUSE_CTRL |
-| `0x080`–`0x127` | Counters | 64-bit counters in `nic_pkg` order: RX frames, bytes, filtered, truncated, descriptor errors, and aborts; TX descriptor completions (`tx_frames`), bytes, descriptor errors, and aborts; the MAC's RX overflow, bad frame, bad FCS, and PCS bad block, and TX drop and PCS bad block; GMII preamble discards and `rx_er` bursts (zero on 10GBASE-R); then PAUSE frames received, PAUSE frames counted at the stage before the transmit MAC, and TX MAC clock cycles spent paused |
-| `0x140`–`0x1B7` | Receive diagnostics | Counters 21 through 35, in the order below |
+| `0x06C` | ABI_CTRL | R：位 0 表示扩展模式，位 1 表示支持扩展模式，位 2 表示启用接收校验和，位 3 表示支持校验和卸载，位 4 表示支持数据包分割，位 5 表示支持暂停功能，位 6 表示支持长传输段、描述符链接以及帧中断功能，W：位 0 和位 2 仅在双向传输被禁用且系统处于空闲状态时发生变化（位 0 还会清除环形结构）。 |
+| `0x070`, `0x078` | RX_BASE64, TX_BASE64 | 对齐的 64 位环形存储结构，在禁用且处于空闲状态时，仅允许在扩展模式下进行一次完整的 8 字节存储操作。部分写入、未对齐的值（非零位为 `[4:0]`）以及任何位设置为 `ADDR_WIDTH` 或更高值的值均会被整体忽略。 |
+| `0x130`, `0x134`, `0x138` | PAUSE_HIGH_WATER, PAUSE_LOW_WATER, PAUSE_INTERVAL | 流量控制的高水位阈值和低水位阈值，以 RX FIFO 字为单位（0 表示相对于 RX_FIFO_LIMIT 的默认值），以及暂停持续时间。其写入规则与 PAUSE_CTRL 相同。 |
+| `0x080`–`0x127` | 计数器 | `nic_pkg` 序的 64 位计数器：接收帧数、字节数、过滤数、截断数、描述符错误数和中断次数，发送描述符完成次数（`tx_frames`）、字节数、描述符错误数和中断次数，MAC 的接收溢出、错误帧、错误 FCS 以及 PCS 错误块，以及发送中断和 PCS 错误块，GMII 前导码丢弃和 `rx_er` 突发（10GBASE-R 时为零）。然后接收 PAUSE 帧，在发送 MAC 之前的阶段统计 PAUSE 帧的数量，并计算 TX MAC 时钟周期中处于暂停状态的周期数 |
+| `0x140`–`0x1B7` | 接收诊断信息 | 计数器 21 至 35，按以下顺序 |
 
-| Index | Offset | `ethtool -S` name | Meaning |
+| 索引 | 偏移量 | `ethtool -S` 名称 | 含义 |
 | --- | --- | --- | --- |
-| 16 | `0x100` | `rx_gmii_preamble_drop` | Frames rejected while seeking the SFD, counted once on entering WAIT_END |
-| 17 | `0x108` | `rx_gmii_rx_er` | RX_ER bursts with RX_DV high while in DATA, after accepting the SFD |
-| 18 | `0x110` | `rx_pause_frames` | Received PAUSE frames |
-| 19 | `0x118` | `tx_pause_frames` | PAUSE requests, refreshes and releases, counted when the last beat enters the stage in front of the transmit MAC. A TX reset can discard a counted frame before the MAC accepts it |
-| 20 | `0x120` | `tx_paused_cycles` | TX MAC clock cycles spent paused |
-| 21 | `0x140` | `rx_gmii_er_preamble` | RX_ER bursts with RX_DV high while seeking the SFD in IDLE or PREAMBLE |
-| 22 | `0x148` | `rx_gmii_er_carrier_ext` | RX_ER bursts with RX_DV low, including carrier extension and false carrier |
-| 23 | `0x150` | `rx_gmii_short_ifg` | RX_DV rising edges after fewer than 12 idle byte times since its preceding fall; includes gaps shortened legitimately by the receive path |
-| 24 | `0x158` | `rx_gmii_preamble_er_accepted` | Delimiters accepted after tolerating one errored 0x55 preamble byte; zero in production strict mode |
-| 25 | `0x160` | `rx_mac_overflow_no_desc` | MAC overflows while the synchronized RX descriptor-starved indication is high |
-| 26 | `0x168` | `pcs_sync_loss` | Falling edges of PCS status bit 1 |
-| 27 | `0x170` | `pcs_rudi_c` | Rising edges of PCS status bit 2 |
-| 28 | `0x178` | `pcs_rudi_invalid` | Rising edges of PCS status bit 4 |
-| 29 | `0x180` | `pcs_rxdisperr` | RX clock cycles with PCS status bit 5 high |
-| 30 | `0x188` | `pcs_rxnotintable` | RX clock cycles with PCS status bit 6 high |
-| 31 | `0x190` | `phy_rx_err_last` | Most recent receive-error sample from PHY management |
-| 32 | `0x198` | `phy_rx_err_sum` | Sum of receive-error samples |
-| 33 | `0x1A0` | `phy_fcs_last` | Reserved, reads zero; DP83867 exposes no FCS error count |
-| 34 | `0x1A8` | `phy_fcs_sum` | Reserved, reads zero; DP83867 exposes no FCS error count |
-| 35 | `0x1B0` | `phy_polls` | Completed PHY management samples accepted by the NIC |
+| 16 | `0x100` | `rx_gmii_preamble_drop` | 在寻找 SFD 时拒绝的帧，进入 WAIT_END 时计一次 |
+| 17 | `0x108` | `rx_gmii_rx_er` | 在 DATA 状态下，接受 SFD 后，RX_ER 以 RX_DV 高电平状态爆发 |
+| 18 | `0x110` | `rx_pause_frames` | 已收到 PAUSE 帧 |
+| 19 | `0x118` | `tx_pause_frames` | 传输拍的请求、刷新和释放，在最后一个传输拍进入发送 MAC 之前进行计数。复位操作可以在发送 MAC 接受该帧之前，丢弃已计数的帧。 |
+| 20 | `0x120` | `tx_paused_cycles` | 处于暂停状态的 TX MAC 时钟周期数 |
+| 21 | `0x140` | `rx_gmii_er_preamble` | 在 IDLE 或 PREAMBLE 阶段寻找 SFD 时，RX_ER 以 RX_DV 高电平状态持续输出脉冲 |
+| 22 | `0x148` | `rx_gmii_er_carrier_ext` | RX_ER 以 RX_DV 的低电平状态爆发，包括载波扩展和虚假载波 |
+| 23 | `0x150` | `rx_gmii_short_ifg` | RX_DV 在自上次下降后，少于 12 个空闲字节时间后出现的上升沿，包括由接收路径合法缩短的间隔 |
+| 24 | `0x158` | `rx_gmii_preamble_er_accepted` | 在允许一个错误字节后接受的边界标记 0x55，在生产环境中严格模式下为零 |
+| 25 | `0x160` | `rx_mac_overflow_no_desc` | 在同步的 RX 描述符匮乏指示为高时，MAC 溢出 |
+| 26 | `0x168` | `pcs_sync_loss` | PCS 状态位 1 的下降边缘 |
+| 27 | `0x170` | `pcs_rudi_c` | PCS 状态位 2 的上升边缘 |
+| 28 | `0x178` | `pcs_rudi_invalid` | PCS 状态位 4 的上升边缘 |
+| 29 | `0x180` | `pcs_rxdisperr` | 具有 PCS 状态位 5 为高的时钟周期 |
+| 30 | `0x188` | `pcs_rxnotintable` | 具有 PCS 状态位 6 为高的时钟周期 |
+| 31 | `0x190` | `phy_rx_err_last` | 来自 PHY 管理的最近的接收错误样本 |
+| 32 | `0x198` | `phy_rx_err_sum` | 接收错误样本之和 |
+| 33 | `0x1A0` | `phy_fcs_last` | 预留的，读取值为零，DP83867 未报告任何 FCS 错误计数 |
+| 34 | `0x1A8` | `phy_fcs_sum` | 预留的，读取值为零，DP83867 未报告任何 FCS 错误计数 |
+| 35 | `0x1B0` | `phy_polls` | 已完成的 PHY 管理样本，经网络接口控制器批准 |
 
-Counters 17 and 21 do not count RX_ER bursts while WAIT_END discards the rest of a
-frame rejected before its SFD. Counter 22 still counts RX_ER bursts with RX_DV low,
-including carrier extension and false carrier. A burst means a rising edge of the
-qualified RX_ER condition, sampled on enabled GMII byte cycles. These diagnostics
-describe received symbols; a short observed gap alone does not prove a sender fault.
+计数器 17 和 21 不会计算 RX_ER 突发，而 WAIT_END 会丢弃在 SFD 之前被拒绝的帧的其余部分。计数器 22 仍然会计算 RX_ER 突发，其中 RX_DV 为低值，包括载波扩展和虚假载波。 “突发”指的是在启用的 GMII 字节周期上采样到的、符合要求的 RX_ER 条件的上升沿。这些诊断信息描述了接收到的符号，仅观察到短暂的间隔并不能证明是发送端出现故障。
 
-Counters are unsigned 64-bit values and wrap modulo 2^64. Reads do not clear them.
-MAC events cross as eight-bit Gray counts; fewer than 256 events must occur
-between core samples. A stopped core can lose complete wraps of those transport
-counts. This bound is separate from the acknowledged PHY sample transfer below.
-Core reset and CTRL.RESET clear the totals and last-sample registers. Absent registers
-read zero, so software can read the extended range on hardware that does not implement it.
-GMII receive and 1G PCS status-vector counters are built with the GMII MAC.
-PHY sample capture and counters are selected by `nic_engine.ENABLE_PHY_DIAG`.
-The VCU118 RJ-45 engine enables that option. The 10G ports read zero at all
-these diagnostic offsets. Counter 25 tracks descriptor-starved overflow on
-both ports. Its qualification is delayed by a core register and two RX
-synchronizer stages, so it describes the observed starvation interval.
+计数器是无符号的 64 位值，以 2^64 取模进行循环。读取操作不会清除这些计数器的值。MAC 事件以 8 位的格雷码形式表示，在两次内核采样之间，必须发生少于 256 次事件。处于停止状态的内核可能会丢失这些传输计数的完整循环。此复位与下面确认的 PHY 样本传输是分开的。内核复位和 CTRL.RESET 会清除总计数和最后一个样本寄存器。如果没有这些寄存器，则读取的值为零，因此软件可以在不实现该功能的硬件上读取扩展范围的数据。 GMII 接收器和 1G PCS 状态向量计数器是通过 GMII MAC. PHY 模块实现的。向量捕获和计数器的选择由 `nic_engine.ENABLE_PHY_DIAG` 控制。VCU118 RJ-45 引擎支持该选项。10G 端口在所有这些诊断偏移位置上读取的值为零。计数器 25 用于跟踪两个端口上因描述符不足导致的溢出情况。其功能实现因内核寄存器以及两个接收数据同步器阶段而延迟，因此它描述了所观察到的饥饿间隔。
 
-The PHY management payload is `{toggle, FCS[15:0], RECR[15:0]}`. The source holds
-all fields until the NIC returns the toggle as an acknowledgement. The NIC synchronizes
-the toggle, captures the payload, and accumulates it on the following core clock.
-Source reset preserves the published payload and toggle and discards unfinished reads.
-Destination reset acknowledges observed transfers while discarding their data; a transfer
-first observed after reset is counted once. A stopped destination delays subsequent polls.
-The payload route must settle before the synchronized toggle permits capture.
+PHY 管理有效载荷为 `{toggle, FCS[15:0], RECR[15:0]}`。源设备会保留所有字段，直到 NIC 返回确认信号。NIC 会同步该确认信号，捕获有效载荷，并将其存储在下一个内核时钟上。源端复位会保留已发布的负载数据，并切换状态并丢弃未完成的读取数据。目标端复位会确认已观察到的传输过程，同时丢弃其数据，在复位后首次观察到的传输会被计为一次。目标端在停止状态下会延迟后续的查询操作。在同步切换允许捕获之前，负载路由必须完成设置。
 
-DP83867 management polls RECR (`0x0015`) and clears it with a dummy write after
-an acknowledged read. RECR saturates at 65535. Errors arriving between the read
-and clear, or while saturated, can be lost; `phy_rx_err_sum` is a sum of sampled
-intervals. An unanswered read preserves the last sample and does not increment
-`phy_polls`. The DP83867 exposes no FCS error count: `phy_fcs_last` and
-`phy_fcs_sum` retain their names and indices as reserved slots and read zero.
-Use the MAC's `rx_mac_bad_fcs` (counter 12, `0x0E0`) for received FCS errors.
-The 33-bit management bus keeps its layout and drives its FCS field to zero;
-`0x0139` is the SecureOn password low word and is not polled. See the
-[DP83867IS register map](https://www.ti.com/lit/ds/symlink/dp83867is.pdf).
+DP83867 管理模块会轮询 RECR 引脚（`0x0015`），并在确认读取操作后对其进行虚假写入以清除该引脚的状态。RECR 引脚在 65535 时达到饱和状态。在读取和清除操作之间，或在该引脚达到饱和状态时发生的错误可能会导致数据丢失。`phy_rx_err_sum` 表示采样间隔的总和。未处理的读取操作保留了最后一个样本，并且不会增加 `phy_polls` 的值。DP83867 不会报告任何 FCS 错误：`phy_fcs_last` 和 `phy_fcs_sum` 作为保留的槽位，保持其名称和索引，读取值为零。可以使用 MAC 的 `rx_mac_bad_fcs`（计数器 12，`0x0E0`）来记录接收到的 FCS 错误。这 33 位管理总线保持其布局，并将 FCS 字段驱动至零，`0x0139` 是 SecureOn 密码的低位，不会进行轮询。详见 [DP83867IS 寄存器映射](https://www.ti.com/lit/ds/symlink/dp83867is.pdf) 部分。
 
-Each successful TX status write response increments `tx_frames` and adds the
-descriptor's declared length to `tx_bytes`, even for DONE|ERR and DONE|ERR|ABORT.
-PARAM contributes one completion and zero bytes. A failed status write
-contributes neither. The additional counters classify an error as `tx_aborted`
-if ABORT is set or `tx_desc_err` otherwise.
-A scatter-gather frame uses several descriptors, and a segmented frame
-can produce several wire frames from one descriptor chain. These counters therefore differ from
-the Linux driver's packet counters. The GMII preamble counter counts a first byte other than
-`0x55` or a clean SFD, a later preamble byte other than `0x55` or a clean SFD,
-or `rx_er` in the preamble. With `RX_PREAMBLE_ER_TOLERANT=1`, one errored
-`0x55` is accepted before a clean SFD; a second error or an errored SFD discards
-the frame. Clean shortened preambles, including an SFD as the first byte, are
-accepted in either mode. The production instances use strict mode (the parameter
-default, zero). The error counter counts each burst of consecutive `rx_er` symbols
-after the SFD. Recognizing a delimiter after a tolerated error increments
-`rx_gmii_preamble_er_accepted` even if a later frame error prevents delivery.
+每次成功的 TX 状态写入响应都会使 `tx_frames` 递增，并将描述符声明的长度添加到 `tx_bytes` 中，即使是在 DONE|ERR 和 DONE|ERR|ABORT 的情况下也是如此。PARAM 表示一次完成操作，占用零字节，而失败的状态写入则不会产生任何贡献。额外的计数器将错误分类为 `tx_aborted`，如果设置了 ABORT，否则分类为 `tx_desc_err`。散点-聚集帧使用多个描述符，而分段帧则可以从一个描述符链中生成多个线框图。因此，这些计数器与 Linux 驱动程序中的数据包计数器有所不同。 GMII 前导码计数器会统计除 `0x55` 或干净的 SFD 之外的第一个字节，以及除 `0x55` 或干净的 SFD 之外的后续前导码字节，或者前导码中的 `rx_er`。对于 `RX_PREAMBLE_ER_TOLERANT=1`，在出现一个错误的 `0x55` 之后会接受一个干净的 SFD，如果再次出现错误或者 SFD 出错，则丢弃该帧。在任一模式下，包含以 SFD 作为第一个字节的简洁序言都是被接受的。生成的实例使用严格模式（默认参数为零）。错误计数器会统计 SFD 之后连续出现 `rx_er` 符号的每个序列。在允许的错误之后识别分隔符，即使后续的帧错误导致无法传递数据，也会使 `rx_gmii_preamble_er_accepted` 增加。
 
-**RX ingress FIFO and its limit.** Received frames cross to the core clock through an
-asynchronous FIFO of 68-bit words (up to 8 frame bytes each) that the SoC builds 8192 words
-deep (about 64 KiB, 16 BRAM36 per NIC). The receive MAC stores whole frames in its own buffer
-(4096 words) and presents them to the FIFO; when the FIFO is full the MAC holds them, and a
-frame that fits in neither is dropped and counted in the MAC overflow counter. RX_FIFO_LIMIT
-makes the write side report full when occupancy reaches the limit (less the FIFO's two-entry
-margin), so the limit selects several effective depths; 512 is the original FIFO. The
-limit crosses to the RX clock through a request/acknowledge mailbox (`cdc_mailbox`) that takes the
-same two resets as the FIFO: the new value reaches the RX domain as one word, never as a mix
-of old and new bits, and the register block refuses an RX enable until the acknowledge returns
-(a second write meanwhile is sent after it). Gating the write on RX being disabled and idle also keeps the
-cap from moving while the engine drains the FIFO. A software RESET returns the limit to 512 on both
-sides together. An RX-only restart retains the core registers and replays the FIFO and pause
-configuration after READY returns; RX enable waits for that replay.
+**RX 入口 FIFO 及其限制。** 通过一个异步 FIFO 接收帧，该 FIFO 包含 68 位字的数据（每个帧最多 8 字节），SoC 构建了 8192 个这样的 FIFO 单元（约 64 KiB，每个 NIC 有 16 个 BRAM36）。这些帧按照与时钟相同的方向传输。接收的 MAC 存储整个帧在其自己的缓冲区中（4096 字），并将它们呈现给 FIFO，当 FIFO 已满时，MAC 会保留这些帧，而那些无法放入 FIFO 的帧则会被丢弃，并计入 MAC 溢出计数器。 RX_FIFO_LIMIT 使得写入端在占用率达到上限时报告满状态（减去 FIFO 的两条通道余量），因此上限会选择多个有效的深度，512 是原始 FIFO 的默认值。通过请求/确认邮箱（`cdc_mailbox`）将复位传输到时钟域，该邮箱需要与 FIFO 相同的两次复位：新值以单个字的形式传输到时钟域，而不会是旧值与新值的混合形式。在确认返回之前，寄存器块会拒绝启用时钟域的功能（在此期间会发送第二次写入操作）。在 RX 的写入功能被禁用且处于空闲状态时，复位功能可以防止上限值在引擎清空 FIFO 时发生变化。软件复位功能可以将两侧的上限值都恢复到 512。仅接收数据的重启会保留内核寄存器，并在 READY 返回后重新执行 FIFO 和暂停配置，接收数据的启用功能会等待该重新执行。
 
-The station address crosses to each MAC domain through a held-payload mailbox.
-The TX mailbox also carries PAUSE_INTERVAL. An accepted value stays stable until
-acknowledgement; if the source changes during that transfer, the latest value is
-sent after it completes. A domain restart resets both halves of its mailbox.
-The core always sends the surviving TX configuration after TX restarts, even
-when it equals the defaults. PAUSE generation waits for TX to capture that
-message, including when RX demand stayed high throughout the restart.
+站地址通过保留载荷邮箱传输到每个 MAC 域。TX 邮箱还携带 PAUSE_INTERVAL 值。被接受的值在确认之前保持稳定，如果在传输过程中源地址发生变化，则会在传输完成后发送最新的值。域复位会复位其邮箱的兩部分。即使内核的 TX 配置与默认值相同，内核在 TX 重启后仍然会发送剩余的 TX 配置。PAUSE 生成过程会等待 TX 捕获该消息，即使在复位过程中接收需求一直很高的情况下也是如此。
 
-**802.3x flow control.** Both ports (10GBASE-R and GMII/SGMII) share the logic:
-`nic_pause_rx_wire` observes decoded XGMII, `nic_pause_rx` filters the receive MAC's host-facing
-stream before the ingress FIFO, and `nic_pause_tx` sits between the TX FIFO and transmit MAC.
+**802.3x 流量控制。** 两个端口（10GBASE-R 和 GMII/SGMII）共享逻辑。`nic_pause_rx_wire` 负责处理解码后的 XGMII 信号。`nic_pause_rx` 在接收端 FIFO 之前对接收的 MAC 信号进行过滤，使其仅包含主机可访问的数据流。`nic_pause_tx` 位于发送端 FIFO 和发送 MAC 之间。
 
-- *Receive.* The wire observer validates preamble, length, control symbols and FCS, then counts
-  a frame to 01-80-C2-00-00-01 or the station address with EtherType 0x8808 and opcode 0x0001.
-  It progresses while the ingress FIFO is full or ordinary MAC packet storage overflows. The
-  station in effect immediately before the RX edge that commits the validated
-  frame determines the match. An address update captured on that edge applies
-  to later frames. The RX MAC saves the PAUSE header match and final decision
-  with each stored frame. The host filter holds a matching first beat until
-  the second arrives and consumes PAUSE even when disabled. Other frames pass
-  unchanged. A station write while a frame is queued cannot change its decision. With
-  PAUSE_CTRL bit 0 set, a received nonzero pause_time holds new FIFO frames as soon as
-  the event reaches TX. The timer counts from the end of the frame in flight, or immediately
-  on an idle link (IEEE 802.3 Annex 31B, Figure 31B–2). Each quantum is 64 enabled GMII
-  bytes at any speed or eight enabled XGMII words. A partial final word belongs to the
-  frame. Gearbox gaps consume no time. A new interval replaces the previous one and
-  PAUSE(0) releases even during a transmission. Counter 20 includes TX clocks spent
-  waiting for that transmission to finish.
+- *接收。* 线路观察器会验证前导码、长度、控制符号以及 FCS，然后以 EtherType 0x8808 和 opcode 0x0001 的方式，将帧计数到 01-80-C2-00-00-01 或站地址。当入站 FIFO 已满或普通 MAC 数据包存储溢出时，该过程将继续进行。在接收边缘之前立即提交的、用于提交已验证帧的站点决定了匹配结果。在该边缘捕获的地址更新适用于后续的帧。接收端 MAC 会保存每个存储帧的 PAUSE 头部匹配信息和最终决策。主机过滤器会保留第一个传输拍，直到第二个传输拍到来，即使处于禁用状态也会消耗 PAUSE 时间。其他帧则保持不变。在帧处于排队状态时，站点的写入操作无法改变其传输拍的决策。当 PAUSE_CTRL 位 0 被设置时，一旦事件到达发送端，接收到的非零 pause_time 值会立即保留新的 FIFO 帧。计时器从正在传输的帧的末尾开始计数，或者在空闲链路上立即开始计数（IEEE 802.3 附录 31B，图 31B-2）。每个量子单元在任何速度下都包含 64 个启用的 GMII 字节，或者 8 个启用的 XGMII 字。部分最终字属于帧的一部分。齿轮箱间隔不会消耗时间。新的间隔会替换之前的间隔，并且在传输过程中也会释放 PAUSE(0)状态。 Counter 20 包括了用于等待数据传输完成的 TX 时钟。
 
-  The MAC can store two data frames. Only a transmission already committed to the wire
-  when the hold takes effect may finish. The MAC checks the hold before each new
-  data start, including buffered frames and frames still arriving from the FIFO.
-  Locally generated PAUSE requests, refreshes and releases can pass both
-  held data frames. With both banks occupied, a reserved eight-word slot
-  in the TX RAM carries the tagged control frame. The MAC warns the FIFO
-  stage against prefetching another data packet when neither bank can
-  drain, including during the interframe gap. A packet already being
-  collected can finish before a local PAUSE enters the MAC.
-  The receive FCS to last-start tests use 64 byte times at 10/100 Mb/s, 128 at
-  1 Gb/s and 3840 at 10 Gb/s at the GMII and XGMII boundaries. The 10/100 test
-  uses the tighter exposed-MII limit (72 byte times at the MDI). Verifying the
-  MDI limits also requires the PHY delays in both directions.
+  MAC 可以存储两个数据帧。只有那些已经提交通过线路传输的数据帧在存储机制生效后才能完成传输。MAC 会在每次新的数据传输开始前检查存储机制的状态，包括已缓冲的数据帧以及仍从 FIFO 中传输过来的数据帧。本地生成的 PAUSE 请求、刷新和释放操作可以传递已持有的数据帧。当两个存储库都被占用时，TX RAM 中预留的八个字插槽会承载带有标签的控制帧。 MAC 会警告 FIFO 阶段在无法耗尽任何存储库的情况下，禁止预取另一个数据包，这包括在帧间间隔期间。正在收集的数据包可以在本地 PAUSE 指令执行之前完成。接收 FCS 至最后启动测试在 GMII 和 XGMII 边界处分别使用 64 字节的传输时间，速率为 10/100 Mb/s，在 1 Gb/s 时使用 128 字节的传输时间，在 10 Gb/s 时则使用 3840 字节的传输时间。10/100 Mb/s 的测试则使用更严格的 MDI 暴露限制（在 MDI 端为 72 字节的传输时间）。验证 MDI 限制时，还需要考虑双向的 PHY 延迟。
 
-  The interval is published with the completed frame's event and
-  held until the next event. A mailbox transfers the interval to TX while holding its payload
-  until acknowledgement. While that transfer is busy, the newest pending interval replaces
-  earlier pending intervals. Restart, loss of READY or TX's RX-clock trip
-  closes both users. A stopped peer can extend this blackout indefinitely.
-  RX still counts and tags PAUSE frames. Only a frame authorized continuously
-  from its start can supply a new interval.
+  该间隔是在完成帧的事件后发布的，并会一直保留到下一个事件。邮箱在将间隔传输给 TX 的同时，会保留其有效载荷，直到收到确认。在传输过程中，最新的待处理间隔会替换之前的待处理间隔。重新启动后，如果失去 READY 或 TX 的 RX-clock 信号，两个用户都会受到影响。处于停止状态的对等方可能会无限期地持续这种中断状态。RX 仍然会计数并标记 PAUSE 帧。只有从开始就一直被授权的帧才能提供新的时间间隔。
 
-  With both domains ready, the core waits for 12 fresh probe completions
-  per domain, refills the applied-command synchronizers and waits for
-  quiet (10), clear (11), release (10) and arm (00) at both ends. Only
-  the synchronized clear bit resets each half of the mailbox. The core
-  grants use separately after both arms. A second interruption restarts
-  the whole exchange. TX drains canceled events while quiet and retains
-  a new event arriving ahead of grant until the level synchronizer refills.
-  Inhibition clears the timer even without word ticks or MAC service.
-  A selected frame can finish under backpressure, followed by at most
-  one zero-quanta release for an outstanding advertisement. A true TX
-  reset discards the output and requires station and interval replay.
-- *Transmit.* PAUSE_CTRL bit 1 takes effect in the RX occupancy comparison
-  together with the effective thresholds from the same mailbox message. When
-  enabled, reaching PAUSE_HIGH_WATER requests a PAUSE between data frames.
-  Each request or refresh samples the TX station address and PAUSE_INTERVAL
-  together when the generator starts the frame, before offering its first beat.
-  The DA is 01-80-C2-00-00-01 and the SA is that entire station address, even
-  across a live update. At or below PAUSE_LOW_WATER, or on disable after a
-  request, one release follows with its own station snapshot and pause_time 0.
-  After each generated control frame, a waiting data frame gets the next
-  admission turn ahead of another request or release. Received PAUSE takes
-  precedence and cancels that turn. The MAC still controls prefetch.
-- *Thresholds.* A register value of zero selects RX_FIFO_LIMIT minus its
-  quarter rounded down for high-water and that quarter for low-water.
-  High-water is capped at RX_FIFO_LIMIT minus four words. A low-water
-  threshold at or above the effective high-water threshold becomes half
-  of that high-water threshold, rounded down. With a limit of 8 and both
-  registers at zero, the effective thresholds are 4 and 2.
-- *Refresh timing.* While demand remains high, staging the last beat of a
-  request or refresh starts a timer for half its advertised interval. For
-  N quanta the next request becomes due after 32N MAC byte times. It still
-  waits for a data frame boundary, MAC admission and transmission. Coverage
-  requires at most 64N byte times between successive PAUSE FCS ends. Even on
-  an idle transmitter one quantum is too short (88 byte times between minimum
-  PAUSE frames). Two quanta suffice with no competing traffic or stalls.
-- *Continuous coverage under load.* With frames up to 9,216 bytes before FCS,
-  use at least **880 quanta on GMII** at any speed or **1,024 on 10GBASE-R**.
-  These conservative minima assume a working link and no starvation of the
-  FIFO during a data frame. When a refresh comes due, two frames can occupy
-  the MAC banks and a third can have its first beat staged. After the first
-  bank drains, filling the third frame overlaps sending the second. Budget
-  two 9,216-byte transmissions plus the slower of another transmission and a
-  full bank fill (9,216 byte times on GMII, at most 13,824 at 10G with two
-  FIFO reads per three clocks). Allow 512 more byte times for preambles,
-  FCS, gaps, word alignment, pipeline delays and the refresh itself. This fits
-  the remaining 32N byte times. Smaller intervals still go out as programmed
-  but may expire under load. An unbounded wait for a data frame's tail can
-  exhaust any interval.
-- *Headroom.* The FIFO occupancy counts RAM words, and the writer stops two words below
-  RX_FIFO_LIMIT. The receive MAC's 4096-word store-and-forward buffer absorbs frames while the
-  FIFO is full. At a 1500-byte MTU, allow two
-  data frames in the MAC (2 × 1538 bytes with preamble and gap) and a third
-  already staged. Budget the slower of filling and transmitting the third
-  frame (1538 byte times on GMII or up to 2304 at 10G), plus 512 byte times
-  for the control frame, pipeline delays and alignment. A received PAUSE
-  adds no wait for its timer. This assumes a working link and continuous
-  FIFO service once a packet starts. Add a 2 µs PHY and cable round trip
-  (2500 bytes at 10G or 250 at 1G), one 1538-byte peer frame and an assumed
-  peer response of 3840 byte times. Rounding up gives about 14 KB (1750
-  words) at 10G and 11 KB (1375 words) at 1G. Above the default high-water
-  threshold, the FIFO takes 126 more words at a limit of 512 or 2046 at 8192.
-  With the MAC buffer, headroom at the default limit is 4222 words, over
-  twice the 10G estimate. Raise PAUSE_HIGH_WATER toward the limit
-  for more buffering; do not set it so low that
-  the link pauses at idle.
+  当两个域都准备就绪后，内核会等待每个域有 12 次新的探测完成，然后回填已应用的命令同步器，并等待两端的“安静”（10）、“清除”（11）、“释放”（10）和“武装”（00）状态。只有同步后的“清除”位才会复位邮箱的每一半。在双臂都完成使用后，内核才会被回填使用。第二次中断会重新启动整个交换过程。在安静状态下，TX 会取消已发生的事件，并保留在回填之前发生的新的事件，直到水平同步器回填为止。即使没有字刻或 MAC 服务，抑制也会清除计时器。选定的帧可以在背压条件下完成，之后最多进行一次零量子释放，以处理未完成的广告。真正的 TX 复位会丢弃输出结果，并需要 stations 和 interval 的重新播放。
+- *传输。* 当 PAUSE_CTRL 位为 1 时，会与同一邮箱消息中的有效阈值一起用于 RX 占用率的比较。当此位被启用时，达到 PAUSE_HIGH_WATER 会请求在数据帧之间暂停。在传输拍开始时，每个请求或刷新都会同时采样 TX 站地址和 PAUSE_INTERVAL。DA 的值为 01-80-C2-00-00-01，而 SA 则是指整个站地址，即使是在实时更新的情况下也是如此。在 PAUSE_LOW_WATER 或更低水平时，或者在收到请求后被禁用后，会有一个释放操作，该操作会生成自己的站点快照，并设置为 pause_time 0。在每个生成的控制帧之后，等待的数据帧会获得下一个机会，优先处理其他请求或释放操作。接收到的 PAUSE 指令会优先执行，并取消当前的操作。 MAC 仍然负责预取控制。
+- *阈值*。当寄存器值为零时，会选择 RX_FIFO_LIMIT 减去其向下取整后的四分之一值作为高水位阈值，再选择该数值的另外四分之一作为低水位阈值。高水位阈值的上限为 RX_FIFO_LIMIT 减去四个字的值。当低水阈值等于或高于有效高水阈值时，该低水阈值变为该高水阈值的一半，向下取整。由于上限为 8，且两个寄存器的值均为零，因此有效阈值分别为 4 和 2。
+- *传输拍的计时。* 虽然需求仍然很高，但传输请求的最后传输拍会启动一个计时器，其计时时间为其 advertised interval 的一半。对于 N 个量子，下一个请求将在 32N 个 MAC 字节的时间后到期。它仍然会等待数据帧的边界、MAC 准入和传输。在连续的 PAUSE FCS 结束之间，覆盖率最多需要 64N 字节的时间。即使在空闲的发射器上，一个量子也太短了（在最小 PAUSE 帧之间需要 88 字节的时间）。如果没有竞争性流量或停顿，两个量子就足够了。
+- 在加载情况下，持续覆盖率。当帧大小达到 9,216 字节时，在 FCS 之前，无论以何种速度运行，至少使用 **GMII 接口上的 880 个量子** 或 **1,024 个设备，适用于 10GBASE-R 接口**。这些保守的最低要求假设链接正常工作，且 FIFO 在数据传输过程中不会出现饥饿现象。当传输拍到来时，两个帧可以占用 MAC 缓存器，第三个帧可以先传输其第一个传输拍。当第一个缓存器中的帧传输完成后，填充第三个帧的过程会与第二个帧的传输同时进行。预算为 9,216 字节的传输次数，再加上一次较慢的传输以及一次完整的缓存填充（在 GMII 接口上，最多可传输 9,216 字节，以 10G 的速度传输时，最多可传输 13,824 字节，每次传输需要两次 FIFO 读取，且每次传输需要三个时钟周期）。允许为前导码、FCS、间隔、字对齐、流水线延迟以及刷新本身增加 512 个字节的时间。这符合剩余的 32N 字节时间。较小的间隔仍然会按照程序规定执行，但在加载情况下可能会到期。无限等待数据帧的尾部可能会导致任何间隔耗尽。
+- *头部空间。* 先进先出队列的占用数量以 RAM 字为单位计算，写入器会在 RX_FIFO_LIMIT 字以下的两个字处停止。当先进先出队列已满时，接收 MAC 的 4096 字存储转发缓冲区能够吸收帧数据。在 1500 字节的 MTU 下，允许两个数据帧进入 MAC 帧结构（每个数据帧包含 2 × 1538 字节的数据，并带有前导码和间隔），同时还有一个已经处于分阶段处理状态的第三个数据帧。预算应考虑到填充和传输第三帧的较慢过程（在 GMII 模式下为 1538 字节，在 10G 模式下最高可达 2304 字节），再加上控制帧、流水线延迟以及对齐所需的 512 字节时间。接收到的 PAUSE 指令不会增加任何等待时间。这假设在数据包开始之后，链接能够正常工作，并且 FIFO 服务能够持续进行。另外，还需要考虑 2 微秒的 PHY 传输时间以及电缆往返时间（10G 时为 2500 字节，1G 时为 250 字节），此外还有一帧 1538 字节的对等方数据，以及假设的对等方响应数据为 3840 字节。在 10G 模式下，汇总后的数据约为 14KB（1750 字），在 1G 模式下则约为 11KB（1375 字）。超过默认的高水位阈值后，FIFO 会额外占用 126 个字，在 512 或 2046 的极限情况下，则分别占用 8192 个字。使用 MAC 缓冲区时，默认限定的头部空间为 4222 个字，是 10G 模式下估计值的两倍多。将 PAUSE_HIGH_WATER 值提高到某个极限值以进行更多缓冲处理，不要将其设置得过低，以免在空闲状态下导致链接暂停。
 
-Use 32-bit loads for individual registers. Byte and halfword stores
-select which bytes to update or act on. A byte store of 1 to CTRL + 1
-sets RESET. Writes to RX_FIFO_LIMIT, PAUSE_HIGH_WATER and PAUSE_LOW_WATER
-require a strobe in a byte that contains implemented bits. The FIFO depth
-sets the width of those fields, and their range checks use the merged value.
-A 64-bit store writes only the upper register of its dword.
-A 64-bit load returns an
-aligned register pair; read each counter
-whole with one 64-bit load. The two extended ring-base registers are the
-exception: `axil_reg_bridge` admits only one aligned, full-strobe `sd`, passed
-unmodified to the register file. Partial writes to these dwords have no
-effect and return OKAY. The AXI4-Lite slave buffers AW and W independently
-and holds each B or R response until accepted. The 32-bit base registers read
-the low 32 bits of the active base in extended mode. Writes to them do not
-change the extended base.
+使用 32 位加载操作来操作单个寄存器。字节和半字存储可以指定要更新或操作的字节。将 1 到 CTRL + 1 的字节存储可以置位复位状态。对 RX_FIFO_LIMIT、PAUSE_HIGH_WATER 和 PAUSE_LOW_WATER 进行写入操作时，需要有一个包含已实现位的数据字节作为触发条件。 FIFO 深度决定了这些字段的宽度，它们的范围检查使用的是合并后的数值。64 位存储只写入其双字数据的较高寄存器。64 位加载会返回一个对齐的寄存器对，可以通过一次 64 位加载来读取每个计数器的值。两个扩展的环形基址寄存器是例外：`axil_reg_bridge` 只能容纳一个对齐的、全扫描周期的数据，`sd` 则未经修改直接被传递到寄存器堆。对这些寄存器进行部分写入操作不会产生任何效果，系统会返回“OK”。 AXI4-Lite 从设备缓冲器 AW 和 W 能够独立地保存每个 B 或 R 响应，直到被接受。32 位基址寄存器在扩展模式下读取活动基址的低 32 位。对它们的写入不会改变扩展基址。
 
-- An enable is accepted only while the direction is READY and its ring is
-  valid: SIZE in 2..16 and the whole ring inside cached DDR. Legacy 32-bit
-  `RX_BASE` and `TX_BASE` ignore the low five bits of a write so they are
-  always 32-byte aligned; extended `RX_BASE64` and `TX_BASE64` ignore the
-  entire write if any bit in `[4:0]` or at or above `ADDR_WIDTH` is set. A refused enable
-  sets the direction's CONFIG_ERR and raises DESC_ERR.
-- Clearing an enable stops descriptor fetches and admissions. RX finishes
-  the admitted frame. TX finishes the admitted descriptor and retains any
-  incomplete chain for the next enable at the same HEAD.
-- IDLE waits for the direction's DMA operations to finish. TX_IDLE also
-  waits for complete frames to drain through the merge and segmentation
-  stages and for the MAC interface to accept any offered beat. An unused
-  PARAM or a chain awaiting another descriptor can be idle without a LAST.
-- BASE and SIZE are writable only while the direction is disabled and idle.
-  Writing either starts a new ring generation. TAIL and HEAD return to 0 and
-  the descriptor cache is dropped. A TX ring restart discards any unused
-  PARAM and buffered bytes of an incomplete chain. TX closes any unfinished
-  FIFO frame with an abort beat before admitting another descriptor. This
-  can make TX busy again, so check TX_IDLE before each TX BASE or SIZE write.
-- A CTRL write with RESET set requests the reset, and nothing else in that
-  write takes effect.
-- RESET is the unconditional abort-and-drain described under
-  [Reset and clock domains](#reset-and-clock-domains). It reads back as
-  RESET_BUSY, and configuration writes are ignored until it completes. It
-  returns every ring register, enable, and counter, and the interrupt block,
-  to their defaults; the station address, PROMISC, and PHY_CTRL survive.
-- A direction whose MAC domain loses READY is disabled. Its ring registers
-  and HEAD are kept.
+- 只有当方向为“READY”且其环有效时，才会接受启用操作：环的大小为 2 到 16，且整个环都缓存在缓存的 DDR 中。 legacy 32 位架构中的 `RX_BASE` 和 `TX_BASE` 会忽略写入数据的最低五位，因此它们始终处于 32 字节的对齐状态，而扩展的 `RX_BASE64` 和 `TX_BASE64` 会在 `[4:0]` 或 `ADDR_WIDTH` 及更高位中有任何位被设置时忽略整个写入数据。如果启用功能被拒绝，则会将方向标志的 CONFIG_ERR 设置为特定值，并触发 DESC_ERR 的触发。
+- 清除“启用停止描述符”功能后，相关的获取和授权操作也会被终止。RX 已经完成了所承认的帧处理工作。TX 完成了已识别的描述符的填写，并将任何未完成的链段保留到下一次激活时，仍然使用相同的 HEAD 标识。
+- IDLE 会等待传输拍的操作完成。TX_IDLE 也会等待完整的帧通过合并和分段阶段处理完毕，以及 MAC 接口接受任何提供的传输拍。如果没有 LAST，未使用的 PARAM 或等待另一个描述符的链也可以处于空闲状态。
+- BASE 和 SIZE 只有在方向被禁用且系统处于空闲状态时才能被写入。写入其中任何一个参数都会启动一个新的环形结构生成。TAIL 和 HEAD 会返回到 0，同时缓存的描述符也会被丢弃。TX 环形结构的重启会清除任何未使用的 PARAM 以及不完整链中的缓冲字节。 TX 在接收另一个描述符之前，会先使用传输拍来关闭任何未完成的 FIFO 帧。这可能会使 TX 再次变得繁忙，因此在每次写入 TX BASE 或 SIZE 之前，请检查 TX_IDLE。
+- 一个包含复位指令的 CTRL 指令会触发复位操作，而该指令中的其他内容则不会生效。
+- RESET 是指 [复位和时钟域](#reset-and-clock-domains) 中描述的无条件中止并清空操作。它读取后的结果仍然是 RESET_BUSY，在配置写入完成之前，这些写入操作会被忽略。它会将所有寄存器、使能位、计数器以及中断块恢复至默认状态，站点地址 PROMISC 以及 PHY_CTRL 参数仍然有效。
+- 一个其 MAC 域失去 READY 状态的指令被禁用。它的环寄存器与 HEAD 仍然保留。
 
-## Interrupts
+<a id="interrupts"></a>
 
-`nic_irq` implements the interrupt rules the driver relies on.
+## 中断
 
-- IRQ_STATUS (`0x040`) is sticky and write-1-to-clear; a set wins over a
-  clear in the same cycle.
-- IRQ_MASK (`0x044`) gates the level interrupt line. IRQ_MASK_SET (`0x054`)
-  and IRQ_MASK_CLR (`0x058`) change it atomically, so two contexts never
-  read-modify-write it. Masking loses nothing: counting, timing, and latching
-  continue while masked.
+`nic_irq` 实现了驱动程序所依赖的中断规则。
 
-| Bit | Name | Raised by |
+- IRQ_STATUS (`0x040`) 具有粘性，并且可以写入-1 以清除状态，在一个周期内，一个集合会优先于一个清除操作。
+- IRQ_MASK (`0x044`) 会封锁级别中断线。IRQ_MASK_SET (`0x054`) 和 IRQ_MASK_CLR (`0x058`) 会对其进行原子性操作，因此两个上下文都不会对其进行读-修改-写操作。掩蔽操作不会造成任何损失：计数、计时和锁存操作在掩蔽状态下仍然会继续。
+
+| 比特 | 名称 | 由……抚养长大 |
 | --- | --- | --- |
-| 0 | RX | Moderated RX completions |
-| 1 | TX | Moderated TX completions |
-| 2 | RX_DROP | A received frame filtered out, completed with ERR or ABORT, or lost to MAC overflow |
-| 3 | LINK | A change of LINK's CARRIER |
-| 4 | DESC_ERR | A [DMA error](#dma-error-responses), a malformed descriptor, an ABORT completion, a TX segmentation error, or a refused enable |
+| 0 | RX | 调节后的接收完成 |
+| 1 | TX | 调节后的传输完成过程 |
+| 2 | RX_DROP | 接收到的帧被过滤掉，出现错误或中断，或者因 MAC 溢出而丢失 |
+| 3 | LINK | LINK 的载体变更 |
+| 4 | DESC_ERR | 一个 [DMA 错误](#dma-error-responses) 错误、一个格式错误的描述符、一个 ABORT 完成信号、一个 TX 分段错误，或者一个被拒绝的启用操作。 |
 
-RX_DROP, LINK, and DESC_ERR are plain event latches. RX and TX are moderated
-notifications, not "descriptors are waiting". For each direction:
+RX_DROP、LINK 和 DESC_ERR 都是普通的事件锁存器。RX 和 TX 是受控的通知，而不是“描述符正在等待”。对于每个方向：
 
-- Acknowledging the bit (writing 1 to it in IRQ_STATUS, even when it reads 0)
-  starts a new interval: it clears the notification, the completion count,
-  and the timer.
-- Every completion (one per successful DONE write response) in an interval counts,
-  saturating. The first one snapshots RX_COALESCE or TX_COALESCE (`0x048` / `0x04C`:
-  `[15:0]` delay in ticks, `[23:16]` max count) and TICK (`0x050`: core cycles
-  per tick, 0 counting as 1; it resets to `CLK_FREQ_HZ / 1_000_000`, about
-  one microsecond), and starts the deadline, which later completions do not
-  restart.
-- The bit is raised when the count reaches max (max 0 disables this) or the
-  deadline passes. Delay 0 raises on the first completion whatever max says.
-- A raise stops the timer. Completions while the bit is set belong to the
-  same interval; a completion in the cycle of the acknowledgement belongs to
-  the new one. Configuration changes apply from the next interval.
+- 确认该位（在 IRQ_STATUS 中写入 1，即使它读取的值为 0）会开始一个新的间隔：它会清除通知、完成计数以及计时器。
+- 每个完成事件（每个成功的 DONE 写响应对应一个）在一段时间内都会被计算在内，从而实现饱和效应。第一个组件会捕获 RX_COALESCE 或 TX_COALESCE 的状态（`0x048`/`0x04C`：`[15:0]` 的延迟，以 tick 为单位，`[23:16]` 为最大计数），并触发 TICK 事件（`0x050`：每个 tick 内内核的循环次数，0 计为 1，该值会复位到 `CLK_FREQ_HZ / 1_000_000`，大约为一微秒），随后开始计时，此计时在后续完成时不会重新开始。
+- 当计数达到最大值时，该位会被激活（最大值为 0 时此功能将被禁用），或者当截止日期到期时，该位也会被激活。无论最大数值如何设定，第一次完成操作时都会触发 0 点的延迟奖励。
+- 提升操作会停止计时器。当位被设置时发生的完成操作属于同一个时间间隔，而在确认周期中发生的完成操作则属于新的时间间隔。配置变更将从下一个时间间隔开始生效。
 
-The driver's rule, which makes this lossless: acknowledge before scanning the
-rings (flushing the acknowledgement with a register read), never after the
-final scan.
+该驱动程序的规定使得这种冲刷操作是无损的：在扫描环之前进行确认（通过寄存器读取来冲刷确认信息），而最终扫描之后则绝对不能进行冲刷操作。
 
-## Verification
+<a id="verification"></a>
 
-| Cocotb target | Coverage |
+## 验证
+
+| Cocotb 目标 | 覆盖率 |
 | --- | --- |
-| `async_fifo`, `cdc_gray_count` | Clock crossings, ordering, reset, and event counts |
-| `nic_irq`, `nic_reset` | Interrupt moderation, reset and drain, absent or lost clocks, and isolation that leads the registered domain reset by one clock and moves only on clock edges |
-| `nic_mac_cdc` | Fresh reset acknowledgement on TX and RX clock return around the core sample of clock-OK, FIFO flushing, event totals, silent RX expiry with core parked, interrupted PAUSE recovery, tagged traffic after reset, and link fault switches that never read as healthy |
-| `nic_dma_front` | Tagged responses, aperture errors, drain, same-line ordering and lock bypass. Checks that either continuously eligible engine fires within 57G cycles after gaining priority when the port accepts whatever is offered at least once every G cycles (1 ≤ G ≤ 64) |
-| `nic_byte_pack`, `nic_byte_unpack` | Byte placement, alignment, truncation, and backpressure |
-| `nic_desc_fetch` | Two-slot prefetch, posting during a read, both descriptor layouts, wrap, retries and invalidation with a stale return |
-| `nic_pause_rx` | Committed destination decisions, interval byte order and FIFO backpressure |
-| `nic_pause_tx`, `nic_pause_tx_gmii` | Enabled-tick countdown, data admission, stalled refresh and release with station and interval changes |
-| `nic_rx_engine`, `nic_tx_engine` | Filtering, RX buffer and status masks, ring order through wrap, preservation of posted fields and RX checksum retries in both layouts, payload and completion checks for RX and TX rates, malformed descriptors, aborts, disables, PARAM across ring restart and READY loss, TX_IDLE under backpressure and TX offers stalled across rejection and the reset drain |
-| `nic_tx_segment` | IPv4/IPv6 and VLAN segmentation, IPv4 version and IHL checks, header and checksum updates, short or excess input, and stalled frame boundaries |
-| `nic_pause_rx_wire` | Both XGMII starts, all termination lanes, enable gaps, CRC, length, header validation and partial-frame reset |
-| `nic_pause_gmii`, `nic_pause_10g` | RX lock and TX link, PAUSE reception through blocked RX and MAC overflow, TX restart replay, station snapshots, threshold updates, timer duration, wire start deadlines, refresh coverage with a staged jumbo, release, and TX READY through a partial-frame restart |
-| `nic_rx_fifo_limit`, `nic_top_rx_fifo` | Runtime FIFO limits and the 8192-word configuration, including GMII receive diagnostic counters, a live MAC_LO write and coalesced PAUSE register writes |
-| `nic_rx_preamble_er`, `nic_mac_gmii` | Strict and tolerant preamble symbol classes, shortened preambles, errored delimiters and recovery from mid-frame signal loss at all GMII rates |
-| `nic_top_gmii_diag` | Diagnostic register offsets, event counts, PHY payload transfer and reset |
-| `vcu118_eth1g` | PHY pad bootstrap, PCS reset order, lock and clock-enable combinations, GMII symbols and link interruption at all three rates |
-| `x3_nic_gty_mac`, `vcu118_nic_gty_mac` | Each board's supervisor with the 10G MAC: a brief receive loss with the clock stopped at every point of a frame or with a full receive FIFO, for gaps shorter and longer than the clock watch, and TX handoffs across resets |
-| `x3_nic_gty`, `vcu118_nic_gty` | Raw register and bit order, bit slip, loopback control, reset pulses, clock permission and first block on recovery |
-| `vcu118_phy_mdio` | Management framing, receive-counter clearing, missing-PHY rejection and held transfers |
-| `nic_engine` | Core-clock AXI4-Stream MAC model, every TKEEP termination lane, sideband controls, CLK_SHARED masking, MAC counter totals, CTRL.RESET restart pulses, TX ring restart and resume with an open chain, PARAM lifetime, IPv4 header consistency, TX descriptor error accounting, external-MAC carrier, TX abort and READY loss at the last merge transfer, descriptor retries, status retries across ring wrap, separate error counts and a stalled TX prefix on read failure |
-| `nic_top` | Whole 10G NIC with raw loopback, register accesses with channel skew and response stalls, zeroed GMII and PHY diagnostic slots, descriptor-starved overflow, PAUSE counting and DMA across station updates, reordering AXI4 responses, DMA errors and wire checks that a failed TX read drops the frame |
-| `nic_top_unrelated_clocks` | Wire traffic and descriptor-starved overflow with independent TX and RX clocks and `RAW_LOOPBACK=0`, plus LINK and its interrupt across clock loss, resets and recovery from either acknowledgement generation |
-| `nic_cmo_loopback` | Eight loopback frames while CPU cleans overlap packet DMA reads |
-| `nic_loopback`, `nic_echo` | Full-system software tests in both memory tiers |
-| `nic_sg_loopback`, `nic_rate` | Full-system scatter-gather, checksum, segmentation and TX rate applications |
-| `nic_dma_stress` | Two rounds of 15 queued 1518- and 64-byte loopback frames per mode, each overlapping a 4 KiB DMA copy, in plain and burst modes, in both memory tiers; DMA must be busy at the first RX completion, every frame byte and copied word is checked, and MAC RX overflow must stay zero |
+| `async_fifo`, `cdc_gray_count` | 时钟交叉点、排序、复位以及事件计数 |
+| `nic_irq`, `nic_reset` | 中断调节、复位和放电、缺失或丢失的时钟，以及导致寄存域复位一个时钟周期且仅在时钟边沿移动的隔离 |
+| `nic_mac_cdc` | 在时钟返回过程中，对 TX 和 RX 进行冲刷，确认内核状态正常，清空 FIFO，统计事件总数，在核心停用时实现无声的 RX 到期处理，中断的 PAUSE 恢复，复位后标记过的流量，以及从未被识别为健康的链路故障切换 |
+| `nic_dma_front` | 标记响应、地址窗口误差、排水、同线排序和锁定旁路。在端口接受所提供的任何内容后，当获得优先权时，连续 57 个周期内检查引擎是否处于可运行状态（1 ≤ G ≤ 64）。 |
+| `nic_byte_pack`, `nic_byte_unpack` | 字节放置、对齐、截断和背压 |
+| `nic_desc_fetch` | 双槽预取，在读取过程中进行预取，两种描述符布局，重试与无效处理，以及返回结果时可能出现的数据不一致问题。 |
+| `nic_pause_rx` | 承诺的目标准则、间隔字节顺序以及 FIFO 背压 |
+| `nic_pause_tx`, `nic_pause_tx_gmii` | 支持倒计时、数据准入、停顿刷新以及随站点和间隔变化而进行的释放操作 |
+| `nic_rx_engine`, `nic_tx_engine` | 过滤、接收缓冲区与状态掩码、通过循环顺序处理、保留已发布的字段以及接收和发送速率下的接收校验和重试、格式错误的描述符、中断、禁用、环回重启过程中的 PARAM 问题以及 READY 丢失情况、背压下的 TX_IDLE 状态、拒绝情况下的发送停顿以及复位导致的资源消耗 |
+| `nic_tx_segment` | IPv4/IPv6 和 VLAN 分割、IPv4 版本和 IHL 检查、头部和校验和更新、短或多余的输入数据，以及停顿的帧边界 |
+| `nic_pause_rx_wire` | 两个 XGMII 均开始工作，所有通道的终止通道、空闲通道、CRC 校验、长度校验、头部验证以及部分帧的复位均被启用 |
+| `nic_pause_gmii`, `nic_pause_10g` | RX 锁定与 TX 链路，通过阻塞 RX 和 MAC 溢出来暂停接收，TX 重新启动重放，站点快照，阈值更新，计时器持续时间，线路启动截止日期，通过分阶段使用大帧来刷新覆盖率，释放，以及通过部分帧重启动来实现 TX 准备就绪 |
+| `nic_rx_fifo_limit`, `nic_top_rx_fifo` | 运行时 FIFO 限制以及 8192 字的配置，包括 GMII 接收诊断计数器、实时 MAC_LO 写入操作以及合并的 PAUSE 寄存器写入操作 |
+| `nic_rx_preamble_er`, `nic_mac_gmii` | 严格的且宽容的前导符号类别、缩短的前导、错误限界符，以及能够在所有 GMII 速率下从中间帧信号丢失中恢复 |
+| `nic_top_gmii_diag` | 诊断寄存器偏移量、事件计数、物理层数据载荷传输以及复位 |
+| `vcu118_eth1g` | PHY 复位引导、PCS 复位顺序、锁定与时钟使能组合、GMII 符号以及三种速率下的链路中断 |
+| `x3_nic_gty_mac`, `vcu118_nic_gty_mac` | 每个板的 supervisor 使用 10G MAC：在时钟停止时，每帧的接收都会出现短暂的丢失，或者接收 FIFO 会完全清空，这种情况适用于比时钟 watch 时间更短或更长的间隔，以及跨复位进行的发送切换 |
+| `x3_nic_gty`, `vcu118_nic_gty` | 原始寄存器和位序、位滑移、回环控制、复位脉冲、时钟许可以及恢复时的第一个块 |
+| `vcu118_phy_mdio` | 管理帧格式、接收计数器清除、PHY 缺失拒绝以及保留的传输 |
+| `nic_engine` | 核心时钟 AXI4-Stream MAC 模型，每个 TKEEP 通道，边带控制，CLK_SHARED 掩码，MAC 计数器总计，复位脉冲、TX 环路的重新启动，以及以开放链状结构恢复运行，参数寿命，IPv4 头部的稳定性，TX 描述符错误、外部 MAC 载波问题、TX 传输中断，以及最后一次合并传输时出现的 READY 信号丢失情况，描述符重试次数、环内状态重试次数、独立的错误计数以及在读取失败时出现的停顿 TX 前缀 |
+| `nic_top` | 10G 全双工网卡，具有原始回环功能、带有通道偏斜的寄存器访问以及停顿响应、已清零的 GMII 和 PHY 诊断插槽、描述符不足的溢出、PAUSE 计数以及跨站更新的 DMA 操作、AXI4 响应的重新排序、DMA 错误以及因 TX 读取失败而导致的帧丢失 |
+| `nic_top_unrelated_clocks` | 时钟传输繁忙，描述符不足，出现溢出现象，同时具有独立的发送和接收时钟，以及 `RAW_LOOPBACK=0` 接口，在时钟丢失的情况下，继续运行 LINK 及其中断功能，同时执行复位操作以及从确认生成状态中恢复的功能。 |
+| `nic_cmo_loopback` | 在 CPU 进行数据包清除操作时，有八个回环帧，同时进行数据包的 DMA 读取操作。 |
+| `nic_loopback`, `nic_echo` | 内存层级的完整系统软件测试 |
+| `nic_sg_loopback`, `nic_rate` | 全系统分散收集、校验和、分段以及传输速率应用 |
+| `nic_dma_stress` | 两种模式下，每轮 15 个队列，分别包含 1518 字节和 64 字节的回环帧，每种模式都包含 4 KiB 的 DMA 副本。在普通模式和突发模式下，这些帧都存在于两个内存层上，在第一个接收完成时，DMA 必须处于忙碌状态，每个帧的字节和复制的字都需要进行校验，且 MAC 接收溢出必须保持为零。 |
 
-The rate applications measure CPU cycles with `rdcycle`. Their bytes/cycle values use those
-counts; displayed Gb/s values use the fixed reference frequency printed in the output.
+速率应用程序使用 `rdcycle` 来测量 CPU 周期。它们的每周期字节数值基于这些计数，显示的高比特率值则基于输出中打印出的固定参考频率。
 
-Run with `./scripts/frost.py cocotb <target>`. The
-[NIC benches](../../../../verif/cocotb_tests/nic/) contain the detailed cases.
-The `x3_nic_gty_supervisor` and `vcu118_nic_gty_supervisor` formal
-targets check [retry, reset and recovery](../../../../formal/README.md#gty-supervisors).
-The `async_fifo` formal target checks bounded ordering and occupancy under
-unrelated clocks; `nic_dma_front` and `nic_irq` check the DMA front end and
-interrupt moderation and mask non-interference; `nic_reset_split_equiv` proves
-that `nic_core_reset_ctrl` and `nic_mac_reset_ctrl` match a monolithic reset
-controller. It also checks the four-clock reset window after DMA drain and
-each MAC domain's clock and generation requirements for READY.
-`nic_tx_beat_merge` proves byte order and end markers across segments,
-stalled tails and flushes. `nic_axis_boundary` proves the core-clock AXI4-Stream beat-code
-bijection and TX checksum side-FIFO framing. `nic_tx_hold` proves the hold
-rule at the engine's FIFO boundary and covers rejection and the reset drain.
-`cdc_mailbox` checks the two-phase CDC mailbox primitive under `cdc_reset_pair`.
-For the proof scope and the reset model's treatment of `nic_mac_cdc`'s
-`nic_domain_reset` coupling, see the [formal guide](../../../../formal/README.md).
-Linux driver testing uses `frost_nettest`. See the
-[driver guide](../../../../linux/frost-net10g/README.md).
+使用 `./scripts/frost.py cocotb <target>` 进行验证。[NIC 测试平台](../../../../verif/cocotb_tests/nic/) 包含详细情况。`x3_nic_gty_supervisor` 和 `vcu118_nic_gty_supervisor` 形式验证目标用于检查 [重试、复位与恢复](../../../../formal/README.md#gty-supervisors)。形式验证 `async_fifo` 目标验证在不同时钟下对有序性和占用情况的限制，`nic_dma_front` 和 `nic_irq` 验证 DMA 前端和中断调节功能，并确保不会干扰其他功能，`nic_reset_split_equiv` 证明 `nic_core_reset_ctrl` 和 `nic_mac_reset_ctrl` 符合单块复位控制器的要求。它还检查了 DMA 传输结束后的四个时钟复位窗口，以及每个 MAC 域的时钟和生成需求是否满足 READY 条件。`nic_tx_beat_merge` 确保了各段、停顿的尾部以及刷新操作中的字节顺序和结束标记。 `nic_axis_boundary` 证明了内核-时钟 AXI4-Stream 传输拍与 TX 校验和侧 FIFO 帧结构的对应关系。`nic_tx_hold` 证明了引擎 FIFO 边界处的保持规则，并涵盖了拒绝处理和复位清除过程。`cdc_mailbox` 在 `cdc_reset_pair` 下检验了双阶段 CDC 邮箱原语。关于证明范围以及复位模型对 `nic_mac_cdc` 的 `nic_domain_reset` 耦合的处理，请参见 [形式验证指南](../../../../formal/README.md)。Linux 驱动程序的测试使用 `frost_nettest`。详见 [驱动程序指南](../../../../linux/frost-net10g/README.md)。
 
-The `nic_rx_progress` and `eth10g_stop_fault` targets check local PAUSE
-inhibition and fresh PCS startup. The `nic_diag` proof checks the counter-to-register map and each live event
-counter's CDC boundary. It also checks the disabled diagnostic slots and
-the GMII PHY sample and acknowledgement sequence.
+`nic_rx_progress` 和 `eth10g_stop_fault` 目标负责检查本地 PAUSE 抑制功能以及新的 PCS 启动过程。`nic_diag` 目标则负责检查计数器与寄存器之间的映射关系，以及每个实时事件计数器的 CDC 边界。此外，它还负责检查被禁用的诊断插槽，以及 GMII PHY 的采样和确认序列。

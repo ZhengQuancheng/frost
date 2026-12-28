@@ -1,67 +1,29 @@
-# FP software shape methods
+# FP 软件形状方法
 
-Two FP software methods serve as the vector implementations (`gemm_v` and
-`softmax_v`) of `gemm_f32_8x8x8` and `softmax_poly6_f32_n64` in
-`vec_perf_bench`, and both beat scalar at VLEN 128, 256 and 512. The scalar
-functions (`gemm_s` and `softmax_s`) are shared with the companion.
-The vector implementations live in `.vstr_early.fp` inside `.text.vdot_acc2`.
-The shared timer refreshes the destination outside each measured interval
-and validates every sample before considering its time for the minimum.
+两种 FP 软件方法作为向量实现（`gemm_v` 和 `softmax_v`），分别用于实现 `gemm_f32_8x8x8` 和 `softmax_poly6_f32_n64` 在 `vec_perf_bench` 中的传输拍，并且在 VLEN 128、256 和 512 时，这两种方法的传输拍标量值相同。标量函数（`gemm_s` 和 `softmax_s`）与 companion 共享。向量实现则存在于 `.text.vdot_acc2` 内部的 `.vstr_early.fp` 中。共享计时器会在每个测量间隔后更新目标值，并在考虑最小值的时间之前验证每个样本。
 
-- **Four-row tiled GEMM (`gemm_f32_tile4`)**: tiles four rows of `C` together,
-  reading each `B` slice once across four independent FMAs per `k` step while
-  retaining the exact `k = 0..7` FMA order for each output. It scales LMUL to
-  `e32, m2` at VLEN 128 (`vlenb < 32`) so all eight columns fit in one vector
-  strip, and uses `e32, m1` at VLEN 256 and 512.
-- **Grouped hoisted softmax (`softmax_f32_group16`, `softmax_f32_group16_n64`)**:
-  hoists the five reusable Horner polynomial constants outside the exponential
-  loop over a 16-element logical strip (`e32, m4` at VLEN 128, `e32, m2` at
-  VLEN 256, and `e32, m1` at VLEN 512), keeping the five coefficient groups,
-  `x`, and `y` within 28 vector registers at `m4` alongside separate `m1`
-  reduction seeds and initializing constants at the full 16-element strip so
-  tail strips cannot overwrite them.
+- **四行瓦片式 GEMM（`gemm_f32_tile4`）**：将 `C` 的四行瓷砖拼接在一起，每 `k` 步对每 `B` 个切片进行四次独立的 FMAs 处理，同时保持每个输出的 `k = 0..7` FMA 顺序不变。在 VLEN 为 128 时，将 LMUL 的缩放因子设置为 `e32, m2`（`vlenb < 32`），这样所有八列都可以容纳在一个向量条带中，在 VLEN 为 256 和 512 时，则使用 `e32, m1` 作为缩放因子。
+- **分组提升型 Softmax（`softmax_f32_group16`，`softmax_f32_group16_n64`）**: 将五个可重复使用的霍纳多项式常数提升到指数循环之外，这些常数分布在 16 个逻辑条带上（`e32, m4` 位于 VLEN 128 处，`e32, m2` 位于 VLEN 256 处，`e32, m1` 位于 VLEN 512 处），同时保留这五个系数组 `x`，在 `m4` 处的 28 个向量寄存器中存储 `y`，同时分别在 `m1` 处设置不同的缩减种子值，并在完整的 16 个元素条带中初始化常量，以防止尾部条带覆盖这些常量。
 
-Measurements were taken with the warmed schema-3 method in cached DDR
-(latency 80, zero jitter/reordering, seed 1, zero initialization).
+测量使用的是经过加热处理的 schema-3 方法，数据存储在缓存的 DDR 中（延迟为 80，无抖动/重排序，种子值为 1，初始化操作为零）。
 
-## Companion `vec_perf_bench_shapes` (strict scalar gate, 0 exceptions)
+## 伴侣 `vec_perf_bench_shapes`（严格标量门，0 个例外）
 
-Both companion methods (`gemm_f32_8x8x8_tile4` and
-`softmax_poly6_f32_n64_group16`) strictly beat their same-run scalar
-references at VLEN 128, 256, and 512 with zero exceptions.
+这两种传输拍方法（`gemm_f32_8x8x8_tile4` 和 `softmax_poly6_f32_n64_group16`）在 VLEN 为 128、256 和 512 时，严格优于它们相同的标量引用，且没有任何例外。
 
-At all three widths, `gemm_f32_tile4` matches `gemm_s` bit for bit with
-subnormal inputs in all five rounding modes, with a separate NaN and infinity
-case at round-to-nearest-even. `softmax_f32_group16_n64` checks length 64 in
-all five modes. `softmax_f32_group16` checks lengths 0, 1, 3, 17, 63, and 65
-at round-to-nearest-even, with a NaN case at length 17 and subnormals at 65.
-Every softmax case checks the leading and trailing destination guards.
-Finite results must be within `1e-5 * (1 + abs(ref))` of the reference, and
-a NaN reference requires a NaN.
+在所有三种宽度下，`gemm_f32_tile4` 与 `gemm_s` 逐位匹配，适用于所有五种舍入模式下次正规输入的情况，在舍入到最接近的偶数时，还有单独的 NaN 和无穷大情况需要单独处理。`softmax_f32_group16_n64` 在所有五种模式下都能检查 64 位长度的情况。 `softmax_f32_group16` 检查长度 0、1、3、17、63 和 65 时是否舍入到最接近的偶数，其中长度 17 时出现 NaN 值，长度 65 时出现次正常值。每个 softmax 情况都会检查目标数据的首尾保护条件。有限结果必须位于参考值的 `1e-5 * (1 + abs(ref))` 范围内，如果参考值为 NaN，则要求结果为 NaN。
 
-## Existing `vec_perf_bench` (updated `gemm_v` and `softmax_v`)
+## 现有的 `vec_perf_bench`（已更新为 `gemm_v` 和 `softmax_v`）
 
-Both `gemm_f32_8x8x8` and `softmax_poly6_f32_n64` strictly beat scalar at VLEN
-128, 256, and 512. The shape integration runs passed all 81 `PAIR` and 79
-`VARIANT` checks at each width. The list then held 71 entries (`27`, `24`, and
-`20` at VLEN 128, 256, and 512). The scalar comparison checks each width's
-allowed losses against [`known_slower.json`](known_slower.json). See the
-[current counts](README.md).
+在 VLEN 128、256 和 512 时，`gemm_f32_8x8x8` 和 `softmax_poly6_f32_n64` 的传输拍严格满足标量要求。形状积分在每种宽度下都通过了 81 次 `PAIR` 检查和 79 次 `VARIANT` 检查。该列表在 VLEN 128、256 和 512 时包含了 71 个条目（`27`、`24` 和 `20`）。标量比较会逐一检查每个宽度的允许损失与 [`known_slower.json`](known_slower.json) 的比较情况。具体细节请参考 [当前计数](README.md) 中的说明。
 
-Container elapsed durations come from fresh-build local runs, and each case
-allowance reserves at least 2.2 times the measured duration. Each job adds
-500 seconds of overhead, keeping every shard plan below 80% of its 240-minute
-timeout and within the 8,000-second ordinary planning limit, with 7,526 seconds
-for the three `vec_perf_bench_v*` widths together. In CI, `build-sim-models`
-builds or restores each width's 4-thread Verilator model once, and both
-`Vector programs, scalar comparisons` and the corresponding `FP software shapes`
-shard download it rather than building locally:
+这些容器中的运行时间数据来自新构建的本地运行实例，每个实例的预留时间至少是测量时间长度的 2.2 倍。每个任务会额外增加 500 秒的开销时间，从而确保每个分片计划的超时时间保持在 240 分钟的 80%以下，并且符合 8,000 秒的常规规划限制。在这期间，7,526 秒用于处理三个 `vec_perf_bench_v*` 宽度的任务。在 CI 中，`build-sim-models` 会构建或恢复每个宽度的 4 线程 Verilator 模型一次，而 `Vector programs, scalar comparisons` 和相应的 `FP software shapes` 分片则负责下载该模型，而不是在本地构建：
 
-| CI case | Measured seconds | Allowance seconds |
+| 案例 | 测量得到的秒数 | 允许秒数 |
 | --- | ---: | ---: |
-| `vec_perf_bench_v128` | 886 (fresh build) | 1980 |
-| `vec_perf_bench_v256` | 1066 (fresh build) | 2346 |
-| `vec_perf_bench_v512` | 1208 (fresh build) | 2700 |
-| `vec_perf_bench_shapes_v128` | 401 (fresh build) | 2700 |
-| `vec_perf_bench_shapes_v256` | 434 (fresh build) | 2760 |
-| `vec_perf_bench_shapes_v512` | 521 (fresh build) | 3240 |
+| `vec_perf_bench_v128` | 886（全新版本） | 1980 |
+| `vec_perf_bench_v256` | 1066（全新构建） | 2346 |
+| `vec_perf_bench_v512` | 1208（全新版本） | 2700 |
+| `vec_perf_bench_shapes_v128` | 401（全新构建） | 2700 |
+| `vec_perf_bench_shapes_v256` | 434（全新构建） | 2760 |
+| `vec_perf_bench_shapes_v512` | 521（全新构建） | 3240 |

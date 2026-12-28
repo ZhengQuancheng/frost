@@ -1,460 +1,217 @@
-# Previous memory residual audit
+# 前内存残留审计
 
-This is the audit retained from revision `2bd1abc15`, before the L1D read-slot
-and registered-hint changes. Its current-baseline columns refer to that
-revision. The [current audit](memory_residuals.md) records the new results
-and the failed acceptance checks. The complete earlier experiment data is
-preserved in [before.json](../results/l1d_lookahead/before.json).
+这是从修订版本 `2bd1abc15` 中保留的审计数据，发生在 L1D 读取槽和寄存提示更改之前。其当前的基线列指的是那个修订版本。[当前审计](memory_residuals.md) 记录了新的结果以及未能通过的验收检查。[before.json](../results/l1d_lookahead/before.json) 中保存了完整的早期实验数据。
 
-Shared home lookup occupancy has a substantial effect in the published
-workload abstraction. Registered prefetch room has a smaller, schedule-sensitive
-effect when the prefetch agent runs on home clock edges. Both constraints
-are optional and have regression checks; lookup occupancy also has an RTL
-service capture. DMA activity, identity transport, DDR4 service and the
-missing memcpy throughput remain unresolved. The evidence does not establish
-that those four are insignificant.
+共享归属节点查找的占用情况对已发布的工作负载抽象有显著影响。而已经寄存的预取资源在时钟边缘运行时，其影响则较小，且受调度的影响也较小。这两种约束都是可选的，并且都有回归检查，查找占用率还有 RTL 服务捕获功能。DMA 活动、身份传输、DDR4 服务以及缺失的 memcpy 吞吐量仍然没有解决。现有证据并不能证明这四项是不重要的。
 
-No parameter was fitted: `l2_data_cycles=39` and `ddr.latency_cycles=148`
-retain their upstream values. The configuration adds the measured CPU/home
-ratio, `l2_clock_cycles=2`. The L1D now sends PutM during grant installation,
-reserves acquisition writeback credit only for endpoint 0, and gates nonzero
-grants on a free slot. A pending head store yields the controller until its
-writeback credit returns. These corrections also affect predictions without
-the optional home constraints. BRAM replay remains exact.
+没有参数被拟合：`l2_data_cycles=39` 和 `ddr.latency_cycles=148` 保持其上游值不变。该配置增加了测量的 CPU/归属节点比率 `l2_clock_cycles=2`。L1D 在授予过程中现在发送 PutM 操作，仅为端点 0 保留获取写回的权限，并且对空闲插槽上的非零授予进行限制。一个待处理的存储操作会占用控制器资源，直到其写回权限恢复为止。这些修正也会影响没有可选归属节点约束的预测结果。BRAM 的重放仍然准确无误。
 
-## Evidence and interpretation
+## 证据与解释
 
-The published platform evidence consists of **one** data set,
-[`vcu118_sync10i`](../results/vcu118_sync10i/manifest.json): ten measurements,
-raw result excerpts, clock ratios and a model configuration. Its upstream
-revision is `699b7068e8e8f192463ea9727266e0248f4c5fff`, plus an integration series
-whose complete revision is not identified by the manifest. The full logs,
-benchmark sources, executables, linked libc and generated memory-controller
-configuration are absent from this checkout. The three missing originals,
-in the integration repository's `tools/bench/results/`, are:
+已发布的平台证据包括 **一个** 数据集、[`vcu118_sync10i`](../results/vcu118_sync10i/manifest.json)：十次测量数据、原始结果摘录、时钟比率以及模型配置。其上游版本为 `699b7068e8e8f192463ea9727266e0248f4c5fff`，此外还有一个集成系列，但其完整版本并未在文档中注明。此版本中缺少完整的日志、基准测试源文件、可执行文件、链接的 libc 以及生成的内存控制器配置。在集成仓库的 `tools/bench/results/` 目录中，还缺少这三份原始文件：
 
 - `20261108T090519Z_hpm_sync10i.txt`
 - `20261108T090552Z_stride_sync10i.txt`
 - `20261108T090143Z_sync10i_cpu200_soc100_drv0039.txt`
 
-The model loop descriptions point to `tools/bench/hpm/stream.c` and
-`tools/bench/membench.c` in that repository. Those files are also absent.
-The excerpts are enough to reproduce the published residuals, but do not
-identify event-by-event causes or establish run-to-run variability.
+模型循环描述指向了该仓库中的 `tools/bench/hpm/stream.c` 和 `tools/bench/membench.c`。但这些文件同样不存在。这些摘录足以再现已发布的残差，但无法识别每个事件的具体原因，也无法确定不同运行之间的变异性。
 
-PR #170 introduced the coherent comparison. The no-hint change associated
-with #588 is present as `5e0fcd339`, with refreshed results in `1669fed6a`
-and integration merge #591. Its logged hint experiment is evidence against
-restoring hints as a correction: 133 hints for 8,192 sequential sectors;
-raising priority to issue about 8,000 changed sequential throughput by only
-0.3% and harmed the 16/32-byte strides. The underlying full simulation trace
-for that experiment is not checked in here.
+PR #170 引入了连贯的比较机制。与#588 相关的无提示变化以 `5e0fcd339` 的形式呈现，更新后的结果以 `1669fed6a` 表示，而整合过程则体现在#591 中。该发射的发射提示实验证明，将提示作为修正措施并不有效：在 8,192 个连续扇区中使用了 133 次提示，这仅使优先级提升约 8,000，导致连续吞吐量仅增加了 0.3%，并且影响了 16/32 字节的步长。该实验的底层完整仿真跟踪记录并未在此处进行查看。
 
-[`residual_study.json`](../results/l1d_lookahead/before.json) contains
-all ten experiments, their configurations, every point's rate, cycles per
-access, IPC, cache and prefetch counters, and SHA-256 input/source identities.
-`tools/residual_study.py` verifies the lookup capture's revision against the
-manifest and derives its CPU interval from the recorded clock ratio. It
-rejects source changes during execution. It never calls the latency fitter.
+[`residual_study.json`](../results/l1d_lookahead/before.json) 包含了所有十个实验、它们的配置、每个点的速率、每次访问的循环次数、IPC、缓存和预取计数器，以及 SHA-256 输入/源标识。`tools/residual_study.py` 通过对比查找记录的修订版本与清单，并从记录的时钟比率中得出其 CPU 间隔。它在执行过程中拒绝源代码的修改。它从不调用延迟调整器。
 
-The before reference is a fresh execution of upstream main revision
-`536266ca83d9ea41d33fe3a492138f7b98a36fc3`. Its model source SHA-256 is
-`eb2894bf643d272596f3976dfd38192670f9f1a03e249cebdfe506927c658d3c`.
-[`main_reference.json`](../results/vcu118_sync10i/main_reference.json) records
-all ten results, counters, the original configuration and source identities.
+“Before Reference”是上游主版本 `536266ca83d9ea41d33fe3a492138f7b98a36fc3` 的全新执行版本。其模型源代码的 SHA-256 哈希值为 `eb2894bf643d272596f3976dfd38192670f9f1a03e249cebdfe506927c658d3c`。[`main_reference.json`](../results/vcu118_sync10i/main_reference.json) 记录了所有十项结果、计数器、原始配置以及源身份信息。
 
-Every error below is `100 * (prediction / measurement - 1)`. Positive
-bandwidth error means too fast; positive chase error means too slow.
-**Main** uses the upstream implementation and configuration. **Current baseline**
-uses the corrected writeback lifecycle and home period two, with lookup
-interval one and no room delay. **Lookup + room** uses interval ten and delay
-two on that same implementation. The current-baseline columns isolate the
-additional effect of each optional constraint from the lifecycle correction.
-Controls illustrate sensitivity, not measured attribution or proposed fits.
-For unresolved mechanisms, current-baseline changes relative to main come
-from the implemented corrections; they do not quantify the missing mechanism.
+以下每个错误都表示为 `100 * (prediction / measurement - 1)`。正带宽错误意味着速度过快，正追赶错误意味着速度过慢。**主体** 采用上游实现和配置。**当前基线** 采用修正的写回生命周期和归属节点第二阶段，具有查找间隔一，且没有延迟。 **查找 + 房间** 在同一实现中使用了间隔为十的延迟。当前的基础列将每个可选约束的额外影响与生命周期修正区分开来。控制项展示了敏感性，而非测量的归因或提出的拟合结果。对于未解决的机制，相对于主机制的变化来自已实施的修正，这些修正并不能量化缺失的机制。
 
-## 1. Shared home lookup capacity
+## 1.共享归属节点查询能力
 
-At `699b7068`, `hw/rtl/lib/cache/coherence_home.sv` has `RESULTS=8` and shared
-tag arbitration. `coherence_home_array.sv` accepts in Idle or a consumed
-Reply, with three Tags cycles, Select and Reply. Twelve independent requests
-in the exported historical RTL produced eleven acceptance intervals of
-exactly five home cycles; all twelve responses also took five cycles.
-[`home_lookup.json`](../results/vcu118_sync10i/home_lookup.json) records the
-edges, source hashes and container tool versions. The probe passes
-`CACHE_BYTES=1024`, `ULTRA=1` and `TAG_READ_LATENCY=3` explicitly to the build
-and records the same parameter dictionary. The probe excludes
-same-set claims and update hazards, so this is the **minimum** occupancy.
-At the manifest's CPU/home ratio of two, it gives ten CPU cycles per lookup.
-Fills have `tag_valid[Client]=0`; their installation uses the update port.
+在 `699b7068` 处，`hw/rtl/lib/cache/coherence_home.sv` 拥有 `RESULTS=8` 并共享标签仲裁权。`coherence_home_array.sv` 在空闲状态或接收到已消耗的回复时接受请求，整个过程包括三个标签周期、选择步骤和回复步骤。在 exported historical RTL 中，有十二个独立的请求，它们产生的 11 个接受区间恰好都是五个归属节点的周期长度，所有十二个回复也都分别经历了五个处理周期。[`home_lookup.json`](../results/vcu118_sync10i/home_lookup.json) 字段记录了边缘信息、源哈希值以及容器工具的版本号。探测程序明确传递了 `CACHE_BYTES=1024`、`ULTRA=1` 和 `TAG_READ_LATENCY=3` 到归属节点，并记录了相同的参数字典。探测程序排除了相同集合的声明和更新风险，因此这就是 **最小值** 的占用情况。在清单的 CPU/归属节点比例为二的情况下，每次查询需要十个 CPU 周期。这些填充元素的格式为 `tag_valid[Client]=0`，它们的安装使用的是更新端口。
 
-`l2_lookup_interval_cycles=10` shares admission among demand, prefetch and
-incoming writeback lookups while retaining the fitted response latencies.
-Relative to the current baseline it reduces stride-32 overprediction by
-14.44 percentage points and slows sequential write from 100.54 to 95.01 MB/s.
-Engine queues, retry lookups, claim hazards and
-arbitration fairness remain abstract; the complete integration sources are
-needed to validate that boundary.
+`l2_lookup_interval_cycles=10` 在需求查询、预取以及写回查询之间分配访问权限，同时保留适配的响应延迟。与当前基线相比，它使 stride-32 的过度预测减少了 14.44 个百分点，并将顺序写入速度从 100.54 MB/s 降低到 95.01 MB/s。引擎队列、重试查找、占用冲突以及仲裁公平性仍然比较抽象，需要完整的集成源代码来验证这些概念。
 
-The L1D lifecycle must be represented as a whole. In `699b7068`,
-`coherence_l1d.sv:2405-2411` reserves a writeback slot at Acquire only for
-endpoint 0 (`wb_reserved_q`). Nonzero endpoints, including store look-ahead,
-acquire without that reservation. `coherence_grant_select.i_other_credit(wb_free)`
-gates their GrantOp selection; a modified victim takes its slot there.
-GrantOp reads the victim and freezes PutM after the acquisition has been
-answered. The put drains independently of installation and holds its original
-address and slot through acknowledgement. Endpoint 0 releases unused credit
-at installation and retains that credit if its PutM acknowledges earlier.
-Shared-to-Modified upgrades follow the same endpoint-0 reservation rule.
+L1D 生命周期必须作为一个整体来呈现。在 `699b7068` 中，`coherence_l1d.sv:2405-2411` 仅为端点 0（`wb_reserved_q`）预留了一个仅在获取时使用的写回槽位。其他非零端点，包括存储预取端点，可以在不进行此预留的情况下进行获取。`coherence_grant_select.i_other_credit(wb_free)` 会控制它们的 GrantOp 选择，经过修改的待替换行将在那里获得其槽位。 GrantOp 读取待替换行，并在获取响应后冻结 PutM。PutM 的释放与安装过程无关，它会保留其原始地址和插槽，直到收到确认响应。端点 0 在安装过程中释放未使用的信用，并且如果其 PutM 提前确认了请求，则保留该信用。共享到修改的升级遵循相同的端点 0 预留规则。
 
-`coherence_l1d.sv:869-871,2072-2074,2276-2279` also gates a pending head
-miss on endpoint-0 credit. A missing or Shared head that finds both writeback
-slots busy pays for the lookup, then returns to Idle without an Acquire
-cycle. While `pending_miss_q` is set, it cannot repeat that lookup until
-credit returns. The controller can select a younger store's look-ahead
-acquisition in the meantime. The pending indication clears when the head
-pops; `StoreRecord.pending_miss` follows that record's lifetime.
+`coherence_l1d.sv:869-871,2072-2074,2276-2279` 还会处理端点-0 信用上未命中的头信息。如果共享头信息发现两个写回插槽都占用了，则进行查找操作，然后返回空闲状态，无需进行获取操作。在 `pending_miss_q` 被设置的情况下，在信用恢复之前，无法再次进行该查找操作。在此期间，控制器可以选择较晚存储的预览获取方式。当头部数据被清除时， Pending 指示也会随之清除，`StoreRecord.pending_miss` 则会在该记录的生命周期结束后才发生变化。
 
-`CoherentL1d` follows these rules. Reserving every endpoint's slot early while
-deferring PutM to installation would create starvation that the RTL does not
-have. Tests verify that loads and store look-ahead acquire with both slots
-occupied, wait at grant selection, and proceed when a slot becomes free.
-They also cover clean grants, endpoint-0 upgrades, early acknowledgements,
-and PutM backpressure through installation. Separate missing-line and
-Shared-upgrade cases check that a blocked head occupies only its initial
-lookup, yields to look-ahead at the next idle cycle, and acquires once credit
-returns. Generic L2 victim handling is unchanged.
+`CoherentL1d` 遵循以下规则。提前为每个端点预留存储槽，而将 PutM 操作推迟到安装阶段会导致资源短缺，这是 RTL 无法避免的问题。测试验证，当两个存储槽都被占用时，加载和存储预测操作会等待资源分配，只有当其中一个存储槽空闲时，才会继续操作。他们还涵盖了清洁许可、端点 0 的升级、提前确认，以及通过安装实现 PutM 背压。将“Separate missing-line and Shared-upgrade cases”中的“未命中”替换为“未命中”，并将文本地址转换为：未命中的情况检查是，被阻塞的头部仅占用其初始查找位置，在下一个空闲周期进行提前查找，并在获得一次信用后继续处理。通用的 L2 待替换行处理方式保持不变。
 
-The current sequential-write baseline and combined profile each have
-510 store look-ahead acquisitions, two prefetch-stream allocations and
-zero L2 writeback-backpressure attempts. Adding lookup occupancy slows
-stores. The store-stream regression checks both cases so a lookup constraint
-cannot mask artificial acquisition starvation.
+当前的顺序写基准值和组合配置都包含 510 次存储预取采集、两次预取流分配，以及零次 L2 写回背压尝试。增加查找占用率会减慢存储速度。存储流回归检查了这两种情况，因此查找约束无法掩盖人为的获取延迟问题。
 
-One remaining coupling is explicit: `CacheLevel._submit()` charges L2-hitting
-PutM the same `l2_tag_cycles + l2_data_cycles + 1 = 46` CPU cycles as a read.
-But `coherence_home.sv:1168-1219` sets `read_valid[Client]=0` for PutM and uses
-PutLookup -> PutUpdate -> PutUpdateWait -> PutAck, without a data read.
-The fitted 39-cycle read component is not an independent PutM acknowledgement
-measurement. With the pending-head gate, the baseline and combined runs have
-248 and 231 failed acquisition lookups, respectively. Each occupies four
-controller cycles, then the head waits without occupying the controller or
-repeating its lookup while both slots remain busy. Total controller occupancy
-is 16,294 and 16,221 cycles, including successful operations. The coupled
-PutM service still affects credit availability, but these counters alone do
-not attribute its contribution to the hardware gap. No new acknowledgement
-latency was fitted; an isolated PutM-hit acceptance-to-WA capture is needed
-first.
+剩下的一个耦合关系是明确的：`CacheLevel._submit()` 执行 L2 命中型的 PutM 操作，需要与读取操作相同的 `l2_tag_cycles + l2_data_cycles + 1 = 46` 个 CPU 周期。但是，`coherence_home.sv:1168-1219` 为 PutM 设置了 `read_valid[Client]=0` 个 CPU 周期，并且使用了 PutLookup -> PutUpdate -> PutUpdateWait -> PutAck 的序列，而实际上并没有进行数据的读取操作。所拟合的 39 周期读取组件并非独立的 PutM 确认测量。在待处理头门的情况下，基准测试和联合测试分别出现了 248 次和 231 次获取失败的情况。每个操作占用四个控制器周期，之后，当两个插槽仍然处于繁忙状态时，处理器会等待，而不会占用控制器资源或重复查找操作。总的控制器占用时间为 16,294 个周期和 16,221 个周期，其中包括成功执行的操作时间。耦合的 PutM 服务仍然会影响信用可用性，但仅这些计数器并不能说明其对硬件差距的贡献。没有新的确认延迟数据被纳入分析，首先需要获取一个关于 PutM 失败情况到工作负载影响的独立数据。
 
-Victim selection is also still early: `_allocate_miss` reserves the way and
-clears its valid bit before Freeze records the old address in `_wb_lines`.
-An intervening access to that dirty victim can therefore miss and reach its
-older L2 copy; the RTL keeps the victim valid until GrantOp. The model tracks
-addresses and dependencies, not data values, so this is a remaining reuse and
-ordering abstraction, not evidence of data correctness. It is recorded in
-`rtl_audit()` and requires a victim-reuse capture before broader claims.
+待替换行的待替换行选择阶段也仍处于早期阶段：`_allocate_miss` 先预留了路径，并清除了其有效位，之后 Freeze 会将旧地址记录在 `_wb_lines` 中。因此，对那个“脏待替换行”的访问可能会未命中，并访问到其较早的 L2 副本，待替换行中的 RTL 会一直保持待替换行的有效性，直到 GrantOp 时刻。该模型跟踪的是地址和依赖关系，而不是数据值，因此这是一种剩余的复用和排序抽象，并不能证明数据的正确性。这些信息被记录在 `rtl_audit()` 中，并且在提出更广泛的声明之前，需要先对待替换行进行复用捕获。
 
-| sync10i benchmark | Error on main | Current baseline | With lookup |
+| sync10i 基准测试 | 主程序错误 | 当前基线 | 通过查找 |
 |---|---:|---:|---:|
-| Sequential read | -1.93% | -1.93% | -1.93% |
-| Stride 16 B | +19.34% | +19.34% | +19.09% |
-| Stride 32 B | +41.80% | +41.16% | +26.72% |
-| Stride 64 B | +1.17% | +1.18% | +1.15% |
-| Stride 128 B | -21.64% | -21.64% | -7.66% |
-| Sequential write | +6.42% | +2.90% | -2.75% |
+| 顺序读取 | -1.93% | -1.93% | -1.93% |
+| 16 步法 B | +19.34% | +19.34% | +19.09% |
+| 32 位 stride | +41.80% | +41.16% | +26.72% |
+| Stride 64 B 架构 | +1.17% | +1.18% | +1.15% |
+| 128 位 stride | -21.64% | -21.64% | -7.66% |
+| 顺序写入 | +6.42% | +2.90% | -2.75% |
 | memcpy | -45.58% | -45.36% | -46.93% |
-| memset | +6.51% | +3.00% | -2.67% |
-| DRAM chase (historical fit) | +0.20% | +0.20% | +0.20% |
-| L2 chain (historical fit) | +0.07% | +0.07% | +2.36% |
+| 内存设置 | +6.51% | +3.00% | -2.67% |
+| DRAM 追查（历史匹配） | +0.20% | +0.20% | +0.20% |
+| L2 链（历史拟合） | +0.07% | +0.07% | +2.36% |
 
-## 2. Prefetch pause beside Ethernet DMA
+## 2. 以太网直接内存访问旁的预取暂停
 
-`hw/rtl/lib/cache/coherence_prefetch_pause.sv` tracks accepted DMA until its
-response and keeps a three-bit quiet counter at seven while DMA is offered
-or outstanding. `coherence_prefetch_agent.sv` gates new endpoint admission
-with `!i_pause`; already occupied identities continue their protocol. Both
-are connected in `hw/rtl/cpu_top/frost_cluster_memory.sv` at the historical
-revision. No DMA requests or pause-duration samples appear in the excerpts.
-A zero-DMA execution has zero pause after reset, but the Linux measurements
-do not establish that condition. A guessed pause duty cycle would be a fit.
+`hw/rtl/lib/cache/coherence_prefetch_pause.sv` 跟踪已接受的 DMA 请求，直到收到响应为止，并在 DMA 请求或请求未得到响应时，将三个位的计数器设置为 7。`coherence_prefetch_agent.sv` 用于处理新的端点请求，与 `!i_pause` 协同工作，已经占用的端点则继续执行其协议。`hw/rtl/cpu_top/frost_cluster_memory.sv` 将这两个信号在历史版本中进行了连接。在摘录中并未出现任何 DMA 请求或暂停持续时间样本。复位后的零 DMA 执行过程中没有暂停，但 Linux 的测量结果并未证实这一情况。推测的暂停占空比较为合理。
 
-No pause schedule was invented. The diagnostic column disables all home
-prefetching. Its changes show this mechanism could matter, but disabling a
-prefetcher is not equivalent to intermittent DMA and is not a numerical
-bound: even memcpy improves slightly in this control. A paired capture must
-record DMA offer/accept/response, pause and prefetch admission, with network
-traffic quiescent and active while preserving the executable and memory map.
+没有发明过暂停调度机制。诊断列会禁用所有归属节点的预取操作。其变化表明这种机制可能有一定作用，但禁用预取器并不等同于间歇性的直接内存访问，也不是一个数值上的限制：即使使用 memcpy 操作，在这种控制下也会有所改善。成对捕获必须记录 DMA 的发起/接受/响应、暂停以及预取许可，同时保持网络流量的静止状态，并维持活动的状态，同时保留可执行文件和内存映射。
 
-| sync10i benchmark | Error on main | Current baseline | Prefetch-off control |
+| sync10i 基准测试 | 主程序错误 | 当前基线 | 预取关闭控制 |
 |---|---:|---:|---:|
-| Sequential read | -1.93% | -1.93% | -53.23% |
-| Stride 16 B | +19.34% | +19.34% | -41.50% |
-| Stride 32 B | +41.80% | +41.16% | -21.62% |
-| Stride 64 B | +1.17% | +1.18% | -15.92% |
-| Stride 128 B | -21.64% | -21.64% | -21.64% |
-| Sequential write | +6.42% | +2.90% | -24.71% |
+| 顺序读取 | -1.93% | -1.93% | -53.23% |
+| 16 步法 B | +19.34% | +19.34% | -41.50% |
+| 32 位 stride | +41.80% | +41.16% | -21.62% |
+| Stride 64 B 架构 | +1.17% | +1.18% | -15.92% |
+| 128 位 stride | -21.64% | -21.64% | -21.64% |
+| 顺序写入 | +6.42% | +2.90% | -24.71% |
 | memcpy | -45.58% | -45.36% | -43.72% |
-| memset | +6.51% | +3.00% | -24.64% |
-| DRAM chase (historical fit) | +0.20% | +0.20% | +0.20% |
-| L2 chain (historical fit) | +0.07% | +0.07% | +0.12% |
+| 内存设置 | +6.51% | +3.00% | -24.64% |
+| DRAM 追查（历史匹配） | +0.20% | +0.20% | +0.20% |
+| L2 链（历史拟合） | +0.07% | +0.07% | +0.12% |
 
-## 3. GrantAck/C/U identity lifetime and the clock crossing
+## 3. GrantAck/C/U 的身份生命周期与时钟穿越问题
 
-`coherence_request_endpoint.sv` retains ownership through WaitG, Grant,
-Done, SendC and WaitU; it frees on U. `coherence_home_endpoint.sv` moves from
-WaitC to SendU after a legal completion when no cancellation remains.
-`coherence_prefetch_agent.sv` returns its stream-table identity on U, not on
-data fill. The model already separates this identity from the fill lifetime.
+`coherence_request_endpoint.sv` 通过 WaitG、Grant、Done、SendC 和 WaitU 保留所有权，它在 U 上释放资源。`coherence_home_endpoint.sv` 在合法完成之后从 WaitC 移动到 SendU，此时没有取消操作。`coherence_prefetch_agent.sv` 在 U 上返回其流表标识，而不是在数据填充过程中。该模型已经将这一身份与填充生命周期分离开来。
 
-In the checked-in historical topology, the source-3 prefetch agent, its D/C
-arbiters, and home share `frost_cluster_memory.i_clk`. There is no source-3
-clock crossing there. Source-0 L1D transport is a separate issue. The external
-integration series is needed before attributing extra prefetch lifetime to
-a crossing. The current scalar `coherence_release_cycles=8` also affects L1D
-endpoints, so doubling it is not an isolated prefetch experiment. The
-control below uses 16 only as a diagnostic, leaves the historical default
-unchanged, and does not claim to measure an actual crossing.
+在已检查的历史拓扑中，源-3 预取代理、其 D/C 仲裁器以及归属节点 `frost_cluster_memory.i_clk`。那里没有源-3 时钟的交叉。源-0 L1D 传输是一个独立的发射。在为时钟交叉分配额外的预取寿命之前，需要先进行外部集成处理。当前的标量值 `coherence_release_cycles=8` 也会影响 L1D 端点的表现，因此将其加倍并不属于单纯的预取实验而已。下方的控制机制仅使用 16 作为诊断工具，历史默认设置保持不变，且并不声称能够准确测量实际的穿越情况。
 
-Capture D/G/C/U timestamps and identity reuse separately for source 0 and
-source 3 on both sides of any transport boundary, including clock phase,
-queue occupancy and backpressure. Separate those distributions from data
-fill completion before introducing distinct transport parameters.
+在任意传输边界的两侧，分别捕获源 0 和源 3 的 D/G/C/U 时间戳以及身份复用信息，包括时钟相位、队列占用率和背压。在引入不同的传输参数之前，先将这些数据分布信息与数据填充完成情况分开处理。
 
-| sync10i benchmark | Error on main | Current baseline | Release-doubled control |
+| sync10i 基准测试 | 主程序错误 | 当前基线 | 双重释放控制 |
 |---|---:|---:|---:|
-| Sequential read | -1.93% | -1.93% | -1.93% |
-| Stride 16 B | +19.34% | +19.34% | +19.34% |
-| Stride 32 B | +41.80% | +41.16% | +41.16% |
-| Stride 64 B | +1.17% | +1.18% | -4.98% |
-| Stride 128 B | -21.64% | -21.64% | -21.64% |
-| Sequential write | +6.42% | +2.90% | -1.22% |
+| 顺序读取 | -1.93% | -1.93% | -1.93% |
+| 16 步法 B | +19.34% | +19.34% | +19.34% |
+| 32 位 stride | +41.80% | +41.16% | +41.16% |
+| Stride 64 B 架构 | +1.17% | +1.18% | -4.98% |
+| 128 位 stride | -21.64% | -21.64% | -21.64% |
+| 顺序写入 | +6.42% | +2.90% | -1.22% |
 | memcpy | -45.58% | -45.36% | -45.36% |
-| memset | +6.51% | +3.00% | -1.13% |
-| DRAM chase (historical fit) | +0.20% | +0.20% | +0.20% |
-| L2 chain (historical fit) | +0.07% | +0.07% | +0.07% |
+| 内存设置 | +6.51% | +3.00% | -1.13% |
+| DRAM 追查（历史匹配） | +0.20% | +0.20% | +0.20% |
+| L2 链（历史拟合） | +0.07% | +0.07% | +0.07% |
 
-## 4. Registered home room indication
+## 4. 已经寄存的归属节点指示
 
-At `699b7068`, `coherence_home.sv:785-803` registers
-`$countones(~fill_live_q) > PREFETCH_RESERVE`. The stream table uses that
-previous-cycle indication. The allocation decision, `prefetch_fill_q`, is
-also registered, on Select -> Reply. No other allocation can occur between
-those phases, so it protects the demand reserve, but it can conservatively
-miss capacity freed on that edge. The generic cache's live allocation check
-preserves the reserve without representing that extra conservative case.
+在 `699b7068` 处，`coherence_home.sv:785-803` 寄存器存储着 `$countones(~fill_live_q) > PREFETCH_RESERVE` 的值。流表使用前一个周期的指示信息。分配决策 `prefetch_fill_q` 也记录在“Select -> Reply”中。在这些阶段之间不能进行其他分配，这样可以保护需求储备，但可能会保守地导致在该边缘释放的容量未命中。通用缓存的实时分配检查可以保留储备，而不会出现那种额外的保守情况。
 
-`frost_cluster_memory.sv` clocks the prefetch agent on the 100 MHz home
-clock; `o_accepted` registers its training event for one home cycle.
-`l2_clock_cycles=2` now aligns training, request issue and identity release
-to home edges, with registered training one home period after acceptance
-and at most one observation per edge. Room observation samples occupancy on
-those edges and publishes it after `l2_prefetch_room_delay_cycles=2` CPU
-cycles. A dip wholly between home edges cannot create prefetch credit.
-The end-to-end test uses the real stream prefetcher and holds lower fills;
-it checks training, issue, reset, a between-edge dip and demand-reserve safety.
+`frost_cluster_memory.sv` 在 100 MHz 的归属节点时钟上启动预取代理的发射，`o_accepted` 记录其训练事件，持续一个归属节点周期。`l2_clock_cycles=2` 将训练、发射和身份释放操作对齐到归属节点的边缘时刻，记录的训练将在接受后持续一个归属节点周期，并且每个边缘时刻最多只能观察一次。在那些边缘上，对归属节点上的观测样本进行占用统计，并在 `l2_prefetch_room_delay_cycles=2` 个 CPU 周期后发布结果。完全发生在归属节点边缘之间的下降不会产生预取信用。该端到端测试使用真实的流预取器，并采用较低的填充方式，它检查训练、发射、复位、边缘之间的下降以及需求-储备安全性。
 
-With home-rate prefetching, the isolated room effect on stride 32 is
-1.58 points (+41.16% -> +39.58%); with lookup occupancy already enabled it is
-0.51 points (+26.72% -> +26.21%). Stride 64 has
-21 prefetch fills and 0 declines with lookup alone, and
-21 fills and 0 declines with lookup plus room.
+在归属节点预取模式下，对 stride 32 的影响为 1.58 点（+41.16% -> +39.58%），在已启用查找占用模式的情况下，影响为 0.51 点（+26.72% -> +26.21%）。仅使用查找模式时，stride 64 有 21 个预取填充且 0 个减少，而结合使用查找模式与归属节点预取模式时，有 21 个填充且 0 个减少。
 
-The CPU-clock cases below are controlled ablations of the same current
-implementation. They deliberately use period one; they are not a hardware
-calibration or a before revision. The lookup-plus-room control yields
-1,311 fills and 704 declines on stride 64, showing why CPU-rate
-room observations are unsuitable for this topology.
+下面的时钟时钟案例是对当前实现方式的修改。它们故意使用周期一，这些修改并非硬件校准，也不是修订前的状态。在 64 步的查询中，查找加空间的控件产生了 1,311 个填充和 704 个减少，这说明了为什么 CPU 速率空间观察结果不适用于这种拓扑结构。
 
-The remaining room effect is measurable in this abstraction but phase-sensitive.
-Demand acceptance, fill completion and the full home FSM are not all quantized,
-and the allocation rule above is still approximate. A phase-resolved
-fill-live/room/request capture is required before attributing the remaining
-change to the measured hardware gap.
+剩余的房间效应在这种抽象模型中是可以测量的，但具有相位敏感性。需求接受、填充完成以及完整的归属节点状态机并非都是量化的，上述分配规则仍然只是近似的。在将剩余的变更归因于所测量的硬件差异之前，需要进行相位解析的填充、活动/房间/请求捕获。
 
-| sync10i benchmark | Error on main | Current baseline | With registered room |
+| sync10i 基准测试 | 主程序错误 | 当前基线 | 已寄存房间 |
 |---|---:|---:|---:|
-| Sequential read | -1.93% | -1.93% | -1.93% |
-| Stride 16 B | +19.34% | +19.34% | +19.34% |
-| Stride 32 B | +41.80% | +41.16% | +39.58% |
-| Stride 64 B | +1.17% | +1.18% | +1.18% |
-| Stride 128 B | -21.64% | -21.64% | -21.64% |
-| Sequential write | +6.42% | +2.90% | +2.90% |
+| 顺序读取 | -1.93% | -1.93% | -1.93% |
+| 16 步法 B | +19.34% | +19.34% | +19.34% |
+| 32 位 stride | +41.80% | +41.16% | +39.58% |
+| Stride 64 B 架构 | +1.17% | +1.18% | +1.18% |
+| 128 位 stride | -21.64% | -21.64% | -21.64% |
+| 顺序写入 | +6.42% | +2.90% | +2.90% |
 | memcpy | -45.58% | -45.36% | -45.36% |
-| memset | +6.51% | +3.00% | +3.00% |
-| DRAM chase (historical fit) | +0.20% | +0.20% | +0.20% |
-| L2 chain (historical fit) | +0.07% | +0.07% | +0.07% |
+| 内存设置 | +6.51% | +3.00% | +3.00% |
+| DRAM 追查（历史匹配） | +0.20% | +0.20% | +0.20% |
+| L2 链（历史拟合） | +0.07% | +0.07% | +0.07% |
 
-## 5. DDR4 banks, refresh and read/write turnaround
+## 5. DDR4 内存组，刷新及读写响应时间
 
-`SingleChannelDdrController` in `frost_perf_model.py` schedules transactions
-using fixed latency, optional jitter and ordering; it has no bank/row state,
-refresh schedule or read/write command turnaround. The current
-`fpga/build/vcu118_ddr_bd.tcl` identifies DDR4 IP and a component part, but it
-is not the missing sync10i generated controller or its address map. Using
-current settings to explain that earlier capture would mix configurations.
+`SingleChannelDdrController` 在 `frost_perf_model.py` 中通过固定延迟、可选的抖动和排序来处理事务，它没有银行/行状态、刷新调度或读/写命令的响应时间。当前的 `fpga/build/vcu118_ddr_bd.tcl` 标识了 DDR4 IP 和一个组件，但它并不是缺失的 sync10i 生成的控制器或其地址映射。使用当前的设置来解释之前的捕获结果会导致配置混淆。
 
-The fitted 148-cycle latency includes translation work: the chase excerpt
-records 565,399 DTLB misses over 1,048,576 hops (about 0.539 per hop).
-An aggregate rate cannot separate page walks, bank conflicts, refresh and
-bus direction changes. A different constant could absorb a different share of those costs, but
-would not independently identify the controller. No alternative was fitted.
+经过调整的 148 次循环延迟中包含了页表遍历工作：该测试片段记录了在 1,048,576 次跳转过程中出现了 565,399 次 DTLB 缺失情况（大约每跳转 0.539 次）。总体速率无法区分页表遍历、内存冲突、刷新以及总线方向的变化。另一个常数可以承担这些成本中的一部分，但不会独立地确定控制器。没有找到合适的替代方案。
 
-No bank parameters were guessed. Recover the generated controller settings,
-address mapping and physical access sequence; capture AXI AR/AW/W/R/B
-acceptance/completion and, where available, command/refresh activity. Run
-translation-controlled dependent chases, same-row and conflicting-row
-streams, read-only, write-only and alternating read/write streams. A controller
-extension requires checking all of those independently, with translation
-cost outside the DRAM controller. The significance remains undetermined.
+没有猜出任何银行参数。请恢复生成的控制器设置、地址映射以及物理访问序列，记录 AXI AR/AW/W/R/B 的接受/完成情况，并在条件允许的情况下，记录命令/刷新活动。执行由地址转换控制的依赖追逐操作、同一行和冲突行的数据流、只读流、仅写流以及交替的读/写流。控制器扩展需要独立地检查所有这些情况，而地址转换成本则属于 DRAM 控制器的职责之外。其重要性尚未确定。
 
-| sync10i benchmark | Error on main | Current baseline; no DDR extension |
+| sync10i 基准测试 | 主程序错误 | 当前基线，无需扩展 DDR |
 |---|---:|---:|
-| Sequential read | -1.93% | -1.93% |
-| Stride 16 B | +19.34% | +19.34% |
-| Stride 32 B | +41.80% | +41.16% |
-| Stride 64 B | +1.17% | +1.18% |
-| Stride 128 B | -21.64% | -21.64% |
-| Sequential write | +6.42% | +2.90% |
+| 顺序读取 | -1.93% | -1.93% |
+| 16 步法 B | +19.34% | +19.34% |
+| 32 位 stride | +41.80% | +41.16% |
+| Stride 64 B 架构 | +1.17% | +1.18% |
+| 128 位 stride | -21.64% | -21.64% |
+| 顺序写入 | +6.42% | +2.90% |
 | memcpy | -45.58% | -45.36% |
-| memset | +6.51% | +3.00% |
-| DRAM chase (historical fit) | +0.20% | +0.20% |
-| L2 chain (historical fit) | +0.07% | +0.07% |
+| 内存设置 | +6.51% | +3.00% |
+| DRAM 追查（历史匹配） | +0.20% | +0.20% |
+| L2 链（历史拟合） | +0.07% | +0.07% |
 
-## 6. memcpy without look-ahead hints
+## 6. 无预观提示的 memcpy 操作
 
-The model's copy body is four loads, four dependent stores, two pointer
-increments and a branch. It counts 16 bytes per copied dword, matching the
-published convention of read plus write traffic. The quoted libc result is
-172.3 MB/s and the integer-copy result is 171.5 MB/s. Using the latter changes
-the current baseline error from -45.36% to
--45.10%, far too little to explain it. The 128 MiB copy and best 1.558 seconds
-also imply about 172.3 MB/s when both directions are counted; a factor-of-two
-denominator correction is unsupported.
+该模型的复制体包含四个加载操作、四个存储操作、两个指针递增操作以及一个分支操作。每次复制一个双字数据时，需要存储 16 个字节的数据，这与公布的读取加写入流量的约定一致。引用的 libc 结果为 172.3 MB/s，而整数复制的结果为 171.5 MB/s。使用后者后，当前的基线误差从-45.36%变为-45.10%，但这一变化微不足道，无法解释这种变化。128 MiB 的副本以及最佳的 1.558 秒传输时间，当双向都计算在内时，意味着大约 172.3 MB/s 的传输速度，这种以 2 为分母的修正方法并不被支持。
 
-The baseline error changes from main's -45.58% to -45.36% with
-the lifecycle and clock corrections. Lookup plus room gives -46.93%,
-leaving a large unexplained gap. The hint-enabled diagnostic gives
--15.09% but contradicts the prior hint evidence. A separate
-hit-path control gives -45.86%; that path is absent in the historical
-L1D and is not a repair. Missing store overlap, execution order and physical
-source/destination placement cannot be distinguished from the excerpts.
-None is asserted as the cause.
+随着生命周期和时钟校正，基线误差从主时钟的-45.58%变为-45.36%。加上查找和修正后的误差为-46.93%，仍存在一个较大的未解释误差。启用了提示功能的诊断结果显示为-15.09%，但这与之前的提示证据相矛盾。单独的命中路径控制提供了-45.86%的优化效果，该路径在历史数据中的 L1D 中不存在，也不是一种修复机制。存储重叠、执行顺序以及物理源/目标位置的差异无法从摘录数据中区分出来。没有一种机制被明确认为是导致这种情况的原因。
 
-Recover the exact compiler flags, executable, linked libc and disassembly
-of both libc copy and integer copy. Capture their timed instruction stream,
-source/destination physical alignment, retired loads/stores, store-record
-combining, L1D acquisitions, prefetches and home traffic. Check the byte
-accounting and copy correctness, then compare identical bodies and windows.
-Keep hints off while testing any proposed overlap correction.
+恢复相同的编译器标志、可执行文件、链接后的 libc 以及两个 libc 副本和整数副本的反汇编信息。捕获它们的时序指令流、源/目标物理对齐情况、已退休的加载/存储操作、存储-记录合并、L1D 采集、预取操作以及归属节点之间的通信。检查字节计数和副本的正确性，然后比较相同的主体和窗口。在测试任何提出的重叠校正时，请关闭提示功能。
 
-| sync10i benchmark | Error on main | Current baseline | Lookup + room | Hints-enabled control |
+| sync10i 基准测试 | 主程序错误 | 当前基线 | 查找 + 房间 | 支持提示的控制功能 |
 |---|---:|---:|---:|---:|
-| Sequential read | -1.93% | -1.93% | -1.93% | +18.41% |
-| Stride 16 B | +19.34% | +19.34% | +19.09% | +30.18% |
-| Stride 32 B | +41.80% | +41.16% | +26.21% | +41.16% |
-| Stride 64 B | +1.17% | +1.18% | +1.16% | +1.18% |
-| Stride 128 B | -21.64% | -21.64% | -7.66% | -21.64% |
-| Sequential write | +6.42% | +2.90% | -2.75% | +2.90% |
+| 顺序读取 | -1.93% | -1.93% | -1.93% | +18.41% |
+| 16 步法 B | +19.34% | +19.34% | +19.09% | +30.18% |
+| 32 位 stride | +41.80% | +41.16% | +26.21% | +41.16% |
+| Stride 64 B 架构 | +1.17% | +1.18% | +1.16% | +1.18% |
+| 128 位 stride | -21.64% | -21.64% | -7.66% | -21.64% |
+| 顺序写入 | +6.42% | +2.90% | -2.75% | +2.90% |
 | memcpy | -45.58% | -45.36% | -46.93% | -15.09% |
-| memset | +6.51% | +3.00% | -2.67% | +3.00% |
-| DRAM chase (historical fit) | +0.20% | +0.20% | +0.20% | +0.20% |
-| L2 chain (historical fit) | +0.07% | +0.07% | +2.04% | +0.07% |
+| 内存设置 | +6.51% | +3.00% | -2.67% | +3.00% |
+| DRAM 追查（历史匹配） | +0.20% | +0.20% | +0.20% | +0.20% |
+| L2 链（历史拟合） | +0.07% | +0.07% | +2.04% | +0.07% |
 
-## Comparison with main and controlled clock ablations
+## 与主时钟和受控时钟消融技术的比较
 
-The combined profile remains an opt-in experiment with unchanged fitted
-latencies. It is not promoted as a new platform calibration. All before
-figures below come from the main reference, and all after figures from the
-current implementation.
+该组合配置仍是一个自愿参与的实验，拟合的延迟保持不变。它并不被宣传为新的平台校准方案。以下所有图表均来自主要参考文献，而当前实施版本的所有图表则来自当前版本。
 
-| sync10i benchmark | Measurement | Prediction on main | Current baseline prediction | Lookup + room prediction | Error on main | Baseline error after | Combined error after |
+| sync10i 基准测试 | 测量 | 主要预测 | 当前基线预测 | 查找 + 房间预测 | 主程序错误 | 基线误差后 | 合并错误后 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Sequential read | 132.2 MB/s | 129.7 | 129.7 | 129.7 | -1.93% | -1.93% | -1.93% |
-| Stride 16 B | 209.4 MB/s | 249.9 | 249.9 | 249.4 | +19.34% | +19.34% | +19.09% |
-| Stride 32 B | 327.5 MB/s | 464.4 | 462.3 | 413.3 | +41.80% | +41.16% | +26.21% |
-| Stride 64 B | 518.1 MB/s | 524.2 | 524.2 | 524.1 | +1.17% | +1.18% | +1.16% |
-| Stride 128 B | 1108.0 MB/s | 868.2 | 868.2 | 1023.2 | -21.64% | -21.64% | -7.66% |
-| Sequential write | 97.7 MB/s | 104.0 | 100.5 | 95.0 | +6.42% | +2.90% | -2.75% |
+| 顺序读取 | 132.2 MB/s | 129.7 | 129.7 | 129.7 | -1.93% | -1.93% | -1.93% |
+| 16 步法 B | 209.4 MB/s | 249.9 | 249.9 | 249.4 | +19.34% | +19.34% | +19.09% |
+| 32 位 stride | 327.5 MB/s | 464.4 | 462.3 | 413.3 | +41.80% | +41.16% | +26.21% |
+| Stride 64 B 架构 | 518.1 MB/s | 524.2 | 524.2 | 524.1 | +1.17% | +1.18% | +1.16% |
+| 128 位 stride | 1108.0 MB/s | 868.2 | 868.2 | 1023.2 | -21.64% | -21.64% | -7.66% |
+| 顺序写入 | 97.7 MB/s | 104.0 | 100.5 | 95.0 | +6.42% | +2.90% | -2.75% |
 | memcpy | 172.3 MB/s | 93.8 | 94.1 | 91.4 | -45.58% | -45.36% | -46.93% |
-| memset | 97.6 MB/s | 104.0 | 100.5 | 95.0 | +6.51% | +3.00% | -2.67% |
-| DRAM chase (historical fit) | 818.6 ns per load | 820.2 | 820.2 | 820.2 | +0.20% | +0.20% | +0.20% |
-| L2 chain (historical fit) | 181.9 ns per load | 182.0 | 182.0 | 185.6 | +0.07% | +0.07% | +2.04% |
+| 内存设置 | 97.6 MB/s | 104.0 | 100.5 | 95.0 | +6.51% | +3.00% | -2.67% |
+| DRAM 追查（历史匹配） | 每次加载需要 818.6 纳秒 | 820.2 | 820.2 | 820.2 | +0.20% | +0.20% | +0.20% |
+| L2 链（历史拟合） | 每次加载 181.9 纳秒 | 182.0 | 182.0 | 185.6 | +0.07% | +0.07% | +2.04% |
 
-The following ablations change only `l2_clock_cycles` on the current
-implementation. The first pair has no optional lookup or room constraint;
-the second pair has lookup ten and room two. The CPU-clock variants are
-diagnostics on the current implementation.
+以下消融操作仅改变了当前实现中的 `l2_clock_cycles`。第一对消融操作没有可选的查找或空间限制，第二对消融操作有查找限制为十，空间限制为二。CPU 时钟变体是当前实现的诊断功能。
 
-| sync10i benchmark | CPU clock control | Home clock baseline | CPU clock, lookup + room | Home clock, lookup + room |
+| sync10i 基准测试 | 时钟控制 | 归属节点时钟基线 | CPU 时钟，查找 + 空间 | 归属节点时钟，查询 + 房间 |
 |---|---:|---:|---:|---:|
-| Sequential read | -1.93% | -1.93% | -3.60% | -1.93% |
-| Stride 16 B | +19.34% | +19.34% | +15.60% | +19.09% |
-| Stride 32 B | +41.80% | +41.16% | +24.26% | +26.21% |
-| Stride 64 B | +1.17% | +1.18% | -1.99% | +1.16% |
-| Stride 128 B | -21.64% | -21.64% | -7.66% | -7.66% |
-| Sequential write | +2.94% | +2.90% | -3.02% | -2.75% |
+| 顺序读取 | -1.93% | -1.93% | -3.60% | -1.93% |
+| 16 步法 B | +19.34% | +19.34% | +15.60% | +19.09% |
+| 32 位 stride | +41.80% | +41.16% | +24.26% | +26.21% |
+| Stride 64 B 架构 | +1.17% | +1.18% | -1.99% | +1.16% |
+| 128 位 stride | -21.64% | -21.64% | -7.66% | -7.66% |
+| 顺序写入 | +2.94% | +2.90% | -3.02% | -2.75% |
 | memcpy | -45.28% | -45.36% | -47.63% | -46.93% |
-| memset | +3.03% | +3.00% | -2.94% | -2.67% |
-| DRAM chase (historical fit) | +0.20% | +0.20% | +0.20% | +0.20% |
-| L2 chain (historical fit) | +0.07% | +0.07% | +2.22% | +2.04% |
+| 内存设置 | +3.03% | +3.00% | -2.94% | -2.67% |
+| DRAM 追查（历史匹配） | +0.20% | +0.20% | +0.20% | +0.20% |
+| L2 链（历史拟合） | +0.07% | +0.07% | +2.22% | +2.04% |
 
-## Other calibration data and reproduction
+## 其他校准数据和复现结果
 
-The six mechanisms above concern the one published DDR data set. The BRAM
-and L1D calibrations check preservation of the other calibrated paths; the
-aggregate event packages cannot supply additional measured residuals for
-DMA, identity transport, DDR service or copy execution.
+上述六种机制涉及已发布的 DDR 数据集。BRAM 和 L1D 校准用于检查其他校准路径的保留情况，聚合事件包无法为 DMA、身份传输、DDR 服务或复制执行提供额外的测量残差。
 
-| Other calibration data | Error on main | Error after | Evidence |
+| 其他校准数据 | 主程序错误 | 操作后出现错误 | 证据 |
 |---|---:|---:|---|
-| BRAM CoreMark, IPC vs RTL | +5.374273% | +5.374273% | Replay exactly 190,556 cycles and 226,801 instructions; every replay counter unchanged |
-| L1D dependent chain span | 0.0% | 0.0% | 4,599 cycles |
-| L1D two-chain span | 0.0% | 0.0% | 2,296 cycles |
-| L1D four-chain span | 0.0% | 0.0% | 1,146 cycles |
-| L1D random-load span | -17.7% | -17.7% | 1,090 vs 1,325 cycles; existing residual retained |
-| Archived aggregate CoreMark comparison | +4.22% | +4.22% | The [stored comparison](../results/coremark/calibration.json) pairs 1.0199 synthetic IPC with 0.9786 RTL IPC for unequal work |
-| Tomasulo and DDR MLP event packages | N/A | N/A | Event evidence has no comparable model IPC; no new accuracy claim |
+| BRAM CoreMark、IPC 与 RTL 的对比 | +5.374273% | +5.374273% | 重新播放了确切的 190,556 个周期和 226,801 条指令，每个重新播放计数器保持不变 |
+| L1D 依赖链跨度 | 0.0% | 0.0% | 4,599 次循环 |
+| L1D 双链跨度 | 0.0% | 0.0% | 2,296 个周期 |
+| L1D 四链跨度 | 0.0% | 0.0% | 1,146 周期 |
+| L1D 随机加载跨度 | -17.7% | -17.7% | 1,090 次循环对比 1,325 次循环，现有的剩余保留情况 |
+| 已归档的 CoreMark 评分对比数据 | +4.22% | +4.22% | [存储的比较结果](../results/coremark/calibration.json) 对提供了 1.0199 的合成 IPC 值与 0.9786 的 RTL IPC 值，适用于不等的工作负载。 |
+| Tomasulo 与 DDR MLP 事件包 | N/A | N/A | 事件证据没有可比较的模型 IPC，没有新的准确性声明 |
 
-The default self-test, CoreMark exploration and synthetic sweep were rerun.
-The sweep's baseline cycle changes relative to main are `faas_cold`
-92,896 -> 92,752 and `memory_stress` 20,455 -> 20,454.
-The other baseline workloads are unchanged. The exploration and sweep rankings
-are unchanged. These synthetic changes are not hardware calibration errors;
-the sweep and generated report contain all refreshed results.
+默认的自我测试、CoreMark 探索以及合成扫描均被重新运行。扫描的基线周期相对于主任务的变化为：`faas_cold` 92,896 -> 92,752，`memory_stress` 20,455 -> 20,454。其他基线工作负载保持不变。探索与扫描的排名也没有变化。这些合成变化并非硬件校准错误，扫描过程及生成的报告包含了所有更新后的结果。
 
-[`preservation.json`](../results/coremark_bram_calibration/preservation.json)
-records fresh replays of the same available instruction capture with the
-main source and current source. Its `before_source_sha256` matches the main
-reference above, and all replay counters agree exactly. Its compressed digest
-is `fa56f9eca410ea8324fe830a913c820191a21bb89f3c5d6b0a7b7b7a893968a9`,
-from revision `d6e36f40d967ad03926a4312dd9bc5b06ee244a0`; it has the baseline's
-`sw.bin` digest, 200,797 RTL cycles and 226,801 retired instructions. Its ELF
-digest differs (`7b326d0c...` versus the baseline's `0057d9d3...`); both input
-identities remain recorded separately. The original baseline stream with
-digest `bb0ee652...` was not found locally. Its recorded identity and figures
-were preserved; only the checked implementation hash changes after the exact
-before/after replay. This is an available recapture, not a claim that the
-missing compressed file was recovered.
+[`preservation.json`](../results/coremark_bram_calibration/preservation.json) 记录了与主要来源和当前来源相同的可用指令捕获的重新播放内容。其 `before_source_sha256` 与上述主要参考内容一致，所有重新播放计数器也完全一致。其压缩后的摘要为 `fa56f9eca410ea8324fe830a913c820191a21bb89f3c5d6b0a7b7b7a893968a9`，来自修订版本 `d6e36f40d967ad03926a4312dd9bc5b06ee244a0`，其基准版本的摘要为 `sw.bin`，包含 200,797 个 RTL 周期以及 226,801 条已退休的指令。其 ELF 摘要与基准版本不同（`7b326d0c...` 与基准版本的 `0057d9d3...` 不同），两种输入信息均分别被记录。未命中了包含摘要 `bb0ee652...` 的原始基线流。其记录的身份和数值被保留了下来，仅检查了在精确的重放后实现的哈希值发生了变化。这是一种可行的恢复方法，并不能证明丢失的压缩文件已经找回。
 
-Reproduction uses the container commands in README section 13. The lookup
-probe exports the selected revision and cleans only its own build directory;
-it reproduces the stored capture byte for byte and leaves `tests/sim_build`
-intact. The residual study runs all ten points for each of ten experiments.
-The performance tests repeat stride-32 calibration, verify source hashes,
-reject incompatible clock ratios and lookup captures, and verify that a
-refused demand does not consume the lookup port. Store-stream regression
-checks preserve look-ahead under writeback pressure. All 220 performance
-and trace tests pass with these fixtures. No synthesizable RTL changed.
-Complete attribution still requires the missing sync10i integration artifacts
-and paired captures for DMA, identity transport, DDR service and copy execution.
-None of these four is classified as insignificant.
+该过程使用 README 第 13 节中的容器命令。查找探测会导出选定的修订版本，并仅清理其自身的构建目录，它会逐字节复制存储的捕获数据，同时保留 `tests/sim_build` 不变。残余研究会针对每项实验的十个点进行全部测试。性能测试会重复进行 stride-32 校准操作，验证源哈希值，拒绝不兼容的时钟比率和查找捕获，并确认被拒绝的请求不会占用查找端口。存储流回归测试能够在写回压力下保持预测能力。所有 220 项性能测试及跟踪测试都通过这些测试设备完成。没有需要修改的可综合 RTL 代码。要完成完整的归因分析，还需要获取缺失的 sync10i 集成代码以及 DMA、身份传输、DDR 服务及复制执行相关的捕获数据。这四个中，没有一个可以被归类为微不足道。
 
-To reproduce the before comparison, export `main_reference.json`'s
-`reference_revision` to a separate directory and run that revision's
-`tools/board_calibration.py` with its original `results/vcu118_sync10i`
-configuration in the FROST image. Its `run_kernel` function supplies the
-unrounded rates and counters retained in `main_reference.json`. Replay the
-same BRAM instruction capture with each source and the original baseline;
-compare simulated results after excluding host execution-rate fields and
-the added configuration fields. The source digests identify both inputs.
+为了重现之前的对比结果，将 `main_reference.json` 的 `reference_revision` 导出到另一个目录中，然后在 FROST 镜像中运行该版本的 `tools/board_calibration.py`，并保留其原始的 `results/vcu118_sync10i` 配置。其 `run_kernel` 函数会提供在 `main_reference.json` 中保留的未舍入的速率和计数器。使用相同的 BRAM 指令捕获记录，分别针对每个源文件和原始基线进行重放，在排除主机执行速率字段以及新增的配置字段后，比较模拟结果。源文件中的解析器能够识别两个输入数据。

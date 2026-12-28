@@ -1,446 +1,153 @@
-# AXI library
+# AXI 库
 
-AXI4 interconnect, coherent ingress and clock crossings for the CPU, NIC
-and DMA test engine in `soc_top`. `axi_mux` joins the masters and
-`axi_coherent_bridge` turns their bursts
-into requests on `cpu_top`'s coherent ingress, so their reads see data still
-dirty in the L1D and their writes update or invalidate the CPU's cached
-copies.
+AXI4 互连，为 `soc_top` 中的 CPU、NIC 和 DMA 测试引擎提供同步接入和时钟交叉功能。 `axi_mux` 与主控节点相连，而 `axi_coherent_bridge` 将它们的数据请求转换为 `cpu_top` 的连贯接入请求。因此，这些读取操作在 L1D 中看到的数据仍然处于脏状态，而写入操作则更新或使 CPU 的缓存副本失效。
 
-| File | Role |
+| 文件 | 角色 |
 |------|------|
-| `axi_cdc.sv` | Five independent asynchronous FIFOs carrying all AXI4 channel fields between unrelated clocks |
-| `axi_coherent_bridge.sv` | AXI4 slave into the coherent ingress: classifies each burst, splits it into line requests, and returns B and R in AXI order |
-| `axi_channel_skid.sv` | One-entry fall-through buffer with registered READY for one AXI channel |
-| `axi_mux.sv` | N AXI4 slave ports onto one AXI4 master port, round-robin per burst, with the port index prefixed to ids |
-| `axi_register_slice.sv` | Five-channel AXI4 two-entry skid register slice isolating VALID, payload and READY outputs |
-| `axil_register_slice.sv` | Five-channel AXI4-Lite two-entry skid register slice isolating VALID, payload and READY outputs |
-| `axil_reg_bridge.sv` | 64-bit AXI4-Lite register-file adapter with byte-strobed 32-bit writes (`o_wr_strb`), aligned 64-bit reads and optional full-dword writes |
-| `axi_checker.sv` | Simulation-only protocol monitor for one AXI4 interface |
-| `axi_mux_checker.sv` | Observes both sides of the mux to check ownership, routing and available offers |
-| `axi_bridge_checker.sv` | Matches bridge bursts to line operations, replies, data and status |
-| `axi_source_checker.sv` | Checks DMA master progress from an accepted engine command |
-| `axil_checker.sv` | Simulation-only protocol monitor for one AXI4-Lite interface |
-| `axi_mux_test_harness.sv` | cocotb top: `axi_mux` with three ports, each named separately |
-| `coherent_axi_test_harness.sv` | cocotb top: `axi_coherent_bridge` connected to `coherence_dma_ingress` |
+| `axi_cdc.sv` | 五个独立的异步 FIFO，用于在不同的时钟之间传输所有 AXI4 通道字段 |
+| `axi_coherent_bridge.sv` | AXI4 从设备进入一致性接入流程：对每条数据突发进行分类，将其分解为一系列请求，并以 AXI 顺序返回 B 和 R 数据。 |
+| `axi_channel_skid.sv` | 一种单条目跳变缓冲区，为单个 AXI 通道提供已经寄存的 READY 信号 |
+| `axi_mux.sv` | 将 AXI4 从端口连接到 AXI4 主端口上，每个突发数据帧采用轮询方式分配端口，端口索引会作为 ID 的前缀进行标识。 |
+| `axi_register_slice.sv` | 五通道 AXI4 双输入滑尺寄存器片，用于隔离 VALID、有效载荷和 READY 输出 |
+| `axil_register_slice.sv` | 五通道 AXI4-Lite 双输入滑尺寄存器片，用于隔离 VALID、有效载荷和 READY 输出 |
+| `axil_reg_bridge.sv` | 64 位 AXI4-Lite 寄存器堆适配器，支持字节 Strobed 32 位写入（`o_wr_strb`），对齐的 64 位读取，以及可选的整字写入 |
+| `axi_checker.sv` | 仅用于仿真的 AXI4 接口监控协议 |
+| `axi_mux_checker.sv` | 观察多路复用器的双方，以检查所有权、路由情况以及可用的报价 |
+| `axi_bridge_checker.sv` | 将桥接的突发数据传输到线路操作、回复、数据和状态中 |
+| `axi_source_checker.sv` | 检查从已接受的引擎命令中 DMA 主进程的进度 |
+| `axil_checker.sv` | 仅用于仿真的 AXI4-Lite 接口监控协议 |
+| `axi_mux_test_harness.sv` | cocotb 顶部：`axi_mux`，包含三个端口，每个端口都有单独的命名 |
+| `coherent_axi_test_harness.sv` | cocotb 顶部：`axi_coherent_bridge` 连接到 `coherence_dma_ingress` |
 
-In `soc_top` and the TestRIG platform:
+在 `soc_top` 和 TestRIG 平台上：
 
 ```
-nic_engine (line_port_axi_bridge inside) --+
-                                        +-- axi_mux -- axi_coherent_bridge -- coherent ingress
+nic_engine（内含 line_port_axi_bridge）--+
+                                        +-- axi_mux -- axi_coherent_bridge -- 一致性入口
 dma_test_engine_axi ---------------------+
-hart non-cacheable alias ----------------+
+hart 不可缓存别名 -----------------------+
 ```
 
-The bus is 256 bits. The NIC moves one 32-byte beat per line. The engine
-does the same or, with `MODE.BURST` set, moves each line as four 8-byte
-beats: a WRAP read starting at dword (line index mod 4) and an INCR write.
-The bridge makes each narrow beat a line request of its own, skipping write
-beats with no strobes, so a CPU store can land between two beats of one
-line. A line copied in burst mode can then mix older and newer source data,
-and its destination changes a beat at a time. Without concurrent stores to
-either region both modes produce the same data, and in both the data writes
-complete before the optional status write and interrupt.
+传输拍长为 256 位。NIC 每行传输一个 32 字节的传输拍。引擎执行相同的操作，或者，当 `MODE.BURST` 被设置时，每行传输四个 8 字节的传输拍：从 dword（行索引模 4）开始进行 WRAP 读取，然后进行 INCR 写入。该存储系统将每个传输拍都视为一个独立的线请求，跳过那些没有闪烁的写入传输拍，因此 CPU 存储可以在两条线的传输拍之间完成存储。以突发模式复制的线可以混合使用较早和较新的源数据，而其目标位置则一次只改变一个传输拍。如果没有同时向两个区域进行存储操作，那么两种模式都会生成相同的数据。而且，在可选的状态写入和中断发生之前，数据写入就已经完成。
 
-The primary NIC is port 0 and the engine port 1. The TestRIG platform
-(`frost_rvfi_platform.sv`) includes the hart alias at port 2, so 3-bit
-ids reach the bridge as 5-bit ids. In `soc_top`, the optional secondary
-1G NIC precedes the alias when `ENABLE_1G_ETH != 0`. Default builds
-(`BaseDmaPorts` = 3 or 4, `EXT_DMA_PORTS = 0`) present 5-bit ids to
-the bridge, widening to `max(3, EXT_DMA_ID_BITS) + clog2(BaseDmaPorts +
-EXT_DMA_PORTS)` when external DMA ports are enabled. An `axi_checker`
-watches each upstream port and `axi_mux`'s downstream output (which connects
-directly to the bridge's slave port when `ASYNC_CPU_CLOCK = 0`, or to `dma_cdc`
-when `ASYNC_CPU_CLOCK = 1`) in simulation.
+主 NIC 位于端口 0，而引擎则位于端口 1。TestRIG 平台（`frost_rvfi_platform.sv`）在端口 2 上包含 hart 别名，因此 3 位数的 ID 在传输到桥接器时会被视为 5 位数的 ID。在 `soc_top` 中，可选的辅助 1G NIC 位于别名之前，而 `ENABLE_1G_ETH != 0` 则没有这种情况。默认构建版本（`BaseDmaPorts` = 3 或 4，`EXT_DMA_PORTS = 0`）向桥接器提供 5 位标识符，当启用外部 DMA 端口时，这一位数目将增加到 `max(3, EXT_DMA_ID_BITS) + clog2(BaseDmaPorts + EXT_DMA_PORTS)`。在仿真中，`axi_checker` 监控每个上游端口，而 `axi_mux` 监控下游输出端口（当 `ASYNC_CPU_CLOCK = 0` 时，该端口直接连接到桥接器的从端口，当 `ASYNC_CPU_CLOCK = 1` 时，则连接到 `dma_cdc`）。
 
 ## axi_cdc
 
-The AW, W and AR channels cross from the source clock to the destination
-clock; B and R cross in the reverse direction. Each FIFO uses registered
-Gray pointers, two-flop synchronizers and dual-clock RAM with a registered
-output skid buffer. A channel preserves its full payload and holds VALID
-and payload through backpressure. Address and data channels are independent.
-`DEPTH` defaults to four RAM entries per channel, plus the output skid.
+AW、W 和 AR 通道从源时钟传输到目标时钟，B 和 R 通道则反向传输。每个 FIFO 使用已经寄存的格雷指针、双浮点同步器以及具有已注册输出缓冲器的双时钟 RAM。一个通道能够保留其全部数据负载，并通过背压保持有效数据和负载。地址通道和数据通道是独立的。`DEPTH` 默认为每个通道分配四个 RAM 条目，再加上输出部分。
 
-Each clock must take a rising edge with both FIFO reset pins high in
-the same reset window before either pin falls. Both ends start in reset
-and traffic may begin only after both clocks have observed it. Reset
-discards queued beats, including any accepted on the last active edge
-before a local reset takes effect. Reset the connected owners together.
-CPU-only reset leaves the memory crossing active to drain outstanding
-requests.
+在相同的复位窗口内，每个时钟必须在两个 FIFO 复位引脚都处于高电平时的上升沿进行复位操作，之后这两个引脚才会下降。复位操作从两端同时开始，只有当两个时钟都观察到这种情况后，数据传输才会开始。复位会丢弃已排队的传输拍，包括在最后一次活跃边缘被接受的任何传输拍，然后才会生效。需要一起复位连接的设备。仅 CPU 的复位会使内存交叉活跃状态保持，以释放未完成的请求。
 
-`cdc_reset_pair` waits for both release chains. In split-clock mode,
-`soc_top` synchronizes four single-source five-stage pairs into registered
-domain resets, and symmetric `cdc_reset_hold` handshakes wait for each clock
-to sample both resets asserted together even if the clocks stop in turn.
-Power-on reset presets the reset copies and clears the hold stages before the
-first edge. See the [SoC reset sequence](../../soc_top/README.md).
+`cdc_reset_pair` 等待两个释放链。在分频时钟模式下，`soc_top` 将四对单源五级电路同步到寄存域复位中，而对称的 `cdc_reset_hold` 握手则等待每个时钟同时采样两个复位信号，即使时钟依次停止也是如此。复位在开机时预设了复位副本，并在第一个脉冲出现之前清除了保持阶段。请参阅 [SoC 复位序列](../../soc_top/README.md)。
 
-In the optional FROST CPU clock configuration, the memory master crosses
-before `soc_axi_slave`. DMA crosses after `axi_mux`, and
-`axi_coherent_bridge` runs on the CPU clock. The common-clock configuration
-uses direct wires. The constraints bound Gray-pointer and payload paths
-below a period of the faster clock, without an asynchronous clock-group
-exception between these two clocks.
+在可选的 FROST CPU 时钟配置中，内存主时钟在 `soc_axi_slave` 之前交叉。DMA 时钟在 `axi_mux` 之后交叉，而 `axi_coherent_bridge` 的时钟与 CPU 时钟同步。使用公共时钟配置时，则通过直接线路进行时钟传输。在较快时钟的周期时间内，时钟指针和负载路径的约束不会超过该周期，且这两个时钟之间不存在异步时钟组的异常情况。
 
 ## axi_coherent_bridge
 
-Each AW and AR waits one cycle in an input register and is classified there.
-A burst with AxSIZE wider than the bus, the reserved burst type, a FIXED
-burst over 16 beats, a WRAP burst that is not 2, 4, 8 or 16 beats from an
-AxSIZE-aligned address, or an INCR burst that crosses a 4 KiB boundary is
-answered SLVERR. One whose start address lies outside
-`[REGION_BASE, REGION_BASE + REGION_BYTES)` is answered DECERR. Neither sends
-a line request: the bridge takes the burst's W beats and answers its B, or
-every R beat with zero data, with the code. The region's boundaries are 4 KiB
-aligned, so a legal burst that starts inside it ends inside it. The bridge
-captures AWCACHE[3] for writes and ARCACHE[2] for reads with each burst. A
-clear allocation bit marks its line requests as streaming. The coherent
-home steers streaming misses to way 0 and services hits in any way.
-If a hit pins way 0 in that set after the first lookup, subsequent retries
-can allocate in any eligible way. AxLOCK, AxPROT and AxQOS are ignored, and an exclusive access is
-performed as a normal one and answered OKAY, as AXI4 specifies for a slave without
-exclusive support.
+每个 AW 和 AR 会在输入寄存器中等待一个周期，并在那里被分类。使用 AxSIZE 进行传输拍数较大的数据传输，属于预留的传输类型，每次传输的拍数超过 16 个，一个传输拍数不是 2、4、8 或 16 的 WRAP 传输，该传输来自与 AxSIZE 对齐的地址，或者，如果一个 INCR 数据块超过了 4 KiB 的边界，那么相关的响应将会由 SLVERR 负责处理。那些起始地址位于 `[REGION_BASE, REGION_BASE + REGION_BYTES)` 之外的传输拍会被 DECERR 响应。两者都不会发送线路请求：桥接器会接收传输拍中的 W 个传输拍，并响应其 B 个传输拍，或者每个 R 个传输拍都发送零数据，并附带相应的代码。该区域的边界为 4 KiB 对齐，因此起始于该区域内的合法传输拍最终也会结束于该区域内。该桥在每次传输中捕获写入操作的 AWCACHE[3]和读取操作的 ARCACHE[2]。一个明确的分配位将其线路请求标记为流式传输。该机制能够引导流式传输的缺失情况转向路径 0，并处理任何情况下的命中情况。如果在第一次查找之后，某个命中项在该集合中设置了方式 0，则后续的重试可以以任何合法的方式分配资源。AxLOCK、AxPROT 和 AxQOS 被忽略，而是像 AXI4 所规定的那样，以普通方式执行独占访问，并得到确认。
 
-Beat addresses and byte lanes follow AXI4 for FIXED, INCR and WRAP bursts,
-and W strobes are masked to each beat's lanes. A segment is the set of beats
-one line request serves. When the bus is as wide as a line each beat is a
-segment of its own. On a narrower bus a segment is a run of consecutive beats
-in one line, merged in an assembly register, later beats overwriting earlier
-ones byte by byte. A segment with no strobe set sends no request.
+传输拍和字节通道遵循 AXI4 协议，用于 FIXED、INCR 和 WRAP 传输方式，而 W 脉冲则被屏蔽，只作用于每个传输拍的通道。一个段是指一个线路请求所服务的传输拍集合。当总线宽度与一条线路相同的时候，每个传输拍就属于自己的一个段。在较窄的总线中，一个传输拍是指同一行中连续的多个传输拍，这些传输拍会在汇编寄存器中合并，后续的传输拍会逐字节覆盖之前的传输拍。如果没有设置选通功能的传输拍，则不会发送任何请求。
 
-Line writes leave in AW and beat order, line reads in AR and beat order, and
-the two directions are independent, as in AXI. A burst's B waits until all of
-its W beats are in and every line it wrote has been answered, so a B means
-the burst's bytes are ordered at the L2. R returns in AR order, one burst at
-a time. An error from the ingress makes the burst's B SLVERR, or the R beats
-of that line SLVERR. The tables hold `WRITE_BURSTS` and `READ_BURSTS` bursts,
-four each by default, counting the input registers.
+在 AW 模式下，行序以传输拍为顺序进行编写，在 AR 模式下，行序则以拍为顺序进行读取。这两种方式是相互独立的，就像 AXI 模式一样。传输拍的缓存行会等待，直到所有的传输拍都完成，并且它写入的每一行都得到了回应。因此，B 表示传输拍的字节在 L2 级别已经有序排列好了。传输拍以 AR 顺序进行，一次传输一个脉冲。输入端的错误会导致该脉冲的 B SLVERR，或者该线路的所有传输拍的 R SLVERR。表格中分别记录了 `WRITE_BURSTS` 和 `READ_BURSTS` 脉冲，默认情况下每个脉冲有四个，这些脉冲都是针对输入寄存器进行的。
 
-Writes use line ids `{0, n}` and reads `{1, n}`, n below
-`2^(LINE_ID_BITS - 1)`. A write id is held from the segment's seal to its
-line response; a read id until its segment's last R beat, so every line
-response has a place in the read buffer. A write takes the lowest free id. A
-read takes the first free id after the last read's, so a retired read id is
-reused last: the coherent ingress answers a read at its grant and holds its
-id until the home's release. Writes take the line port first,
-and a read waits for at most `STARVATION_LIMIT` write grants. The choice is
-held while the presented request waits, as the ingress requires.
+传送数据拍 `{0, n}`，读取 `{1, n}`，传输拍数至 `2^(LINE_ID_BITS - 1)`。一个传输标识从段的密封处一直保留到该行的响应，一个读取标识则保留到该段的最后一个 R 传输拍，因此每个行的响应都有其在读取缓冲器中的位置。传输操作会选取最低可用的标识进行。读取操作会优先使用最后一次读取操作之后的第一个空闲 ID，因此已退休的读取 ID 会被最后重新使用：归属节点在其授权时响应读取操作，并保留其 ID 直到归属节点释放。写入操作则优先使用线路端口，而读取操作最多需要等待 `STARVATION_LIMIT` 次写入授权才能继续。在请求等待时，会根据需求进行选择，因为需要进入该状态。
 
-The cluster ingress admits eight line requests and preserves every bit of
-the bridge's line ID. In soc_top the bridge's line IDs are four bits wide,
-the full coherent request ID, so it has eight read and eight write IDs, and
-its tables hold eight bursts per direction. A write's line response follows the
-matching home Release, after its data operation and completion acknowledgement;
-a read's follows its grant, which carries its final data. The ingress holds an
-ID until both the response and the Release.
+集群接入器允许接收八个线路请求，并保留桥接器的线路 ID 的每一位。在 soc_top 模式下，桥接器的线路 ID 由四位组成，包含完整的连贯请求 ID。因此，它拥有八个读取 ID 和八个写入 ID，其表结构每个方向存储八个数据块。写入操作的响应会在与之匹配的归属节点释放消息之后，在其数据操作完成并收到确认后发出，读取操作的响应则会在其授权消息之后发出，该授权消息中包含了最终的数据。进入操作会保留一个 ID，直到响应和释放消息都发出之后。
 
-Every AXI READY and every B and R output comes from registered state, and
-the line request is presented from registers. A one-beat read takes five
-cycles from its AR handshake to its R beat when the ingress answers in the
-next cycle; each segment occupies the line port for one cycle.
+每个 AXI READY 信号以及每个 B 和 R 输出信号都来自注册状态，线路请求是从寄存器处传递的。一次传输拍的读取过程从其 AR 握手开始，到下一个周期中入站设备做出响应为止，共需要五个周期，每个段占用线路端口一个周期。
 
-`i_rst` is synchronous and applies at the flops, so an output can stay live in
-a first reset cycle, when the masters and the ingress on that reset ignore it.
-The bridge resets with its AXI masters, and each reset of the ingress, which
-drops the requests it holds, must overlap one of the bridge. In the
-common-clock `soc_top` configuration, the masters, mux and bridge
-reset with `rst_core`. A one-cycle core or DDR transport reset reaches the bridge and ingress
-on the same edge. The bridge discards any reply already presented on that
-edge, and the ingress clears its response valid before the bridge can accept
-another reply. The optional
-asynchronous configuration pairs the resets of the DMA owners across both
-clocks.
+`i_rst` 是同步的，并且以 flops 为单位进行应用，因此在一个复位周期中，输出可以保持激活状态，即使主设备和在该复位周期中的接入设备忽略了这一情况。桥接设备通过其 AXI 主设备进行复位，而接入设备的每次复位都会使它持有的请求失效，这些复位必须同时发生在一个桥接设备的复位周期内。在公共时钟 `soc_top` 配置中，主控器、多路复用器和桥接器的复位是通过 `rst_core` 进行的。一个周期的内核或 DDR 传输复位会到达桥接器，并在同一边缘进入。该桥接设备会丢弃在该边缘上已经呈现的任何回复，而进入设备则在桥接设备能够接受另一个回复之前，会清除其有效的响应。可选的异步配置使得两个时钟上的 DMA 所有者的复位能够同步。
 
 ## axi_mux
 
-The downstream id is `{port index, upstream id}`. B and R return to the
-port named by the high bits. Each port has separate AW, W and AR skids.
-The downstream interface has one B skid and one R skid. Each skid drives
-READY from a register and passes VALID and payload through when empty.
-If the consumer stalls, the skid holds the accepted beat until the consumer
-takes it. The next beat can pass through on the following cycle. With a
-ready consumer each channel sustains one beat per cycle.
+下游接口的身份为 `{port index, upstream id}`。B 和 R 分别返回到由高位位指定的端口。每个端口都有独立的 AW、W 和 AR 接口。下游接口有一个 B 接口和一个 R 接口。每个接口都会从寄存器中读取 READY 状态，并在为空时传递 VALID 状态和有效载荷。如果消费者停顿了，传输拍会保持已接受的传输拍，直到消费者再次接收。下一个传输拍将在下一个周期中传递。每个通道都有一个准备好的消费者，每个周期可以传递一个传输拍。
 
-AW and AR arbitrate round-robin per burst. Several ports can hand requests
-to their skids on the same edge. A grant holds until the downstream
-handshake. An AW competes once that port also has a W beat available.
-The **first downstream AW presentation** reserves `{port, AWLEN}` in the
-`W_DEPTH`-entry FIFO. The oldest reservation owns W for `AWLEN + 1`
-transfers. With no older reservation, the first W beat can transfer on
-that same edge, even if AWREADY is low. A stalled AW retains its grant
-through FIFO full and even after all its data transfers. It never reserves
-a second entry.
+AW 和 AR 按照传输拍进行循环仲裁。多个端口可以将请求传递给同一边缘上的 skid。一个授权直到下游握手结束才释放。当该端口也有可用的 W 传输拍时，AW 会进行一次竞争。**首次下游 AW 演示** 在 `W_DEPTH` 位置的前置队列中预留 `{port, AWLEN}`。较早的预留项拥有用于 `AWLEN + 1` 传输的 W 资源。如果没有较早的预留项，第一个 W 传输拍可以在同一边缘进行传输，即使 AWREADY 的值较低。一个停顿的 AW 资源会一直保留其授权，直到 FIFO 已满，甚至在其所有数据传输完成后也是如此。它不会再次预留资源。
 
-The mux and its neighbors discard transfers on their shared reset edge.
-AW, W and AR can still be presented on that edge. Reset clears the grants,
-W queue and skids. READY rises after the first active edge following
-release. External DMA ports also have full register slices to isolate
-the forward paths.
+复用器及其相邻设备会在它们共享的复位时刻丢弃传输。AW、W 和 AR 仍然可以在该时刻被呈现。复位会清除授权、W 队列以及各个子队列。READY 信号在释放后的第一个活跃时刻之后上升。外部 DMA 端口也拥有完整的寄存器切片，用于隔离各个传输路径。
 
-## Register slices
+## 注册切片
 
-`axi_register_slice` (AXI4) and `axil_register_slice` (AXI4-Lite) put a
-two-entry skid buffer on each of the five channels (AW, W and AR forward; B
-and R reverse). Every VALID, payload and READY output comes directly from a
-register, with zero combinational paths between slave and master ports. Each
-channel accepts and presents one beat per cycle when the consumer is ready,
-and holds VALID and payload steady across stalls.
+`axi_register_slice` (AXI4) 和 `axil_register_slice` (AXI4-Lite) 在五个通道中分别设置了两个入口的缓冲器（AW、W 和 AR 通道为正向传输，B 和 R 通道为反向传输）。所有 VALID、有效载荷和 READY 输出数据都直接来自一个寄存器，主端口与从端口之间没有任何组合路径。每个通道在传输拍完成时会接收一个传输拍，并在停顿期间保持有效数据和负载的稳定。
 
-`i_rst` is synchronous active-high at the flip-flops only. During reset every
-VALID and READY output clears on the clock edge and buffered beats are
-discarded, so the upstream and downstream endpoints must share the same reset
-epoch (`o_soc_rst` in `soc_top`). Each slice adds one cycle of latency per
-direction on the external port it guards: `axi_register_slice` sits off every
-CPU path, and `axil_register_slice` sits off every CPU instruction, cache,
-BRAM, DDR and internal-MMIO path (traversed only by CPU loads and stores
-targeting the optional external AXI4-Lite window).
+`i_rst` 仅在触发器处为同步的高电平状态。在复位期间，每个有效的和就绪输出都会在时钟边沿被清除，并且缓冲的传输拍被丢弃，因此上游和下游端点必须共享相同的复位代次（`soc_top` 中的 `o_soc_rst`）。每个存储单元在它所保护的外部端口上，每个方向都会增加一个延迟周期：`axi_register_slice` 位于每个 CPU 路径之外，`axil_register_slice` 位于每个 CPU 指令、缓存、BRAM、DDR 以及内部-MMIO 路径之外（这些路径仅由针对可选的外部 AXI4-Lite 窗口的 CPU 加载和存储操作访问）。
 
 ## axi_checker
 
-The monitor samples its inputs on rising edges. It ignores history before
-the first synchronous reset, discards live offers and queues on that edge,
-and requires all five VALIDs low on further reset edges and the release
-edge. Violations report `$error` with the interface number. With
-`FROST_SIM_ASSERTIONS` these errors are immediate assertion actions under
-the system bench's runtime control. Synthesis and formal omit the checks.
+该监控器在上升沿采样其输入信号。它忽略第一次同步复位之前的历史数据，丢弃实时提供的信号，并在该上升沿将信号放入队列中。在后续的复位沿和释放沿时，需要所有五个有效信号。违反规则时，会通过接口编号报告为 `$error`。在 `FROST_SIM_ASSERTIONS` 情况下，这些错误属于测试平台运行控制下的即时断言操作。综合和形式验证则省略了这些检查。
 
-* VALID and the full payload hold through backpressure, including the
-  accepting edge. This includes AxCACHE, AxPROT and AxQOS. Four-state
-  simulators also check defined handshakes, valid controls, strobed WDATA
-  and active bytes of successful RDATA.
-* Every offered address must have legal burst geometry and an assigned
-  AxCACHE encoding. Exclusive bursts must be aligned to their power-of-two
-  span, at most 128 bytes and 16 beats. An exclusive AW offered while
-  an exclusive read of the same ID is still in flight is an error, even
-  on the final R handshake. See [Arm IHI 0022H A7.2.2 and A7.2.4](https://developer.arm.com/-/media/Arm%20Developer%20Community/PDF/IHI0022H_amba_axi_protocol_spec.pdf#page=96).
-  A missing pair or mismatched attributes produce a warning, following
-  [AMD PG101](https://docs.amd.com/r/en-US/pg101-axi-protocol-checker/AXI-Protocol-Checks-and-Descriptions)
-  (`AXI_RECM_EXCL_PAIR` and `AXI_RECM_EXCL_MATCH`). AxQOS may differ.
-  FROST warns on every accepted exclusive and rejects EXOKAY. A standalone
-  checker with `SUPPORT_EXCLUSIVE=1` permits EXOKAY on exclusive reads and
-  their paired writes with matching attributes, only if the read returned EXOKAY.
-  It also rejects mixed OKAY and EXOKAY responses in one read burst.
-* W follows AW order. A first AW offer suffices to check WLAST and WSTRB,
-  including a stalled W. Earlier W transfers retain their LAST and strobes
-  until their addresses arrive. Empty and partial strobes are legal.
-  `MAX_PENDING_AW` counts accepted addresses awaiting data after simultaneous
-  transfers. Zero selects unbounded storage. The mux output allows
-  `W_DEPTH` (4), each input adds one AW skid (5), and each raw external
-  port adds its two AW slice slots (7).
-* BVALID requires an earlier AW and final W handshake. RVALID requires an
-  earlier AR handshake and RLAST on exactly the last beat, including on
-  errors. Responses match the oldest eligible request of the same full ID
-  and direction. Only handshakes advance the queues.
-* Set `+axi_check_drain=1` when the bench stops issuing and supplies all
-  remaining beats, replies and READYs before finishing. It checks for
-  unfinished transfers at simulation end. AXI specifies no fixed timeout.
+* VALID 状态下，整个有效载荷在背压作用下仍然保持有效，包括接受边。这包括 AxCACHE、AxPROT 和 AxQOS。四状态模拟器还会检查定义的握手、有效的控制机制、被标记的 WDATA 以及成功 RDATA 的活跃字节。
+* 每个提供的地址都必须具有合法的传输拍数几何结构，并且需要指定一个 AxCACHE 编码。独占传输拍数必须与其 2 的幂次跨度对齐，最多为 128 字节和 16 个传输拍数。在相同的 ID 的独占读取仍在进行的期间，提供独占访问权限是一个错误，即使在最后的 R 握手阶段也是如此。请参阅 [Arm IHI 0022H A7.2.2 和 A7.2.4](https://developer.arm.com/-/media/Arm%20Developer%20Community/PDF/IHI0022H_amba_axi_protocol_spec.pdf#page=96)。缺少一对属性或属性不匹配会产生警告，其顺序为 [AMD PG101](https://docs.amd.com/r/en-US/pg101-axi-protocol-checker/AXI-Protocol-Checks-and-Descriptions)（`AXI_RECM_EXCL_PAIR` 和 `AXI_RECM_EXCL_MATCH`）。AxQOS 可能会有所不同。 FROST 对每一个被接受的独占读操作都发出警告，并对所有被拒绝的独占读操作发出警告。一个带有 `SUPPORT_EXCLUSIVE=1` 标记的独立检查器允许在独占读操作及其具有匹配属性的对应写操作上发出独占许可，但前提是读操作返回了独占许可。此外，该检查器还会在单次读操作中拒绝混合的“OK”和“EXOKAY”响应。
+* W 按照 AW 的顺序进行。第一个 AW 的提供就足以检查 WLAST 和 WSTRB，包括一个停顿的 W。之前的 W 传输会保持其 LAST 和 strobes 状态，直到它们的地址被接收。空的和部分 strobes 是合法的。`MAX_PENDING_AW` 统计在同时传输之后等待数据的已接受地址数量。 Zero 选择无限制存储。mux 输出允许 `W_DEPTH`（4），每个输入增加 1 个 AW 接口（5），每个原始外部端口增加其 2 个 AW 接口槽位（7）。
+* BVALID 需要更早的 AW 传输拍和最终的 W 握手。RVALID 需要更早的 AR 握手，并且在最后一个传输拍上进行 RLAST 操作，包括在出现错误时也是如此。响应与具有相同完整 ID 和方向的最旧的有效请求相匹配。只有握手操作才能推进队列。
+* 当测试平台停止传输拍数，并提供了所有剩余的传输拍数、回复和 READY 信息后，设置 `+axi_check_drain=1`。在仿真结束时，会检查是否有未完成的传输。AXI 未指定固定的超时时间。
 
-Some checks need a second observation point. The mux monitor reconstructs
-skid contents from transfers and reserves the W owner on each first AW
-offer. It checks W data and response routing even for equally shaped bursts.
-The DMA source monitor checks that an accepted line command produces its
-address and all W beats independently of READY and accepts returned R beats
-without another command. These progress checks use FROST's known source
-availability. Silence on an arbitrary external port cannot establish intent.
-The external register slice compares both sets of output pins against
-their registers on both clock edges.
+某些检查需要第二个观察点。MUX 监控器从传输数据中重建出 SKID 内容，并在每次首次 AW 提供时保留 W 所有者。它甚至会检查 W 数据和响应路由，即使对于形状相同的突发数据也是如此。传输拍源监控器会检查一个被接受的线路命令是否能够独立地产生其地址和所有 W 传输拍，并且能够在没有进一步命令的情况下接受返回的 R 传输拍。这些进度检查利用了 FROST 已知的源可用性。在任意外部端口上的静默状态无法建立意图。外部寄存器片断在两次时钟边沿上，都将两组输出引脚与其寄存器进行比较。
 
-The bridge monitor checks the stronger local order across IDs in each
-direction, line addresses, strobed bytes, error mapping, B after all written
-line replies and R data against the matching reply. It observes the
-bridge clock after any CDC. From accepted beats and line replies it
-predicts when the head write is complete and when the head read's line
-has returned. The bridge must then present BVALID or RVALID regardless
-of READY. Rejected reads have no line reply to establish their timing.
-The isolated `axi_coherent_bridge` bench also sets
-`+axi_check_memory=1` to check readback of written bytes at line issue
-order. This requires a single writer and the bench's line memory semantics.
-In a shared system the hart can change memory independently.
+桥接监控器会检查每个方向上的更强本地顺序、线地址、选通字节、错误映射、所有已写入的线路回复以及 R 数据，并与相应的回复进行比对。在任何 CDC 之后，它还会观察时钟。根据已接受的传输拍和行响应，系统可以预测头部写入何时完成，以及头部读取的行何时返回。此时，桥接部分必须显示 BVALID 或 RVALID 状态，无论 READY 状态如何。被拒绝的读取请求没有行响应来确认其传输时间。这个独立的 `axi_coherent_bridge` 测试平台还将 `+axi_check_memory=1` 设置为检查在发射顺序下写入的字节的回读情况。这需要一个单一的写入器以及测试平台的内存语义支持。在共享系统中，hart 可以独立地修改内存。
 
-## Verification
+<a id="verification"></a>
 
-| Target | Coverage |
+## 验证
+
+| 目标 | 覆盖率 |
 | --- | --- |
-| `axi_coherent_bridge`, `axi_coherent_bridge_64`, `axi_coherent_bridge_32` | Random bursts of every type and size against a byte reference at 256, 64 and 32 bits, exact ordered line segments, separate malformed-strobe cases, error bursts, ingress errors, out-of-order line responses with stalls, exhausted ids and tables, read starvation under writes, and reset with bursts in flight |
-| `coherent_axi_ingress`, `coherent_axi_ingress_64`, `coherent_axi_ingress_8` | The bridge connected to the ingress (four entries; eight, with soc_top's eight line IDs and bursts per direction, in `_8`), delayed coherent channels, full credits, B after every line release, and shared reset at each coherent stage |
-| `axi_cdc`, `axi_cdc_256` | All channel fields at 512 and 256 bits, six outstanding beats per stalled channel, independent backpressure, gapless pushes through wraparound, and ordered reset cancellation at the RAM read, skid arrival, and stalled head |
-| `axi_cdc_reset_pair` | Queued traffic in both directions with either clock stopped across a paired reset, including a second pulse during staggered release |
-| `platform_ext_dma_b_visibility` | At the real L2, B after the last Release for a four-beat write, immediate strobe-merged readback, and propagation of a final-line error |
-| `axi_mux` | Three masters sharing id values against a slave interleaving read beats, exact downstream addresses, prefixed IDs, granted W beats and byte maps, early and late write data, and reset with simultaneous AW, W and AR offers followed by a fresh W owner. Directed tests check W before AW with a competing writer, sustained full rate and READY isolation on all five channels. |
-| `axi_register_slice`, `axil_register_slice` | Full-rate streaming, random upstream/downstream stalls, full-skid backpressure, synchronous reset cancellation and individual input perturbations with all five channels empty and full |
-| `soc_ext_plugins` | `soc_top` cached build with `EXT_DMA_PORTS=2` (`EXT_DMA_ID_BITS=4`), `EXTERNAL_MAC=1`, `EXT_AXIL_WINDOW=1` and `ENABLE_1G_ETH=1`: packed two-port external DMA bursts (matching IDs across ports) contending with the internal DMA engine, write and read DECERR out-of-aperture responses, external MAC AXI4-Stream TX/RX loopback, independent one-hot TX-ready and RX-ready isolation, APLIC source 2 wired-OR sharing with the 1G NIC, and external AXI4-Lite reads/writes/SLVERR and reset cancellation of a stalled external read with one zero doubleword response |
-| `soc_ext_axil_bram` | `soc_top` BRAM-only build (`ENABLE_CACHED_TIER=0`, `EXT_AXIL_WINDOW=1`), filtered to `ext_axil_window`: external 16 KiB AXI4-Lite reads and writes across all four pages, SLVERR propagation, and core reset after external read acceptance with one zero doubleword response |
-| `axil_reg_bridge` | 32-bit and wide 64-bit register mapping across all strobes, AW/W skew, aligned 64-bit reads, concurrent read/write serialization, uninterrupted response offers through stalls, reset abandonment on each channel and bounded read service under sustained writes |
-| `axi_checker` | Cold-start history, causal stalls on all five channels, leading W bursts, narrow lanes, 256 beats, queue turnover, interleaved IDs and exclusive pairing |
-| `pytest -v -rs tests/test_axi_checker_negative.py` | Fast Python Tests runs the Verilator cases in the frost image. Each trace checks the first error or the expected warning and exit status. The four-state cases skip in that image and run when Icarus Verilog supplies both `iverilog` and `vvp` on PATH. |
+| `axi_coherent_bridge`, `axi_coherent_bridge_64`, `axi_coherent_bridge_32` | 对 256 位、64 位和 32 位的字节引用进行各种类型和大小的随机停顿，精确的有序线段，独立的畸形闪烁情况，错误突发，入站错误，无序的线路响应伴有停顿，资源标识符和表格耗尽，写入操作下的读取饥饿，以及复位过程中的突发 |
+| `coherent_axi_ingress`, `coherent_axi_ingress_64`, `coherent_axi_ingress_8` | 该桥路与入站端相连（四个入口，八个入口，其中 soc_top 的八个线路 ID 以及每个方向的突发传输，`_8` 也是如此）。此外，还包含延迟一致性信道、完整的信用值、每条线路释放后的 B 值，以及每个一致性阶段的共享复位功能。 |
+| `axi_cdc`, `axi_cdc_256` | 所有通道字段均为 512 位和 256 位，每个停顿通道有 6 次传输拍，具有独立的背压，无中断的传输，在循环范围内也能正常传输，并且在 RAM 读取、数据到达以及通道停顿时，能进行有序的复位操作 |
+| `axi_cdc_reset_pair` | 在复位状态下，双向的排队流量中，任一时钟都停止了，包括在分阶段释放过程中出现的第二次脉冲 |
+| `platform_ext_dma_b_visibility` | 在真正的 L2 层，最后一次传输拍之后，进行 B 操作，立即进行 Strobe 合并读取，并传播最后一条缓存行的错误 |
+| `axi_mux` | 三个主控器共享 ID 值，对从属设备的传输拍进行读取，获取精确的下游地址、前缀化的 ID、授予的 W 传输拍以及字节映射信息，处理早期和晚期写入数据，并在同时发出 AW、W 和 AR 请求后进行复位，最后重新分配 W 传输拍给新的主控器。定向测试在 AW 之前检查 W，使用竞争写入器，保持全速率传输，并在所有五个通道上实现 READY 隔离。 |
+| `axi_register_slice`, `axil_register_slice` | 全速率流媒体传输、随机的上行/下行停顿、背压导致的完全卡顿、同步复位取消以及所有五个通道处于空状态或满状态时的单独输入干扰 |
+| `soc_ext_plugins` | 使用 `soc_top` 缓存的构建版本，同时还可以使用 `EXT_DMA_PORTS=2`、`EXT_DMA_ID_BITS=4`、`EXTERNAL_MAC=1` 等版本进行缓存，`EXT_AXIL_WINDOW=1` 和 `ENABLE_1G_ETH=1`：分别指打包后的双端口外部 DMA 数据帧，这些数据帧的 ID 在各个端口上是匹配的，它们会与内部 DMA 引擎进行竞争处理，能够编写和读取 DECERR 类型的输出响应数据，同时支持外部 MAC 地址的 AXI4-Stream 传输功能，包括发送/接收功能，独立的单热拔码传输功能，同时具备接收功能，具有出色的隔离性能，在 1G 网卡的情况下，使用 APLIC source 2 进行有线或共享操作，同时利用外部 AXI4-Lite 进行读取/写入/SLVERR 操作，并且能够复位导致停顿的外部读取操作，同时只需一个零双字响应即可完成复位操作。 |
+| `soc_ext_axil_bram` | `soc_top` 仅基于 BRAM 的构建（`ENABLE_CACHED_TIER=0`、`EXT_AXIL_WINDOW=1`），筛选后得到 `ext_axil_window`：外部 16 KiB AXI4-Lite 可以在所有四个页面上进行读写操作，SLVERR 的传播功能，以及在外部读写操作完成后内核的复位，且只有一个零双字响应的情况。 |
+| `axil_reg_bridge` | 32 位和宽 64 位寄存器映射适用于所有脉冲，AW/W 偏斜，对齐的 64 位读取，并发的读/写序列化，通过停顿提供不间断的响应，每个通道上的复位放弃，以及在持续写入下的有限读取服务 |
+| `axi_checker` | 冷启动历史，所有五个通道上的传输停顿，导致 W 峰值，狭窄的通道，256 个传输拍，队列轮换，交错的身份和独占的配对 |
+| `pytest -v -rs tests/test_axi_checker_negative.py` | Fast Python Tests 会在 frost 镜像中运行 Verilator 案例。每个测试用例会检查第一个错误或预期的警告以及退出状态。该镜像中的四状态案例会被跳过，只有当 Icarus Verilog 在 PATH 中同时提供 `iverilog` 和 `vvp` 时，这些案例才会运行。 |
 
-Unbounded formal safety tasks check the bridge (`axi_coherent_bridge`: AXI4 slave
-rules, B and R order and codes, each line write carrying exactly the bytes
-of its segment, R data for an arbitrary byte, and the ingress's request
-rules, with 8-byte lines on a 16-bit and a 64-bit bus, and with `soc_top`'s
-256-bit bus and 32-byte lines at four and eight bursts and line IDs per
-direction; addresses are reduced to 16 bits), the mux (`axi_mux`: AXI4
-skid conservation, W in AW presentation order and B and R reaching the port their
-id names), the register slices (`axi_register_slice`: per-channel AXI4 and
-AXI4-Lite hold rules, two-entry occupancy bounds, ordered payload transfer
-and reset clearing), and the clock-domain crossing (`axi_cdc`: per-channel AXI4 hold
-rules, in-flight bounds, FIFO ordering across RAM-entry reuse, and reset
-gating and overlap for both the paired and registered DMA resets at
-reduced widths). See the [formal guide](../../../../formal/README.md).
-The assertions cover response
-ordering, no duplicate responses and conservation of outstanding requests;
-they do not establish eventual completion or starvation freedom. The three
-bridge cocotb benches and the mux bench check completion with timeouts,
-including reads under sustained writes in the bridge. The whole-system programs
-`dma_torture`, `nic_loopback`, `nic_dma_stress`, `nic_echo` and the `pa_dma_test` and
-`pa_nic_packet_test` families run the NIC and the engine through the bridge
-in both memory configurations.
+形式验证会检查桥接结构（`axi_coherent_bridge`：AXI4 从设备规则，B 和 R 顺序及代码，每行数据精确包含其段的字节数，任意字节的 R 数据，以及入口的请求规则），在 16 位和 64 位总线上，每行数据占用 8 个字节，并且，`soc_top` 拥有 256 位的总线以及每方向 32 字节的线路，支持四倍和八倍的数据传输速率，同时每个方向都有线路 ID，地址被缩减为 16 位。`axi_mux` 则采用 AXI4 格式进行数据传输，在 AW 表示顺序中，W 处于中间位置，而 B 和 R 则分别具有各自的 ID 名称。寄存器切片部分，`axi_register_slice` 则针对每个通道分别采用 AXI4 和 AXI4-Lite 格式进行数据传输，同时设置了双入口的占用限制，有序的数据传输和复位清除，以及时钟域穿越（`axi_cdc`：每通道的 AXI4 保持规则、传输过程中的限制、RAM-entry 重用的 FIFO 排序，以及复位门控和重叠处理，适用于配对和已经寄存的 DMA 复位，且适用于较窄的宽度）。请参考 [形式验证指南](../../../../formal/README.md) 文档。该文档中的断言涵盖了响应排序、无重复响应以及未处理请求的保留问题，但这些断言并未确保系统最终能够完成所有任务或避免出现“饥饿”现象。三个桥接 Cocotb 测试平台以及 MUX 测试平台会进行超时检查，包括桥接过程中持续写入情况下的读取操作。整个系统程序 `dma_torture`、`nic_loopback`、`nic_dma_stress`、`nic_echo` 以及 `pa_dma_test` 和 `pa_nic_packet_test` 系列程序在两种内存配置下，都通过桥接方式来运行 NIC 和引擎。
 
-## AXI4-Lite registers
+## AXI4-Lite 寄存器
 
-`axil_reg_bridge` connects a 64-bit AXI4-Lite slave to a register file with
-byte-strobed 32-bit writes, separate complete 64-bit writes, and an aligned 64-bit read
-pair. `ADDR_BITS` selects the window offset width. `WIDE_OFFSETS` packs
-`WIDE_COUNT` aligned offsets, least-significant entry first.
+`axil_reg_bridge` 将一台 64 位 AXI4-Lite 从设备连接到寄存器堆，该寄存器堆支持字节级写入、独立的 64 位写入操作，以及对齐的 64 位读取操作。`ADDR_BITS` 用于选择窗口偏移宽度。`WIDE_OFFSETS` 负责打包 `WIDE_COUNT` 中的对齐偏移量，以最低有效位优先的方式排列。
 
-The bridge accepts AW and W in either order, buffers their payloads, and
-executes one transaction at a time through response acceptance. B and R are
-registered and return OKAY. AxPROT is accepted and ignored. Reset abandons
-transactions and clears control state at the flops; in a first reset cycle
-the handshakes and register writes can stay live, and the register file and
-the requester take the same reset. A write with every strobe set at a
-listed wide offset asserts `o_wr64_en`. Other writes to those dwords have no
-effect. For other offsets, any upper-half strobe selects the upper word;
-otherwise the lower word is selected. Any set strobe asserts `o_wr_en`.
-`o_wr_strb` carries the selected word's four byte strobes alongside
-`o_wr_data`. Reads align the offset down to eight bytes and capture
-`i_rd_pair` once.
+该桥序接受 AW 和 W，无论顺序如何，都会缓冲它们的有效载荷，并通过响应接收来依次执行一个事务。B 和 R 被寄存后会返回“OK”。AxPROT 被接受但被忽略。复位会放弃事务处理，并清除各触发器处的控制状态，在第一次复位周期中，握手操作和寄存器写入操作可以保持有效，寄存器堆和请求者也会经历相同的复位过程。当每个选通信号都处于指定的宽偏移位置时，进行写入操作会使 `o_wr64_en` 状态发生改变。对其他地址的写入没有任何效果。对于其他偏移量，任何上半部分的选通都会选择上面的字，否则，就会选择下面的字。任何设置选通都会使 `o_wr_en` 生效。`o_wr_strb` 则携带所选字的四个字节的选通信息，以及 `o_wr_data` 的值。读取操作将偏移量向下对齐至八个字节，并捕获一次 `i_rd_pair` 值。
 
-Either AWVALID or WVALID wins the first tie with ARVALID. If ARVALID is
-high when the master accepts B, the bridge selects that read at the next
-idle decision and raises ARREADY two cycles after the B handshake. Thus a
-pending read waits through at most one write response. This assumes the
-master supplies both write channels and accepts the response.
+在首次平局时，要么 AWVALID，要么 WVALID 会胜出。如果当主控器接受 B 时 ARVALID 的值为高，那么桥接器会在下一次空闲决策时选择该读取操作，并在 B 握手之后两个周期后提升 ARREADY 的值。因此，一个待处理的读取操作最多会等待一个写入响应即可完成。这假设主设备同时提供写入通道并接受响应。
 
-`axil_checker`, instantiated by the bridge, checks held-channel stability,
-responses against accepted requests, and the AXI4-Lite response encoding in
-simulation. It accepts independent AW and W ordering. Its body is empty in
-synthesis and formal builds. `axil_reg_bridge` has formal properties for
-transaction conservation, read priority after B, and the complete address,
-strobe and data mapping.
+`axil_checker`，由该桥接器实例化，负责检查保持的通道稳定性、对接受请求的响应，以及仿真中的 AXI4-Lite 响应编码。它接受独立的 AW 和 W 排序。在综合和形式验证中，其主体为空。 `axil_reg_bridge` 具有形式验证所要求的交易守恒、在 B 之后具有读取优先级，以及完整的地址、选通和数据映射等性质。
 
-## Integrating board-level blocks
+<a id="integrating-board-level-blocks"></a>
 
-`frost`, `platform_top` and `soc_top` expose three compile-time integration
-hooks (all zero by default, so standard builds instantiate zero extra logic)
-along with `o_soc_rst`, the core-domain synchronous active-high reset on
-`i_clk`. Board-level blocks that attach to any of these ports run on `i_clk`
-and reset with `o_soc_rst` (or cross from their own clock through `axi_cdc`
-or a dual-clock FIFO before reaching these ports).
-An external master or slave samples `o_soc_rst` directly at its flops on
-`i_clk`. An extra reset pipeline register would reset it one edge after the
-port slices.
+## 整合板级模块
 
-### 1. External coherent AXI4 DMA masters (`EXT_DMA_PORTS`)
+`frost`、`platform_top` 和 `soc_top` 暴露了三个编译时集成钩子（默认情况下均为零，因此标准构建不会实例化任何额外的逻辑），此外还有 `o_soc_rst`，即内核域的同步主动高电平复位功能，其作用于 `i_clk`。这些板级模块可以连接到任何这些端口上，它们运行在 `i_clk` 上，并通过 `o_soc_rst` 进行复位（或者从自己的时钟通过 `axi_cdc` 或双时钟 FIFO 传输数据，然后再到达这些端口）。外部主设备或从设备会直接在 `i_clk` 上采样 `o_soc_rst`。在端口分割之后，增加一个复比特流水线寄存器，以进行复位操作。
 
-Set `EXT_DMA_PORTS = N` (requires `ENABLE_CACHED_TIER = 1`) and
-`EXT_DMA_ID_BITS = W` (default 3, must be nonzero) on `frost` or `soc_top`
-to attach `N` external AXI4 DMA masters, such as a PCIe root complex or an
-accelerator, to `dma_interconnect`.
+### 1. 外部一致性 AXI4 DMA 主控器（`EXT_DMA_PORTS`）
 
-- Port layout: each signal on `i_ext_dma_*` and `o_ext_dma_*` is a flat
-  vector packed across ports `0 .. N-1`, where port `p` occupies
-  `[p*WIDTH +: WIDTH]`. Data is 256 bits (`wstrb` 32 bits), addresses are
-  64-bit full physical addresses, and IDs are `EXT_DMA_ID_BITS` bits wide.
-  `soc_top` zero-extends every upstream ID to `max(3, EXT_DMA_ID_BITS)`, and
-  `axi_mux` prefixes `clog2(BaseDmaPorts + N)` port bits.
-- Register-slice isolation: `soc_top` places an `axi_register_slice` on every
-  external port between the top-level pins and `axi_mux`, so external logic
-  never creates a combinational loop through `axi_mux`. Simulation also
-  attaches an `axi_checker` to each external port.
-- Burst and coherence rules: FIXED, INCR and WRAP bursts follow AXI4 rules
-  (see `axi_coherent_bridge` above). Legal bursts starting inside
-  `[CACHED_BASE, CACHED_BASE + CACHED_SIZE_BYTES)` execute coherently through
-  the L2 home, probing L1D without software cache maintenance. Out-of-range
-  bursts return DECERR; illegal bursts (over-wide AxSIZE, invalid WRAP length
-  or alignment, INCR crossing a 4 KiB boundary) return SLVERR.
-- Cache allocation hints: `AWCACHE[3] = 0` or `ARCACHE[2] = 0` marks a burst
-  as streaming. Misses prefer L2 way 0 with the retry rule above, and hits
-  use any way. Setting the allocation bit allows normal L2 allocation.
-- Reset contract: `o_soc_rst` asserts whenever `soc_top` resets the DMA mux,
-  slices and coherent bridge (including core reset, SYSRESET and `ndmreset`,
-  plus DDR interconnect reset with either common or independent CPU clocks).
-  External masters must drop pending transactions on `o_soc_rst` and wait for
-  `o_soc_rst == 0` before issuing requests.
+在 `frost` 或 `soc_top` 上设置 `EXT_DMA_PORTS = N`（需要 `ENABLE_CACHED_TIER = 1`）和 `EXT_DMA_ID_BITS = W`（默认值为 3，必须非零），以便将 `N` 外部 AXI4 DMA 主控设备（如 PCIe 根复合体或加速器）连接到 `dma_interconnect`。
 
-### 2. External Ethernet MAC (`EXTERNAL_MAC`)
+- 端口布局：`i_ext_dma_*` 和 `o_ext_dma_*` 上的每个信号都是一个扁平的向量，被打包到端口 `0 .. N-1` 上，其中端口 `p` 占据 `[p*WIDTH +: WIDTH]`。数据长度为 256 位（`wstrb` 为 32 位），地址为 64 位的完整物理地址，而 ID 则占据 `EXT_DMA_ID_BITS` 位宽。 `soc_top` 将每个上游 ID 扩展为 `max(3, EXT_DMA_ID_BITS)`，而 `axi_mux` 用于前置 `clog2(BaseDmaPorts + N)` 端口位。
+- 寄存器切片隔离：`soc_top` 在顶层引脚与 `axi_mux` 之间的每个外部端口上放置一个 `axi_register_slice`，这样外部逻辑就不会通过 `axi_mux` 形成组合循环。仿真还会在每个外部端口上添加一个 `axi_checker`。
+- 缓存一致性规则：FIXED、INCR 和 WRAP 类型的突发遵循 AXI4 规则（参见上文 `axi_coherent_bridge`）。从 `[CACHED_BASE, CACHED_BASE + CACHED_SIZE_BYTES)` 开始的合法突发在归属节点 L2 中进行一致性处理，无需软件缓存维护即可探测 L1D。超出范围的突发会返回 DECERR 错误，非法的突发（AxSIZE 过大、WRAP 长度或对齐方式无效，或者 INCR 超过了 4 KiB 的边界）会返回 SLVERR 错误。
+- 缓存分配提示：`AWCACHE[3] = 0` 或 `ARCACHE[2] = 0` 表示将某个缓存区域标记为流缓存。未命中时优先选择 L2 的 0 号路径，并采用上述重试规则，命中时则可以使用任何路径。设置该分配位可以正常进行 L2 缓存的分配。
+- 复位约定：每当 `soc_top` 复位 DMA 多路复用器、切片和一致性桥时，`o_soc_rst` 就会置位（包括内核复位、SYSRESET 和 `ndmreset`，以及使用公共或独立 CPU 时钟的 DDR 互连复位）。外部主控器必须放弃 `o_soc_rst` 上的待处理事务，并等待 `o_soc_rst == 0` 的状态变化后再发出请求。
 
-Set `EXTERNAL_MAC = 1` (requires `ENABLE_CACHED_TIER = 1`) to omit the
-internal `nic_mac_10g` block and export the primary `nic_engine`'s core-clock
-MAC boundary on `o_ext_mac_*` and `i_ext_mac_*`. The engine keeps its MMIO
-register window at `0x4003_0000`, descriptor rings, coherent DMA master and
-APLIC source 4 interrupt unchanged.
+### 2. 外部以太网 MAC（`EXTERNAL_MAC`）
 
-- Data streams (on `i_clk` / `o_ext_mac_rst`): 64-bit AXI4-Stream TX
-  (`o_ext_mac_tx_tvalid`, `i_ext_mac_tx_tready`, `tdata`, `tkeep`, `tlast`,
-  `tuser`) and RX (`i_ext_mac_rx_tvalid`, `o_ext_mac_rx_tready`, `tdata`,
-  `tkeep`, `tlast`). `tkeep` uses contiguous low-byte masks (`8'hFF` on
-  non-final beats, `(8'h01 << n) - 1` for `n` in `1..8` on final beats).
-  `o_ext_mac_tx_tuser = 1` on a final TX beat marks an aborted frame that the
-  MAC must discard without sending on the wire. `o_ext_mac_tx_csum[14:0]`
-  carries the per-frame checksum request (`{offset_div2[6:0], start_div2[6:0],
-  enable}`) valid on the first beat of each TX frame.
-- Reset and status sideband: `o_ext_mac_rst` is the core reset,
-  `o_ext_mac_soft_rst` is the four-cycle core-domain reset pulse emitted after
-  DMA drain completes on `CTRL.RESET` or core reset, and
-  `o_ext_mac_restart` is a one-cycle pulse requesting a MAC-domain reset
-  generation. The external MAC returns `i_ext_mac_ready[1:0]` (`{rx_ready,
-  tx_ready}`: bit 0 is TX ready, bit 1 is RX ready), `i_ext_mac_link[7:0]`
-  (mapped to `LINK[7:0]`; bit 0 also drives `o_nic_rx_block_lock`), and
-  `i_ext_mac_raw_loopback_en`.
-- Flow control, RX FIFO limit and counters: `o_ext_mac_loopback`,
-  `o_ext_mac_station_addr[47:0]`, `o_ext_mac_pause_ctrl[1:0]`,
-  `o_ext_mac_pause_high_water[13:0]`, `o_ext_mac_pause_low_water[13:0]`,
-  `o_ext_mac_pause_interval[15:0]`, `o_ext_mac_rx_fifo_limit[13:0]`,
-  `o_ext_mac_rx_fifo_limit_wr`, `i_ext_mac_rx_fifo_limit_busy`,
-  `o_ext_mac_rx_desc_starved` and `i_ext_mac_totals[21*64-1:0]` (the 21
-  MAC-domain 64-bit counters, `nic_pkg` indices 10 through 30,
-  `CntRxMacOverflow` through `CntPcsRxnotintable`, packed in order; unused
-  counters may be tied to zero).
-- Reference implementations: `hw/rtl/peripherals/nic/nic_mac_10g.sv`,
-  `nic_mac_1g.sv` and `nic_mac_cdc.sv` implement this boundary.
+将 `EXTERNAL_MAC = 1` 设置为“0”（需要 `ENABLE_CACHED_TIER = 1` 的配合），以省略内部的 `nic_mac_10g` 块，并导出主 `nic_engine` 的内核时钟 MAC 边界，位于 `o_ext_mac_*` 和 `i_ext_mac_*` 上。引擎保持其 MMIO 寄存器窗口位于 `0x4003_0000`，描述符环、一致性 DMA 主设备和 APLIC 源 4 中断保持不变。
 
-### 3. External AXI4-Lite peripheral window (`EXT_AXIL_WINDOW`)
+- 数据传输流（在 `i_clk` / `o_ext_mac_rst` 上）：64 位 AXI4-Stream TX（`o_ext_mac_tx_tvalid`、`i_ext_mac_tx_tready`、`tdata`、`tkeep`、`tlast`、`tuser`）和 RX（`i_ext_mac_rx_tvalid`、`o_ext_mac_rx_tready`、`tdata`、`tkeep`、`tlast`）。`tkeep` 使用连续的低字节掩码（在非传输拍上使用 `8'hFF`，在传输拍上 `1..8` 中的 `n` 使用 `(8'h01 << n) - 1`）。在最终的传输拍上设置 `o_ext_mac_tx_tuser = 1` 表示该帧已失败，MAC 必须丢弃该帧而不进行传输。`o_ext_mac_tx_csum[14:0]` 携带每帧的校验和请求（`{offset_div2[6:0], start_div2[6:0], enable}`），该校验和请求在每帧传输的第一个拍上有效。
+- 复位和状态边带：`o_ext_mac_rst` 表示内核复位，`o_ext_mac_soft_rst` 表示在 `CTRL.RESET` 发生 DMA 排空后发出的四周期内核域复位脉冲，而 `o_ext_mac_restart` 则是一个周期脉冲，用于请求 MAC 域的复位。外部 MAC 返回 `i_ext_mac_ready[1:0]`（`{rx_ready, tx_ready}`：第 0 位表示发送准备就绪，第 1 位表示接收准备就绪）、`i_ext_mac_link[7:0]`（映射到 `LINK[7:0]`，第 0 位也驱动 `o_nic_rx_block_lock`），以及 `i_ext_mac_raw_loopback_en`。
+- 流量控制、接收 FIFO 限制及计数器：`o_ext_mac_loopback`、`o_ext_mac_station_addr[47:0]`、`o_ext_mac_pause_ctrl[1:0]`、`o_ext_mac_pause_high_water[13:0]`、`o_ext_mac_pause_low_water[13:0]`、`o_ext_mac_pause_interval[15:0]`、`o_ext_mac_rx_fifo_limit[13:0]`、`o_ext_mac_rx_fifo_limit_wr`、`i_ext_mac_rx_fifo_limit_busy`、`o_ext_mac_rx_desc_starved` 和 `i_ext_mac_totals[21*64-1:0]`（共 21 个 MAC 域 64 位计数器），`nic_pkg` 的索引为 10 到 30，`CntRxMacOverflow` 到 `CntPcsRxnotintable` 依次排列，未使用的计数器可以设置为零。
+- 参考实现：`hw/rtl/peripherals/nic/nic_mac_10g.sv`、`nic_mac_1g.sv` 和 `nic_mac_cdc.sv` 实现了这一边界。
 
-Set `EXT_AXIL_WINDOW = 1` (works with both `ENABLE_CACHED_TIER = 1` and
-`ENABLE_CACHED_TIER = 0`) to expose a 16 KiB AXI4-Lite master port
-(`o_ext_axil_*` / `i_ext_axil_*`) mapped at physical addresses
-`0x4002_4000` through `0x4002_7FFF`.
+### 3. 外部 AXI4-Lite 外围设备窗口（`EXT_AXIL_WINDOW`）
 
-Use [vector segment accesses](../../cpu_and_mem/cpu/vector/README.md#segment-accesses-to-devices)
-only if every addressed register accepts the transfer, since a later error
-response can cause a retry to repeat earlier side effects.
+将 `EXT_AXIL_WINDOW = 1` 设置为一个 16 KiB 的 AXI4-Lite 主端口（`o_ext_axil_*` / `i_ext_axil_*`），该端口映射到物理地址 `0x4002_4000` 到 `0x4002_7FFF` 之间。该设置适用于 `ENABLE_CACHED_TIER = 1` 和 `ENABLE_CACHED_TIER = 0`。
 
-- Addressing and isolation: `o_ext_axil_awaddr` and `o_ext_axil_araddr` are
-  14-bit byte offsets within the 16 KiB window. `soc_top` places an
-  `axil_register_slice` on the boundary (plus `axil_checker` in simulation),
-  breaking combinational paths between the local device decoder and the
-  external slave.
-- Data lanes and helper bridge: the port is 64 bits wide (`wdata`/`rdata`
-  64 bits, `wstrb` 8 bits) matching the NIC and DMA register ports. For a
-  32-bit or mixed 32/64-bit register bank, instantiate `axil_reg_bridge` with
-  `ADDR_BITS = 14` and override `WIDE_COUNT` and `WIDE_OFFSETS` (by default
-  `WIDE_COUNT = 2` reserves dwords `0x070` and `0x078` for full 64-bit writes
-  and drops 32-bit writes to them; for a 32-bit-only bank, set `WIDE_COUNT = 1`
-  and `WIDE_OFFSETS` to an unused dword-aligned offset). Responses (`bresp`/`rresp`) propagate back to the CPU AXI
-  response, so returning `SLVERR` (`2'b10`) raises a load or store access
-  fault.
-- Interrupts and reset: wire a peripheral's level-high interrupt to
-  `i_external_interrupt` (APLIC source 2, wired-OR with the secondary 1G NIC
-  interrupt when `ENABLE_1G_ETH != 0` in a cached build, and dedicated to the
-  pin when `ENABLE_1G_ETH = 0` or `ENABLE_CACHED_TIER = 0`).
-  Reset the slave with `o_soc_rst`; if `o_soc_rst` asserts mid-transaction,
-  `soc_top` cancels the pending local access and clears the slice.
+只有当每个被寻址的寄存器都接受该转移时，才使用 [向量段访问](../../cpu_and_mem/cpu/vector/README.md#segment-accesses-to-devices)，因为后续的错误响应可能会导致重新尝试，从而再次产生之前的副作用。
+
+- 地址定位和隔离：`o_ext_axil_awaddr` 和 `o_ext_axil_araddr` 是 16 KiB 窗口内的 14 位字节偏移量。`soc_top` 将 `axil_register_slice` 放置在边界上（在仿真中还需加上 `axil_checker`），从而断绝了本地设备解码器与外部从设备之间的组合路径。
+- 数据通道和辅助桥接：该端口宽度为 64 位（`wdata`/`rdata` 为 64 位，`wstrb` 为 8 位），与 NIC 和直接内存访问寄存器端口相匹配。对于 32 位或混合 32/64 位寄存器组，使用 `ADDR_BITS = 14` 实例化 `axil_reg_bridge`，并覆盖 `WIDE_COUNT` 和 `WIDE_OFFSETS`（默认情况下，`WIDE_COUNT = 2` 会为 64 位写入保留 `0x070` 和 `0x078` 两个双字寄存器，并将 32 位写入操作丢弃到这些寄存器中，对于仅支持 32 位的寄存器组，将 `WIDE_COUNT = 1` 和 `WIDE_OFFSETS` 设置为一个未使用的双字对齐偏移量）。响应（`bresp`/`rresp`）会传回给 CPU AXI 响应，因此返回 `SLVERR`（`2'b10`）会引发加载或存储访问故障。
+- 中断和复位：将外围设备的电平高中断连接到 `i_external_interrupt`（APLIC 源 2，当 `ENABLE_1G_ETH != 0` 处于缓存构建状态时，与次级 1G NIC 中断进行线与组合，当 `ENABLE_1G_ETH = 0` 或 `ENABLE_CACHED_TIER = 0` 时，该中断专用于该引脚）。通过 `o_soc_rst` 复位从设备，如果 `o_soc_rst` 在事务进行中时发出信号，`soc_top` 将取消待处理的本地访问并清除该切片。

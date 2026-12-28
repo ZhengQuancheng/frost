@@ -1,478 +1,198 @@
 # APLIC
 
-`aplic.sv` is an Advanced Platform-Level Interrupt Controller as specified by
-the RISC-V Advanced Interrupt Architecture (AIA) 1.0, chapter 4. It has two
-interrupt domains, a machine-level root domain and one supervisor-level child
-domain. In direct delivery mode the root domain drives each hart's machine
-external interrupt (MEIP) and the supervisor domain each hart's supervisor
-external interrupt (SEIP). With MSI support enabled, either domain can instead
-forward interrupts as 32-bit writes to the harts' IMSIC interrupt files.
-Software sees two separate controllers, one per domain, as OpenSBI and Linux
-expect from a device tree with one `riscv,aplic` node per domain. The SoC
-instantiates it with five sources, one hart and MSI support enabled. Both
-domains reset to direct mode; firmware selects MSI delivery for Linux. The
-machine domain is at `0x4400_0000` and the supervisor domain at
-`0x4400_8000`.
+`aplic.sv` 是一个高级平台级中断控制器，根据 RISC-V 高级中断架构（AIA）1.0 第 4 章的规定。它包含两个中断域：一个机器级根域和一个监督级子域。在直接传输模式下，根域会驱动每个 hart 的机器外部中断（MEIP），而监督域则驱动每个 hart 的监督外部中断（SEIP）。如果启用了 MSI 支持，任一域都可以将中断作为 32 位写入到 hart 的 IMSIC 中断文件中来进行转发。软件看到两个独立的控制器，每个域一个，因为 OpenSBI 和 Linux 期望设备树中每个域有一个 `riscv,aplic` 节点。SoC 通过五个源文件来实例化这些控制器，其中一个启用了 hart 和 MSI 支持。两个域都复位为直接模式，固件为 Linux 选择 MSI 传输方式。机器领域位于 `0x4400_0000`，监督领域位于 `0x4400_8000`。
 
-## Parameters
+## 参数
 
-| Parameter | Default | Range | Meaning |
+| 参数 | 默认值 | 范围 | 含义 |
 |-----------|---------|-------|---------|
-| `NUM_SOURCES` | 5 | 1 to 1023 | Interrupt sources, with identity numbers 1 to `NUM_SOURCES` |
-| `NUM_HARTS` | 1 | 1 to 512 | Hart indices 0 to `NUM_HARTS - 1`, one IDC per hart in each domain |
-| `IPRIOLEN` | 3 | 1 to 8 | Implemented priority bits; priority numbers run from 1 to `2^IPRIOLEN - 1` |
-| `MSI_ENABLE` | 0 | 0 or 1 | Implement MSI delivery alongside direct delivery |
-| `MSI_ADDR_WIDTH` | 56 | 32 to 64 | Physical byte address width of the MSI master |
-| `MMSIADDRCFG_RESET` | 0 | 32 bits | Root machine MSI low configuration at system reset |
-| `MMSIADDRCFGH_RESET` | 0 | 32 bits | Root machine MSI high configuration, including lock, at system reset |
-| `SMSIADDRCFG_RESET` | 0 | 32 bits | Root supervisor MSI low configuration at system reset |
-| `SMSIADDRCFGH_RESET` | 0 | 32 bits | Root supervisor MSI high configuration at system reset |
+| `NUM_SOURCES` | 5 | 1 到 1023 | 中断源，身份编号为 1 至 `NUM_SOURCES` |
+| `NUM_HARTS` | 1 | 1 到 512 | Hart 索引为 0 到 `NUM_HARTS - 1`，每个域中的每个 hart 对应一个 IDC |
+| `IPRIOLEN` | 3 | 1 到 8 | 已实现优先级位，优先级编号从 1 到 `2^IPRIOLEN - 1` |
+| `MSI_ENABLE` | 0 | 0 或 1 | 同时实施 MSI 交付和直接交付 |
+| `MSI_ADDR_WIDTH` | 56 | 32 到 64 | MSI 主板的物理字节地址宽度 |
+| `MMSIADDRCFG_RESET` | 0 | 32 位 | 系统复位时根机器 MSI 配置较低 |
+| `MMSIADDRCFGH_RESET` | 0 | 32 位 | 根机器 MSI 配置较高，包括锁定功能，在系统复位时生效 |
+| `SMSIADDRCFG_RESET` | 0 | 32 位 | 系统复位时根管理程序 MSI 配置较低 |
+| `SMSIADDRCFGH_RESET` | 0 | 32 位 | 系统复位时根管理器的 MSI 配置较高 |
 
-The default covers the SoC's five sources. Simulation stops at time zero if a
-parameter is out of range. Reset parameters pass through the same WARL rules
-as register writes. `MSI_ENABLE = 0` preserves the direct-only register behavior
-and ties all MSI outputs to zero; `i_msi_ready` then has no effect.
+复位操作会覆盖 SoC 的五个源地址。如果某个参数超出范围，仿真会在时间零点停止。复位的参数遵循与寄存器写入相同的 WARL 规则。`MSI_ENABLE = 0` 会保留仅直接访问的寄存器行为，并将所有 MSI 输出置零，而 `i_msi_ready` 则不会产生任何效果。
 
-## Interface
+## 接口
 
-The register interface connects to the SoC's 64-bit MMIO read and write paths.
+寄存器接口连接到 SoC 的 64 位 MMIO 读写路径。
 
-| Port | Meaning |
+| 端口 | 含义 |
 |------|---------|
-| `i_src[NUM_SOURCES-1:0]` | Source wires, bit 0 for source 1, synchronous to `i_clk` |
-| `i_wr_en`, `i_wr_offset[21:0]`, `i_wr_data[31:0]` | One register write: its byte offset in the 4 MiB window and its 32-bit value |
-| `i_rd_offset[21:0]`, `o_rd_pair[63:0]` | Combinational read of the aligned dword: the register at `offset & ~7` in bits 31:0 and the next word in bits 63:32 |
-| `i_rd_capture` | Pulses once for each performed read, on the clock edge that captures `o_rd_pair` into the bus response |
-| `o_meip[NUM_HARTS-1:0]`, `o_seip[NUM_HARTS-1:0]` | Registered interrupt lines of the root and supervisor domains, by hart index |
-| `o_msi_valid`, `i_msi_ready` | A write is accepted on a rising edge with both asserted; reset suppresses valid |
-| `o_msi_addr[MSI_ADDR_WIDTH-1:0]`, `o_msi_data[31:0]` | Physical byte address and little-endian data of a naturally aligned 32-bit MSI store |
+| `i_src[NUM_SOURCES-1:0]` | 源引脚，第 0 位对应第 1 源，与 `i_clk` 同步 |
+| `i_wr_en`, `i_wr_offset[21:0]`, `i_wr_data[31:0]` | 一次寄存器写入操作：其在 4 MiB 窗口中的字节偏移量及其 32 位值 |
+| `i_rd_offset[21:0]`, `o_rd_pair[63:0]` | 对对齐的 DWORD 数据进行组合读取：寄存器 `offset & ~7` 中的第 31 位到第 0 位，以及下一个字中的第 63 位到第 32 位 |
+| `i_rd_capture` | 在捕获 `o_rd_pair` 进入总线响应的时钟边沿上，每次执行读取操作时都触发一次脉冲。 |
+| `o_meip[NUM_HARTS-1:0]`, `o_seip[NUM_HARTS-1:0]` | 根域和主管域的注册中断线，按 hart 索引排序 |
+| `o_msi_valid`, `i_msi_ready` | 在上升沿且两个信号都为有效时，才能接受写入操作，复位会抑制有效操作。 |
+| `o_msi_addr[MSI_ADDR_WIDTH-1:0]`, `o_msi_data[31:0]` | 自然对齐的 32 位 MSI 存储的物理字节地址和小端字节序数据 |
 
-The AIA supports only naturally aligned 32-bit reads and writes in a domain's
-control region and requires other accesses to be ignored. The SoC therefore
-asserts `i_wr_en` only for a 32-bit store, and `i_rd_capture` only for a
-32-bit load. Other read sizes return zero at the SoC boundary and cause no
-side effect. A read's side effect, the claim of a `claimi` read, applies to
-the word at `i_rd_offset`, so the SoC passes the load's full offset, with bit
-2 selecting the word of the pair. The byte offset within a word, bits 1:0, is
-ignored.
+AIA 仅支持在域的控制区域内进行自然对齐的 32 位读写操作，要求忽略其他类型的访问。因此，SoC 仅在进行 32 位存储操作时设置 `i_wr_en`，在进行 32 位加载操作时设置 `i_rd_capture`。其他读取大小在 SoC 边界时返回零，不会产生任何副作用。读取的副作用，即 `claimi` 读取的说法，适用于 `i_rd_offset` 位置的字，因此 SoC 会传递加载的完整偏移量，其中第 2 位会选择该对中的某个字。字内字节的偏移量，即第 1 位到第 0 位，会被忽略。
 
-The source identities are 1 for the ns16550 UART, 2 for the external pin
-(wired-OR with the optional secondary 1G SGMII NIC when `ENABLE_1G_ETH != 0`),
-3 for the DMA test engine, 4 for the primary NIC, and 5 for the memory error
-unit.
-OpenSBI delegates them to the supervisor domain, which Linux configures for
-level-high delivery. Bare-metal programs use `sw/lib/include/aplic.h`.
+源标识为：1 表示 ns16550 UART，2 表示外部引脚（当 `ENABLE_1G_ETH != 0` 启用时，与可选的二级 1G SGMII 网卡进行线与组合逻辑运算），3 表示 DMA 测试引擎，4 表示主网卡，5 表示内存错误单元。 OpenSBI 将这些任务委托给监督域，Linux 会配置该域以实现高级交付。裸机程序使用 `sw/lib/include/aplic.h`。
 
-## Window
+## 窗口
 
-| Window offset | Size | Contents |
+| 窗口偏移 | 大小 | 内容 |
 |---------------|------|----------|
-| `0x0000` | 32 KiB | Control region of the root (machine-level) domain |
-| `0x8000` | 32 KiB | Control region of the supervisor-level domain |
+| `0x0000` | 32 KiB | 根域的控制区域（机器级） |
+| `0x8000` | 32 KiB | supervisor 级域的控制区域 |
 
-The rest of the 4 MiB window reads zero and ignores writes.
+剩余 4 MiB 的窗口内内容均为零，系统会忽略所有写入操作。
 
-## Registers
+<a id="registers"></a>
 
-Both domains have the same register map, at these offsets inside their
-control regions. Every register is 32 bits wide.
+## 寄存器
 
-| Offset | Register | Behavior |
+这两个域在它们的控制区域内的这些偏移位置具有相同的寄存器映射。每个寄存器都是 32 位宽。
+
+| 偏移量 | 寄存器 | 行为 |
 |--------|----------|----------|
-| `0x0000` | `domaincfg` | Bits 31:24 read `0x80`; bit 8 is IE, the domain's interrupt enable. DM (bit 2) selects MSI delivery when `MSI_ENABLE = 1`, otherwise reads zero. BE (bit 0) reads zero |
-| `0x0004` + 4(i-1) | `sourcecfg[i]` | Source mode or delegation of source i (below) |
-| `0x1BC0`–`0x1BCC` | `mmsiaddrcfg`, `mmsiaddrcfgh`, `smsiaddrcfg`, `smsiaddrcfgh` | Root-only MSI address configuration when `MSI_ENABLE = 1`; otherwise read zero |
-| `0x1C00` + 4k | `setip[k]` | Reads the pending bits of sources 32k to 32k+31; writing ones sets them where the source mode allows |
-| `0x1CDC` | `setipnum` | Writing i sets source i's pending bit where allowed; reads zero |
-| `0x1D00` + 4k | `in_clrip[k]` | Reads the rectified inputs; writing ones clears pending bits where allowed |
-| `0x1DDC` | `clripnum` | Writing i clears source i's pending bit where allowed; reads zero |
-| `0x1E00` + 4k | `setie[k]` | Reads the enable bits; writing ones sets them |
-| `0x1EDC` | `setienum` | Writing i sets source i's enable bit; reads zero |
-| `0x1F00` + 4k | `clrie[k]` | Writing ones clears enable bits; reads zero |
-| `0x1FDC` | `clrienum` | Writing i clears source i's enable bit; reads zero |
-| `0x2000` | `setipnum_le` | As `setipnum` |
-| `0x2004` | `setipnum_be` | As `setipnum`, with the source number in big-endian byte order |
-| `0x3000` | `genmsi` | Hart index, Busy and EIID in MSI mode; read-only zero in direct mode |
-| `0x3004` + 4(i-1) | `target[i]` | Hart index in bits 31:18; IPRIO in bits 7:0 in direct mode, EIID in bits 10:0 in MSI mode |
-| `0x4000` + 32h | IDC of hart index h | The five registers below |
+| `0x0000` | `domaincfg` | 第 31 位至 24 位读取为 `0x80`，第 8 位为 IE，表示该域的中断使能状态。当 `MSI_ENABLE = 1` 时，DM 位（第 2 位）会选择 MSI 的传递方式，否则，该位的值为零。BE 位（第 0 位）的值为零。 |
+| `0x0004` + 4(i-1) | `sourcecfg[i]` | 源模式或源指令的委托 |
+| `0x1BC0`–`0x1BCC` | `mmsiaddrcfg`, `mmsiaddrcfgh`, `smsiaddrcfg`, `smsiaddrcfgh` | 当 `MSI_ENABLE = 1` 时，仅使用根节点 MSI 地址配置，否则读取零值 |
+| `0x1C00` + 4k | `setip[k]` | 读取来自 32k 到 32k+31 地址的待处理数据，通过编写代码来设定源模式允许的位置 |
+| `0x1CDC` | `setipnum` | 写入 i 设置源 i 的待处理位（在允许的情况下），读取值为零 |
+| `0x1D00` + 4k | `in_clrip[k]` | 读取修正后的输入数据，将修正后的数据写入相应位置，以清除待处理的位。 |
+| `0x1DDC` | `clripnum` | 写入时，在允许的情况下清除了源 i 的待处理位，读取结果为零。 |
+| `0x1E00` + 4k | `setie[k]` | 读取使能位，通过写作来设定自己的目标/观念 |
+| `0x1EDC` | `setienum` | 写入 i 时，设置源 i 的使能位，读取时为零 |
+| `0x1F00` + 4k | `clrie[k]` | 写入时清除使能位，读取时为零 |
+| `0x1FDC` | `clrienum` | 写入时清除了源 i 的使能位，读取的值为零 |
+| `0x2000` | `setipnum_le` | 作为 `setipnum` |
+| `0x2004` | `setipnum_be` | 以大端字节序表示源编号，记为 `setipnum` |
+| `0x3000` | `genmsi` | Hart 指数、MSI 模式下的繁忙状态与 EIID，直接模式下的只读零值 |
+| `0x3004` + 4(i-1) | `target[i]` | Hart 索引以 31 位表示：18，IPRIO 以 7 位表示：0，在直接模式下，EIID 以 10 位表示：0，在 MSI 模式下 |
+| `0x4000` + 32h | hart 指数的 IDC | 以下五个寄存器 |
 
-A write naming a source that is not active in the domain, by a bit or by
-number, has no effect on that source. Bits and registers of sources that do not
-exist, such as bit 0 of `setip[0]`, read zero. Every other offset in a region
-reads zero and ignores writes.
+通过一位或一个数字来命名在域中不再活跃的源，对该源没有任何影响。不存在的源的位和寄存器，例如 `setip[0]` 的位 0，读取值为零。该区域内的其他所有偏移量读取值也为零，并且忽略写入操作。
 
-Each interrupt delivery control (IDC) structure has these registers:
+每个中断传递控制（IDC）结构包含以下寄存器：
 
-| Offset in the IDC | Register | Behavior |
+| IDC 中的偏移量 | 寄存器 | 行为 |
 |-------------------|----------|----------|
-| `0x00` | `idelivery` | Bit 0 enables delivery to the hart |
-| `0x04` | `iforce` | Bit 0 forces the hart's interrupt line on while IE and `idelivery` are set; a `claimi` read that returns zero clears it |
-| `0x08` | `ithreshold` | `IPRIOLEN` bits; when nonzero, only priority numbers below it are delivered |
-| `0x18` | `topi` | Identity of the top interrupt in bits 25:16 and its priority number in bits 7:0, or zero; read-only |
-| `0x1C` | `claimi` | Reads as `topi`; a performed read claims the reported interrupt (below) |
+| `0x00` | `idelivery` | Bit 0 使向 hart 的传输成为可能 |
+| `0x04` | `iforce` | 当 IE 和 `idelivery` 被设置时，Bit 0 强制使 hart 的中断线处于开启状态，如果 `claimi` 的读取结果为零，则该中断线会被清除。 |
+| `0x08` | `ithreshold` | `IPRIOLEN` 位，当该位为非零时，只有低于该位的优先级数值才会被传递 |
+| `0x18` | `topi` | 顶部中断的标识信息，以 25:16 位表示，同时，其优先级也以 7:0 位表示，数值为零表示该中断未被识别，只读的 |
+| `0x1C` | `claimi` | 读取结果为 `topi`，执行读取操作时会触发所报告的中断。 |
 
-The IDCs of hart indices at or above `NUM_HARTS` read zero and ignore writes.
-In MSI mode all IDC reads return zero and accesses have no side effects.
-IDC state is retained across delivery-mode changes. The registered direct
-interrupt line is gated by DM as well as IE, so it goes low on the clock
-after the mode change.
+当 hart 指标的 IDCs 达到 `NUM_HARTS` 或更高时，读取操作返回零，并且忽略写入操作。在 MSI 模式下，所有 IDC 的读取操作都返回零，且访问操作不会产生任何副作用。IDC 的状态在传输模式发生变化时仍然保持不变。经寄存的直接中断线由 DM 和 IE 控制，因此在模式改变后，时钟信号变为低电平。
 
-## Domains and delegation
+## 领域和委托
 
-Each source is active in at most one domain, so its state is held once: the
-root's delegation bit, the source mode in the domain that holds the source,
-the pending and enable bits, and the target. Writing `sourcecfg[i]` in the
-root domain with D (bit 10) set delegates source i to the supervisor domain,
-the root's only child, whose child index (bits 9:0) is read-only zero. The
-root then reads `0x400` for the source, and its pending and enable bits and
-target read zero there. A newly delegated source reads zero in the supervisor
-domain's `sourcecfg[i]`, inactive, until that domain writes it; writing D = 1
-again in the root leaves the supervisor's configuration alone. Writing the
-root's `sourcecfg[i]` with D clear takes the source back with the written
-source mode.
+每个源目标最多在一个域中处于活动状态，因此其状态仅被记录一次：根节点的委托位、持有该源目标的域中的源模式、待处理位和启用位，以及目标。在根域中写入 `sourcecfg[i]`，同时设置 D 位（第 10 位），将源 i 委托给主管域，即根域的唯一子域，该子域的子索引（第 9 位至第 0 位）为只读零值。然后，根域读取 `0x400` 以获取源信息，其中其待处理位、启用位和目标位均读取为零。新授权的源设备在主管域的 `sourcecfg[i]` 中读取的值为零，处于非活动状态，直到该域对其进行写入操作，在根节点中再次将 D 设置为 1 后，主管域的配置状态保持不变。当使用 D 清除的方式写入根节点的 `sourcecfg[i]` 时，源设备会恢复到写入源模式的状态。
 
-The supervisor domain sees only the sources delegated to it. The others read
-zero in all of its registers, and its writes to them are ignored, so software
-holding only the supervisor domain cannot reach the root's sources. The
-supervisor domain has no children, so writing its `sourcecfg[i]` with D set
-writes the register as zero. A write that makes a source inactive, or moves it
-between the domains, clears its enable bit and its pending bit, and a move
-resets the source's target to hart 0, priority 1 and EIID 1. In the new mode the
-pending bit then follows the wire for direct-mode level sources, or is set by
-the write if it raises an edge or MSI-level rectified input.
+监督域只能看到分配给它的源地址。其他域的所有寄存器中的值都为零，因此监督域对它们的写入操作会被忽略。因此，仅持有监督域的软件无法访问根节点的源地址。复位域没有子域，因此将它的 `sourcecfg[i]` 写入为 D 时，会将寄存器置零。进行使源无效的操作，或者将源移动到其他域时，会清除其使能位和待处理位，并且移动操作会将目标的 hart 设置为 0，优先级设置为 1，EIID 设置为 1。在新模式下，待处理位会跟随导线进行直接模式的电平源，或者如果它产生一个边缘信号或 MSI 级整流输入，则通过写入操作来设置该位。
 
-## Source modes and pending bits
+## 源模式与待处理位
 
-| SM | Mode | Rectified input | Pending bit in direct mode |
+| SM | 模式 | 修正后的输入 | 直接模式中的待处理位 |
 |----|------|-----------------|-------------|
-| 0 | Inactive | 0 | Zero, read-only |
-| 1 | Detached | 0 | Set by `setip` and the `setipnum` registers; cleared by a claim or by `in_clrip` and `clripnum` |
-| 4 | Edge1 | The wire | As Detached, and also set by a rising edge of the wire, rectified, and by a `sourcecfg` write that raises the rectified input |
-| 5 | Edge0 | The inverted wire | As Edge1 |
-| 6 | Level1 | The wire | The rectified input of the previous cycle, under the current mode, including the first cycle after a mode change; writes and claims neither set nor clear it |
-| 7 | Level0 | The inverted wire | As Level1 |
+| 0 | 不活跃 | 0 | 零，只读 |
+| 1 | 分离 | 0 | 由 `setip` 和 `setipnum` 寄存器设置，通过声明或由 `in_clrip` 和 `clripnum` 清除 |
+| 4 | Edge1 | 电线 | 作为独立状态，并且由线的上升沿设置，经过整流处理，并通过一个 `sourcecfg` 写入操作来提升整流后的输入值。 |
+| 5 | 边缘 0 | 倒置导线 | 作为 Edge1 |
+| 6 | 一级 | 电线 | 在当前模式下，上一次周期的修正输入数据，包括模式变更后的第一个周期的数据，该数据既不会被写入，也不会被标记为“清除”。 |
+| 7 | 0 级 | 倒置导线 | 作为一级 |
 
-The reserved encodings 2 and 3 write as Inactive. A set and a clear of one
-pending bit in the same cycle leave it set, so an edge that arrives with the
-claim of its source is not lost. The spec lets a `sourcecfg` write set the
-pending bit when the new mode's rectified input is high. In direct mode this
-design sets it when the write leaves the source edge-sensitive and raises its rectified input,
-comparing the new mode with the mode it had before the write, in whichever
-domain held it. The bit is set at the write, so a claim or a clear in the next
-cycle takes effect. The cycle of a mode change follows the old mode's rules
-before the new mode applies: a level-sensitive source whose wire asserts in
-that cycle stays pending in its new mode. The edge detector compares the wire
-with its previous value under the current mode, so a change of mode is never
-seen as an edge later.
+预留的编码 2 和 3 被标记为“不活动”。在同一周期内，对其中一个待处理位进行设置或清除操作，该位仍会被保持为设置状态。因此，当数据以某种方式到达时，其来源信息不会被丢失。该规范允许 `sourcecfg` 在新模式的正确输入为高时设置待处理位。在直接模式下，该设计会在写入时设置该位，使其从源边的敏感状态转变为修正后的输入状态。同时，它会将新的模式与写入前的模式进行比较，无论哪种模式都适用。该位在写入时会被设置，因此下一个周期中的断言或清除操作就会生效。模式切换的循环遵循旧模式的规则，直到新模式生效：一个与电平相关的源，其线路在该循环中的断言状态会保持在新模式下。边缘检测器会将当前模式下的数据值与之前的值进行比较，因此，当模式发生变化时，不会被视为一个“边缘”。
 
-For Detached and edge sources, MSI mode uses the same pending rules except
-that selecting an MSI offer replaces a claim. For Level1 and Level0 in MSI mode,
-a rising rectified input sets pending. A software set also sets pending
-while that input is high. A low rectified input, a software clear, or a
-selected MSI offer clears pending. A held high input does not retrigger after
-forwarding. Software can rearm it with `setipnum`, as Linux does at EOI,
-or wait for a new low-to-high transition. A low rectified input takes
-precedence over a simultaneous software set.
+对于独立和边缘源，MSI 模式使用相同的待定规则，只是选择 MSI 报价会替代原有的声明。在 MSI 模式下，Level1 和 Level0 的上升整流输入会触发待定状态。当该输入为高电平时，软件设置也会触发待定状态。一个较低的整流输入、一个软件清除操作，或者选择一个 MSI，都可以清除那些待处理的请求。在转发之后，保持较高的输入不会重新触发清除操作。软件可以通过 `setipnum` 来重新触发清除操作，就像 Linux 在 EOI 时所做的那样，或者等待下一次从低到高的转换。低电平整流输入优先于同时进行的软件设置。
 
-In MSI mode a `sourcecfg` write sets pending when it raises a rectified
-edge or level input. The cycle of a source-mode or delivery-mode change
-first applies the old mode's input, claim and MSI retirement rules, then
-the new mode's rectified-input constraints. Switching an asserted level
-source from direct mode to MSI mode preserves its pending interrupt;
-switching back to direct mode resumes following the wire.
+在 MSI 模式下，当 `sourcecfg` 写入操作触发了修正边缘或电平输入时，会设置指令退休状态。源模式或传递模式的切换过程首先应用旧模式的输入、声明和 MSI 退休规则，然后应用新模式的修正输入约束。将已断言电平的源从直接模式切换到 MSI 模式可以保留其待处理的中断，再次切换到直接模式后，中断将继续处理。
 
-## Direct delivery
+## 直接交付
 
-For each IDC, `topi` reports the pending and enabled source of the domain whose
-target names the IDC's hart and whose priority number is below a nonzero
-`ithreshold`. The smallest priority number wins, and the lowest identity number
-breaks a tie. A domain asserts its line to a hart while its IE and the hart's
-`idelivery` are set and either `iforce` is set or `topi` is nonzero. `topi`
-does not depend on IE or `idelivery`.
+对于每个 IDC，`topi` 会报告目标名称为该 IDC 的 hart 且优先级数低于非零值 `ithreshold` 的域的待处理及已启用的来源。优先级数越小，优先级越高，如果优先级相同，则身份编号越低，优先级越高。一个域向 hart 发送其线路，同时其 IE 和 hart 的 `idelivery` 被设置，且 `iforce` 被设置或 `topi` 不为零。`topi` 不依赖于 IE 或 `idelivery`。
 
-A performed read of `claimi` returns `topi`. If that is nonzero, it clears the
-reported source's pending bit when the source is Detached or edge-sensitive; a
-level-sensitive source stays pending until its wire drops. If it is zero, it
-clears `iforce`. A `claimi` read without `i_rd_capture` has no side effect. The
-claim's value and its side effect come from the same state, because `topi` is
-combinational; when a claim and a register write arrive in the same cycle, the
-claim takes effect first. The interrupt lines are registered.
+对 `claimi` 的读取操作会返回 `topi` 的值。如果这个值不为零，那么当源节点处于分离状态或具有边缘敏感特性时，所报告的源节点的待处理状态就会被清除。那些与等级相关的信息源，在相关数据公布之前，仍然会被保留下来。如果值为零，那么 `iforce` 会被清零。仅使用 `claimi` 进行读取，而不使用 `i_rd_capture` 的话，不会产生任何副作用。该断言的生效及其副作用来自同一个状态，因为 `topi` 是组合式的，当断言和寄存器写入在同一周期内到达时，断言会先生效。中断线路是受经寄存的。
 
-`target` holds `clog2(NUM_HARTS)` bits of hart index; a hart index with no IDC
-receives nothing. `IPRIO` keeps `IPRIOLEN` bits, and a write of zero sets 1.
-While a source is inactive in a domain its target reads zero there, as the spec
-requires. The spec leaves the target's value unspecified when the source
-becomes active; this design then uses the last value written by the domain
-holding the source, including writes made while it was inactive, which read as
-zero until then. OpenSBI and Linux write targets before they activate sources,
-and Linux's boot hart retargeting relies on such writes. Portable software
-writes `target` after activating a source.
+`target` 保存 `clog2(NUM_HARTS)` 位的 hart 指数，没有 IDC 的 hart 指数则无法获得任何数据。`IPRIO` 保留 `IPRIOLEN` 位，将零写入该位则会使该位的值为 1。当源设备在某个域中处于非活动状态时，其目标设备在该域中的读取值也为零，这符合相关规范的要求。当源设备处于活动状态时，文档中并未指定目标设备的值，因此，该设计采用了持有源设备的域在活动期间写入的最后一个值作为目标设备的值，而在该设备处于非活动状态时进行的写入操作则被视为零。 OpenSBI 和 Linux 在激活源之前就写入目标，而 Linux 的 hart 重新定位则依赖于这种写入操作。可移植软件在激活一个源后会写入 `target`。
 
-Reset clears IE, DM, `idelivery`, `iforce` and `ithreshold` in both domains,
-makes every source inactive and undelegated, and sets every target to hart 0
-with priority 1 and EIID 1. Priority and EIID are stored separately; a target
-write changes the field selected by DM and the shared hart index. A mode
-change retains both fields. The specification leaves target fields
-unspecified on a delivery-mode change, so software should rewrite them.
+复位会清除两个域中的 IE、DM、`idelivery`、`iforce` 和 `ithreshold` 字段，使所有源地址变为无效且无法被委托，并将所有目标地址设置为 hart 0，优先级为 1，EIID 为 1。优先级和 EIID 是分别存储的，对目标地址的写入会改变 DM 所选择的字段以及共享的 hart 索引。模式切换会保留两个字段。在更改传递模式时，规范并未对目标字段进行指定，因此软件需要自行重新编写这些字段。
 
-## MSI address configuration
+## MSI 地址配置
 
-The four address registers exist only at the root domain and are independent
-of its current DM. `mmsiaddrcfgh.L`, bit 31, locks all four registers until
-system reset. The write setting L also writes its other fields. Locked
-values remain visible. Setting L in the reset parameter makes the configuration
-fixed from reset. The SoC must connect `i_rst` to system reset, not to a
-software-accessible local reset that could unlock the configuration.
+这四个地址寄存器仅存在于根域中，且与其当前的 DM 无关。`mmsiaddrcfgh.L` 的第 31 位会锁定所有四个寄存器，直到系统复位。写入设置 L 还会写入其其他字段。被锁定的值仍然可见。在复位参数中设置 L 可以使配置在复位后保持不变。SoC 必须将 `i_rst` 连接到系统复位端，而不是连接到可以解锁配置的软件可访问的本地复位端。
 
-Each pair supplies a 44-bit Base PPN: the low register contributes bits 31:0
-and the high register bits 11:0. PPN bits beyond `MSI_ADDR_WIDTH - 12` are
-read-only zero. The machine high register also holds LHXW in bits 15:12,
-HHXW in bits 18:16, LHXS in bits 22:20 and HHXS in bits 28:24. The supervisor
-high register has only LHXS in bits 22:20 in addition to its high PPN.
-Reserved bits read zero. LHXW, HHXW and LHXS retain all their field bits.
-HHXS is clamped to `min(31, MSI_ADDR_WIDTH - 31)` so even a seven-bit high
-index cannot overflow the address port. This bound is conservative when
-HHXW is smaller. Overlapping base and index bits are combined with OR;
-the registers do not force those base bits to zero.
+每对寄存器提供一个 44 位的 Base PPN：低寄存器包含第 31 位到第 0 位，高寄存器包含第 11 位到第 0 位。`MSI_ADDR_WIDTH - 12` 之后的 PPN 位为只读零值。机器的高寄存器还保存了 LHXW（第 15 位到第 12 位）、HHXW（第 18 位到第 16 位）、LHXS（第 22 位到第 20 位）以及 HHXS（第 28 位到第 24 位）。该高级寄存器除了包含高级 PPN 外，其高位寄存器仅包含位 22 到 20 中的 LHXS。保留位的值为零。LHXW、HHXW 和 LHXS 都保留其所有字段位。HHXS 被限制为 `min(31, MSI_ADDR_WIDTH - 31)`，因此即使是七位的高级索引也无法使地址端口溢出。当 HHXW 的值较小时，这种限制是保守的。重叠的基数位和索引位通过或运算进行合并，这些寄存器不会强制这些基数位变为零。
 
-Machine and supervisor domains use the same hart index numbering. For
-machine delivery, let `g = (hart >> LHXW) & ((1 << HHXW) - 1)` and
-`h = hart & ((1 << LHXW) - 1)`. The byte address is
-`(BasePPN | (g << (HHXS + 12)) | (h << LHXS)) << 12`.
-Supervisor delivery uses its own Base PPN and LHXS, with LHXW, HHXW and HHXS
-from the machine high register. There is no hypervisor extension: Guest Index,
-bits 17:12 of both domains' MSI targets, is read-only zero. Bit 11 is reserved.
-EIID keeps all 11 bits, including zero, and the write data is its zero extension
-to 32 bits. Hart Index retains the same bits as in direct mode. An unused
-hart-index encoding produces its calculated address in MSI mode; software
-must use an implemented hart index and an EIID supported by the IMSIC.
+机器域和主管域使用相同的 hart 索引编号。对于机器端的传输，设 `g = (hart >> LHXW) & ((1 << HHXW) - 1)` 和 `h = hart & ((1 << LHXW) - 1)`。字节地址为 `(BasePPN | (g << (HHXS + 12)) | (h << LHXS)) << 12`。主管端传输则使用其自己的 Base PPN 和 LHXS，其中 LHXW、HHXW 和 HHXS 来自机器端的高位寄存器。没有虚拟机监控器扩展：客机索引中，两个域的 MSI 目标的第 17 位到第 12 位为只读零值。第 11 位被保留。EIID 保留所有 11 位，包括零值，写入的数据则是将其扩展为 32 位零值。hart 索引保留与直接模式相同的位。未使用的 hart 索引编码会在 MSI 模式下生成其计算出的地址，软件必须使用已实现的 hart 索引，以及由 IMSIC 支持的 EIID。
 
-## MSI delivery and ordering
+## MSI 交付与订购
 
-A source is eligible when it is active, pending and enabled and its domain
-has DM and IE set. The forwarder snapshots that eligibility, its target and
-the address configuration when offering a write. Address, data and valid
-remain stable until acceptance. A later disable, target write, address write,
-mode change or delegation cannot retract an offered write. Such a write can
-therefore arrive after software reconfigures its source. Reset discards the
-offer and suppresses valid.
+当源处于活动状态、待处理且已启用，并且其域已设置动态域名和互联网协议地址时，该源就具备资格。在提供写入功能时，转发器的快照、目标以及地址配置将保持稳定，直到被接受为止。后续的禁用、目标写入、地址写入、模式更改或委托操作无法撤销已提供的写入操作。因此，这样的写入操作可以在软件重新配置其源后发生。复位会撤销该请求，并抑制有效的写入操作。
 
-The pending bit is retired on the edge that selects and registers the offer.
-This is the forwarding event in AIA 1.0 section 4.9: the source is pending,
-enabled and active in an MSI-mode domain with IE set when it is forwarded.
-A simultaneous set or edge keeps the bit set. Later sets and edges record
-new interrupts, including while the offer is stalled. Acceptance does not
-change a source's pending bit. Other input and software pending rules
-continue to operate during a stall. A mode change does not restore the
-interrupt already represented by an offer.
+在选择并寄存提议的边上，该待处理位被置为已退休状态。这是 AIA 1.0 第 4.9 节中的转发事件：当源处于 MSI 模式域中且启用且处于活动状态，并且 IE 已设置时，该位会被转发。同时，如果某个边保持该位为设置状态，则该位也会被保持为设置状态。后续的集合和边缘会记录新的中断，包括在停顿期间。接受操作并不会改变源的 Pending 位。其他输入和软件 Pending 规则在停顿期间仍然有效。模式变更不会恢复由 Offer 表示的中断。
 
-Sources 1 through `NUM_SOURCES`, root `genmsi` and supervisor `genmsi` share
-one round-robin ring, in that order. The pointer advances past the accepted
-slot. With eventual ready and stable eligibility, no slot waits through more
-than `NUM_SOURCES + 1` other acceptances. There is one outstanding offer and
-one idle selection cycle after each acceptance, giving at most one accepted
-write every two cycles. There is no source-priority ordering in MSI mode.
+从源 1 到 `NUM_SOURCES`，根节点 `genmsi` 以及监督节点 `genmsi` 共享一个轮询环，按此顺序进行通信。指针会跳过已被接受的插槽。在最终准备好且具备稳定的资格条件下，没有任何插槽需要等待超过 `NUM_SOURCES + 1` 次接受才被处理。在每次接受之后，会有一个优秀的报价和一个空闲的选择周期，最多每两个周期会有一个被接受的写入操作。在 MSI 模式下，不存在源优先级排序。
 
-Writing `genmsi` in MSI mode when Busy is zero stores Hart Index and EIID and
-sets Busy, bit 12. All other bits read zero. Writes while Busy is one are
-ignored, including on the acceptance edge. Acceptance clears Busy and retains
-Hart Index and EIID. IE does not gate these writes. A queued generator shares
-the bounded arbitration delay above. In direct mode `genmsi` reads zero and
-ignores writes, as AIA 1.0 section 4.5.15 requires, even if a marker is queued.
-A marker requested in MSI mode remains eligible across a change to direct
-mode, so it completes with minimal delay instead of waiting for another
-mode change. The specification does not prescribe cancellation on a DM
-change. Both queued and offered markers retain Busy internally until
-acceptance. System reset clears both generators.
+在 MSI 模式下，当 Busy 位为 0 时，写入 `genmsi` 会存储 Hart Index 和 EIID，并设置 Busy 位为 12。所有其他位的值为 0。当 Busy 位为 1 时进行的写入会被忽略，包括在接受边缘进行的写入。接受操作会清除 Busy 位，同时保留 Hart Index 和 EIID。IE 不会对这些写入进行门控操作。该排队生成器具有上述有限仲裁延迟。在直接模式下，`genmsi` 读取的值为零，并忽略写入操作，这符合 AIA 1.0 第 4.5.15 节的要求，即使存在队列中的标记也是如此。在 MSI 模式下请求的标记在切换到直接模式时仍然有效，因此它可以以最小的延迟完成，而无需等待再次切换模式。该规范并未规定在切换到直接模式时需要取消该标记。无论是已排队还是已提供的标记，在未被接受之前都会保持“繁忙”状态。系统复位会清除两个发生器。
 
-The port issues one global sequence of stores. The SoC receiver must preserve
-that order through visibility at the IMSICs, at least for writes to the same
-hart, including across the M and S interrupt files. This supplies the AIA
-`genmsi` guarantee that its marker becomes visible only after earlier MSIs to
-that hart. Busy becoming zero means the store was accepted by the receiver;
-software still waits for the marker in the IMSIC when synchronizing.
+该端口发射出一个全局的存储序列。SoC 接收器必须通过 IMSIC 级别的可见性来保持这一顺序，至少对于对同一 hart 的写入操作而言是如此，包括跨 M 和 S 中断文件进行的写入操作。该存储提供 AIA `genmsi` 的保证，即其标记只有在先前的 MSIs 对该 hart 进行确认后才会变得可见。忙碌状态为零意味着存储已被接收者接受，在同步过程中，软件仍然会等待 IMSIC 中的标记。
 
-## SoC connection
+## SoC 连接
 
-Decode `o_msi_addr` to the IMSIC machine and supervisor page regions and send
-each accepted store to offset zero, the little-endian `seteipnum` register.
-For a directly connected, always-accepting IMSIC, tie `i_msi_ready` high and
-pulse its write enable with `o_msi_valid && i_msi_ready`. Pass the address and
-32-bit data through an arbiter shared with CPU and device MSI stores. The
-arbiter asserts ready only when it has accepted responsibility for delivery.
-If it buffers stores, it must preserve the ordering described above. An AXI
-bridge must retain the whole request through its address and data handshakes
-and guarantee delivery once it asserts ready here; this interface has no
-separate completion or error channel.
+将 `o_msi_addr` 解码为 IMSIC 机器和主管页面区域，并将每个被接受的存储单元发送到偏移零位置，即小端格式的 `seteipnum` 寄存器。对于直接连接且始终接受 IMSIC 的存储单元，将 `i_msi_ready` 置高位，并用 `o_msi_valid && i_msi_ready` 触发其写使能信号。将地址和 32 位数据通过与 CPU 和设备共享的仲裁器进行处理，存储到 MSI 中。只有当仲裁方确认已承担交货责任后，才会宣布物品已准备好。如果进行存储缓冲处理，那么必须保持上述的顺序。 AXI 桥必须通过地址和数据握手来保留整个请求，并在确认准备状态后保证请求能够成功传递，该接口没有独立的完成或错误通道。
 
-FROST's SoC connection hardwires and locks the four MSI address registers at
-system reset to the IMSIC's addresses, as AIA 1.0 recommends. Derive
-`MMSIADDRCFG_RESET = M_BASE_ADDR >> 12`,
-`MMSIADDRCFGH_RESET = 0x80000000 | (clog2(NUM_HARTS) << 12)`,
-`SMSIADDRCFG_RESET = S_BASE_ADDR >> 12` and `SMSIADDRCFGH_RESET = 0` from
-the parameters shared with the IMSIC. This gives L = 1, HHXW = 0 and both
-LHXS = 0. A two-hart configuration uses `M_BASE_ADDR = 0x48000000`
-and `S_BASE_ADDR = 0x48100000`, so the four APLIC reset parameters are
-`0x00048000`, `0x80001000`, `0x00048100` and `0x00000000`, respectively.
-Hart 1 uses base + `0x1000` in each region.
+根据 AIA 1.0 的建议，FROST 的 SoC 将四个 MSI 地址寄存器在系统复位时硬连线并锁定为 IMSIC 的地址。从与 IMSIC 共享的参数中推导出 `MMSIADDRCFG_RESET = M_BASE_ADDR >> 12`、`MMSIADDRCFGH_RESET = 0x80000000 | (clog2(NUM_HARTS) << 12)`、`SMSIADDRCFG_RESET = S_BASE_ADDR >> 12` 和 `SMSIADDRCFGH_RESET = 0`。这样就能得到 L = 1、HHXW = 0 以及 LHXS = 0 的结果。双 hart 配置使用 `M_BASE_ADDR = 0x48000000` 和 `S_BASE_ADDR = 0x48100000`，因此四个 APLIC 复位参数分别为 `0x00048000`、`0x80001000`、`0x00048100` 和 `0x00000000`。hart 1 在每个区域使用基础值加上 `0x1000`。
 
-OpenSBI programs these registers only when the root APLIC node has
-`msi-parent`. It skips the writes when L is set, and Linux never programs
-the root registers. Locking the addresses at reset therefore also supports
-a root domain in direct mode with a supervisor domain in MSI mode. The
-module's default reset parameters remain zero for standalone use; the SoC
-must supply the locked values above.
+OpenSBI 仅在根 APLIC 节点具有 `msi-parent` 时对这些寄存器进行编程。当 L 被设置时，它会跳过写入操作，而 Linux 则从不对根寄存器进行编程。因此，在复位时锁定这些地址，也支持在直接模式下使用根域，同时在 MSI 模式下使用 supervisor 域。该模块的默认复位参数在独立使用时保持为零，SoC 必须提供上述锁定值。
 
-The FROST connection retains the APLIC's 56-bit MSI address and checks every
-bit above 31 before passing the low 32 bits to the IMSIC. An accepted MSI
-with any high address bit set is dropped, never truncated into an IMSIC
-page. The master connects only to the IMSIC decode, not to memory. CPU IPI
-stores share the IMSIC's one write port and take priority, so the APLIC's
-ready is low during a CPU store. The SoC and integration bench implement
-this connection. A 2 MiB PMA device window in `pma_device_page_ok` in
-`riscv_pkg.sv` admits translated IMSIC stores.
+FROST 连接会保留 APLIC 的 56 位 MSI 地址，并在将低 32 位数据传递给 IMSIC 之前，检查所有高于 31 位的位。如果 MSI 被接受，但有任何高位位被设置，那么该 MSI 将被丢弃，不会被截断为 IMSIC 页面。主设备仅连接到 IMSIC 解码器，而不直接连接到内存。 CPU 的 IPI 存储共享了 IMSIC 的一个写入端口，并享有优先权，因此在 CPU 进行存储操作时，APLIC 的就绪状态较低。SoC 和集成测试平台实现了这种连接。在 `riscv_pkg.sv` 中的 `pma_device_page_ok` 区域，有一个 2 MiB 的 PMA 设备窗口，用于容纳存储的 IMSIC 数据。
 
-FROST has no PMP. The root APLIC window is hidden from Linux by the device
-tree, but hardware does not prevent supervisor software from accessing it.
-The same applies to machine-level IMSIC pages. The address lock prevents software from changing the MSI destinations; it does
-not restrict access to the root domain's other registers.
+FROST 没有 PMP。根 APLIC 窗口在 Linux 系统中被设备树隐藏，但硬件并不阻止监督软件访问它。同样的道理也适用于机器级 IMSIC 页面。地址锁定功能可以防止软件更改 MSI 目标地址，但它不会限制对根域其他寄存器的访问。
 
-## Device tree
+<a id="device-tree"></a>
 
-Each APLIC domain has a node with `compatible = "frost,aplic", "riscv,aplic"`,
-`interrupt-controller`, `#interrupt-cells = <2>` and `riscv,num-sources`
-equal to `NUM_SOURCES`. Each `reg` has size `0x8000`: the root starts at
-window offset 0 and the supervisor domain at `0x8000`. The root node has
-`riscv,children = <&aplic_s>` and `riscv,delegation = <&aplic_s 1 N>` to
-delegate sources 1 through N to the supervisor domain. FROST delegates all
-wired sources in the Linux configuration.
+## 设备树
 
-In direct mode a domain uses `interrupts-extended` to name every hart's
-`cpu-intc`, in hart-index order, with interrupt 11 at machine level or 9 at
-supervisor level. In MSI mode replace those entries with
-`msi-parent = <&imsic_m>` on the root and `msi-parent = <&imsic_s>` on the
-supervisor node. The IMSIC nodes use the layout and properties in the
-[IMSIC README](../imsic/README.md#memory-map). The root can omit
-`msi-parent` while the supervisor has it only when the reset configuration
-already supplies the locked IMSIC addresses.
+每个 APLIC 域都有一个节点，该节点的 `compatible = "frost,aplic", "riscv,aplic"`、`interrupt-controller`、`#interrupt-cells = <2>` 和 `riscv,num-sources` 都等于 `NUM_SOURCES`。每个 `reg` 的大小为 `0x8000`：根节点位于窗口偏移量 0 处，而主管域则位于 `0x8000` 处。根节点具有 `riscv,children = <&aplic_s>` 和 `riscv,delegation = <&aplic_s 1 N>`，用于将源 1 到 N 委托给主管域。 FROST 将 Linux 配置中的所有有线源都委托给其他组件处理。
 
-An interim configuration can expose only the machine-level IMSIC for
-OpenSBI IPIs, keep the supervisor APLIC in direct mode and omit the
-supervisor IMSIC node. Every wired source must then be delegated, because
-OpenSBI enables machine IMSIC delivery and disconnects the root's direct
-line. Do not expose a supervisor IMSIC node while the supervisor APLIC is
-in direct mode: Linux sets supervisor `eidelivery = 1`, which disconnects
-the APLIC's wired interrupts. Once the supervisor domain forwards MSIs,
-expose its IMSIC node and `msi-parent` together. OpenSBI removes the
-machine-level controllers from Linux's usable tree. The CPU nodes advertise
-`smaia` and `ssaia` only when the hart implements their CSRs.
+在直接模式下，一个域使用 `interrupts-extended` 来命名每个 hart 的 `cpu-intc`，这些命名按照 hart 索引的顺序进行，其中中断 11 位于机器级，而中断 9 位于监督级。在 MSI 模式下，这些条目在根节点上被替换为 `msi-parent = <&imsic_m>`，在监督节点上被替换为 `msi-parent = <&imsic_s>`。IMSIC 节点使用 [IMSIC README](../imsic/README.md#memory-map) 中的布局和属性。在复位配置已经提供了锁定的 IMSIC 地址时，根节点可以省略 `msi-parent`，而 supervisor 则必须包含它。
 
-The drivers match `riscv,aplic` and `riscv,imsics`. The FROST vendor
-compatibles need corresponding device-tree binding entries for schema
-validation; the existing QEMU and SpacemiT compatibles do not describe FROST.
+临时配置仅会暴露 OpenSBI IPIs 的机器级 IMSIC，保持主管 APLIC 处于直接模式，并省略主管 IMSIC 节点。所有有线源都必须被委托处理，因为 OpenSBI 支持机器级 IMSIC 的传递，并断开根节点的直接连接。在主管 APLIC 处于直接模式时，不要暴露其 IMSIC 节点：Linux 会设置主管的 `eidelivery = 1` 值，这会断开 APLIC 的有线中断连接。一旦主管域转发了 MSIs，就同时暴露其 IMSIC 节点和 `msi-parent` 值。 OpenSBI 从 Linux 的可使用树中移除了机器级控制器。当 hart 实现了其 CSRs 时，CPU 节点才会显示 `smaia` 和 `ssaia`。
 
-## Not implemented
+这些驱动程序与 `riscv,aplic` 和 `riscv,imsics` 相匹配。FROST 供应商兼容设备需要相应的设备树绑定条目以进行模式验证，现有的 QEMU 和 SpacemiT 兼容设备并未描述 FROST。
 
-Big-endian control regions are not implemented (`domaincfg.BE` reads zero),
-and there are no guest interrupt files or other domains. Hart indices stop
-at 511, the IDCs that fit in a 32 KiB region. The master provides no error
-response or retry protocol; acceptance must guarantee delivery to a valid
-IMSIC destination. The receiver ignores invalid addresses and identities.
+## 未实现
 
-## Verification
+Big-endian 控制区域并未实现（`domaincfg.BE` 读取的值为零），也没有客户中断文件或其他域。Hart 索引的终止值为 511，即能够容纳在 32 KiB 区域内的 IDCs 的数量。主设备不提供错误响应或重试机制，接受方必须确保数据能够送达有效的 IMSIC 目标地址。接收方会忽略无效的地址和身份。
 
-The cocotb bench `verif/cocotb_tests/aplic/test_aplic.py` compares register
-reads and both interrupt lines with a register-level model of the settled
-state after each operation, and checks the values the spec gives in directed
-tests. It covers every register and source mode, delegation and each domain's
-view of the sources, priorities and thresholds, claims, `iforce` and
-`idelivery`, several harts and a hart index with no IDC, claims in the cycle
-after a write and in the same cycle as one, a reset during traffic, writes to
-every unused word of both control regions with state in place, and the
-programming sequences of OpenSBI's and Linux's APLIC drivers, and runs random
-register traffic against the model. `tests/test_run_cocotb.py` runs it in five
-shapes: `aplic` (40 sources, two harts), `aplic_default` (the defaults),
-`aplic_limits` (1023 sources, three harts, 8-bit priorities) and
-`aplic_512_harts`, plus `aplic_direct_msi` (40 sources, two harts and
-`MSI_ENABLE = 1`, with direct delivery).
+<a id="verification"></a>
 
-The formal target `formal/aplic.sby` checks the properties in the module's
-`ifdef FORMAL` block, written from the spec's register offsets and rules
-rather than taken from the logic: `topi` selection; the pending-bit rules of
-every mode, including the cycle of a mode change; the `sourcecfg`, `target`,
-`domaincfg` and IDC write rules; delegation; isolation of the root domain from
-supervisor writes; the reset state; the interrupt pins; and the value of every
-word of both control regions and of the rest of the window. `bmc` (depth 12),
-`prove` and `cover` use three sources, two harts and two priority bits;
-`prove_one_hart` one of each; `prove_wide` 33 sources, which use a second
-word in each bitmap; and `prove_three_harts` three harts and 8-bit
-priorities. The `prove` tasks are unbounded (k-induction).
+## 验证
 
-The MSI bench `verif/cocotb_tests/aplic/test_aplic_msi.py` checks every read pair,
-every offered MSI and the registered interrupt lines against the clocked model.
-It covers address WARL and lock behavior, all source modes, both address
-formulas with two harts, EIID zero, Busy and IE, mixed delivery modes,
-delegation, backpressure, sets after a stalled retarget, source masking and
-domain disable during a stall, simultaneous selection and writes, fairness, reset
-in flight and random traffic. The `aplic_msi` shape has 40 sources, two harts
-and 56-bit addresses. `aplic_msi_32` checks 32-bit address WARL behavior and
-`aplic_msi_locked` checks reset-locked configuration, each with five sources
-and two harts.
+测试平台 `verif/cocotb_tests/aplic/test_aplic.py` 通过比较每次操作后的寄存器读取结果以及两条中断线路的状态，并使用寄存器级模型来验证 settled 状态，同时检查规范中给出的数值在定向测试中的结果。它涵盖了所有寄存器与源模式、委托机制以及每个域对源的视图、优先级和阈值、声明、`iforce` 和 `idelivery`、多个 hart 以及一个没有 IDC 的 hart 索引、写入后同一周期内的声明，以及传输过程中的复位，向两个控制区域中每个未使用的字写入数据，同时使状态处于既定位置，并针对模型运行 OpenSBI 和 Linux 的 APLIC 驱动程序的编程序列，以及随机的寄存器流量测试。 `tests/test_run_cocotb.py` 以五种方式运行：`aplic`（40 个源，两个 hart）、`aplic_default`（默认设置）、`aplic_limits`（1023 个源，三个 hart，8 位优先级）以及 `aplic_512_harts`，此外还有 `aplic_direct_msi`（40 个源，两个 hart 和 `MSI_ENABLE = 1`，采用直接传输方式）。
 
-The MSI formal tasks check selection eligibility, cyclic arbitration rank,
-snapshot address and data, request stability, selection retirement,
-every pending transition, EIID writes, address WARL, lock and generator state.
-An independent conservation property checks that, absent a software clear,
-reconfiguration or a low level input, a pending interrupt remains pending
-or appears as a new offer. It observes registered offers rather than the
-retirement decoder. Every new source offer also requires a previously
-pending, enabled, active source in an MSI-mode domain with IE set.
-Inputs, including ready and register writes during backpressure, are arbitrary.
-`msi_bmc` has depth 12, `msi_prove` uses unbounded induction, and `msi_cover`
-reaches both domains, every active source mode, generators with IE clear,
-stalls, concurrent sets and edges at selection and acceptance, pending
-interrupts after delegation, generator completion in direct mode and locked
-writes. `msi_prove_32`, `msi_prove_locked` and `msi_prove_wide`
-check 32-bit addresses with three harts, reset locking with one hart, and
-33 sources spanning two bitmap words. `msi_prove_four_harts` checks multi-bit
-hart indices with 56-bit addresses. Each MSI prove task uses depth 5 induction.
+形式验证中，目标 `formal/aplic.sby` 会检查模块 `ifdef FORMAL` 块中的属性，这些属性是根据规范中的寄存器偏移量和规则来编写的，而不是从逻辑中获取的：`topi` 选择，每种模式的待处理位规则，包括模式切换的周期，`sourcecfg`、`target`、`domaincfg` 和 IDC 的写入规则，委托机制。将根域与主管写入隔离，复位状态，中断引脚，以及控制区域和窗口其余部分中每个字的值。 `bmc`（深度为 12），`prove` 和 `cover` 使用三个源，两个 hart 和两个优先级位，`prove_one_hart` 每个使用一个，`prove_wide` 有 33 个源，每个位图中使用第二个字，而 `prove_three_harts` 使用三个 hart 和 8 位优先级。`prove` 任务是无边界的（k-归纳）。
 
-The joint bench `verif/cocotb_tests/aplic_imsic/test_aplic_imsic.py` uses
-`hw/sim/aplic_imsic_test_harness.sv` to connect the APLIC to the IMSIC with
-locked reset addresses, CPU-store arbitration and rejection of addresses
-above 32 bits. Shapes `aplic_imsic_h1` through `aplic_imsic_h4` cover one to
-four harts, both levels, source and `genmsi` delivery, a direct root with an
-MSI supervisor domain, direct passthrough, level EOI and claim races, and
-marker ordering behind a stalled store. High address bits are injected at
-the receiver to check rejection without unlocking the reset configuration.
+MSI 测试平台 `verif/cocotb_tests/aplic/test_aplic_msi.py` 会针对时钟模型，对每一对读取数据、每一个提供的 MSI 以及经寄存的中断线路进行验证。它涵盖了地址 WARL 和锁的行为、所有源模式、两个 hart 组成的地址公式、EIID 为零、繁忙状态以及 IE 情况、混合传输模式、委托机制、背压、在停顿后进行的设置、源掩码以及在停顿期间进行的域禁用、同时选择与写入操作、公平性、飞行中的复位以及随机流量。 `aplic_msi` 形状有 40 个源、两个 hart 以及 56 位地址。`aplic_msi_32` 检查 32 位地址的 WARL 行为，而 `aplic_msi_locked` 检查复位锁定配置，每个功能都有五个源和两个 hart。
 
-The software-sequence tests exercise the address and delegation writes in
-[OpenSBI's APLIC driver](https://github.com/riscv-software-src/opensbi/blob/master/lib/utils/irqchip/aplic.c)
-and the target and level EOI writes in
-[Linux's MSI driver](https://github.com/torvalds/linux/blob/master/drivers/irqchip/irq-riscv-aplic-msi.c).
+该 MSI 形式验证任务检查了指令退休、循环仲裁排名、快照地址和数据、请求稳定性、选择退休、所有待处理的转换、EIID 写入、地址 WARL 以及锁和生成器状态。一个独立的保护机制会确保在没有软件清除、重新配置或低级输入的情况下，待处理的中断仍然保持待处理状态，或者以新的形式出现。该机制会观察已经寄存的报价，而不是使用退休解码器。每个新的源提供也需要一个之前已待处理、已启用、处于 MSI 模式且 IE 已设置的活动源。在背压过程中，包括准备和寄存写入在内的输入都是任意的。 `msi_bmc` 的深度为 12，`msi_prove` 使用无界归纳法，`msi_cover` 能够覆盖所有活跃源模式、具有 IE 清除功能的生成器、停顿、并发集合以及选择和接受过程中的边，还涵盖了委派后的待处理中断、直接模式下的生成器完成操作以及锁定写入操作。 `msi_prove_32`、`msi_prove_locked` 和 `msi_prove_wide` 使用三个 hart 来检查 32 位地址，使用一个 hart 来复位锁定，并且有 33 个源地址分布在两个位图字中。`msi_prove_four_harts` 使用 56 位地址来检查多比特 hart 索引。每个 MSI 证明任务使用深度为 5 的归纳法。
 
-`tests/aplic_msi_mutations.py` checks a correct baseline and five
-isolated faults. Every fault must fail a cocotb assertion and produce
-a bounded formal counterexample; compilation errors do not count as detection.
-The acceptance-retirement mutant includes pending-episode tracking and a
-delayed clear. A further run removes the complete pending transition assertion to check that the conservation property rejects it alone.
-The diagnostic runs serially, cleans before each cocotb run, and keeps its
-private RTL copies, logs and XML reports under the worktree's `sim_build/`.
+联合测试平台 `verif/cocotb_tests/aplic_imsic/test_aplic_imsic.py` 使用 `hw/sim/aplic_imsic_test_harness.sv` 来连接 APLIC 与 IMSIC，这些连接具有锁定的复位地址、CPU 存储仲裁功能，并且会拒绝超过 32 位的地址。存储 `aplic_imsic_h1` 到 `aplic_imsic_h4` 的存储内容可以覆盖一个到四个 hart，包括源端和 `genmsi` 端的交付过程。该存储结构具有直接的根节点，并配备了 MSI 监督域，还支持直接的数据传递机制，以及 EOI 级别和声明竞争机制。此外，存储内容中的标记排序是在一个停顿的存储之后进行的。在接收端注入高地址位，以检查拒绝情况，同时不会解锁复位配置。
+
+软件序列测试会执行地址和委托写入操作到 [OpenSBI 的 APLIC 驱动程序](https://github.com/riscv-software-src/opensbi/blob/master/lib/utils/irqchip/aplic.c) 中，同时也会执行目标及级别 EOI 写入操作到 [Linux 的 MSI 驱动程序](https://github.com/torvalds/linux/blob/master/drivers/irqchip/irq-riscv-aplic-msi.c) 中。
+
+`tests/aplic_msi_mutations.py` 会检查正确的基线以及五个孤立的故障。每个故障都必须通过 cocotb 断言验证，并产生有界的形式验证反例，编译错误不计入检测范围内。指令退休机制包括待处理事件跟踪和延迟清除功能。进一步的运行会移除所有待处理的断言，以检查保守属性是否仅拒绝该断言。这些诊断运行是依次进行的，每次运行前都会进行清理，并且会将私有的 RTL 副本、日志和 XML 报告保存在工作树的 `sim_build/` 目录下。
 
 ```bash
 ./scripts/frost.py run python3 tests/aplic_msi_mutations.py
 ```
 
-| Fault | Directed cocotb check | Formal check |
+| 故障 | 定向的 cocotb 检查 | 形式验证 |
 |-------|-----------------------|--------------|
-| Use machine LHXS for supervisor addresses | Target and address formulas | Offered address matches the snapshot |
-| Retire on acceptance with pending-episode tracking | Stalled mask and retarget sequences | Pending transition and independent conservation |
-| Allow writes after lock | Address configuration | WARL and locked-register next state |
-| Gate `genmsi` by domain IE | Generator with IE clear | Eligibility and selection |
-| Reset the arbiter pointer after every acceptance | Continuous-traffic fairness | Pointer advancement |
+| 使用机器级 LHXS 地址作为 supervisor 地址 | 目标与地址公式 | 提供的地址与快照匹配 |
+| 在验收时退休，并保留事件跟踪记录 | 停顿的掩码与重新定位序列 | 待过渡与独立保护 |
+| 锁定后允许写入 | 地址配置 | WARL 与锁定寄存器下一状态 |
+| 领域 IE 的 `genmsi` 门 | 带有 IE 清除功能的生成器 | 资格与选拔 |
+| 每次接受后都复位仲裁指针 | 持续流量公平性 | 指针推进 |
 
-The `aplic_test` program checks the SoC register path in BRAM and DDR
-configurations, including both domains, delegation, machine interrupt entry,
-level-sensitive claims, thresholds, `iforce`, and byte, halfword and doubleword
-accesses. Invalid read sizes return zero without consuming pending interrupts
-or clearing `iforce`; invalid write sizes leave both register lanes unchanged.
+`aplic_test` 程序会检查 BRAM 和 DDR 配置中的 SoC 寄存器路径，包括两个域、委托机制、机器中断入口、级别敏感声明、阈值、`iforce`，以及字节、半字和双字访问。无效的读取大小会在不消耗待处理中断或清除 `iforce` 的情况下返回零，无效的写入大小则会使两个寄存器通道保持不变。

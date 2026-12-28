@@ -1,357 +1,88 @@
-# FROST SoC wrapper
+# FROST SoC 封装层
 
-`platform_top` composes [cpu_top](../cpu_top/README.md) and `soc_top`. `frost` supplies the UART, FIFOs, board-facing signals and clock/reset synchronization. `soc_top` owns low instruction/data BRAM, the programming port, Debug Module/transport, timers, APLIC, UART register faces, memory-error registers, NIC and DMA test engine.
+`platform_top` 组合了 [cpu_top](../cpu_top/README.md) 和 `soc_top`。`frost` 负责提供 UART、FIFO、面向板面的信号以及时钟/复位同步功能。`soc_top` 拥有低电平指令/数据 BRAM、编程端口、调试模块/传输接口、定时器、APLIC、UART 寄存器接口、内存错误寄存器、网络接口以及 DMA 测试引擎。
 
-`soc_axi_slave` receives the CPU's full physical-address AXI master. Cached DDR addresses go to the board DDR port after base subtraction. That private port is five ID bits wide and uses whole-line beats; requests that cannot be represented there are rejected instead of truncating an ID or address. Other requests pass through a local request/response interface. Each local access executes once, with response buffering independent of AXI backpressure. `soc_top` sets `LOCAL_USER_ENABLE=1` in both clock configurations to carry AWUSER with local writes. Reads return zero on the local user output. The standalone slave defaults to disabling this field. A request rejected by the decoder or an instruction fetch to device memory produces no peripheral side effect.
+`soc_axi_slave` 负责接收 CPU 的完整物理地址形式的 AXI 主接口数据。经过基础运算后的缓存 DDR 地址会被写入到 DDR 端口中。那个私有端口的宽度为 5 个 ID 位，并且使用整行传输拍子。那些无法被存储的请求会被直接拒绝处理，而不会被简单地截断 ID 或地址。其他请求通过本地请求/响应接口进行处理。每次本地访问都会执行一次，响应缓冲与 AXI 背压无关。`soc_top` 在两种时钟配置下都会设置 `LOCAL_USER_ENABLE=1`，以携带本地写入的 AWUSER。读取操作在本地用户输出端返回零值。独立从设备默认会禁用此字段。解码器拒绝的请求或向设备内存取指的操作不会产生任何外围设备副作用。
 
-The CPU port accepts AW, W and AR independently. AWREADY reflects the
-address slot. WREADY and ARREADY come from separate one-entry
-[fall-through buffers](../lib/axi/README.md#axi_mux). A write beat can
-arrive before its address. A local write can still issue on the edge that
-accepts both, and DDR writes still use the registered AW. A ready DDR
-port can take one read per cycle, including while two local reads wait in
-their own queue. A stalled DDR address stays in the AR buffer.
+CPU 端口可以独立地接受 AW、W 和 AR。AWREADY 反映了地址槽位。WREADY 和 ARREADY 则来自独立的单入口 [空接缓冲区](../lib/axi/README.md#axi_mux)。在地址传输之前，可以发生传输拍。本地写入仍然可以在接受这两种传输拍的端口上进行，而 DDR 写入仍然使用已经寄存的 AW。一个空闲的 DDR 端口可以在每个周期中进行一次读取，即使有两个本地读取在各自的队列中等待也是如此。处于停顿状态的 DDR 地址会保留在 AR 缓冲区中。
 
-The CPU and local interfaces share the fabric reset edge that discards
-buffered requests and responses. CPU request READYs rise after the first
-active edge following release. The bare common-clock platform requires
-a synchronous fabric reset. The board-facing `frost` wrapper separately
-isolates AWVALID, WVALID, ARVALID, BREADY and RREADY while stopped and
-through the transport reset sampling edge.
+CPU 和本地接口共享一个复位信号，该信号会丢弃缓冲的请求和响应。在释放后，CPU 的 READYs 请求会在第一个活跃信号之后上升。裸的通用时钟平台需要同步的复位操作。面向主板的 `frost` 封装在复位状态下能够分别隔离 AWVALID、WVALID、ARVALID、BREADY 和 RREADY，并且在传输复位采样过程中也能保持这种隔离状态。
 
-Local instruction reads select the instruction BRAM copy using AxPROT[2].
-Data reads select the data copy. In the code region, whole-word programming
-writes update both copies through the div4 interface. Drive all four byte enables
-or none. Any enable writes the whole instruction word. The data copy updates
-only the enabled bytes, so a partial write can leave the copies different.
-The JTAG loader, boot path and debug slice writer use whole-word writes.
-Debug stores use the slice writer to mirror data into instruction memory.
-The SoC instantiates the instruction memory in data-only mode.
-The CPU performs fetch predecode after the AXI response. Normal CPU
-stores do not silently rewrite the separate instruction copy.
+本地指令通过 AxPROT[2]选择 BRAM 副本进行读取。数据读取则选择数据副本进行读取。在代码区域中，整字编程通过 div4 接口同时更新两个副本。四个字节的启用状态可以全部启用或全部禁用。任何启用状态下的操作都会更新整个指令字。数据拷贝仅更新已启用的字节，因此部分写入可能会导致副本出现差异。JTAG 加载器、启动路径和调试切片写入器使用整字写入方式。调试存储则使用切片写入器将数据镜像到指令内存中。该 SoC 在仅数据模式下实例化指令存储器。CPU 在收到 AXI 响应后执行取指操作。普通的 CPU 存储操作不会默默地重写单独的指令副本。
 
-The low data BRAM has two write ports. Port B takes stores from the
-CPU's local AXI requests. Port A selects the image loader
-or `debug_slice_writer`. The X3 and VCU118 wrappers hold the CPU in reset
-from the loader's first write until its
-[release command](../../../boards/README.md#jtag-based-software-loading).
-Integrations that drive `platform_top` directly must hold the CPU in reset
-while loading an image. The Debug Module writes
-its reserved execution slice through port A. Its program buffer runs memory
-commands on the halted hart, and mirroring a store only writes the
-instruction copy. There is no independent debug system bus master.
+该低数据 BRAM 具有两个写端口。端口 B 从 CPU 的本地 AXI 请求中读取存储数据。端口 A 则选择镜像加载器或 `debug_slice_writer`。X3 和 VCU118 封装在复位状态下，直到其 [发布命令](../../../boards/README.md#jtag-based-software-loading) 被复位为止。直接驱动 `platform_top` 的集成模块在加载镜像时必须将 CPU 复位。调试模块通过端口 A 写入其保留的执行片段。其程序缓冲区对停机的 hart 执行内存命令，而存储的镜像仅写入指令副本。没有独立的调试系统总线主设备。
 
-On VCU118 (`ENABLE_1G_ETH=1`), the boot controller also uses
-`debug_slice_writer`. A hart store to `0x40023010` selects a byte address.
-A word store to `0x40023014` queues a write there and the address advances
-by four on acceptance. The writer updates the data copy throughout low RAM
-and the instruction copy in the code region. It runs on the divided clock
-while the hart executes. Bit 1 of `0x40023004` stays high until the writer
-drains. The boot ROM also stores each word through the CPU data path to
-keep L0 current. Software reading data written through the boot port
-can wait for bit 1 to clear, then execute `FENCE I,R` before loading
-the programmed data. The platform enables `NORMAL_MEMORY_WRITER` with
-this controller. The fence holds younger loads and clears L0.
+在 VCU118（`ENABLE_1G_ETH=1` 中），引导控制器也使用 `debug_slice_writer`。一个存储到 `0x40023010` 的 hart 存储单元用于选择字节地址。一个存储到 `0x40023014` 的 word 存储单元用于将数据写入该地址，并且接受后地址会向前移动四位。写入器会更新低 RAM 中的数据副本以及代码区域中的指令副本。它在 hart 执行时运行在分割的时钟上。`0x40023004` 的位 1 保持高电平，直到写入器耗尽资源。启动 ROM 还存储了通过 CPU 数据路径传输的每个字，以保持 L0 的当前状态。通过启动端口写入的数据在读取之前，需要等待第 1 位被清除，然后才能执行 `FENCE I,R`，之后才能加载已编程的数据。该平台使用此控制器使 `NORMAL_MEMORY_WRITER` 处于激活状态。 fence 用于暂存较晚的加载操作，并清除 L0。
 
-The DMA test engine, both NICs, optional external DMA ports and the CPU's
-Svpbmt DDR alias share the bridge to cached DDR. None has a route to
-either BRAM port. The `soc_ext_plugins` test writes a DDR line through
-external DMA, then checks that the engine reports an error for a low RAM
-destination, external DMA reads and writes return DECERR, and CPU reads
-still see the original words.
+DMA 测试引擎、所有网卡、可选的外部 DMA 端口以及 CPU 的 Svpbmt DDR 别名都共享通往缓存 DDR 的桥接通道。没有任何设备拥有通往 BRAM 端口的路由。 `soc_ext_plugins` 测试通过外部 DMA 写入 DDR 数据线，然后检查引擎是否报告了低 RAM 目标错误。外部 DMA 的读写操作会返回 DECERR 状态，而 CPU 读取的数据仍然保留原始内容。
 
-The CPU drives AWUSER to zero. On the first cycle of AWVALID, `soc_top`
-tags the address with `i_debug_mode` in AWUSER bit 0 before the optional
-clock crossing. The tag stays stable under AW backpressure. The local slave
-retains the tag until the local port accepts the write. If `ndmreset`
-clears Debug Mode after AW acceptance, the tag survives whether W is
-already buffered or arrives after reset.
+CPU 将 AWUSER 的值归零。在 AWVALID 的第一个时钟周期内，`soc_top` 在 AWUSER 的位 0 中用 `i_debug_mode` 标记该地址，这是在可选的时钟交叉之前进行的。在背压作用下，该标签保持稳定。本地从设备会保留该标签，直到本地端口接受写入操作为止。如果 `ndmreset` 在接受 AW 后清除调试模式，那么无论 W 是否已经被缓冲，或者是在复位后到达，该标签仍然有效。
 
-A tagged BRAM store uses the registered local request path. It waits for an
-idle slice writer before writing data memory on port B and requesting a
-mirror. The writer reads a 64-bit row on port A and copies the addressed
-32-bit word into instruction memory in the code region. A write to either
-half during that read would make the row undefined. The local port stays
-busy until all requested words are visible to fetch, then returns OKAY.
-An external reset that cancels the mirror while AXI remains live returns
-SLVERR. A core-only reset leaves the mirror running. `cdc_reset_sync`
-carries the external reset to the writer's `i_clk_div4` side. It asserts
-without a divided clock edge and releases on the second one, so a reset
-shorter than the divided period restarts both sides of the writer. The
-writer accepts no request and reports no completion until its `i_clk` side
-has seen that release. A tagged store that reaches the local port after the
-reset waits until then, and returns OKAY after its words are visible to
-fetch. With `ASYNC_CPU_CLOCK=1` the local port sees the reset two `i_clk`
-edges later, so the reset also cancels a store that arrives in between.
+一个带有标签的 BRAM 存储使用已经寄存的本地请求路径。它在端口 B 上写入数据内存并请求镜像之前，会等待一个空闲的切片写入器。写入器在端口 A 上读取一个 64 位的数据行，并将所寻址的 32 位字复制到代码区域中的指令内存中。在读取过程中对任一半部分进行写入操作，都会导致该行数据变得不可定义。本地端口会一直处于忙碌状态，直到所有需要取指的字都可见为止，然后才会返回“OKAY”。如果外部复位取消了镜像操作，而 AXI 仍然处于活动状态，则会返回“SLVERR”。如果仅对内核进行了复位，则镜像操作仍然会继续运行。 `cdc_reset_sync` 将外部复位信号传递给写入器的 `i_clk_div4` 端。该信号在没有任何时钟边沿的情况下被触发，并在第二个时钟边沿被释放，因此，比该时钟周期更短的复位信号可以重新启动写入器的两个端。作者不会接受任何请求，也不会报告任何完成状态，直到其 `i_clk` 侧看到释放信号。在复位后到达本地端口的标记存储设备需要等待，直到其数据能够被取指后才会返回“OK”。由于 `ASYNC_CPU_CLOCK=1` 的本地端口在 `i_clk` 两个时钟周期之后才看到复位信号，因此复位也取消了在这两个时钟周期之间到达的存储操作。
 
-For a store that touches both words, `soc_top` requests the lower word
-first and captures the upper word's address in a hold slot.
-An occupied slot holds its address until the slice writer accepts it. The held
-address is selected only while the slot is valid. The debug module
-computes dirty-word updates for both debug-request acceptance outcomes. Request
-readiness selects the result after reseeding, word clearing and command writes.
-DMI writes to program-buffer words and command updates to abstract words
-take priority over clearing. The Debug Module also merges Debug-Mode BRAM
-stores into its program-buffer words using the aligned address, data and
-byte enables. The store has already updated data BRAM, so this merge
-does not request another slice write. With separate clocks the local bus
-waits for both the instruction mirror and the store acknowledgement.
-The slice writer counts accepted requests with per-bit carry predicates.
-An accepted request toggles each bit whose lower bits are all ones.
-Request readiness qualifies the carry predicates. Request validity selects
-between the prepared count and the held count.
+对于需要同时访问两个字的存储设备，`soc_top` 会先请求访问较低的字，并将较高字的地址存储在保留槽中。被占用的槽会保留该字的地址，直到切片写入器确认该地址有效为止。被保留的地址仅在槽位有效时才会被选中。调试模块会计算用于调试请求接受结果的“脏词”更新。在重新播种、清除数据以及执行命令写入操作之后，请求准备阶段会选择最终的结果。DMI 将命令写入程序缓冲区的数据以及命令更新到抽象数据结构中，这些操作优先于数据清除操作。调试模块还会使用对齐的地址、数据和字节使能功能，将调试模式的 BRAM 存储合并到其程序缓冲区字中。存储已经更新了数据 BRAM，因此这种合并不需要再次进行写入操作。在独立的时钟下，本地总线需要等待指令镜像和存储确认。切片写入器会统计被接受的请求，这些请求具有每比特的进位谓词。被接受的请求会使所有低位为 1 的每一位状态发生变化。请求的准备状态会影响进位谓词。请求有效性在准备好的计数和持有的计数之间进行选择。
 
-An accepted address can pass straight to the idle local port when its queue
-is empty. One write address and two read addresses can wait behind the
-active operation. Local reads start in AR order and a stalled R response
-holds off the next local read. Each queued read retains its ID, address,
-size, protection bits and decode error. The AXI slave checks whether each
-candidate can use data BRAM before arbitration. The winning request can
-access BRAM on the same edge that the local port accepts it.
+当队列为空时，已接受的地址可以直接通过空闲的本地端口传输。一个写入地址和两个读取地址可以等待在当前操作的执行过程中。本地读取以 AR 顺序开始，而停顿的 R 响应会延迟下一次本地读取。每个排队中的读取操作都会保留其 ID、地址、大小、保护位以及解码错误信息。AXI 从设备会在仲裁过程中检查每个候选者是否能够使用数据 BRAM。获胜的请求可以在与本地端口相同的边缘访问 BRAM。
 
-An uncached DDR alias access uses the local port until the coherent DMA
-reply returns. Both BRAM fetch IDs can queue during that wait, leaving AXI AR
-free for the cache fill that the alias may need. A valid DDR line read
-at the buffer output uses DDR's ARREADY even when both local read slots
-are full. The buffer can also hold one stalled local address.
+一个未缓存的 DDR 别名访问会一直使用本地端口，直到 coherent DMA 回复返回。在这段等待期间，两个 BRAM 取指 ID 都可以进入队列，从而让 AXI AR 空闲下来，用于缓存填充，以满足别名的需求。在缓冲器输出处进行有效的 DDR 线读取时，即使两个本地读取槽位都已满，也会使用 DDR 的 ARREADY 信号。缓冲器还可以保留一个停顿的本地地址。
 
-Device requests are registered before address decoding and execution, separating AXI arbitration from peripheral side-effect controls. Completions wait until the memory access or peripheral write/read-consume pulse has executed. The boundary mirrors the addressed word for local registers and preserves byte enables so peripherals can identify the valid lanes. Device response data is captured before a destructive read consumes UART/FIFO/APLIC state, and holding RVALID does not consume a second item.
+设备请求在地址解码和执行之前被寄存，将 AXI 仲裁与外围设备的影响控制分离开来。完成操作需要等待内存访问或外围设备的写/读操作完成。该边界反映了被寻址的局部寄存器的数据，并保留字节使能位，以便外围设备能够识别有效的通道。在破坏性读取消耗 UART/FIFO/APLIC 状态之前，会捕获设备响应数据，而保持 RVALID 并不会消耗额外的资源。
 
-The NIC, [DMA test engine](../README.md#dma-test-engine) and optional external
-peripheral window (`EXT_AXIL_WINDOW=1`, 16 KiB at `0x4002_4000`-`0x4002_7FFF`)
-use 64-bit AXI4-Lite register ports.
-The local device decoder launches registered AW/W or AR channels for their
-windows and waits for B or R. The returned status reaches the CPU response,
-and RDATA enters the MMIO read-data register once. Other device windows use
-the local side-effect sequence. With the cached tier disabled, the NIC and
-DMA windows read zero and writes have no effect, while `EXT_AXIL_WINDOW=1`
-operates in both cached and BRAM-only builds behind an `axil_register_slice`.
+NIC（[直接内存访问测试引擎](../README.md#dma-test-engine)）以及可选的外部外围设备窗口（`EXT_AXIL_WINDOW=1`，大小为 16 KiB，位于 `0x4002_4000`-`0x4002_7FFF` 位置）使用 64 位 AXI4-Lite 寄存器端口。本地设备解码器会为这些窗口启动相应的 AW/W 或 AR 通道，并等待 B 或 R 信号。返回的状态到达了 CPU 响应阶段，RDATA 一次进入 MMIO 读取数据寄存器。其他设备窗口则使用本地副作用序列。在缓存层被禁用的情况下，网络接口卡（NIC）和直接内存访问（DMA）的窗口读取值为零，写入操作也无效。而 `EXT_AXIL_WINDOW=1` 在缓存层和仅使用 BRAM 的构建版本中都能正常工作，其背后有一个 `axil_register_slice` 作为辅助。
 
-The AXI4-Lite master, register bridges and external AXI4-Lite slice use `i_clk`
-and `o_soc_rst` (the SoC-side core reset). With `ASYNC_CPU_CLOCK=1`, CPU
-requests cross the memory AXI FIFOs before reaching this register path, and
-completions return through the same boundary. The AXI4-Lite channels stay
-within the SoC clock domain.
+AXI4-Lite 主控制器、寄存器桥和外部 AXI4-Lite 片段使用 `i_clk` 和 `o_soc_rst`（SoC 端内核复位引脚）。通过 `ASYNC_CPU_CLOCK=1`，CPU 在到达这些寄存器路径之前会先穿越内存 AXI FIFO，而完成操作的返回信号也会通过同一边界返回。 AXI4-Lite 通道始终位于 SoC 的时钟域内。
 
-Each block's `axil_reg_bridge` forwards the selected word's write data and
-four byte strobes (`o_wr_strb`). Reads return aligned register pairs.
-Complete eight-byte stores at the NIC's RX_BASE64/TX_BASE64 offsets
-and the engine's SRC64/DST64/STATUS_ADDR64 offsets use a separate 64-bit
-write enable. Partial stores to those dwords have no effect. The NIC's
-software RESET leaves the AXI4-Lite transaction intact. Subsystem reset
-clears both register slaves and the master's pending channels; an access
-waiting on a reset slave completes with OKAY and zero read data.
+每个存储块的 `axil_reg_bridge` 负责转发所选字的写入数据以及四个字节的脉冲信号（`o_wr_strb`）。读取操作返回的是对齐的寄存器对。在 NIC 的 RX_BASE64/TX_BASE64 偏移位置以及引擎的 SRC64/DST64/STATUS_ADDR64 偏移位置进行的八字节存储操作，都使用了独立的 64 位写入使能。这些存储器的部分存储对系统没有任何影响。NIC 的软件复位不会破坏 AXI4-Lite 事务。子系统复位会清除所有寄存器从设备和主设备的待处理通道，在复位从设备上等待访问操作的任务会以成功结束，并且读取的数据为零。
 
-FROST enables `cpu_top.CACHE_NORMAL_MEMORY` for BRAM read caching and narrow write-through stores. The local slave also accepts aligned 32-byte instruction reads, assembled from four BRAM dwords before one AXI response. After the first synchronous RAM read, the serializer captures one dword per clock while requesting the next. Wide Device accesses and wide writes are rejected. Narrow BRAM data reads and ordinary stores access RAM on acceptance and complete after the RAM edge. Device requests and Debug-Mode BRAM stores use the registered side-effect sequence. A completed local response can pass directly to AXI when its response slot is empty. AXI backpressure or a previously selected DDR response instead captures it in that slot; neither case repeats the access. The private local read response is as wide as the outgoing AXI data bus, while local writes are a 64-bit value with eight byte strobes.
+FROST 使得 BRAM 的读取缓存和窄宽度直接存储操作能够使用 `cpu_top.CACHE_NORMAL_MEMORY` 端口。本地从设备还接受对齐的 32 字节指令读取操作，这些指令由四个 BRAM 数据字组成，之后才产生 AXI 响应。在第一次同步 RAM 读取之后，串行器会在每个时钟周期内捕获一个数据字，同时请求下一个数据字。宽幅设备访问和宽幅写入会被拒绝。窄幅 BRAM 数据读取和普通的存储操作会在 RAM 接收后访问 RAM，并在 RAM 边缘完成后完成。设备请求和调试模式 BRAM 存储使用已经寄存的副作用序列。当本地响应已满时，该响应可以直接传递给 AXI。AXI 会处理背压，或者选择之前已选定的 DDR 响应来捕获该响应，无论哪种情况都不会重复访问该存储。私有本地读取响应的宽度与发送的 AXI 数据总线相同，而本地写入则是一个 64 位的值，包含 8 个字节的脉冲。
 
-A core-only reset leaves the AXI decoder running so it can drain transactions from the old CPU epoch. Fabric reset clears the decoder and its response buffers and also asserts CPU reset, so the CPU cannot retain requests that the fabric has discarded. The behavioral DDR model also takes the fabric reset and keeps its memory contents. All clock crossings for programming, debug transport, NIC, board I/O and
-the optional CPU clock are outside `cpu_top`.
+仅复位内核时，AXI 解码器会继续运行，以便从旧的 CPU 代次中清除事务处理。复位功能会清除解码器及其响应缓冲区，同时也会使 CPU 复位，因此 CPU 无法保留由硬件层丢弃的请求。该行为式 DDR 模型还会处理织物复位，并保留其内存内容。所有用于编程、调试传输、网络接口、板级 I/O 以及可选的 CPU 时钟的时钟交叉点均不在 `cpu_top` 范围内。
 
-`ASYNC_CPU_CLOCK=0` connects the CPU and SoC on `i_clk` with direct wires.
-The core and NIC reset registers sample the core and fabric reset requests
-on each rising edge. A one-edge request asserts CPU reset with
-`rst_core` and holds CPU reset for one more edge after `rst_core` drops.
-A stopped-clock DDR pulse in `frost` reaches the transport after two
-clock-only samples and a distribution edge. See the [release sequence](../README.md#build-and-simulation).
-`ASYNC_CPU_CLOCK=1` selects `i_cpu_clk` for the CPU, the coherent bridge,
-IMSIC decoder, Debug Module and the core side of the JTAG transport. The
-programming port and UART use `i_clk_div4`, derived from `i_clk`.
+`ASYNC_CPU_CLOCK=0` 通过直接线路将 `i_clk` 上的 CPU 和 SoC 连接在一起。内核和 NIC 复位寄存器会在每个上升沿采样内核和架构的复位请求。当一个上升沿发生时，会触发 CPU 复位，并且在 `rst_core` 之后继续保持 CPU 复位状态，直到 `rst_core` 下降沿出现。在 `frost` 中，一个停止时钟的 DDR 脉冲在仅经过两个时钟采样和一个分布边沿后到达传输端。参见 [发布顺序](../README.md#build-and-simulation)。`ASYNC_CPU_CLOCK=1` 选择 `i_cpu_clk` 作为 CPU、一致性桥、IMSIC 解码器、调试模块以及 JTAG 传输的内核侧。编程端口和 UART 使用 `i_clk_div4`，该端口源自 `i_clk`。
 
-| Crossing | Transport |
+| 跨越 | 传输 |
 | --- | --- |
-| CPU memory master to SoC | One asynchronous FIFO for each of AW, W, B, AR and R, carrying all AXI attributes |
-| DMA mux to coherent bridge | Five asynchronous FIFOs between the SoC and CPU clocks |
-| Interrupt levels | Two-flop synchronizers for MEIP, SEIP, MTIP and MSIP |
-| Writable machine timer | A held 64-bit snapshot with synchronized request and acknowledgement toggles |
-| MSI stores | A FIFO of address/data pairs before the CPU-clocked IMSIC decoder; CPU stores reserve space before execution, and APLIC delivery waits for space |
-| Debug slice programming | A held request handshake acknowledged after the slice writer completes its BRAM writes |
-| Debug-Mode BRAM stores | A mailbox returns the store beat and byte enables to the CPU-clocked Debug Module for program-buffer readback |
-| Retirement diagnostics | Coherent snapshots of the latest PCs, IRQ status and accumulated retirement activity |
-| Device read overtaken by CPU reset | A two-flop synchronizer for the flag that suppresses the read's side effect |
-| System and fabric reset | Asynchronous pair assertion into two-stage samplers and registered domain resets, releasing only after both domains clock their reset chains and overlap handshakes |
+| CPU 内存主控到 SoC | 每个 AW、W、B、AR 和 R 都有一个异步 FIFO，用于存储所有 AXI 属性 |
+| 直接存储器访问多路复用器至一致性桥接 | SoC 与 CPU 时钟之间有五个异步 FIFO |
+| 中断级别 | 用于 MEIP、SEIP、MTIP 和 MSIP 的双字长同步器 |
+| 可写入的机器计时器 | A 持有了一个 64 位快照，该快照具有同步的请求和确认开关。 |
+| MSI 存储 | 在 CPU 时钟控制的 IMSIC 解码器之前的地址/数据对 FIFO，CPU 在执行前会存储预留空间，而 APLIC 的传输则等待有空间可用 |
+| 调试切片编程 | 在切片写入器完成其 BRAM 写入后，已持有的请求握手得到确认。 |
+| 调试模式下的 BRAM 存储 | 存储传输拍和字节使能信号被返回给由时钟控制的调试模块，用于程序缓冲区的读取 |
+| 指令退休诊断 | 最新的个人电脑的连贯快照、IRQ 状态以及累计的指令退休活动 |
+| 设备读取操作被 CPU 复位所中断 | 用于标志的、能抑制读取副作用的二段同步器 |
+| 系统及网络结构复位 | 异步断言进入两阶段采样器，并复位域，只有在两个域的复位链重叠且握手成功后才会释放 |
 
-The CPU time CSR observes a delayed snapshot of the SoC timer. A snapshot
-contains one complete timer value, including software writes. MTIP uses the
-SoC comparator and crosses as a level. Diagnostic snapshots coalesce
-retirement activity and do not provide an instruction trace. The boot
-address is constant throughout reset and execution.
+CPU 时间 CSR 观察到 SoC 计时器的延迟快照。快照包含完整的计时器值，包括软件写入的内容。MTIP 使用 SoC 比较器和交叉功能作为水平基准。诊断快照会合并指令退休活动，并不提供指令跟踪信息。复位过程中以及执行过程中，引导地址是恒定的。
 
-All core clocks run through reset. Keep `i_clk`, `i_clk_div4` and, with
-`ASYNC_CPU_CLOCK=1`, `i_cpu_clk` running while external or power-on reset is
-asserted. Most registers reset synchronously, so a clock that is stopped for
-the whole reset leaves its domain uninitialized. Power-on reset with a stopped
-CPU or divided clock is unsupported. The X3 and VCU118 wrappers release reset
-only after a startup timer has counted `i_clk_div4` edges, so a stopped clock
-extends their reset. The rule does not cover TCK or the MAC clocks. The
-`i_nic_*_clk_ok` inputs report whether each MAC clock is present.
+所有内核的时钟在复位时都会停止运行。在外部复位或上电复位被触发时，保持 `i_clk`、`i_clk_div4` 以及 `ASYNC_CPU_CLOCK=1`、`i_cpu_clk` 的时钟继续运行。大多数寄存器在复位时都会同步复位，因此，在整个复位过程中停止运行的时钟会使其域保持未初始化状态。当 CPU 处于停止状态或时钟被分割时，复位操作是不被支持的。X3 和 VCU118 的封装仅在启动计时器计数到 `i_clk_div4` 个边沿后才会释放复位信号，因此时钟处于停止状态会延长它们的复位时间。该规则并不适用于 TCK 或 MAC 时钟。 `i_nic_*_clk_ok` 输入用于指示每个 MAC 时钟是否存在。
 
-The memory FIFOs reset with the fabric. CPU-only reset leaves those FIFOs
-and the SoC slave running while the CPU master drains its requests. The
-DMA FIFOs, mux, coherent bridge, NIC and engine reset with the CPU epoch.
-With independent clocks, four single-source five-stage `cdc_reset_pair`
-instances (`fabric_reset`, `debug_reset`, `sysreset_reset`, and
-`ndmreset_reset`) synchronize `fabric_reset_request`, `i_rst`, `sysreset_q`,
-and `dbg_ndmreset` without combinational logic on any asynchronous preset
-pin. Each pair output passes through a dedicated two-stage `ASYNC_REG`
-synchronizer before combining into registered domain resets (`rst_core`,
-`o_cpu_rst`, `soc_axi_rst`, `o_cpu_axi_rst`, and the NIC copies).
-`platform_top` instantiates `cpu_top` with `RESET_ASYNC=0`, so its reset
-copies and leaves load `o_cpu_rst_next` synchronously on `core_clk` and
-release with `o_cpu_rst`.
+这些内存 FIFO 会随着布料的更换而复位。仅通过 CPU 进行复位时，那些 FIFO 和 SoC 从设备仍然会继续运行，而 CPU 主设备则会释放其请求。DMA FIFOs、多路复用器、一致性桥接电路、NIC 以及引擎都会在 CPU 代次时被复位。在具有独立时钟的情况下，四个单源五级 `cdc_reset_pair` 实例（`fabric_reset`、`debug_reset`、`sysreset_reset` 和 `ndmreset_reset`）可以在没有任何异步预设引脚上的组合逻辑的情况下，同步 `fabric_reset_request`、`i_rst`、`sysreset_q` 和 `dbg_ndmreset`。每对输出在合并为寄存域复位（`rst_core`、`o_cpu_rst`、`soc_axi_rst`、`o_cpu_axi_rst` 以及 NIC 副本）之前，会经过一个专用的两级 `ASYNC_REG` 同步器。 `platform_top` 使用 `RESET_ASYNC=0` 来实例化 `cpu_top`，因此其复位操作会将加载的 `o_cpu_rst_next` 同步地保留在 `core_clk` 上，并通过 `o_cpu_rst` 进行释放。
 
-The DMA mux, slices and SoC side of `dma_cdc` use `rst_core`, a registered
-SoC-domain reset. The NIC takes the same request, preset and release hold.
-When `POWER_ON_RESET_ENABLE` is nonzero, `gen_soc_power_on` (in both
-common-clock and split-clock builds) and `gen_cpu_power_on` (in split-clock
-builds) preset these reset registers and the pair samplers before the first
-clock edge and clear the `cdc_reset_hold` stages asynchronously so four-state
-simulation never propagates `X`. Runtime requests assert asynchronously in
-the five-stage pairs and reach the registered domain resets after two-stage
-synchronization (normally the third local clock edge). FPGA synthesis
-initializes `rst_core` and the NIC reset copies to `1` even when
-`POWER_ON_RESET_ENABLE` is zero.
+`dma_cdc` 的 DMA 多路复用、分割以及 SoC 侧使用 `rst_core`，这是一个已经寄存的 SoC 域复位。NIC 接受相同的请求，并进行预设和释放操作。当 `POWER_ON_RESET_ENABLE` 非零时，无论是采用普通时钟架构还是分时钟架构，`gen_soc_power_on` 和 `gen_cpu_power_on`（在分时钟架构中）都会在第一个时钟沿之前预置这些复位寄存器和配对采样器，并异步清除 `cdc_reset_hold` 阶段，从而防止四状态仿真中 `X` 的传播。在五阶段对中，运行时请求以异步方式执行，并在两个阶段同步后（通常是第三个本地时钟边沿之后）达到已经寄存的复位状态。FPGA 综合会在 `POWER_ON_RESET_ENABLE` 为零的情况下，将 `rst_core` 初始化，并将 NIC 的复位状态复制到 `1`。
 
-Symmetric `cdc_reset_hold` instances (`core_hold_soc`/`core_hold_cpu` and
-`fabric_hold_a`/`fabric_hold_b`) extend each registered reset until the peer
-clock has sampled both resets asserted together, even if the clocks stop in
-turn. Each instance uses a two-phase toggle handshake (`req_toggle_q` and
-`ack_toggle_q`), advancing the acknowledgement only after the peer clock has
-sampled both resets asserted, so neither an earlier peer release nor a
-back-to-back reset can deadlock or falsely reassert the source reset.
-`imsic_sel_q` clears while `soc_cpu_rst` is asserted in asynchronous mode so
-an extension of `soc_cpu_rst` past `rst_core` cannot drive an IMSIC write
-into a resetting `messages` FIFO.
+对称的 `cdc_reset_hold` 实例（`core_hold_soc`/`core_hold_cpu` 和 `fabric_hold_a`/`fabric_hold_b`）会持续复位，直到对应的时钟能够同时检测到两个复位信号被触发，即使这些时钟是依次停止的。每个实例使用两阶段握手机制（`req_toggle_q` 和 `ack_toggle_q`），只有在对等时钟检测到两个复位信号都被触发后，才会进行确认操作，因此，无论是较早的对等方释放信号，还是连续发生的复位信号，都不会导致死锁或错误地重新触发源复位信号。在异步模式下，当 `soc_cpu_rst` 被置位时，`imsic_sel_q` 会被清除，因此 `soc_cpu_rst` 的扩展信号在超过 `rst_core` 之后，无法驱动对正在复位的 `messages` FIFO 的写入操作。
 
-An alias already waiting on the coherent bridge when the CPU resets can
-complete with an aborted reply. A read in the AR FIFO or a write in the
-AW and W FIFOs can reach the slave after the abort clears and start a
-fresh coherent access. The [CPU fabric](../cpu_top/README.md) allows the
-home to fetch the line during reset drain. A queued store can therefore
-update the line after reset. The master discards the stale R or B reply
-in either case.
+当 CPU 复位时，一个已经在 coherent 桥接上等待的别名可以完成复位操作。在 AR FIFO 中的读取操作或在 AW 和 W FIFO 中的写入操作可以在 abort 清除后到达从设备，并重新开始一次 coherent 访问。 [CPU 架构](../cpu_top/README.md) 允许归属节点在复位过程中取指该线路。因此，存储的队列可以在复位后更新该线路。无论哪种情况，主节点都会丢弃过期的 R 或 B 回复。
 
-MSI writes that execute while `soc_cpu_rst` is asserted complete without
-posting an interrupt. Presented AXI transactions can execute after reset
-release and have device side effects, as specified by the CPU's reset-drain
-contract. Reads of the UART and MMIO FIFO input registers are the exception,
-because those queues keep unread input through a core reset. The CPU has at
-most one device read in flight. `soc_top` follows it from presentation to
-response, and `device_read_stale` marks it when CPU reset arrives first. A
-marked read that executes after the cutoff below, even after reset release,
-returns its response without removing a UART byte or FIFO word or
-acknowledging a BREAK. With `ASYNC_CPU_CLOCK=1`, the mark reaches the SoC
-clock before `rst_core` releases.
+MSI 指出，在 `soc_cpu_rst` 被断言为完全状态时，无需中断即可执行操作。所呈现的 AXI 事务可以在复位释放后执行，并且会产生设备级影响，这由 CPU 的复位排水协议所规定。 UART 和 MMIO FIFO 输入寄存器的读取是例外情况，因为这些队列会在内核复位时保留未读取的数据。CPU 最多只能同时读取一个设备的数据。`soc_top` 负责从数据接收到数据响应的整个过程，`device_read_stale` 则在 CPU 复位时标记该过程。在以下截止时间之后执行的标记读取，即使在复位释放之后，也会返回其响应，而不会移除 UART 字节或 FIFO 字，也不会确认 BREAK 信号。使用 `ASYNC_CPU_CLOCK=1` 时，标记会在 `rst_core` 释放之前到达 SoC 时钟。
 
-The cutoff is the `i_clk` edge that raises `rst_core`. That edge clears the
-input-read pulses, the registered write mask, the UART transmit strobe and,
-with `ENABLE_HANG_TRIAGE=1`, the hang report, and they stay clear until
-release. From the edge that raises `rst_core` until release, the SoC issues no
-new FIFO pops or pushes, UART transmit writes or FIFO clears, whatever state
-the registers powered up in. A previously registered strobe may complete on
-that edge. The UART can still transmit queued bytes and receive input during a
-core-only reset.
+截止线是指那个使 `rst_core` 升高的 `i_clk` 边缘。这条边缘会清除输入读取脉冲、已经寄存的写屏蔽位、UART 发送选通信号，以及由 `ENABLE_HANG_TRIAGE=1` 控制的挂起报告信号。这些信号在未被释放之前会保持清除状态。从发出 `rst_core` 信号的那一刻起，直到发射结束，SoC 不会进行新的 FIFO 弹出或推送操作，也不会进行 UART 传输写入或 FIFO 清除操作，无论寄存器处于何种状态。之前经寄存的选通信号可能在该时刻完成。在仅内核复位期间，UART 仍然可以传输队列中的字节并接收输入数据。
 
-On a common clock the cutoff is the first `i_clk` edge that samples the
-reset request. With `ASYNC_CPU_CLOCK=1` it is normally the third, and a fast
-CPU clock can enter reset before it. The mark is set after the CPU enters
-reset and then crosses to `i_clk`, so it does not bring the cutoff forward.
-An access whose strobe registers before the cutoff takes effect even if the
-CPU is already in reset. Such a read removes its byte or word although the
-CPU discards the response.
+在常见的时钟系统中，复位请求的触发点是第一个 `i_clk` 信号。而在 `ASYNC_CPU_CLOCK=1` 信号时，通常会是第三个信号。快速时钟可以在该信号之前就触发复位。复位标记是在 CPU 进入复位状态后设置的，然后才会跨越到 `i_clk` 信号，因此不会提前触发复位信号的触发点。即使 CPU 已经处于复位状态，在截止时间之前进行的复位操作仍然有效。这样的读取操作会移除其字节或字，尽管 CPU 会丢弃该响应。
 
-The Debug Module survives `ndmreset` and SYSRESET and resets with the external reset.
-The SYSRESET register at `0x4002_F000` raises the same core reset. A write
-with both low byte strobes set and low 16 data bits `0x7777` holds a request
-for 64 `i_clk` cycles; the upper data bits are ignored. Reads return zero.
-Byte writes, other low-halfword values and neighbouring addresses do nothing.
-The core reset clears the MMIO write strobes, so a second key store cannot
-extend the pulse. External reset cancels the request;
-the core reset it causes does not, so the pulse expires on its own.
-The request crosses through the existing reset pairs in asynchronous mode.
-BRAM and DDR storage survive, but dirty cache lines are discarded, just as
-with `ndmreset`. The CPU restarts at its boot address; software must arrange
-any writeback and image restoration needed to boot again. OpenSBI uses the
-register through `syscon-reboot` for cold and warm SBI reset requests.
-A transport hard reset cancels a pending DMI access even while the external
-reset holds the module inactive. The separate power-on request clears debug
-transport ownership and the pending DMI request. Its CPU side uses
-`i_cpu_clk` in this configuration. Its TCK side asserts asynchronously
-and can release independently. The
-CPU clock runs while power-on reset is held. The [RTL guide](../README.md#build-and-simulation)
-describes the power-on contract.
+复位模块能够在 `ndmreset` 和 SYSRESET 信号作用下继续工作，并通过外部复位进行复位。`0x4002_F000` 处的 SYSRESET 寄存器会触发相同的内核复位。当低字节触发和低 16 位数据位都被设置时，对 `0x7777` 进行写入操作，可以维持一个持续 64 个 `i_clk` 周期的请求状态，高位数据位则被忽略。读取操作会返回零值。字节写入时，其他低半字值以及相邻地址则不会发生变化。内核复位会清除 MMIO 写入脉冲，因此第二个密钥存储无法继续产生脉冲。外部复位会取消该请求，而内核复位所引发的脉冲则不会取消，因此脉冲会自行失效。该请求在异步模式下会穿过现有的复位对。BRAM 和 DDR 存储仍然有效，但是脏的缓存行会被丢弃，就像 `ndmreset` 的情况一样。CPU 会在其启动地址处重新启动，软件必须安排任何必要的写回和镜像恢复操作，以便再次启动。 OpenSBI 通过 `syscon-reboot` 寄存器处理冷启动和温启动的 SBI 复位请求。传输硬复位会取消待处理的 DMI 访问，即使外部复位使模块处于非活动状态也是如此。单独的电源开启请求会清除调试传输的所有权以及待处理的 DMI 请求。该系统的 CPU 端在此配置中使用了 `i_cpu_clk`。其 TCK 端以异步方式输出信号，并且可以独立释放。在通电复位被保持的情况下，CPU 时钟仍然运行。[RTL 指南](../README.md#build-and-simulation) 描述了通电时的状态。
 
-An unmapped debug write retains its DECERR response across an external
-reset. CPU-generated USER values have no other platform meaning.
-When `ASYNC_CPU_CLOCK=1`, `boards/x3/constr/cpu_clock_boundary.tcl` and
-`asic/constraint.sdc` bound CPU/SoC crossing delays (Gray-pointer skew and
-held payloads) at 0.8 of the faster clock's period. On the X3,
-`boards/x3/constr/cpu_clock_boundary.tcl` always defines `cpu_dtm_tck` on the
-debug-transport `BSCANE2` primitives and bounds CPU/TCK toggle synchronizer
-inputs at 0.8 and held DMI payloads at 1.5 of the faster clock's period.
-The ASIC flow bounds both at 0.8 in both clock modes. Its
-[TAP reset contract](../../../asic/README.md#timing-constraints) also
-requires external TRST_N release while TCK is low. Clock-group exceptions
-must not override these bounds.
+复位后，未映射的调试写入操作仍会保留其 DECERR 响应。CPU 生成的 USER 值在其他平台上没有任何意义。当 `ASYNC_CPU_CLOCK=1`、`boards/x3/constr/cpu_clock_boundary.tcl` 和 `asic/constraint.sdc` 分别设置为 CPU/SoC 交叉延迟的 0.8 倍时，这些延迟值表示格雷指针偏斜和保持的有效载荷。在 X3 上，`boards/x3/constr/cpu_clock_boundary.tcl` 始终在调试传输的 `BSCANE2` 原语中定义 `cpu_dtm_tck`，并将 CPU/TCK 切换同步器的输入保持在 0.8，同时将 DMI 负载保持在更快时钟周期的 1.5 倍。ASIC 的流动在两种时钟模式下都保持在 0.8。其 [TAP 复位协议](../../../asic/README.md#timing-constraints) 在 TCK 为低电平时也需要外部 TRST_N 的释放。时钟组的异常不得超出这些限制。
 
-The NIC and the DMA test engine are AXI4 masters with 256-bit data. Each
-moves a 32-byte line per beat, except in the engine's burst mode, which uses
-four narrow beats per line ([AXI library](../lib/axi/README.md)).
-Setting `EXT_DMA_PORTS` above zero appends external 256-bit AXI4 DMA slave
-ports (with `EXT_DMA_ID_BITS`-wide IDs) to `axi_mux`, each behind an
-`axi_register_slice` on `i_clk` and `o_soc_rst`. Setting `EXTERNAL_MAC=1`
-omits the internal `nic_mac_10g` block and exports the primary `nic_engine`'s
-core-clock 64-bit AXI4-Stream TX/RX and MAC sideband ports to the SoC
-boundary.
-`axi_mux` joins the masters, round-robin per burst, and
-`axi_coherent_bridge` turns their bursts into line requests on `cpu_top`'s
-coherent ingress ([lib/axi](../lib/axi/README.md)). A burst outside cached
-DDR is answered DECERR and an illegal one SLVERR, without a line request.
-With `ASYNC_CPU_CLOCK=0`, the NIC, engine, mux and bridge reset with
-`rst_core`. The ingress samples the same core-reset assertion as the bridge
-and discards its pending response before the bridge can reuse the line ID.
-An external DDR interconnect reset eventually asserts both registered
-resets. The interconnect must cancel old requests, accepted halves and
-replies before opening for new traffic, including reuse of an old ID.
-Any unfinished DMA transaction, including a request accepted on the
-first transport reset edge, is discarded when the owners sample reset.
-The SoC cannot undo a completed external write. The memory controller and
-its initialization logic determine which bytes survive a board reset.
-The alias and peripheral register masters hold presented requests until
-acceptance or the reset edge shared with their receivers. With
-`ASYNC_CPU_CLOCK=1`, the paired core reset includes the DDR interconnect
-reset and resets both sides of the DMA path.
+NIC 和 DMA 传输引擎都是 AXI4 主设备，传输的数据长度为 256 位。每个传输引擎每传输 32 字节的数据进行一次传输拍，不过在引擎的突发模式下，每一条数据线会传输四个较短的传输拍（[AXI 库](../lib/axi/README.md)）。将 `EXT_DMA_PORTS` 设置为大于零的值，可以将外部 256 位 AXI4 DMA 从端口（具有 `EXT_DMA_ID_BITS` 宽度的 ID）附加到 `axi_mux` 上。每个从端口都位于 `i_clk` 和 `o_soc_rst` 上的 `axi_register_slice` 之后。设置 `EXTERNAL_MAC=1` 会省略内部的 `nic_mac_10g` 模块，并将主 `nic_engine` 的内核-时钟 64 位 AXI4-Stream TX/RX 和 MAC 侧带端口导出到 SoC 边界。`axi_mux` 参与主线程处理，按突发进行循环处理，而 `axi_coherent_bridge` 则会将突发数据转换为在 `cpu_top` 的一致性入口（[lib/axi](../lib/axi/README.md)）上的线路请求。当缓存外的 DDR 出现断言时，会触发 DECERR 错误，而非法情况则会触发 SLVERR 错误，且不会触发缓存行请求。使用 `ASYNC_CPU_CLOCK=0` 时，NIC、引擎、多路复用器以及桥接器会分别通过 `rst_core` 进行复位。入口设备会检测到与桥接器相同的内核复位断言，并在桥接器能够重新使用该缓存行 ID 之前，丢弃其待处理的响应。外部 DDR 互连的复位最终会触发两个已经寄存的复位信号。在开启新的流量之前，互连必须取消旧的请求、已接受的半部分以及回复信息，同时还可以重新使用旧的 ID。任何未完成的 DMA 事务，包括在第一次传输复位时被接受的请求，在所有者采样复位时会被丢弃。SoC 无法撤销已完成的外部写入操作。内存控制器及其初始化逻辑决定了哪些字节在主板复位后仍然有效。该别名和外围设备寄存器主控器会持有所提出的请求，直到请求被接受或发生与接收器共享的复位信号。当 `ASYNC_CPU_CLOCK=1` 被置位时，对应的内核复位会包括 DDR 互连的复位操作，并且会同时复位 DMA 路径的双方。
 
-The [NIC](../peripherals/nic/README.md#dma-error-responses) reports coherent
-DMA errors, retries descriptor reads and status writes, and drops a TX
-frame on a failed buffer read.
-The DMA test engine aborts a failed transfer, drains its accepted response,
-sets ERROR instead of DONE, and does not write success status. Board DDR
-errors show in the memory-error counters. A fatal buffered-store
-error stops the CPU; `platform_top.cpu.o_fatal_error` and `o_fatal_addr` hold
-the failure for platform diagnostics until CPU reset.
+[NIC](../peripherals/nic/README.md#dma-error-responses) 报告了连续的 DMA 错误、重试描述符读取以及状态写入操作的问题，并且在缓冲区读取失败时还会丢失一个传输帧。DMA 测试引擎会在传输失败的情况下终止操作，释放已接收的响应数据，将状态标记为“ERROR”而非“DONE”，并且不会记录成功的状态信息。存储中的 DDR 错误会显示在内存错误计数器中。一个致命的缓冲存储错误会使 CPU 停止运行，`platform_top.cpu.o_fatal_error` 和 `o_fatal_addr` 会保留该故障信息，以便进行平台诊断，直到 CPU 复位。
 
-`FETCH_VALID_FUZZ=1` delays local instruction completion using the configured
-LFSR seed; it never changes a presented AXI response or repeats a memory access.
+`FETCH_VALID_FUZZ=1` 通过配置的 LFSR 种子延迟本地指令的完成，它不会改变已提供的 AXI 响应，也不会重复进行内存访问。
 
-The APLIC has five sources and `NUM_HARTS` hart targets (one by default),
-with direct and MSI delivery. The SoC exposes hart 0's direct interrupt
-lines to the CPU. Both domains reset to direct mode. The four MSI address
-registers reset to locked machine and supervisor IMSIC page addresses derived from the decoder bases
-and `NUM_HARTS`. Its machine
-and supervisor domains occupy 32 KiB at `0x4400_0000` and `0x4400_8000`.
-Only 32-bit accesses reach its registers. Other writes are ignored and other
-reads return zero without side effects, including reads covering `claimi`.
+该 APLIC 有五个源点以及 `NUM_HARTS` 个 hart 目标点（默认为一个），采用直接传输和 MSI 传输方式。SoC 将 hart 0 的直接中断线连接到 CPU。两个域都复位到直接模式。四个 MSI 地址寄存器被复位，恢复到锁定状态， supervisors IMSIC 页面地址则来源于解码器基础和 `NUM_HARTS`。其机器域和超级管理域分别占用 `0x4400_0000` 和 `0x4400_8000` 位置的 32 KiB 空间。只有 32 位长度的访问才能访问其寄存器。其他写入操作将被忽略，而其他读取操作将返回零值，且不会产生任何副作用，包括对 `claimi` 的读取操作。
 
-The IMSIC store decoder covers `[0x4800_0000, 0x4820_0000)`. Hart h's
-machine page is `0x4800_0000 + 0x1000*h` and its supervisor page is
-`0x4810_0000 + 0x1000*h`. `NUM_HARTS` defaults to one and supports up to
-256 pages at each level. Each CPU owns its two 63-identity files and their
-CSR ports. The SoC outputs CPU-clocked per-hart valid and level signals and
-a shared identity. The CPU registers the identity as a one-hot pending mask.
+IMSIC 存储解码器涵盖了 `[0x4800_0000, 0x4820_0000)` 部分。Hart h 的机器页面是 `0x4800_0000 + 0x1000*h`，而其管理页面则是 `0x4810_0000 + 0x1000*h`。`NUM_HARTS` 的默认值为一，每个级别最多支持 256 页的数据。每个 CPU 都拥有两个各自独立的 63 个文件，以及对应的 CSR 端口。该 SoC 输出每个 hart 的时钟验证有效的信号以及共享的身份信息。CPU 将这一身份信息记录为一个一热待定掩码。
 
-Only aligned 32-bit stores at offsets 0 and 4 generate MSIs. Byte, halfword
-and doubleword stores are ignored. Loads throughout the window return zero
-without consuming an interrupt. CPU stores have priority over APLIC MSI
-offers on the decoder port. An APLIC address with any bit above bit 31 set
-is consumed and dropped before narrowing. The PMA device window permits
-translated stores and prohibits instruction fetch, AMO, LR and SC.
+只有位于偏移量 0 和 4 处的 32 位存储设备，当其排列整齐时，才能生成 MSIs。字节、半字和双字存储方式被忽略。整个窗口中的加载操作在不需要中断的情况下返回零。存储中的配置优先于 APLIC MSI 在解码器端口上提供的设置。当 APLIC 地址的第 31 位及以上位被设置时，该地址会被取指后丢弃，然后再进行后续处理。PMA 设备窗口允许取指存储，但禁止取指、AMO、LR 和 SC 操作。

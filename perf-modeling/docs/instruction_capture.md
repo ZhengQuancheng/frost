@@ -1,66 +1,15 @@
-# Binary-bound instruction evidence
+# 二进制限制指令证据
 
-`FROST_INSTRUCTION_TRACE_PATH` enables a compressed instruction stream alongside
-`FROST_CALIBRATION_TRACE_PATH`. It follows the same selected run and retirement
-window, but is a separate contract, `frost-instructions-v1`. The aggregate
-dispatch/retire/AXI schema remains unchanged. For the ordinary BRAM CoreMark
-run, use `FROST_CALIBRATION_TEST=coremark`.
+`FROST_INSTRUCTION_TRACE_PATH` 在 `FROST_CALIBRATION_TRACE_PATH` 的辅助下启用压缩指令流。其遵循相同的选定运行和退休窗口，但属于独立的约定 `frost-instructions-v1`。整体分派/退休/AXI 架构保持不变。对于普通的 BRAM CoreMark 运行，使用 `FROST_CALIBRATION_TEST=coremark`。
 
-The recorder observes the production core's two allocation and retirement
-ports. It retains decoded packets by ROB tag, checks each retiring PC against
-its allocation, and compares the original instruction bytes against executable
-ELF load segments. The stream header and capture manifest share SHA-256
-hashes of `sw.elf` and `sw.bin`. When available, the manifest separately
-records the hash of the simulator's `sw.mem`. A shadow integer
-register file follows both retirement slots from the beginning of the run.
-Memory addresses use its pre-instruction register values and the decoded
-signed immediate; slot 2 sees slot 1's write in the same retirement cycle.
-Wrong-path allocations never enter the output.
+该记录器观察内核的两种加载和卸载端口。它保留带有 ROB 标签的解码数据包，检查每个正在卸载的 PC 是否与其分配的内容相符，并将原始指令字节与可执行的 ELF 加载段进行比较。流头文件和捕获清单都使用了 `sw.elf` 和 `sw.bin` 的 SHA-256 哈希值。当可用时，清单还会单独记录模拟器的 `sw.mem` 的哈希值。从运行开始起，阴影整数寄存器堆会跟随这两个指令退休槽位。内存地址使用其指令前寄存器的值以及解码后的有符号立即数，第 2 个槽位在同一指令退休周期中读取第 1 个槽位的写入数据。错误路径的分配永远不会进入输出结果。
 
-Each JSONL instruction records its consecutive dynamic ID, PC, little-endian
-instruction bytes, length, expanded instruction, kind, architectural source
-and destination registers, resolved data address and access size, branch
-outcome, and architectural next PC. Zero addresses are preserved; x0 sources are omitted and x0 destinations
-are null. Older streams containing x0 operands remain readable. Register dependencies are reconstructed by renaming each source
-to its latest preceding architectural writer; writes to x0 create no edge.
+每个 JSONL 指令都记录了其连续的动态 ID、PC、小端字节序的指令字节、长度、扩展指令、类型、架构源寄存器与目标寄存器、解析后的数据地址和访问大小、分支结果以及架构下一个 PC。不保留任何地址，x0 的源地址被省略，x0 的目标地址为空。包含 x0 操作数的较早的流仍然可读。通过将每个源地址重新命名为其最新的前序架构写入器来重建寄存器依赖关系，对 x0 的写入不会创建任何边。
 
-Branches carry the recorded F0 decision and target, any PD redirect and its
-decision/target, and whether execution must correct the final prediction.
-PD redirects distinguish direction (TAGE/bimodal selection), backing BTB/RAS,
-ITTAGE, and a cold return, which takes the return stack's top without a BTB
-entry. Their annotations follow the ID register and the decoded queue's
-accepted bundle order, including held producers and empty bypass, before
-allocation assigns ROB tags. Matching only by PC is insufficient when several
-iterations of the same branch are in flight. Both producer and allocation
-predictions are checked against the annotation. A backend flush discards
-pending annotations for the killed decode stream. Execution
-recovery is determined by comparing the final predicted successor with the
-retired branch's resolved successor, including early recovery that does not
-increment the commit-time misprediction counter.
+分支携带记录的 F0 决策和目标、任何 PD 重定向及其决策/目标，以及是否执行操作需要纠正最终预测结果。 PD 重定向用于区分方向（TAGE/双峰选择），支持 BTB/RAS、ITTAGE，以及一种冷返回机制，该机制在没有任何 BTB 条目的情况下获取返回堆栈的顶端元素。他们的注释遵循 ID 寄存器和解码后的队列中接受的指令包顺序，包括持有的生产者和空旁路，然后在分配 ROB 标签之前进行匹配。当同一分支的多个迭代同时发生时，仅通过 PC 进行匹配是不够的。冲刷和分配预测都需与注释进行比对。后端冲刷会丢弃被取消的解码流的待处理注释。执行恢复是通过比较最终预测的后继分支与已退休分支的解决后继分支来确定的，其中包括不会增加提交时间误预测计数器的早期恢复。
 
-The header records the benchmark, run, memory tier, RTL commit, binary hashes,
-and window endpoints. A required footer seals the instruction count. The
-manifest additionally records the compressed file hash, size, count, and
-prediction tier distribution, and stream basename. `instruction_stream.read_stream`
-rejects unsealed files, discontinuous PCs, invalid registers, lengths or
-addresses, and inconsistent branch decisions. With a manifest, it checks the
-stream hash and count, the header's artifact hashes, RTL commit, benchmark,
-memory tier, run, and window PCs. Standalone replay can omit the manifest.
-No measured per-instruction cycle delays enter the stream.
+头部记录了基准测试、运行过程、内存层、RTL 提交信息、二进制哈希值以及窗口结束时间。一个必填的尾部部分记录了指令数量。清单还记录了压缩文件的哈希值、大小、数量以及预测层分布，以及流名称。 `instruction_stream.read_stream` 会拒绝未密封的文件、不连续的提交、无效的寄存器、长度或地址，以及不一致的分支决策。使用 manifest 时，它会检查流哈希和计数、头文件的哈希值、RTL 提交、基准测试、内存层、运行以及窗口内的提交。独立重放可以省略清单文件。没有按指令周期测量的延迟会进入流中。
 
-Capture each CI comparison in its existing simulation, rather than keeping
-a full versioned stream. Compiler flags, layout, seeds and predictor state
-can change independently of the workload name. Recapture prevents an old
-binary or old prediction behavior from silently calibrating new RTL. The
-verified capture contains 226,801 instructions and occupies about 1.9 MiB
-compressed. Capture stops all signal sampling after the timed window, while warm-up
-continues to establish architectural register values before it. It adds no
-simulation and retains only one timed window;
-the CI artifact directory already contains the larger aggregate event trace.
-Small synthetic instruction fixtures exercise the contract in the fast suite.
+在现有的仿真环境中捕获每个 CI 比较结果，而不是保留完整的版本化数据流。编译器标志、布局、种子和预测器状态可以独立于工作负载名称进行更改。重新捕获可以防止旧的二进制文件或旧的预测行为悄悄地对新的 RTL 进行校准。该验证后的捕获文件包含 226,801 条指令，压缩后的文件大小约为 1.9 MiB。捕获在指定的时间窗口后停止所有信号采样，而预热过程则继续在之前建立架构寄存器的值。它不添加任何仿真内容，仅保留一个时间窗口，CI 工件目录中已经包含了更详细的聚合事件跟踪数据。小型合成指令测试在快速测试套件中运行该约定。
 
-This capture currently supports nontrapping scalar integer code. It fails
-on unsupported floating-point/atomic instructions, missing allocation
-evidence, unknown memory base registers, or changed instruction bytes. It
-does not reconstruct self-modifying code or substitute the TestRIG injected
-instruction platform for the production fetch path.
+此捕获目前支持非捕获标量整数代码。如果遇到不支持的浮点/原子指令、缺少分配证据、未知的内存基寄存器，或者指令字节发生更改，则会导致失败。它不会重建自修改代码，也不会用 TestRIG 注入的指令平台替代原始的取指路径。

@@ -1,92 +1,40 @@
-# Vector floating-point lanes
+# 向量浮点通道
 
-A two-lane vector unit uses less logic. Four lanes let independent
-operations such as multiply-add start up to four elements together.
-Both configurations use the same register length, instructions, rounding
-rules and exception reporting.
+一个双通道向量单元使用的逻辑资源较少。四个通道则允许进行独立操作，例如对四个元素进行乘加运算。这两种配置都使用相同的寄存器长度、指令集、舍入规则以及异常报告机制。
 
-| VLEN in bits | Legal FP lane counts | Simulation default | X3 default | VCU118 vector default |
+| 位数的 VLEN | 法律通道计数 | 仿真默认值 | X3 默认配置 | VCU118 向量默认值 |
 | --- | --- | --- | --- | --- |
 | 128 | 2 | 2 | n/a | 2 |
 | 256 | 2, 4 | 4 | 4 | 2 |
 | 512 | 2, 4 | 4 | n/a | 2 |
 
-Use [`build.py --vector-fp-lanes`](../fpga/build/README.md) to change the
-board setting. VCU118 needs `--vector`. In RTL, `VECTOR_FP_LANES` sets
-`vec_fp_exec.LANES`. Unsupported combinations fail at elaboration.
+使用 [`build.py --vector-fp-lanes`](../fpga/build/README.md) 来更改板卡设置。VCU118 需要 `--vector`。在 RTL 代码中，`VECTOR_FP_LANES` 会设置 `vec_fp_exec.LANES`。不支持的组合在仿真时会失败。
 
-## What the lanes do
+## 各通道的作用是什么
 
-The first two lanes support all operations. The optional second pair
-handles fused multiply-add and miscellaneous operations, including
-comparisons. Division, square root, estimates and conversions always use
-the first pair. An instruction may start fewer elements at a register
-boundary or when a mask, restart or short vector leaves positions inactive.
-Only active elements contribute flags or result bytes.
+前两个通道支持所有操作。可选的第二对通道则用于处理融合乘加运算以及各种其他操作，包括比较操作。除法、求平方根、估算和转换操作始终使用第一对通道。一条指令可能会在寄存器边界处或当掩码、重新启动或短向量使某些位置处于非活动状态时，仅启动较少的元素。只有处于活动状态的元素才会贡献标志或结果字节。
 
-For divide and square root, a masked beat can use one full lane while the
-other lane works on an older beat of the same instruction. Each lane saves
-one early result and its flags, even if a younger beat finishes first.
-The oldest tag retires when saved and arriving answers cover its active
-lanes. Only these lanes contribute flags and release their saved slots.
-Empty beats need no tag.
+对于传输拍和平方根运算，一个被屏蔽的传输拍可以使用一个完整的通道，而另一个通道则处理同一指令的较早传输拍。每个通道都会保存一个早期结果及其标志，即使较晚的传输拍先完成。当保存结果时，最旧的通道会退休，而到达的答案会覆盖其正在使用的通道。只有这些通道会传输标签并释放其保存的槽位。空的传输拍不需要标签。
 
-The executor reads register snapshots and packs returning elements onto
-the existing write port. The lane count does not add register file ports
-or change memory access width. Ordered sums follow element order. For a
-given build, vector type and length, unordered sums use a fixed tree of
-element positions. Changing the lane count can change that tree, the
-rounded result and the exception flags.
-See the [execution details](../hw/rtl/cpu_and_mem/cpu/vector/README.md)
-and [operand forwarding](vector_fp_forward.md).
+执行器读取寄存器快照，并将返回的元素打包到现有的写入端口上。通道数量不会增加寄存器堆端口，也不会改变内存访问宽度。有序求和按照元素的顺序进行。对于给定的构建、向量类型和长度，无序求和使用的是固定的元素位置树。改变通道数量会改变该树、舍入的结果以及异常标志。请参阅 [执行细节](../hw/rtl/cpu_and_mem/cpu/vector/README.md) 和 [操作数转发](vector_fp_forward.md)。
 
-BF16 widening conversion uses two lanes. BF16 multiply-accumulate can use
-all the selected lanes. At VLEN 256 the two-lane configuration
-uses dedicated BF16 read-ahead for eligible streams. Four lanes use
-general FP read-ahead for widening, narrowing and multiply-accumulate.
-For narrowing, each FP32 source register fills half a BF16 destination
-register. Device-tree generation lists all enabled BF16 extensions in
-both ISA properties, independently of read-ahead and lane count.
+BF16 扩展转换使用两个通道。BF16 乘法累加可以使用所有选定的通道。在 VLEN 为 256 时，双通道配置为符合条件的流使用专用的 BF16 预读功能。四个通道则使用通用的 FP 预读功能来进行扩展、缩小以及乘法累加操作。在缩小过程中，每个 FP32 源寄存器会填充半个 BF16 目标寄存器。设备树生成会列出所有启用的 BF16 扩展，这些扩展的信息会同时出现在两种 ISA 属性中，而这与读取预取和通道数量无关。
 
-## Limits
+## 限制
 
-Division and square root cannot overlap across instructions. Neither
-configuration implements eight lanes or a fully parallel reduction tree.
-The [two-lane profile](vector_fp_profile.md) records the earlier
-measurements and the workloads behind them.
+除法和平方根操作不能跨指令进行重叠。这两种配置都无法实现八个通道或完全并行化的缩减树结构。[双通道剖面](vector_fp_profile.md) 记录了较早的测量结果以及其后的工作负载。
 
-## Resource use
+## 资源使用
 
-These measurements use the RTL from the commit
-`cpu: rank integer candidates before wakeup selects the winner`. Later
-hardware changes can shift the cell counts and logic depth.
+这些测量使用的是提交编号为 `cpu: rank integer candidates before wakeup selects the winner` 的 RTL 代码。后续的硬件更改可能会改变单元计数和逻辑深度。
 
-The two VLEN 256 configurations below include tile transfers, integer
-matrix products and BF16 matrix products. Only `VECTOR_FP_LANES`
-changes. Other vector options keep their defaults. Yosys 0.70 reads
-`hw/rtl/cpu_and_mem/cpu/riscv_pkg.sv`,
-`hw/rtl/cpu_and_mem/cpu/misaligned/ma_pkg.sv`,
-`hw/rtl/cpu_and_mem/cpu/ex_stage/fpu/bf16_convert.sv`,
-`hw/rtl/cpu_and_mem/cpu/ex_stage/fpu/fp_pipe_lzc.sv`,
-`hw/rtl/cpu_and_mem/cpu/ex_stage/fpu/fp_fma_pipe.sv` and
-`hw/rtl/cpu_and_mem/cpu/vector/vector.f` with
-`read_slang --single-unit --top vec_unit -D SYNTHESIS -Ihw/rtl/cpu_and_mem/cpu/vector -G VLEN=256 -G VECTOR_FP_LANES=<2|4>`
-and maps the full vector unit with
-`synth_xilinx -flatten -top vec_unit -family xcup -noiopad -noclkbuf`.
+以下两种 VLEN 256 配置包括 tile 传输、整数矩阵乘积和 BF16 矩阵乘积。只有 `VECTOR_FP_LANES` 发生了变化，其他向量选项保持默认设置。Yosys 0.70 读取 `hw/rtl/cpu_and_mem/cpu/riscv_pkg.sv`、`hw/rtl/cpu_and_mem/cpu/misaligned/ma_pkg.sv`、`hw/rtl/cpu_and_mem/cpu/ex_stage/fpu/bf16_convert.sv`、`hw/rtl/cpu_and_mem/cpu/ex_stage/fpu/fp_pipe_lzc.sv`、`hw/rtl/cpu_and_mem/cpu/ex_stage/fpu/fp_fma_pipe.sv` 和 `hw/rtl/cpu_and_mem/cpu/vector/vector.f`，并使用 `read_slang --single-unit --top vec_unit -D SYNTHESIS -Ihw/rtl/cpu_and_mem/cpu/vector -G VLEN=256 -G VECTOR_FP_LANES=<2|4>` 将完整的向量单元映射到 `synth_xilinx -flatten -top vec_unit -family xcup -noiopad -noclkbuf`。
 
-| FP lanes | LUTs | Flip-flops | DSP blocks | Logic levels |
+| FP 通道 | LUTs | 便鞋 | DSP 模块 | 逻辑电平 |
 | ---: | ---: | ---: | ---: | ---: |
 | 2 | 176,488 | 72,494 | 144 | 56 |
 | 4 | 195,443 | 79,105 | 172 | 56 |
 
-At this width, selecting two lanes saves 18,955 LUTs, 6,611 flip-flops
-and 28 DSP blocks.
-The longest chain in each case contains one LUT and 55 carry cells.
+在这种宽度下，选择两个通道可以节省 18,955 个 LUT、6,611 个触发器以及 28 个 DSP 模块。每种情况下，最长的链包含一个 LUT 和 55 个进位单元。
 
-LUTs count LUT1 through LUT6, flip-flops count FD cells, and DSP
-blocks count DSP48E2 cells. Logic levels count the longest chain of
-LUTs, carry cells, multiplexers and inverters. Each carry cell counts
-as one level. Registers, RAM, shift registers and DSP blocks bound
-the paths. These generic synthesis results exclude placement and
-routing. Only a full build can show how much space the complete
-design occupies on a particular device.
+LUTs 从 LUT1 到 LUT6，触发器数量为 FD 单元，而 DSP 块则对应 DSP48E2 单元。逻辑电平则对应最长的 LUT 链、进位单元、多路复用器以及反相器。每个进位单元计为一个逻辑电平。寄存器、RAM、移位寄存器以及 DSP 块则用于连接这些路径。这些综合结果并未包含布局与布线信息。只有完整的构建结果才能显示整个设计在特定设备上的占用空间。

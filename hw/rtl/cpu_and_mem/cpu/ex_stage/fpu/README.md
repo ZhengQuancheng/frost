@@ -1,33 +1,14 @@
-# Scalar divide and square root
+# 标量除法与平方根运算
 
-The pipelined FP shim sends FDIV and FSQRT to [fp_div_unit](fp_div_unit.sv).
-It accepts one request while idle and presents the NaN-boxed result and flags
-for one cycle on completion. A kill discards the operation and returns the
-unit to idle on the next edge. The standalone [fp_engine](fp_engine.sv)
-has its own iterative arithmetic.
+流水线式的浮点处理模块将 FDIV 和 FSQRT 操作发送到 [fp_div_unit](fp_div_unit.sv)。在空闲状态下，该模块会接收一个请求，并在完成操作后输出一个包含 NaN 的结果以及相关标志，整个过程需要一周期时间。如果收到中断信号，该模块会取消当前操作，并在下一次周期结束时使单元恢复到空闲状态。独立的 [fp_engine](fp_engine.sv) 则拥有自己的迭代式算术处理功能。
 
-| Operation | Bits per step | Steps H / S / D | Normal cycles H / S / D |
+| 操作 | 每步的位数 | 步骤 H / S / D | 正常周期 小时/秒/天 |
 | --- | ---: | --- | --- |
 | FDIV | 4 | 4 / 7 / 14 | 9 / 12 / 19 |
 | FSQRT | 3 | 4 / 8 / 18 | 8 / 12 / 22 |
 
-These counts include the start sample and assume no early exit. FDIV builds
-fifteen divisor multiples in SETUP. FSQRT seeds the leading one in UNPACK
-for normal inputs. A subnormal operand adds NORM for division and both NORM
-and SETUP for square root. Special cases take three cycles. A power-of-two
-divisor takes five cycles and a power-of-four radicand takes four, plus
-the same subnormal overhead.
+这些计算包括起始样本，并假设不会提前退出。FDIV 在 SETUP 阶段会生成十五个除数倍数值。FSQRT 在 UNPACK 阶段为正常输入的情况初始化第一个除数倍数值。对于次正常操作数，除法操作使用 NORM，而平方根操作则同时使用 NORM 和 SETUP。特殊情况则需要三个计算周期。一个以 2 为底的除数需要 5 个周期，而一个以 4 为底的被开方数需要 4 个周期，此外还需要相同的低效率开销。
 
-Each root step appends six radicand bits to the remainder. For root prefix
-`Q`, the seven parallel trials subtract `(16Q + k)k` for `k = 1..7`.
-The largest fitting digit `d` gives the next prefix `8Q + d`, since the
-cost is the difference between the squares of the two prefixes at the
-same scale. If no digit fits, the step appends zero. These trials use
-separate subtractors from division.
+每个根步骤都会将六个被开方数位附加到余数上。对于根前缀 `Q`，七次并行运算会减去 `(16Q + k)k` 来得到 `k = 1..7`。最大的匹配数字 `d` 会决定下一个前缀 `8Q + d`，因为成本是两个相同比例下两个前缀的平方差。如果没有数字符合条件，则会在后面添加零。这些尝试过程中，使用与除法不同的减法器。
 
-A zero remainder with no unread nonzero radicand bits allows an exact
-exit. The unit shifts the prefix to the final alignment in one cycle.
-The leading bit lands in column 55 for double or 27 for half and single.
-Remaining low bits and the final remainder determine rounding and inexact
-status. Division also accounts for bits shifted out of a subnormal result
-and tests tininess after rounding.
+一个没有余数且所有非零根数位都已被读取的运算结果，表示可以精确退出。单位移位操作将前缀在最终对齐位置进行移动，只需一个周期即可完成。最高位落在第 55 列，对于双精度类型，该位的值为 27，对于半精度或单精度类型，该位的值为 27。剩余的最低位以及最终的余数决定了舍入的方式以及是否会出现不精确的情况。除法运算还会考虑从次正规结果中移出的位，并在舍入后测试数据的精度。

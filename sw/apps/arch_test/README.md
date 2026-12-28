@@ -1,12 +1,8 @@
-# Counted Zvk architecture tests in DDR
+# 在 DDR 中进行的计数 Zvk 架构测试
 
-Enable `arch_zvk` in a regular manual CI run. Each of the three DDR rows
-builds one traced vector simulator and runs disjoint file lists at its own
-VLEN. The scalar push matrix and the standalone 128-bit references stay
-unchanged.
+在常规的手动 CI 运行中启用 `arch_zvk`。三行 DDR 中的每一行都构建了一个向量模拟器，并在各自的 VLEN 上运行不同的文件列表。标量推矩阵和独立的 128 位引用保持不变。
 
-With the pinned `riscv-arch-test` submodule checked out, run any combination
-of shards from the repository root. Use 128, 256 or 512 for `--vlen`.
+在 `riscv-arch-test` 子模块已勾选的情况下，从仓库根目录运行任意组合的分片。对于 `--vlen`，可以使用 128、256 或 512。
 
 ```sh
 ./scripts/frost.py run bash -c '
@@ -14,38 +10,24 @@ of shards from the repository root. Use 128, 256 or 512 for `--vlen`.
   python3 tests/test_arch_compliance.py --zvk-shard keys sha vx --vlen 256 --mem-config ddr'
 ```
 
-| Shard | Files | What the runner checks |
+| 碎片 | 文件 | 运行器所检查的内容 |
 | --- | ---: | --- |
-| `bits` | 10 | Bit operations and carry-less multiply |
-| `aes` | 8 | AES final and middle rounds in both .vs and .vv forms |
-| `keys` | 5 | AES key schedules, round zero and GCM |
-| `sha` | 6 | SHA-256 and SHA-512 compression and message schedules |
-| `vx` | 3 | Scalar-operand AND-NOT and rotates |
+| `bits` | 10 | 位运算与无进位乘法 |
+| `aes` | 8 | AES 决赛阶段及半决赛阶段，采用 .vs 和 .vv 两种形式进行 |
+| `keys` | 5 | AES 密钥调度、零轮次以及 GCM |
+| `sha` | 6 | SHA-256 和 SHA-512 压缩算法与消息调度机制 |
+| `vx` | 3 | 标量操作数 AND-NOT 以及旋转操作 |
 
-Spike runs a separate RV64 build for every file and width. Both compilers and
-Spike use the same vector ISA and length. A pass requires a fresh, successful
-cocotb case, exact signature equality, the requested hardware length and the
-ordered retirement PCs of the operations that fit at LMUL 1. At 128 the runner
-also checks each available committed signature. Wider signatures are temporary.
+Spike 为每一份文件以及不同的宽度范围，都单独编译了相应的 RV64 版本。无论是编译器还是 Spike，都使用相同的向量 ISA 和长度。该通行证需要一个新的、成功的 cocotb 案例，精确的签名一致性，所需的硬件长度，以及符合 LMUL 1 标准的操作所要求的指令退休 PC。在 128 位时，运行器还会检查每个可用的已提交签名。更宽的签名是临时使用的。
 
-| Per input | VLEN 128 | VLEN 256 | VLEN 512 |
+| 每个输入 | VLEN 128 | VLEN 256 | VLEN 512 |
 | --- | ---: | ---: | ---: |
-| AES, GCM and SHA-256 instructions / four-element groups | 11 / 11 | 12 / 13 | 14 / 20 |
-| SHA-512 instructions / four-element groups | 0 / 0 | 11 / 11 | 12 / 13 |
-| VX instructions | 21 | 25 | 28 |
+| AES、GCM 和 SHA-256 指令/四元素组 | 11 / 11 | 12 / 13 | 14 / 20 |
+| SHA-512 指令/四元素组 | 0 / 0 | 11 / 11 | 12 / 13 |
+| VX 指令 | 21 | 25 | 28 |
 
-The three SHA-512 files at 128 are **fill controls**. All four-element e64
-groups exceed the register capacity. Each control must match its pin and
-retire zero SHA instructions. At 256 and 512 the runner checks the positions
-of all live result groups, including the extra group in the eight-element case.
+在 128 位的情况下，三个 SHA-512 文件为 **填充控件**。所有由四个元素组成的 e64 组都超过了寄存器容量。每个控制指令必须与其引脚匹配，并且需要退休零 SHA 指令。在 256 位和 512 位的情况下，处理器会检查所有活跃结果组的位置，包括八元素情况下的额外组。
 
-Only the counted builds use local register corrections. The VX files keep
-the scalar operands in x3 and x5 and move the data pointer and cached length
-to x8 and x10. In the two SHA-256 compression files and all three SHA-512
-files, `inst_8` loads the destination into v18 so it no longer aliases v16.
-The five inputs without pins use live Spike references even at 128.
+只有经过计数的构建才使用局部寄存器修正。VX 文件将标量操作数保留在 x3 和 x5 中，并将数据指针和缓存长度移动到 x8 和 x10。在两个 SHA-256 压缩文件以及所有三个 SHA-512 文件中，`inst_8` 将目标加载到 v18 中，从而不再与 v16 同名。这五个没有引脚的输入端口，在 128 的情况下仍然使用实时的 Spike 参考信号。
 
-The `sha` shard also runs `zvk_sha_overlap.S` separately. Each original
-overlap that fits must trap with cause 2 at the expected instruction. The
-signature checks the faulting PC, instruction word, vector type and VL.
-A failed build, timeout, skipped test or missing report fails the run.
+`sha` shard 也单独运行 `zvk_sha_overlap.S`。每个符合要求的原始重叠部分都必须在预期指令处陷入 2 次。签名检查会检查故障的 PC 值、指令字、向量类型以及 VL。如果构建失败、超时、测试未通过或报告缺失，则运行将失败。

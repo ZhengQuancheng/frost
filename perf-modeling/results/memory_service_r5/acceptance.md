@@ -1,126 +1,127 @@
-# Candidate acceptance gates
+# 候选者接受关口
 
-**BLOCKED. The candidate is not the default.** Positive cycle residuals mean the model is slower.
+**被阻塞。该候选者不是默认选择。** 正循环残差意味着模型的运行速度较慢。
 
-## Independent service constraints
+## 独立服务约束
 
-| Endpoint | Target (cycles) | Model mean (cycles) | Model minus target (cycles) | Half-cycle gate |
+| 端点 | 目标（周期） | 模型均值（周期） | 模型与目标之间的差距（周期数） | 半周期门 |
 |---|---:|---:|---:|---|
-| read | 41.00984 | 41.71709 | +0.70725 | FAIL |
-| write | 28.97302 | 29.63452 | +0.66150 | FAIL |
+| 阅读 | 41.00984 | 41.71709 | +0.70725 | 失败 |
+| 写入 | 28.97302 | 29.63452 | +0.66150 | 失败 |
 
-The targets subtract the matched RTL offsets of 12 read cycles and 5 write cycles from the median counter intervals of 53.00984 and 33.97302 cycles. The half-cycle gate uses the magnitude of each difference. Integer-cycle response edges and deterministic refresh phase produce discontinuous means; failed constraints are retained without widening the gate or fitting jitter.
+目标值从 53.00984 和 33.97302 个周期的中值计数器间隔中减去了匹配的 RTL 偏移量，即 12 个读取周期和 5 个写入周期。半周期门使用每个差异的大小作为计算依据。整数周期响应边和确定性刷新阶段会产生不连续的均值，失败的约束会被保留，而不会扩大门限或添加抖动。
 
-| Contrast | Measured cycles/unit | Model cycles/unit |
+| 对比 | 测量周期/单位 | 模型周期/单元 |
 |---|---:|---:|
 | row_conflict | 4.45941 | 6.29907 |
 | bank_group | 1.02173 | 0.00000 |
 
-The measured sampled tail above mode + 20 is 2.20947%. Its model prediction is unsupported: CSR sample interval and histogram writes are not represented.
-The endpoint-only histogram diagnostic is {"comparable_to_sampled_interval": false, "count": 16263, "mode": 41, "tail_rate": 0.02982229600934637}; it measures a different interval and is not a tail validation.
+实测样本中，超过“众数 + 20”这一阈值的比例为 2.20947%。模型未模拟 CSR 采样间隔和直方图写入，因此无法预测该比例。仅统计端点的直方图诊断结果为 `{"comparable_to_sampled_interval": false, "count": 16263, "mode": 41, "tail_rate": 0.02982229600934637}`。该诊断测量的时间区间不同，不能用于验证采样分布的尾部。
 
-## Native capture groups
+## 原生捕获组
 
-| Kernel group | Measured median cycles | Model cycles | Cycle error | All capture gates |
+| 内核组 | 测量中的中位周期数 | 模型周期 | 循环错误 | 所有捕获门 |
 |---|---:|---:|---:|---|
-| chase_dram | 1,280,765 | 1,170,165 | -8.64% | pass |
-| chase_dram_dirty | 1,281,835 | 1,170,700 | -8.67% | pass |
-| chase_l2 | 526,504 | 513,311 | -2.51% | FAIL |
-| copy_clean | 684,982 | 1,076,029 | +57.09% | FAIL |
-| copy_dirty | 712,097 | 1,077,105 | +51.26% | FAIL |
-| copy_dma_h1 | 6,856,400 | 9,439,446 | +37.67% | FAIL |
-| copy_dma_h2 | 6,890,823 | 9,425,683 | +36.79% | FAIL |
-| copy_dmap_h1 | 5,610,419 | 8,572,883 | +52.80% | FAIL |
-| copy_dmap_h2 | 5,641,474 | 8,542,546 | +51.42% | FAIL |
-| copy_offset_h1 | 5,578,399 | 8,672,104 | +55.46% | FAIL |
-| copy_offset_h2 | 5,604,322 | 8,593,027 | +53.33% | FAIL |
-| copy_steady_h1 | 5,560,329 | 8,554,190 | +53.84% | FAIL |
-| copy_steady_h2 | 5,582,042 | 8,531,211 | +52.83% | FAIL |
-| one_bank | 452,539 | 337,362 | -25.45% | FAIL |
-| read_clean | 369,356 | 707,786 | +91.63% | FAIL |
-| read_dirty | 430,695 | 705,465 | +63.80% | FAIL |
-| read_dma_h1 | 3,856,538 | 6,843,362 | +77.45% | FAIL |
-| read_dma_h2 | 3,863,622 | 6,840,351 | +77.05% | FAIL |
-| read_dmap_h1 | 3,199,760 | 5,800,466 | +81.28% | FAIL |
-| read_dmap_h2 | 3,196,551 | 5,785,521 | +80.99% | FAIL |
-| read_steady_h1 | 2,957,301 | 5,775,562 | +95.30% | FAIL |
-| read_steady_h2 | 2,952,135 | 5,791,509 | +96.18% | FAIL |
-| refresh_samples | 1,727,007 | 1,170,165 | -32.24% | FAIL |
-| row_conflicts | 1,156,907 | 1,083,818 | -6.32% | pass |
-| row_hits | 1,083,844 | 980,614 | -9.52% | pass |
-| seven_banks | 435,803 | 337,362 | -22.59% | FAIL |
-| stride16 | 2,607,016 | 3,430,447 | +31.59% | FAIL |
-| stride16_dma | 3,172,903 | 4,108,677 | +29.49% | FAIL |
-| stride16_dmap | 2,679,531 | 3,442,178 | +28.46% | FAIL |
-| stride32 | 2,006,988 | 2,110,340 | +5.15% | pass |
-| stride32_dma | 2,458,970 | 2,484,918 | +1.06% | FAIL |
-| stride32_dmap | 2,027,993 | 2,119,639 | +4.52% | FAIL |
-| write_clean | 314,846 | 320,982 | +1.95% | pass |
-| write_dirty | 321,747 | 324,625 | +0.89% | pass |
-| write_steady_h1 | 2,558,767 | 2,588,311 | +1.15% | pass |
-| write_steady_h2 | 2,573,990 | 2,598,394 | +0.95% | pass |
-| dram_timing/chase_dram | 1,280,728 | 1,170,165 | -8.63% | pass |
-| dram_timing/chase_dram_dirty | 1,281,615 | 1,170,700 | -8.65% | pass |
+| chase_dram | 1,280,765 | 1,170,165 | -8.64% | 通过 |
+| chase_dram_dirty | 1,281,835 | 1,170,700 | -8.67% | 通过 |
+| chase_l2 | 526,504 | 513,311 | -2.51% | 失败 |
+| copy_clean | 684,982 | 1,076,029 | +57.09% | 失败 |
+| copy_dirty | 712,097 | 1,077,105 | +51.26% | 失败 |
+| copy_dma_h1 | 6,856,400 | 9,439,446 | +37.67% | 失败 |
+| copy_dma_h2 | 6,890,823 | 9,425,683 | +36.79% | 失败 |
+| copy_dmap_h1 | 5,610,419 | 8,572,883 | +52.80% | 失败 |
+| copy_dmap_h2 | 5,641,474 | 8,542,546 | +51.42% | 失败 |
+| copy_offset_h1 | 5,578,399 | 8,672,104 | +55.46% | 失败 |
+| copy_offset_h2 | 5,604,322 | 8,593,027 | +53.33% | 失败 |
+| copy_steady_h1 | 5,560,329 | 8,554,190 | +53.84% | 失败 |
+| copy_steady_h2 | 5,582,042 | 8,531,211 | +52.83% | 失败 |
+| one_bank | 452,539 | 337,362 | -25.45% | 失败 |
+| read_clean | 369,356 | 707,786 | +91.63% | 失败 |
+| read_dirty | 430,695 | 705,465 | +63.80% | 失败 |
+| read_dma_h1 | 3,856,538 | 6,843,362 | +77.45% | 失败 |
+| read_dma_h2 | 3,863,622 | 6,840,351 | +77.05% | 失败 |
+| read_dmap_h1 | 3,199,760 | 5,800,466 | +81.28% | 失败 |
+| read_dmap_h2 | 3,196,551 | 5,785,521 | +80.99% | 失败 |
+| read_steady_h1 | 2,957,301 | 5,775,562 | +95.30% | 失败 |
+| read_steady_h2 | 2,952,135 | 5,791,509 | +96.18% | 失败 |
+| refresh_samples | 1,727,007 | 1,170,165 | -32.24% | 失败 |
+| row_conflicts | 1,156,907 | 1,083,818 | -6.32% | 通过 |
+| row_hits | 1,083,844 | 980,614 | -9.52% | 通过 |
+| seven_banks | 435,803 | 337,362 | -22.59% | 失败 |
+| stride16 | 2,607,016 | 3,430,447 | +31.59% | 失败 |
+| stride16_dma | 3,172,903 | 4,108,677 | +29.49% | 失败 |
+| stride16_dmap | 2,679,531 | 3,442,178 | +28.46% | 失败 |
+| stride32 | 2,006,988 | 2,110,340 | +5.15% | 通过 |
+| stride32_dma | 2,458,970 | 2,484,918 | +1.06% | 失败 |
+| stride32_dmap | 2,027,993 | 2,119,639 | +4.52% | 失败 |
+| write_clean | 314,846 | 320,982 | +1.95% | 通过 |
+| write_dirty | 321,747 | 324,625 | +0.89% | 通过 |
+| write_steady_h1 | 2,558,767 | 2,588,311 | +1.15% | 通过 |
+| write_steady_h2 | 2,573,990 | 2,598,394 | +0.95% | 通过 |
+| dram_timing/chase_dram | 1,280,728 | 1,170,165 | -8.63% | 通过 |
+| dram_timing/chase_dram_dirty | 1,281,615 | 1,170,700 | -8.65% | 通过 |
 
-The two `dram_timing/chase_*` rows reuse the identical scalar body and addresses from the copy application; these are 36 executions compared with all 38 measured groups. Traffic is counted after draining; the retirement snapshot is also retained in the input record. Failed metrics and relevant model limitations follow. Individual runs are in [measurements.jsonl](../x3_copy_pair/measurements.jsonl).
+这两行 `dram_timing/chase_*` 重复使用了复制应用程序中相同的标量体和地址，与所有 38 个被测量的组相比，共有 36 次执行出现了这种情况。流量在耗尽后才会被统计，指令退休的快照也保留在输入记录中。失败的指标及相关模型限制如下。各个运行的状态为 [measurements.jsonl](../x3_copy_pair/measurements.jsonl)。
 
-- **chase_l2** — reads_per_unit: measured 0.000183105, model 0.00012207. The warmed chase emits 2 memory reads versus 3 over 16,384 hops. Preparation and counter brackets are not instruction-exact; the transaction discrepancy has not been localized. The relative traffic gate is retained rather than replacing it with an endpoint fit.
-- **copy_clean** — cycles: measured 684982, model 1.07603e+06; reads_per_unit: measured 1.74487, model 1.96899; prefetch_share: measured 0.520492, model 0.379789. Nominal L1D controller service sums to 1028120 cycles against the measured 684982 cycle window. This diagnostic can include overlapping spans and is not a lower bound. Lookup/replay/probe scheduling remains approximate. The candidate retains the historical controller-based hint lookup; current RTL enables PREFETCH_PORT. Scalar instruction order and replacement policy also differ. The independently measured endpoint cannot absorb these errors.
-- **copy_dirty** — cycles: measured 712097, model 1.0771e+06; reads_per_unit: measured 1.53638, model 1.95996. Nominal L1D controller service sums to 1027882 cycles against the measured 712097 cycle window. This diagnostic can include overlapping spans and is not a lower bound. Lookup/replay/probe scheduling remains approximate. The candidate retains the historical controller-based hint lookup; current RTL enables PREFETCH_PORT. Scalar instruction order and replacement policy also differ. The independently measured endpoint cannot absorb these errors.
-- **copy_dma_h1** — cycles: measured 6.8564e+06, model 9.43945e+06; reads_per_unit: measured 2.28996, model 3.26607; writebacks_per_unit: measured 1.44443, model 1.99722. Nominal L1D controller service sums to 8741027 cycles against the measured 6856400 cycle window. This diagnostic can include overlapping spans and is not a lower bound. Lookup/replay/probe scheduling remains approximate. The candidate retains the historical controller-based hint lookup; current RTL enables PREFETCH_PORT. Scalar instruction order and replacement policy also differ. The independently measured endpoint cannot absorb these errors.
-- **copy_dma_h2** — cycles: measured 6.89082e+06, model 9.42568e+06; reads_per_unit: measured 2.28197, model 3.26128; writebacks_per_unit: measured 1.69893, model 2.36902. Nominal L1D controller service sums to 8726049 cycles against the measured 6890823 cycle window. This diagnostic can include overlapping spans and is not a lower bound. Lookup/replay/probe scheduling remains approximate. The candidate retains the historical controller-based hint lookup; current RTL enables PREFETCH_PORT. Scalar instruction order and replacement policy also differ. The independently measured endpoint cannot absorb these errors.
-- **copy_dmap_h1** — cycles: measured 5.61042e+06, model 8.57288e+06; reads_per_unit: measured 1.74567, model 1.96272. Nominal L1D controller service sums to 8182771 cycles against the measured 5610419 cycle window. This diagnostic can include overlapping spans and is not a lower bound. Lookup/replay/probe scheduling remains approximate. The candidate retains the historical controller-based hint lookup; current RTL enables PREFETCH_PORT. Scalar instruction order and replacement policy also differ. The independently measured endpoint cannot absorb these errors.
-- **copy_dmap_h2** — cycles: measured 5.64147e+06, model 8.54255e+06; reads_per_unit: measured 1.70354, model 1.95845. Nominal L1D controller service sums to 8156041 cycles against the measured 5641474 cycle window. This diagnostic can include overlapping spans and is not a lower bound. Lookup/replay/probe scheduling remains approximate. The candidate retains the historical controller-based hint lookup; current RTL enables PREFETCH_PORT. Scalar instruction order and replacement policy also differ. The independently measured endpoint cannot absorb these errors.
-- **copy_offset_h1** — cycles: measured 5.5784e+06, model 8.6721e+06; reads_per_unit: measured 1.63702, model 1.96606. Nominal L1D controller service sums to 8310243 cycles against the measured 5578399 cycle window. This diagnostic can include overlapping spans and is not a lower bound. Lookup/replay/probe scheduling remains approximate. The candidate retains the historical controller-based hint lookup; current RTL enables PREFETCH_PORT. Scalar instruction order and replacement policy also differ. The independently measured endpoint cannot absorb these errors.
-- **copy_offset_h2** — cycles: measured 5.60432e+06, model 8.59303e+06; reads_per_unit: measured 1.59724, model 1.95811. Nominal L1D controller service sums to 8223421 cycles against the measured 5604322 cycle window. This diagnostic can include overlapping spans and is not a lower bound. Lookup/replay/probe scheduling remains approximate. The candidate retains the historical controller-based hint lookup; current RTL enables PREFETCH_PORT. Scalar instruction order and replacement policy also differ. The independently measured endpoint cannot absorb these errors.
-- **copy_steady_h1** — cycles: measured 5.56033e+06, model 8.55419e+06; reads_per_unit: measured 1.60925, model 1.96425. Nominal L1D controller service sums to 8171415 cycles against the measured 5560329 cycle window. This diagnostic can include overlapping spans and is not a lower bound. Lookup/replay/probe scheduling remains approximate. The candidate retains the historical controller-based hint lookup; current RTL enables PREFETCH_PORT. Scalar instruction order and replacement policy also differ. The independently measured endpoint cannot absorb these errors.
-- **copy_steady_h2** — cycles: measured 5.58204e+06, model 8.53121e+06; reads_per_unit: measured 1.56335, model 1.96162. Nominal L1D controller service sums to 8146438 cycles against the measured 5582042 cycle window. This diagnostic can include overlapping spans and is not a lower bound. Lookup/replay/probe scheduling remains approximate. The candidate retains the historical controller-based hint lookup; current RTL enables PREFETCH_PORT. Scalar instruction order and replacement policy also differ. The independently measured endpoint cannot absorb these errors.
-- **one_bank** — cycles: measured 452539, model 337362. The candidate has row delays and a shared bus, but no ACT/column command scheduler or controller queue policy; the seven-load body is representative arithmetic.
-- **read_clean** — cycles: measured 369356, model 707786. Nominal L1D controller service sums to 688101 cycles against the measured 369356 cycle window. This diagnostic can include overlapping spans and is not a lower bound. Lookup/replay/probe scheduling remains approximate. The candidate retains the historical controller-based hint lookup; current RTL enables PREFETCH_PORT. Scalar instruction order and replacement policy also differ. The independently measured endpoint cannot absorb these errors.
-- **read_dirty** — cycles: measured 430695, model 705465. Nominal L1D controller service sums to 672381 cycles against the measured 430695 cycle window. This diagnostic can include overlapping spans and is not a lower bound. Lookup/replay/probe scheduling remains approximate. The candidate retains the historical controller-based hint lookup; current RTL enables PREFETCH_PORT. Scalar instruction order and replacement policy also differ. The independently measured endpoint cannot absorb these errors.
-- **read_dma_h1** — cycles: measured 3.85654e+06, model 6.84336e+06; reads_per_unit: measured 1.41905, model 2.00169; writebacks_per_unit: measured 0.294083, model 0.751694. Nominal L1D controller service sums to 6423778 cycles against the measured 3856538 cycle window. This diagnostic can include overlapping spans and is not a lower bound. Lookup/replay/probe scheduling remains approximate. The candidate retains the historical controller-based hint lookup; current RTL enables PREFETCH_PORT. Scalar instruction order and replacement policy also differ. The independently measured endpoint cannot absorb these errors.
-- **read_dma_h2** — cycles: measured 3.86362e+06, model 6.84035e+06; reads_per_unit: measured 1.41942, model 2.00159; writebacks_per_unit: measured 0.419418, model 1.00159. Nominal L1D controller service sums to 6420307 cycles against the measured 3863622 cycle window. This diagnostic can include overlapping spans and is not a lower bound. Lookup/replay/probe scheduling remains approximate. The candidate retains the historical controller-based hint lookup; current RTL enables PREFETCH_PORT. Scalar instruction order and replacement policy also differ. The independently measured endpoint cannot absorb these errors.
-- **read_dmap_h1** — cycles: measured 3.19976e+06, model 5.80047e+06; writebacks_per_unit: measured 0.0229492, model 0; prefetch_share: measured 0.664412, model 0.90503. Nominal L1D controller service sums to 5656848 cycles against the measured 3199760 cycle window. This diagnostic can include overlapping spans and is not a lower bound. Lookup/replay/probe scheduling remains approximate. The candidate retains the historical controller-based hint lookup; current RTL enables PREFETCH_PORT. Scalar instruction order and replacement policy also differ. The independently measured endpoint cannot absorb these errors.
-- **read_dmap_h2** — cycles: measured 3.19655e+06, model 5.78552e+06; writebacks_per_unit: measured 0.0234375, model 0; prefetch_share: measured 0.671613, model 0.877426. Nominal L1D controller service sums to 5640099 cycles against the measured 3196551 cycle window. This diagnostic can include overlapping spans and is not a lower bound. Lookup/replay/probe scheduling remains approximate. The candidate retains the historical controller-based hint lookup; current RTL enables PREFETCH_PORT. Scalar instruction order and replacement policy also differ. The independently measured endpoint cannot absorb these errors.
-- **read_steady_h1** — cycles: measured 2.9573e+06, model 5.77556e+06; prefetch_share: measured 0.585724, model 0.915985. Nominal L1D controller service sums to 5637605 cycles against the measured 2957301 cycle window. This diagnostic can include overlapping spans and is not a lower bound. Lookup/replay/probe scheduling remains approximate. The candidate retains the historical controller-based hint lookup; current RTL enables PREFETCH_PORT. Scalar instruction order and replacement policy also differ. The independently measured endpoint cannot absorb these errors.
-- **read_steady_h2** — cycles: measured 2.95214e+06, model 5.79151e+06; prefetch_share: measured 0.585617, model 0.948944. Nominal L1D controller service sums to 5655474 cycles against the measured 2952135 cycle window. This diagnostic can include overlapping spans and is not a lower bound. Lookup/replay/probe scheduling remains approximate. The candidate retains the historical controller-based hint lookup; current RTL enables PREFETCH_PORT. Scalar instruction order and replacement policy also differ. The independently measured endpoint cannot absorb these errors.
-- **refresh_samples** — cycles: measured 1.72701e+06, model 1.17016e+06. The scalar body omits the sampled CSR brackets and histogram updates. The endpoint histogram is a different observable and cannot validate the sampled tail.
-- **seven_banks** — cycles: measured 435803, model 337362. The candidate has row delays and a shared bus, but no ACT/column command scheduler or controller queue policy; the seven-load body is representative arithmetic.
-- **stride16** — cycles: measured 2.60702e+06, model 3.43045e+06. Nominal L1D controller service sums to 3294141 cycles against the measured 2607016 cycle window. This diagnostic can include overlapping spans and is not a lower bound. Lookup/replay/probe scheduling remains approximate. The candidate retains the historical controller-based hint lookup; current RTL enables PREFETCH_PORT. Scalar instruction order and replacement policy also differ. The independently measured endpoint cannot absorb these errors.
-- **stride16_dma** — cycles: measured 3.1729e+06, model 4.10868e+06; reads_per_unit: measured 1.33562, model 1.59769; writebacks_per_unit: measured 0.210632, model 0.375. Nominal L1D controller service sums to 3783412 cycles against the measured 3172903 cycle window. This diagnostic can include overlapping spans and is not a lower bound. Lookup/replay/probe scheduling remains approximate. The candidate retains the historical controller-based hint lookup; current RTL enables PREFETCH_PORT. Scalar instruction order and replacement policy also differ. The independently measured endpoint cannot absorb these errors.
-- **stride16_dmap** — cycles: measured 2.67953e+06, model 3.44218e+06; writebacks_per_unit: measured 0.019043, model 0; prefetch_share: measured 0.635779, model 0.760976. Nominal L1D controller service sums to 3303256 cycles against the measured 2679531 cycle window. This diagnostic can include overlapping spans and is not a lower bound. Lookup/replay/probe scheduling remains approximate. The candidate retains the historical controller-based hint lookup; current RTL enables PREFETCH_PORT. Scalar instruction order and replacement policy also differ. The independently measured endpoint cannot absorb these errors.
-- **stride32_dma** — writebacks_per_unit: measured 0.125, model 0.223038. The model represents mandatory absent-sector probes and the prefetch pause. DMA transport and home arbitration remain approximate. The RTL L1D uses NRU with 1-in-128 bimodal insertion. The model L1D uses tree PLRU with 1-in-32 insertion. The L2 home uses tree PLRU. This kernel starts continuous DMA. The traffic totals cover their combined effects.
-- **stride32_dmap** — writebacks_per_unit: measured 0.0141602, model 0; prefetch_share: measured 0.612429, model 0.427698. The model represents mandatory absent-sector probes and the prefetch pause. DMA transport and home arbitration remain approximate. The RTL L1D uses NRU with 1-in-128 bimodal insertion. The model L1D uses tree PLRU with 1-in-32 insertion. The L2 home uses tree PLRU. This kernel starts periodic DMA. The model omits its timer-handler instructions. The traffic totals cover their combined effects.
+- **chase_l2** — reads_per_unit：测量值为 0.000183105，模型值为 0.00012207。经过预热后的处理过程，在 16,384 次跳转中仅进行了 2 次内存读取，而正常情况下需要 3 次。准备工作及计数器括号的安排并非严格遵循指令要求，事务处理中的差异尚未被定位。相对流量网关被保留下来，而不是被一个适合端点的解决方案所取代。
+- **copy_clean**——周期数：测量值为 684982，模型为 1.07603e+06，reads_per_unit：测量值为 1.74487，模型为 1.96899，prefetch_share：测量值为 0.520492，模型为 0.379789。名义上的 L1D 控制器服务总周期数达到 1028120 周期，对应的测量周期窗口为 684982 周期。该诊断功能可能包括重叠的探测范围，但这并非最低限度要求。查找/重放/探测调度仍然采用近似方式。该候选方案保留了基于控制器的历史提示机制，当前的 RTL 实现支持 PREFETCH_PORT 模式。标量指令的顺序和替换策略也有所不同。独立测量的终点无法吸收这些误差。
+- **copy_dirty**——周期数：测量值为 712097，模型为 1.0771e+06，reads_per_unit：测量值为 1.53638，模型为 1.95996。标称的 L1D 控制器服务周期总数为 1027882 周期，而实际测量的周期窗口为 712097 周期。此诊断结果可能包含重叠的部分，并非最低限值。探测/重放/探测调度仍然采用近似方式。候选方案保留了基于控制器的历史提示查找机制，当前的 RTL 实现了 PREFETCH_PORT 功能。标量指令的顺序和替换策略也有所不同。独立测量的终点无法吸收这些错误。
+- **copy_dma_h1**——循环次数：实测为 6.8564e+06 次，模型为 9.43945e+06 次，reads_per_unit：实测为 2.28996 次，模型为 3.26607 次，writebacks_per_unit：实测为 1.44443 次，模型为 1.99722 次。标称的 L1D 控制器服务次数总计为 8741027 循环次，与实测的 6856400 循环窗口相比。该诊断功能可能包括重叠的探测范围，但这并非最低限度要求。查找/重放/探测调度仍然采用近似方式。该候选方案保留了基于控制器的历史提示机制，当前的 RTL 实现支持 PREFETCH_PORT 模式。标量指令的顺序和替换策略也有所不同。独立测量的终点无法吸收这些误差。
+- **copy_dma_h2**——周期：测量值为 6.89082e+06，模型值为 9.42568e+06，reads_per_unit：测量值为 2.28197，模型值为 3.26128，writebacks_per_unit：测量值为 1.69893，模型值为 2.36902。名义上的 L1D 控制器服务总周期数为 8726049 周期，而实际测量的 6890823 周期窗口内则有所不同。该诊断功能可能包括重叠的探测范围，但这并非最低限度要求。查找/重放/探测调度仍然采用近似方式。该候选方案保留了基于控制器的历史提示机制，当前的 RTL 实现支持 PREFETCH_PORT 模式。标量指令的顺序和替换策略也有所不同。独立测量的终点无法吸收这些误差。
+- **copy_dmap_h1**——周期：测量值为 5.61042e+06，模型值为 8.57288e+06，reads_per_unit：测量值为 1.74567，模型值为 1.96272。名义上的 L1D 控制器服务总周期数为 8182771 周期，而实际测量的 5610419 周期窗口内则有所不同。此诊断结果可能包含重叠的部分，并非最低限值。探测/重放/探测调度仍然采用近似方式。候选方案保留了基于控制器的历史提示查找机制，当前的 RTL 实现了 PREFETCH_PORT 功能。标量指令的顺序和替换策略也有所不同。独立测量的终点无法吸收这些错误。
+- **copy_dmap_h2**——周期：测量值为 5.64147e+06，模型值为 8.54255e+06，reads_per_unit：测量值为 1.70354，模型值为 1.95845。名义上的 L1D 控制器服务总周期数为 8156041 周期，而实际测量的 5641474 周期窗口内则有所不同。此诊断结果可能包括重叠的部分，且并非最低限值。探测/重放/探测调度仍然采用近似方式。候选方案保留了基于控制器的历史提示查找机制，当前的 RTL 实现了 PREFETCH_PORT 功能。标量指令的顺序和替换策略也有所不同。独立测量的终点无法吸收这些错误。
+- **copy_offset_h1**——周期：测量值为 5.5784e+06，模型值为 8.6721e+06，reads_per_unit：测量值为 1.63702，模型值为 1.96606。名义上的 L1D 控制器服务周期总计为 8310243 周期，而实际测量的 5578399 周期窗口则与之对应。此诊断结果可能包括重叠的部分，且并非最低限值。探测/重放/探测调度仍然采用近似方式。候选方案保留了基于控制器的历史提示查找机制，当前的 RTL 实现了 PREFETCH_PORT 功能。标量指令的顺序和替换策略也有所不同。独立测量的终点无法吸收这些错误。
+- **copy_offset_h2**——周期：测量值为 5.60432e+06，模型值为 8.59303e+06，reads_per_unit：测量值为 1.59724，模型值为 1.95811。名义上的 L1D 控制器服务总周期数为 8223421 周期，而实际测量的 5604322 周期窗口内则有所不同。此诊断结果可能包括重叠的部分，且并非最低限值。探测/重放/探测调度仍然采用近似方式。候选方案保留了基于控制器的历史提示查找机制，当前的 RTL 实现了 PREFETCH_PORT 功能。标量指令的顺序和替换策略也有所不同。独立测量的终点无法吸收这些错误。
+- **copy_steady_h1**——周期：测量值为 5.56033e+06，模型值为 8.55419e+06，reads_per_unit：测量值为 1.60925，模型值为 1.96425。名义上的 L1D 控制器服务周期总计为 8171415 周期，而实际测量的周期窗口为 5560329 周期。此诊断结果可能包括重叠的部分，且并非最低限值。探测/重放/探测调度仍然采用近似方式。候选方案保留了基于控制器的历史提示查找机制，当前的 RTL 实现了 PREFETCH_PORT 功能。标量指令的顺序和替换策略也有所不同。独立测量的终点无法吸收这些错误。
+- **copy_steady_h2**——周期：测量值为 5.58204e+06，模型值为 8.53121e+06，reads_per_unit：测量值为 1.56335，模型值为 1.96162。名义上的 L1D 控制器服务总周期数为 8146438 周期，而实际测量的 5582042 周期窗口内则有所不同。此诊断结果可能包括重叠的部分，且并非最低限值。探测/重放/探测调度仍然采用近似方式。候选方案保留了基于控制器的历史提示查找机制，当前的 RTL 实现了 PREFETCH_PORT 功能。标量指令的顺序和替换策略也有所不同。独立测量的终点无法吸收这些错误。
+- **one_bank** — 周期数：测量值为 452539，型号为 337362。该候选设备具有行延迟功能，采用共享总线架构，但没有 ACT/列命令调度器或控制器队列策略，七加载体属于代表性算术结构。
+- **read_clean** — 周期数：测量值为 369356，型号为 707786。标称的 L1D 控制器服务总周期数为 688101 周期，而实际测量的周期窗口为 369356 周期。此诊断结果可能包含重叠的部分，并非最低限值。查找/重放/探测调度仍然采用近似方式进行处理。该候选方案保留了基于控制器的历史提示查找机制，当前的 RTL 配置支持 PREFETCH_PORT 指令。标量指令的排序和替换策略也有所不同。独立测量的终点无法吸收这些差异。
+- **read_dirty** — 周期数：测量值为 430695，型号为 705465。标称的 L1D 控制器服务总周期数为 672381 周期，而实际测量到的周期为 430695 周期。此诊断结果可能包含重叠的部分，并非最低限值。查找/重放/探测调度仍然采用近似方式进行处理。该候选方案保留了基于控制器的历史提示查找机制，当前的 RTL 配置支持 PREFETCH_PORT 指令。标量指令的排序和替换策略也有所不同。独立测量的终点无法吸收这些差异。
+- **read_dma_h1**——循环次数：实测为 3.85654e+06 次，模型为 6.84336e+06 次，reads_per_unit：实测为 1.41905 次，模型为 2.00169 次，writebacks_per_unit：实测为 0.294083 次，模型为 0.751694 次。名义 L1D 控制器在实测的 3856538 循环窗口内的服务次数为 6423778 循环。该诊断功能可能包括重叠的探测范围，但这并非最低限度要求。查找/重放/探测调度仍然采用近似方式。该候选方案保留了基于控制器的历史提示机制，当前的 RTL 实现支持 PREFETCH_PORT 模式。标量指令的顺序和替换策略也有所不同。独立测量的终点无法吸收这些误差。
+- **read_dma_h2**——周期：测量值为 3.86362e+06，模型值为 6.84035e+06，reads_per_unit：测量值为 1.41942，模型值为 2.00159，writebacks_per_unit：测量值为 0.419418，模型值为 1.00159。名义上的 L1D 控制器服务总周期数为 6420307 周期，而实际测量的 3863622 周期窗口内则有所不同。该诊断功能可能包括重叠的探测范围，但这并非最低限度要求。查找/重放/探测调度仍然采用近似方式。该候选方案保留了基于控制器的历史提示机制，当前的 RTL 实现支持 PREFETCH_PORT 模式。标量指令的顺序和替换策略也有所不同。独立测量的终点无法吸收这些误差。
+- **read_dmap_h1**——周期：测量值为 3.19976e+06，模型为 5.80047e+06，writebacks_per_unit：测量值为 0.0229492，模型为 0，prefetch_share：测量值为 0.664412，模型为 0.90503。名义上的 L1D 控制器服务总周期数为 5656848 周期，而实际测量的 3199760 周期窗口为 0。该诊断功能可能包括重叠的探测范围，但这并非最低限度要求。查找/重放/探测调度仍然采用近似方式。该候选方案保留了基于控制器的历史提示机制，当前的 RTL 实现支持 PREFETCH_PORT 模式。标量指令的顺序和替换策略也有所不同。独立测量的终点无法吸收这些误差。
+- **read_dmap_h2**——周期：测量值为 3.19655e+06，模型值为 5.78552e+06，writebacks_per_unit：测量值为 0.0234375，模型值为 0，prefetch_share：测量值为 0.671613，模型值为 0.877426。名义上的 L1D 控制器服务总周期数为 5640099 周期，而实际测量的 3196551 周期窗口内的值为…… 该诊断功能可能包括重叠的探测范围，但这并非最低限度要求。查找/重放/探测调度仍然采用近似方式。该候选方案保留了基于控制器的历史提示机制，当前的 RTL 实现支持 PREFETCH_PORT 模式。标量指令的顺序和替换策略也有所不同。独立测量的终点无法吸收这些误差。
+- **read_steady_h1**——周期：测量值为 2.9573e+06，模型值为 5.77556e+06，prefetch_share：测量值为 0.585724，模型值为 0.915985。名义上的 L1D 控制器服务周期总计为 5637605 周期，而实际测量的 2957301 周期窗口则与之对应。此诊断结果可能包括重叠的部分，且并非最低限值。探测/重放/探测调度仍然采用近似方式。候选方案保留了基于控制器的历史提示查找机制，当前的 RTL 实现了 PREFETCH_PORT 功能。标量指令的顺序和替换策略也有所不同。独立测量的终点无法吸收这些错误。
+- **read_steady_h2**——周期：测量值为 2.95214e+06，模型值为 5.79151e+06，prefetch_share：测量值为 0.585617，模型值为 0.948944。名义上的 L1D 控制器服务周期总计为 5655474 周期，而实际测量的 2952135 周期窗口则与之对应。此诊断结果可能包括重叠的部分，且并非最低限值。探测/重放/探测调度仍然采用近似方式。候选方案保留了基于控制器的历史提示查找机制，当前的 RTL 实现了 PREFETCH_PORT 功能。标量指令的顺序和替换策略也有所不同。独立测量的终点无法吸收这些错误。
+- **refresh_samples** — 周期：测量值为 1.72701e+06，模型值为 1.17016e+06。标量体省略了采样后的 CSR 区间和直方图更新过程。终点直方图是一个不同的可观测指标，无法验证采样后的尾部数据。
+- **seven_banks** — 周期数：测量值为 435803，型号为 337362。该候选设备具有行延迟功能，采用共享总线架构，但没有 ACT/列命令调度器或控制器队列策略，七加载体属于代表性算术结构。
+- **stride16** — 周期数：测量值为 2.60702e+06，模型值为 3.43045e+06。标称的 L1D 控制器服务周期总数为 3294141 周期，而实际测量的周期窗口为 2607016 周期。此诊断结果可能包括重叠的部分，且并非最低限值。查找/重放/探测调度仍然采用近似方式进行处理。该候选方案保留了基于控制器的历史提示查找机制，当前的 RTL 配置支持 PREFETCH_PORT 指令。标量指令的排序和替换策略也有所不同。独立测量的终点无法吸收这些差异。
+- **stride16_dma**——循环次数：实测为 3.1729e+06 次，模型为 4.10868e+06 次，reads_per_unit：实测为 1.33562 次，模型为 1.59769 次，writebacks_per_unit：实测为 0.210632 次，模型为 0.375 次。标称的 L1D 控制器服务次数总计为 3783412 循环次，与实测的 3172903 循环窗口相比。该诊断功能可能包括重叠的探测范围，但这并非最低限度要求。查找/重放/探测调度仍然采用近似方式。该候选方案保留了基于控制器的历史提示机制，当前的 RTL 实现支持 PREFETCH_PORT 模式。标量指令的顺序和替换策略也有所不同。独立测量的终点无法吸收这些误差。
+- **stride16_dmap**——循环次数：实测为 2.67953e+06 次，模型为 3.44218e+06 次，writebacks_per_unit：实测为 0.019043 次，模型为 0，prefetch_share：实测为 0.635779 次，模型为 0.760976。标称的 L1D 控制器服务次数总计为 3303256 循环次，与实测的 2679531 循环窗口相比。该诊断功能可能包括重叠的探测范围，但这并非最低限度要求。查找/重放/探测调度仍然采用近似方式。该候选方案保留了基于控制器的历史提示机制，当前的 RTL 实现支持 PREFETCH_PORT 模式。标量指令的顺序和替换策略也有所不同。独立测量的终点无法吸收这些误差。
+- **stride32_dma** — writebacks_per_unit: 测量值为 0.125，模型为 0.223038。该模型代表了强制性的缺席扇区探测以及预取暂停机制。DMA 传输和归属节点仲裁仍然保持近似状态。RTL L1D 使用 NRU，采用 1-in-128 的双模式插入方式。模型 L1D 则使用树形 PLRU，采用 1-in-32 的插入方式。 L2 归属节点使用树形 PLRU 机制。该内核会启动连续的 DMA 传输。所有流量加起来就构成了整体的效果。
+- **stride32_dmap** — writebacks_per_unit：测量值为 0.0141602，模型为 0，prefetch_share：测量值为 0.612429，模型为 0.427698。该模型代表了强制性的缺失扇区探测以及预取暂停机制。DMA 传输和归属节点仲裁仍然保持近似状态。RTL L1D 使用 NRU，采用 1/128 双模式插入方式。模型 L1D 使用树形 PLRU，并采用 1-in-32 的插入方式。L2 归属节点也使用树形 PLRU。该内核会定期启动 DMA 操作。该模型省略了定时器处理程序指令。流量总数反映了它们的综合影响。
 
-## Pair and DMA ratios
+<a id="pair-and-dma-ratios"></a>
 
-| Changed / baseline | Measured ratio | Model ratio | Ratio error | Gate |
+## 配对与直接内存访问比率
+
+| 更改/基线 | 测量比率 | 模型比例 | 比率误差 | 门 |
 |---|---:|---:|---:|---|
-| copy_dirty/copy_clean | 1.03958 | 1.00100 | -3.71% | pass |
-| write_dirty/write_clean | 1.02192 | 1.01135 | -1.03% | pass |
-| read_dirty/read_clean | 1.16607 | 0.99672 | -14.52% | FAIL |
-| copy_steady_h2/copy_steady_h1 | 1.00390 | 0.99731 | -0.66% | pass |
-| write_steady_h2/write_steady_h1 | 1.00595 | 1.00390 | -0.20% | pass |
-| read_steady_h2/read_steady_h1 | 0.99825 | 1.00276 | +0.45% | pass |
-| copy_offset_h1/copy_steady_h1 | 1.00325 | 1.01378 | +1.05% | pass |
-| copy_offset_h2/copy_steady_h2 | 1.00399 | 1.00725 | +0.32% | pass |
-| copy_offset_h2/copy_offset_h1 | 1.00465 | 0.99088 | -1.37% | pass |
-| copy_dma_h1/copy_steady_h1 | 1.23309 | 1.10349 | -10.51% | FAIL |
-| copy_dmap_h1/copy_steady_h1 | 1.00901 | 1.00219 | -0.68% | pass |
-| copy_dma_h2/copy_steady_h2 | 1.23446 | 1.10485 | -10.50% | FAIL |
-| copy_dmap_h2/copy_steady_h2 | 1.01065 | 1.00133 | -0.92% | pass |
-| read_dma_h1/read_steady_h1 | 1.30407 | 1.18488 | -9.14% | FAIL |
-| read_dmap_h1/read_steady_h1 | 1.08199 | 1.00431 | -7.18% | FAIL |
-| read_dma_h2/read_steady_h2 | 1.30876 | 1.18110 | -9.75% | FAIL |
-| read_dmap_h2/read_steady_h2 | 1.08279 | 0.99897 | -7.74% | FAIL |
-| stride16_dma/stride16 | 1.21706 | 1.19771 | -1.59% | pass |
-| stride16_dmap/stride16 | 1.02782 | 1.00342 | -2.37% | pass |
-| stride32_dma/stride32 | 1.22520 | 1.17750 | -3.89% | pass |
-| stride32_dmap/stride32 | 1.01047 | 1.00441 | -0.60% | pass |
+| copy_dirty/copy_clean | 1.03958 | 1.00100 | -3.71% | 通过 |
+| write_dirty/write_clean | 1.02192 | 1.01135 | -1.03% | 通过 |
+| read_dirty/read_clean | 1.16607 | 0.99672 | -14.52% | 失败 |
+| copy_steady_h2/copy_steady_h1 | 1.00390 | 0.99731 | -0.66% | 通过 |
+| write_steady_h2/write_steady_h1 | 1.00595 | 1.00390 | -0.20% | 通过 |
+| read_steady_h2/read_steady_h1 | 0.99825 | 1.00276 | +0.45% | 通过 |
+| copy_offset_h1/copy_steady_h1 | 1.00325 | 1.01378 | +1.05% | 通过 |
+| copy_offset_h2/copy_steady_h2 | 1.00399 | 1.00725 | +0.32% | 通过 |
+| copy_offset_h2/copy_offset_h1 | 1.00465 | 0.99088 | -1.37% | 通过 |
+| copy_dma_h1/copy_steady_h1 | 1.23309 | 1.10349 | -10.51% | 失败 |
+| copy_dmap_h1/copy_steady_h1 | 1.00901 | 1.00219 | -0.68% | 通过 |
+| copy_dma_h2/copy_steady_h2 | 1.23446 | 1.10485 | -10.50% | 失败 |
+| copy_dmap_h2/copy_steady_h2 | 1.01065 | 1.00133 | -0.92% | 通过 |
+| read_dma_h1/read_steady_h1 | 1.30407 | 1.18488 | -9.14% | 失败 |
+| read_dmap_h1/read_steady_h1 | 1.08199 | 1.00431 | -7.18% | 失败 |
+| read_dma_h2/read_steady_h2 | 1.30876 | 1.18110 | -9.75% | 失败 |
+| read_dmap_h2/read_steady_h2 | 1.08279 | 0.99897 | -7.74% | 失败 |
+| stride16_dma/stride16 | 1.21706 | 1.19771 | -1.59% | 通过 |
+| stride16_dmap/stride16 | 1.02782 | 1.00342 | -2.37% | 通过 |
+| stride32_dma/stride32 | 1.22520 | 1.17750 | -3.89% | 通过 |
+| stride32_dmap/stride32 | 1.01047 | 1.00441 | -0.60% | 通过 |
 
-Failed dirty/clean and stream pairs retain the home victim/writeback and store/load scheduling discrepancies visible in their component windows. Failed DMA ratios additionally retain approximate probe, transport, array/result arbitration and instruction schedules. The interval-level pause and separately constrained endpoint means cannot be used as per-kernel throughput corrections.
+加载、存储、探测等过程中出现的失败情况，会导致归属节点的待替换行中的存储/加载调度出现差异。失败的 DMA 比率还会保留探测、传输、数组/结果仲裁以及指令调度的大致情况。间隔级暂停以及单独限定的端点意味着，这些参数不能用作内核吞吐量校正的依据。
 
-| DMA window | Measured pause / cycle bracket | Model pause / cycle window |
+| 直接内存访问窗口 | 测量到的暂停/周期区间 | 模型暂停/周期窗口 |
 |---|---:|---:|
 | copy_dma_h1 | 100.004% | 100.000% |
 | copy_dma_h2 | 100.004% | 100.000% |
@@ -135,7 +136,7 @@ Failed dirty/clean and stream pairs retain the home victim/writeback and store/l
 | stride32_dma | 100.011% | 100.000% |
 | stride32_dmap | 9.154% | 2.856% |
 
-| DMA window | Measured accepts | Model accepts | Measured cycles/accept | Model cycles/accept |
+| 直接内存访问窗口 | 接受测量值 | 模型接受 | 测量周期/可接受值 | 模型周期/接受 |
 |---|---:|---:|---:|---:|
 | copy_dma_h1 | 91024 | 179859 | 75.325 | 52.482 |
 | copy_dma_h2 | 91612 | 179439 | 75.217 | 52.529 |
@@ -150,7 +151,7 @@ Failed dirty/clean and stream pairs retain the home victim/writeback and store/l
 | stride32_dma | 31935 | 45617 | 76.999 | 54.474 |
 | stride32_dmap | 1920 | 2048 | 1056.246 | 1034.980 |
 
-| DMA window | Measured pause cycles/accept | Model pause cycles/accept |
+| 直接内存访问窗口 | 测量到的暂停周期/可接受时间 | 模型暂停周期/接受 |
 |---|---:|---:|
 | copy_dma_h1 | 75.328 | 52.482 |
 | copy_dma_h2 | 75.220 | 52.529 |
@@ -165,42 +166,44 @@ Failed dirty/clean and stream pairs retain the home victim/writeback and store/l
 | stride32_dma | 77.008 | 54.474 |
 | stride32_dmap | 96.691 | 29.558 |
 
-These products and quotients of median counter/cycle brackets are diagnostics, not individual transaction latencies. The captured counter bracket is wider than its cycle bracket; its pause fraction is retained even when it exceeds 100%. The measured/programmed DMA source is not replaced with a fitted pause percentage.
+这些中位数计数器/周期括号的乘积结果属于诊断信息，而非单个事务的延迟时间。捕获到的计数器括号比其周期括号更宽，即使其延迟时间超过 100%，暂停时间仍会被保留。测量/编程的 DMA 源并未用拟合的暂停百分比来替代。
 
-## Historical RTL controls
+<a id="historical-rtl-controls"></a>
 
-| Kernel | DDR input | RTL cycles | Model cycles | Cycle error | 5% gate |
+## 历史 RTL 控制
+
+| 内核 | DDR 输入 | RTL 周期 | 模型周期 | 循环错误 | 5% 门限 |
 |---|---:|---:|---:|---:|---|
-| copy_steady_h2 | 80 | 1,147,695 | 1,358,767 | +18.39% | FAIL |
-| read_steady_h2 | 80 | 725,120 | 838,273 | +15.60% | FAIL |
-| write_steady_h2 | 80 | 957,603 | 995,176 | +3.92% | pass |
-| chase_l2 | 80 | 108,969 | 109,893 | +0.85% | pass |
-| chase_dram | 80 | 272,464 | 285,650 | +4.84% | pass |
-| copy_steady_h2 | 160 | 1,677,780 | 1,876,851 | +11.87% | FAIL |
-| read_steady_h2 | 160 | 699,536 | 694,955 | -0.65% | pass |
-| write_steady_h2 | 160 | 1,531,991 | 1,575,484 | +2.84% | pass |
-| chase_l2 | 160 | 109,479 | 110,375 | +0.82% | pass |
-| chase_dram | 160 | 435,826 | 448,530 | +2.91% | pass |
+| copy_steady_h2 | 80 | 1,147,695 | 1,358,767 | +18.39% | 失败 |
+| read_steady_h2 | 80 | 725,120 | 838,273 | +15.60% | 失败 |
+| write_steady_h2 | 80 | 957,603 | 995,176 | +3.92% | 通过 |
+| chase_l2 | 80 | 108,969 | 109,893 | +0.85% | 通过 |
+| chase_dram | 80 | 272,464 | 285,650 | +4.84% | 通过 |
+| copy_steady_h2 | 160 | 1,677,780 | 1,876,851 | +11.87% | 失败 |
+| read_steady_h2 | 160 | 699,536 | 694,955 | -0.65% | 通过 |
+| write_steady_h2 | 160 | 1,531,991 | 1,575,484 | +2.84% | 通过 |
+| chase_l2 | 160 | 109,479 | 110,375 | +0.82% | 通过 |
+| chase_dram | 160 | 435,826 | 448,530 | +2.91% | 通过 |
 
-The failed historical cases retain the incomplete controller/replay and home arbitration. Full-line stores are disabled for this pre-feature RTL revision; replacing its controlled DDR input with a native service fit would invalidate the experiment.
+那些失败的歷史案例仍然保留着不完整的控制器/重放和归属节点仲裁功能。对于这一预功能 RTL 版本，全線存储都已被禁用，如果將其受控制的 DDR 輸入替换为本機服務，則會使該实验無效。
 
-## Published residual budgets
+## 发布的剩余预算
 
-The archived ceilings add five percentage points to the absolute residuals in the [earlier board study](../l1d_lookahead_r2/before.json).
+存档的天花板值使 [之前的开发板研究](../l1d_lookahead_r2/before.json) 中的绝对残差增加了五个百分点。
 
-| Kernel | Unit | Measured | Model | Before | After | Absolute ceiling | Gate |
+| 内核 | 单位 | 实测值 | 模型 | 修改前 | 修改后 | 绝对上限 | 门 |
 |---|---|---:|---:|---:|---:|---:|---|
-| sequential_read | MB/s | 132.200 | 126.114 | -4.60% | -4.60% | 26.03% | pass |
-| stride_16 | MB/s | 209.400 | 192.175 | -8.23% | -8.23% | 29.77% | pass |
-| stride_32 | MB/s | 327.500 | 266.447 | -18.64% | -18.64% | 41.10% | pass |
-| stride_64 | MB/s | 518.100 | 429.584 | -17.08% | -17.08% | 6.18% | FAIL |
-| stride_128 | MB/s | 1108.000 | 918.723 | -17.08% | -17.08% | 26.64% | pass |
-| sequential_write | MB/s | 97.700 | 65.265 | -33.20% | -33.20% | 7.90% | FAIL |
-| memcpy | MB/s | 172.300 | 139.695 | -18.92% | -18.92% | 25.04% | pass |
-| memset | MB/s | 97.600 | 65.256 | -33.14% | -33.14% | 8.00% | FAIL |
-| dram_chase | ns per load | 818.600 | 880.218 | +7.53% | +7.53% | 5.20% | FAIL |
-| l2_chain | ns per load | 181.900 | 184.523 | +1.44% | +1.44% | 6.21% | pass |
+| sequential_read | MB/s | 132.200 | 126.114 | -4.60% | -4.60% | 26.03% | 通过 |
+| stride_16 | MB/s | 209.400 | 192.175 | -8.23% | -8.23% | 29.77% | 通过 |
+| stride_32 | MB/s | 327.500 | 266.447 | -18.64% | -18.64% | 41.10% | 通过 |
+| stride_64 | MB/s | 518.100 | 429.584 | -17.08% | -17.08% | 6.18% | 失败 |
+| stride_128 | MB/s | 1108.000 | 918.723 | -17.08% | -17.08% | 26.64% | 通过 |
+| sequential_write | MB/s | 97.700 | 65.265 | -33.20% | -33.20% | 7.90% | 失败 |
+| memcpy | MB/s | 172.300 | 139.695 | -18.92% | -18.92% | 25.04% | 通过 |
+| 内存设置 | MB/s | 97.600 | 65.256 | -33.14% | -33.14% | 8.00% | 失败 |
+| dram_chase | 每加载次的网络数 | 818.600 | 880.218 | +7.53% | +7.53% | 5.20% | 失败 |
+| l2_chain | 每加载次的网络数 | 181.900 | 184.523 | +1.44% | +1.44% | 6.21% | 通过 |
 
-Sequential read also retains its separate 10% tolerance and passes it. Memcpy remains outside the 10% closure target; passing its regression ceiling does not close U08.
+顺序读取仍然保留其独立的 10%容差，并能够通过。内存复制仍然不在 10%的封闭目标范围内，通过其回归上限并不会关闭 U08。
 
-The historical comparison exceeds these ceilings for stride-64, sequential write, memset, and the DRAM chase. The chase fit may include address-translation costs.
+历史对比结果显示，对于 stride-64、顺序写入、memset 操作以及 DRAM 寻址等场景，这些上限值被突破了。这种突破可能包括了地址转换的成本。

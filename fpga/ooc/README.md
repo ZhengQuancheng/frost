@@ -1,14 +1,10 @@
-# Coupled out-of-context fixtures
+# 耦合的上下文外固定装置
 
-These views isolate timing paths through real FROST modules with registered
-input and output banks. They are for comparing two frozen source trees.
-Each result covers only its cut, case, stage, constraints and rate. The
-regular build, board sources and production file lists never use these
-templates. Keep all generated files outside the repository.
+这些视图展示了通过带有寄存输入和输出库的真实 FROST 模块的时间路径。它们用于比较两个冻结的源树。每个结果仅涵盖其切割点、情况、阶段、约束条件和速率。常规构建、板源以及生产文件列表从不使用这些模板。所有生成的文件都应保存在仓库之外。
 
-## Start with inexpensive checks
+## 从低成本支票开始
 
-Run from the repository root with Python 3.12 or later and Tcl 8.6.
+使用 Python 3.12 或更高版本以及 Tcl 8.6，从仓库根目录运行。
 
 ```bash
 ./scripts/frost.py doctor
@@ -19,177 +15,66 @@ python3 -B fpga/ooc/views.py matrix
 python3 -B fpga/ooc/views.py edges
 ```
 
-The short lint command covers eight primary views and the two focused views
-at divisor 1. The full sweep covers 33 shapes at divisor 2 followed by the
-same 33 at divisor 1, then the focused views at both rates.
-Each comparison therefore needs 132 side builds and at least 264 native
-invocations before adding feature controls, calibration or further reopens.
-The periods are 6.206060606 ns and 3.103030303 ns respectively. Each rate
-requires its own synthesis, optimization, checkpoints and independent
-verification. Never change the clock on an existing checkpoint to infer
-the result at another rate.
+简短的 lint 命令涵盖了八个主要视图以及以 1 为除数的两个聚焦视图。完整的扫描会覆盖以 2 为除数的 33 个形状，接着是以 1 为除数的同样的 33 个形状，最后是以两种速率呈现的聚焦视图。因此，每次比较都需要进行 132 次辅助构建，并且至少需要进行 264 次原生调用，之后才能添加功能控制、校准或进一步的重新打开操作。这些周期分别為 6.206060606 纳秒和 3.103030303 纳秒。每种速率都需要独立的综合、优化、检查点设置以及独立的验证。不要改变现有检查点上的时钟，以以不同的速率推断结果。
 
-| ID | Boundary and principal controls | Historical families / pins |
+| ID | 边界与主要控制点 | 历史家族/徽章 |
 |---|---|---:|
-| 1 | IMMU and two fetch providers, modeled PC, registered or `--trap`, DDR 30 or 31 | 5 / 111 |
-| 2 | CPU with external fetch peers, IF, PD, dispatch and retirement | 26 / 363 |
-| 3 | Hart with real fetch return and memory feedback, DDR 30 or 31, optional `--strict` | 42 / 584 |
-| 4 | CPU and cache hierarchy, `--misses` 1, 2, 3, 4 or 8 and `--beat` 32 or 64 | 43 / 600 |
-| 5 | CPU, vector memory, modeled line reset and cluster, `--width` 128, 256 or 512 | 27 / 379 |
-| 6 | Vector execution, issue, FP and VRF, same widths, `--cached-tier` 0 or 1, floating-point options | 7 / 71 |
-| 7 | Platform, interconnect, memories and peripherals, independent `--split`, `--dual` and `--por` switches | 43 / 600 per mode |
-| 8 | Fetch tier with its PC: IF, fetch owner and both fetch providers, DDR 30 or 31 | none, discovery only |
-| 9 | Data request router and L1D, DDR 30 or 31 | none, discovery only |
+| 1 | IMMU 和两个取指提供者，模型为 PC，寄存状态为 `--trap`，DDR 地址为 30 或 31 | 5 / 111 |
+| 2 | 具有外部取指单元、指令缓存、分派和指令退休功能的 CPU | 26 / 363 |
+| 3 | Hart 具有真正的取指返回和内存反馈功能，DDR 地址为 30 或 31，可选 `--strict` | 42 / 584 |
+| 4 | CPU 与缓存层次结构，`--misses` 为 1、2、3、4 或 8，`--beat` 为 32 或 64 | 43 / 600 |
+| 5 | CPU、向量存储器、模型化的线复位和簇、`--width` 128、256 或 512 | 27 / 379 |
+| 6 | 向量执行、发射、浮点运算和 VRF，宽度相同，`--cached-tier` 为 0 或 1，浮点运算选项 | 7 / 71 |
+| 7 | 平台、互连、内存及外围设备，独立的 `--split`、`--dual` 和 `--por` 交换机 | 每种模式下为 43/600 |
+| 8 | 取指层，包括其 PC：IF、取指所有者以及两个取指提供者，DDR 30 或 31 | 无，仅用于发现 |
+| 9 | 数据请求路由器和 L1D，DDR 30 或 31 | 无，仅用于发现 |
 
-h1 has 110 modeled PC routes and a destination-only Normal ready pin.
-The other 179 fetch references lie outside this cut. The full 290 require
-the enclosing hart. IF drain, PD packet enable and RAS checkpointing
-are parallel consumers of control. Follow the actual queue push and
-registered stop signal for the return path. Open claims earn no credit.
+h1 有 110 条建模的 PC 路由，以及一个仅用于目的地的 Normal 就绪引脚。其他 179 条取指引用位于该范围之外。完整的 290 条引用需要包含在内的 hart。IF drain、PD 数据包使能以及 RAS 检查点功能是并行控制消费者。遵循实际的队列推送和已经寄存的停止信号来返回路径。未打开的索赔不会获得任何信用。
 
-The two h1 next-valid outputs each capture their own provider expression
-on every rising edge, including clear edges. PC enable, PC data and stall
-come from independent input banks. With 80-bit metadata the registered
-shell at DDR 30 has 31/40 data ports and 735/1033 bits in/out. The trap shape
-has 32/39 and 736/1029. Both 86-bit variants add 12 output bits. DDR 31 adds
-one bit to each fetch-request address on receivers with the 2 GiB Svpbmt
-alias. h1 exercises steering. Branch pairing itself requires an enclosing
-consumer.
+两个下一个有效输出在每一个上升沿都会捕获各自的提供者表达式，包括清除边沿。PC 使能、PC 数据和停顿来自独立的输入库。使用 80 位元数据，寄存在 DDR 30 的壳体具有 31/40 个数据端口，以及 735/1033 位的输入/输出。陷入的陷入形状分别有 32/39 和 736/1029。这两种 86 位版本都增加了 12 位输出位数。DDR 31 会在使用 2 GiB Svpbmt 功能的接收器中，向每个取指地址添加一位。h1 练习与操控相关。分支配对本身需要一个容纳者。
 
-## Focused views
+## 聚焦视图
 
-h8 and h9 cover cuts that the paired matrix does not isolate. `edges` and
-`matrix` without `--id` leave them out. They have no historical families, and
-`bind` refuses their discovery directories, so their results are diagnostic.
+h8 和 h9 涵盖了配对矩阵无法隔离的切割。`edges` 和 `matrix` 在没有 `--id` 的情况下被排除在外。它们没有历史家族，而 `bind` 拒绝将其纳入发现目录，因此它们的结果是诊断性的。
 
-* `--id 8` (`h8_fetch_pc`) joins the real `if_stage`, with its PC controller,
-  IMMU, branch predictors (the fast BTB at its default 256 entries) and parcel
-  queue, to the fetch owner and both fetch providers. A path from the
-  translation key or the address space ID through the providers into the PC
-  registers stays inside one design. The page-table walker, the back end and the
-  line memories are registered banks. It renders only a receiver whose `if_stage`
-  has the Debug Mode input (`i_debug_mode`). It accepts `--keys` and `--pairing`.
-  With the 2 GiB alias, four backing targets and two fetch requests each gain
-  one output bit. The indirect predictor keeps the same target width for
-  both memory maps.
-* `--id 9` (`h9_l1d`) joins the data request router to the L1D with the
-  default geometry of `frost.sv`, so a store reaches the lookup through the
-  router's strobe and address selects. The queue, atomic, load and coherence
-  sides are registered banks, and neither the core nor the L2 is built. It
-  accepts `--probe` and `--overlap`. The L1D's read ready is the router's.
-  `cpu_ooo` also holds it during a fixed-latency vector read, which cannot
-  occur with `VARIABLE_UNCACHED`.
+* `--id 8` (`h8_fetch_pc`)与真实的 `if_stage` 相连，其 PC 控制器、IMMU、分支预测器（默认的 256 个条目的快速 BTB）以及包裹队列，都与取指器和两个取指提供者相连。从地址转换键或地址空间 ID 开始，通过各个提供程序，最终到达 PC 寄存器的路径始终遵循同一设计。页表遍历器、后端以及行存储器都是注册过的存储单元。它只处理那些 `if_stage` 位为 Debug Mode 输入的接收器（`i_debug_mode`）。它接受 `--keys` 和 `--pairing`。使用 2 GiB 别名时，四个目标以及两个取指请求各自获得一个输出位。间接预测器保持两个内存映射的相同目标宽度。
+* `--id 9`（`h9_l1d`）以默认几何结构 `frost.sv` 将数据请求路由器连接到 L1D，使得存储通过路由器的选通和地址选择到达查找端。队列、原子操作、加载和一致性方面都是寄存到存储中的，而内核和 L2 则没有被构建。它接受 `--probe` 和 `--overlap`。L1D 的读取准备状态由路由器控制。`cpu_ooo` 在固定延迟的向量读取过程中也会保留该状态，而这种情况不会发生在 `VARIABLE_UNCACHED` 的情况下。
 
-Both templates repeat wiring and parameter values that `frost_hart` and
-`cpu_ooo` state inline. `lint` and `plan` check these against the sources and
-stop with `differs from its source` until the template is updated. The
-sources' conditionals are read as the view's synthesis reads them, with
-`SYNTHESIS` and the view's defines set.
+这两个模板都重复了布线及参数值，这些参数值由 `frost_hart` 和 `cpu_ooo` 进行内联处理。`lint` 和 `plan` 会将这些值与源数据进行比较，并在遇到冲突时由 `differs from its source` 进行中断，直到模板更新为止。源数据的条件判断方式与视图的综合处理方式相同，其中 `SYNTHESIS` 以及视图中定义的设置也会被读取。
 
-* h8: the fetch selection block and assignments in `frost_hart`, its two
-  provider instances, the signals `frost_hart` and `cpu_ooo` wire to
-  `if_stage`, the parameters of `if_stage` and the F1 bypass setting, and the
-  fetch read-cache settings from `frost.sv` down to `frost_hart`.
-* h9: the request-side statements in `frost_hart` and `cpu_ooo`, and the
-  parameters of the router and the L1D through each instance from `frost.sv`.
+* h8：取指选择块和 `frost_hart` 中的赋值，它的两个提供实例，信号 `frost_hart` 和 `cpu_ooo` 连接到 `if_stage`，`if_stage` 的参数以及 F1 旁路设置，以及从 `frost.sv` 到 `frost_hart` 的取指-读取-缓存设置。
+* h9：`frost_hart` 和 `cpu_ooo` 中的请求端语句，以及从 `frost.sv` 每个实例中路由器和 L1D 的参数。
 
-Nothing else is compared. In particular, the signal path from the router's
-ports to the L1D's is not, so review the h9 template when that wiring changes.
+没有其他方面需要比较。特别是，从路由器端口到 L1D 的信号路径是不需要比较的，因此当这种布线方式发生变化时，请查看 h9 模板。
 
-Comments and strings are read as such, so a directive or statement written
-inside one does not count. Macros are not expanded, definitions in other `.sv`
-files are not seen, and the headers under `hw/rtl` are only searched for the
-macros they define or undefine. The check also stops at text that it cannot
-read reliably, in the sources and in those headers:
+注释和字符串按原样读取，因此写在注释内的指令或声明不计入计算范围。宏不会被展开，其他 `.sv` 文件中的定义也不会被考虑，而 `hw/rtl` 下的头文件仅会搜索它们所定义或取消定义的宏。该检查还会停在那些无法可靠读取的文本上，包括源代码中以及那些标题中出现的文本：
 
-* a conditional on one of those header macros, and `undefineall`
-* a macro name that is not a simple identifier, text after a conditional
-  directive or `undef` on its line, and an `else` or `elsif` after a
-  conditional's `else`
-* a directive inside a definition, and parentheses inside its formal arguments
-* a `translate_off`, `synthesis_off` or `synthesis off` comment, since synthesis
-  skips the code after it
-* an unterminated string or block comment, a string in three quotes, macro
-  quotes, and a backslash outside a comment or string that does not end its
-  line, as in an escaped identifier
+* 取决于那些头部宏中的一个，并且为 `undefineall`
+* 一个不是简单标识符的宏名称，位于条件指令之后的文本或其行中的 `undef`，以及条件指令的 `else` 之后的 `else` 或 `elsif`。
+* 定义内的指令，以及其形式验证参数内的括号
+* 使用 `translate_off`、`synthesis_off` 或 `synthesis off` 注释，因为综合会跳过该代码之后的部分
+* 一个未终止的字符串或块注释，一个用三个引号括起来的字符串，以及反斜杠，这些出现在注释或字符串之外，并没有结束该行的内容，类似于被转义的标识符。
 
-`fetch_pc_paths.tcl` reports how `u_immu/key_va_q[14:12]` reaches the PC
-register and the registers loaded beside it, with logic levels and timing
-margin. It reads a checkpoint of h8 or of the full design without changing
-it, and writes only the report, which must not exist yet. Run as the script
-of a batch session, it needs a `.dcp` argument and fails without one. In a Tcl
-or GUI session, or sourced by another script, it only defines
-`fetch_pc_paths::report`.
+`fetch_pc_paths.tcl` 报告 `u_immu/key_va_q[14:12]` 如何到达 PC 寄存器以及与其相邻的寄存器，包括逻辑级别和时序裕度。它读取 h8 或整个设计的检查点数据，但不对其进行修改，仅写入报告，而报告本身目前还不存在。在批处理会话中运行该脚本时，需要提供一个 `.dcp` 参数，否则会失败。在 Tcl 或 GUI 会话中，或者由其他脚本调用时，它只定义 `fetch_pc_paths::report`。
 
 ```bash
 vivado -mode batch -source fpga/ooc/fetch_pc_paths.tcl \
     -tclargs mapped.dcp report.txt
 ```
 
-## Select and freeze a receiver
+## 选择并冻结接收器
 
-`matrix` emits one JSON object per base shape. Use `--id N` and the same
-flags with `lint` or `matrix` to select a single case. Add `--controls`
-to an individual shape to expand the supported feature combinations.
-`edges` emits the required parent/candidate role pairs and both shapes
-in rate order. Resolve roles to actual full Git revisions before dispatch.
-Keep admitted source changes, tests-only revisions, port, recovery
-experiments, selected recovery and subsequent landing deltas distinct.
+`matrix` 为每个基础形状生成一个 JSON 对象。使用 `--id N` 以及与 `lint` 或 `matrix` 相同的标志来选择单个案例。为单个形状添加 `--controls`，以扩展支持的功能组合。`edges` 会按速率顺序输出所需的父/候选角色对以及两个形状的信息。在分派之前，将角色解析为实际的完整 Git 修订版本。保持已认可的源代码更改、仅用于测试的修订版本、移植、恢复实验以及选定的恢复和后续着陆的增量数据相互独立。
 
-* Omitted settings select the source defaults. Unsupported settings fail.
-  A fixed single-key implementation accepts no override. On supporting
-  sources compare `--keys 1`, `--keys 2` and the default. Use
-  `ignored-option` on a supporting tree for the deliberate missing override.
-* Three physical data identities and one instruction identity remain fixed.
-  Cross `--fill 0|3|6` with `--cross 0|1` on h4, h5 and h7. Zero selects
-  the previous room test. Exercise `--any-free 0|1` separately.
-* Compare `--overlap 0` with the default on each supporting cache shape.
-  One miss serializes naturally. Both `--pairing 0|1` use 86-bit metadata.
-  On h3, h4, h7 and h9 compare `--probe 0|1|2` (off, observe, answer) and the
-  untouched supported default. A missing feature is a separate state.
-* On h2 through h7, `--zvvm-state 0|1`, `--zvvm-tile 0|1`,
-  `--zvvm-int 0|1` and `--zvvm-bf16 0|1` select the upper fields and three
-  datapaths on sources that implement them. By default the three datapaths
-  are enabled at widths 128 and 256. At 512 only zero is valid. The plan
-  records both the request and the resolved values. Any enabled datapath
-  enables state. Set all four to zero to compare against base vector state.
-* h6 selects vector floating-point options. Omitted options use the source defaults.
-  `--rolling 0|1`, `--dot-pair 0|1`, `--bf16 0|1|2` (off, vector conversions,
-  conversions with multiply-accumulate) and `--bf16-rolling 0|1`. Rolling and
-  pairing need `--width 256`, and BF16 rolling also needs `--bf16 1` or `2`.
-  A source that does not read an option's macros rejects it: `--dot-pair`
-  needs RTL that reads `FROST_DOT_FP_PAIR`. The lint stage checks that a
-  requested option takes effect in the executor. `--controls` does not cross
-  these options, but it can be combined with them. A stage records an option
-  only when the case requests it, so earlier stages stay valid.
-* `interfaces.lock` binds normalized declarations, packages, includes,
-  list order and the templates. Use `headers` to inspect a new receiver.
-  Normalization treats comments as whitespace and preserves comment markers
-  inside quoted strings. The staged package supplies the return-stack depth
-  used to validate the plan's packed port widths.
-  Review new declarations, ties, fields and changed consumers before
-  accepting a separate `--lock`. Never update the lock from a failed run.
-  h1 reads five files, h2–6, h8 and h9 expand `cpu_top.f`, and h7 expands
-  `frost.f`.
-  Preserve first occurrence and the cache include directory. The reset
-  hold dependency adds one file to h7. The page filter enters through
-  `coherence_home.f` between the read stream and L1D. When `vec_unit`
-  has the vector event output, h6 samples it as the CPU transport
-  register does, so synthesis keeps the observer.
-* The lint stage alone uses the repository Slang frontend, Xilinx stubs,
-  the additional clock declaration and elaboration checks on active owners.
-  It checks the sampled bit totals against the selected DDR aperture and
-  the staged package. The projection recognizes literal enables and the
-  default PMA address comparisons, including the capacity condition that
-  selects bit 32. Slang checks the effective widths independently.
-  An enabled 2 GiB Svpbmt alias adds one bit per physical
-  address, including those in coherence packets and predictor targets. The DDR AXI
-  addresses in h7 grow by one bit for DDR 31 on every receiver.
-  The native stage uses the actual primitives. The only source edits are
-  explicit staged overrides in `Case.edit`. Each requires a unique anchor
-  and records the diff and both hashes.
+* 省略的设置会选择源系统的默认设置。不支持的设置会失败。一种固定的单键实现不接受任何覆盖。在支持源系统中，比较 `--keys 1`、`--keys 2` 和默认设置。在支持树结构中，使用 `ignored-option` 来表示故意忽略的覆盖。
+* 三个物理数据标识和一个指令标识保持不变。在 h4、h5 和 h7 上，将 `--fill 0|3|6` 与 `--cross 0|1` 进行交叉操作。零值用于选择之前的房间测试。单独执行 `--any-free 0|1` 操作。
+* 将 `--overlap 0` 与每种支持的缓存形状的默认状态进行比较。其中一次未命中情况可以自然地被序列化。`--pairing 0|1` 都使用了 86 位的元数据。在 h3、h4、h7 和 h9 中，将 `--probe 0|1|2`（关闭、观察、响应）与未受影响的默认状态进行比较。缺失的功能是一种独立的状态。
+* 在 h2 到 h7 之间，`--zvvm-state 0|1`、`--zvvm-tile 0|1`、`--zvvm-int 0|1` 和 `--zvvm-bf16 0|1` 分别选择实现它们的源对象上的上层字段和三个数据路径。默认情况下，宽度为 128 和 256 时，这三个数据路径是启用的，而在 512 时，只有零是有效的。计划文档中记录了请求值和解析后的值。任何已启用的数据路径都会使状态生效。将四个值都设置为零，以便与基础向量状态进行比较。
+* h6 选择向量浮点选项。未列出的选项使用源系统的默认设置。`--rolling 0|1`、`--dot-pair 0|1`、`--bf16 0|1|2`（关闭、向量转换、带乘积累分的转换）以及 `--bf16-rolling 0|1`。滚动和配对需要 `--width 256`，而 BF16 滚动还需要 `--bf16 1` 或 `2`。不读取某个选项宏的源文件将拒绝该选项：`--dot-pair` 需要读取 `FROST_DOT_FP_PAIR` 的 RTL 代码。lint 阶段会检查所请求的选项是否在执行器中生效。`--controls` 不会跨越这些选项，但它可以与它们结合使用。某个阶段只有在情况要求时才会记录选项，因此更早的阶段仍然有效。
+* `interfaces.lock` 用于绑定规范化的声明、包、包含文件、列表顺序以及模板。使用 `headers` 可以检查新的接收者。规范化处理注释时将其视为空白字符，并保留引号内的注释标记。该分阶段打包方案提供了用于验证打包端口宽度计划的返回堆栈深度。在接受单独的 `--lock` 之前，请先审查新的声明、连接、字段以及已更改的消费者。在复位后，不要更新缓存中的锁。h1 读取五个文件，h2–6、h8 和 h9 分别扩展 `cpu_top.f`，而 h7 扩展 `frost.f`。保留第一次出现的内容以及缓存包含目录。复位操作会使 h7 增加一个文件。页面过滤器通过 `coherence_home.f` 在读取流和 L1D 之间进入。当 `vec_unit` 具有向量事件输出时，h6 会像 CPU 传输寄存器那样对其进行采样，因此综合过程会保留该观察者。
+* 仅“lint”阶段就使用了仓库中的 Slang 前端、Xilinx 接口、额外的时钟声明以及对活跃用户的详细检查。它会将采样到的位总数与选定的 DDR 地址窗口以及分阶段封装进行比对。该投影功能能够识别字面意义上的启用标志，并执行默认的 PMA 地址比较，包括选择第 32 位的容量条件。Slang 则独立地检查有效宽度。一个启用的 2 GiB Svpbmt 别名会在每个物理地址中添加一位，包括那些出现在一致性数据包和预测目标中的地址。在 h7 中，DDR 31 的 DDR AXI 地址会在每个接收器处增加一位。原生阶段会使用实际的原语。唯一的源编辑是在 `Case.edit` 中进行明确的分阶段覆盖操作。每次编辑都需要一个唯一的锚点，并记录差异以及两个哈希值。
 
-For example, prepare a discovery directory without invoking Vivado.
+例如，无需调用 Vivado 即可准备一个发现目录。
 
 ```bash
 base=$(mktemp -d)
@@ -199,44 +84,17 @@ python3 -B fpga/ooc/views.py plan --id 3 --div 1 --root . \
     --comparison observer --out "$out"
 ```
 
-Use clean receiver inputs and a new absolute output path containing
-`hN-divD`. Record the printed SHA-256 independently after reviewing the
-manifest. Select `--mem DIR` for h7. It must contain the matching
-`sw.elf`, `sw.mem`, `sw64.mem` and even/odd images for all eleven
-predecode stems. Set `RISCV_PREFIX` for the receiver's GNU objcopy
-(default `riscv64-linux-`). The planner rebuilds the low memory words,
-pairs little-endian dwords and regenerates each parity image, checking
-depth, padding and 20/22-digit sideband words. Only the two width-dependent
-sideband files may differ on an approved width change.
+使用干净的接收端输入，并创建一个新的绝对输出路径，其中包含 `hN-divD`。在查看清单后，独立地记录打印出的 SHA-256 值。为 h7 选择 `--mem DIR`。它必须包含匹配的 `sw.elf`、`sw.mem`、`sw64.mem`，以及所有十一个预解码茎的奇偶数镜像。为接收者的 GNU objcopy 设置 `RISCV_PREFIX`（默认值为 `riscv64-linux-`）。规划器会重新构建低内存字，对小端序的 dwords 进行配对，并重新生成每个奇偶校验镜像，同时检查深度、填充以及 20/22 位数的边带字。只有在经过批准的宽度变化下，两个与宽度相关的边带文件才会有所不同。
 
-The receipt test compares all 24 copied files with the inputs and
-reconstructs the first 32,768 instruction words from the even and odd
-cold and frontend hot banks. Its sparse program includes the last
-instruction row and data-only rows that must stay out of these banks.
+该接收测试将所有 24 个复制的文件与输入数据进行对比，并从偶数和奇数冷库以及前端热库中重构出前 32,768 条指令信息。其稀疏程序包含了最后一行指令以及仅包含数据的行，这些行必须被排除在这些库中之外。
 
-Each 32-bit program word must contain eight hex digits, including the last
-word of a section. If the final compressed instruction leaves a half-word
-such as `BF7D`, supply an ELF with zero padding in the unoccupied upper
-two bytes and regenerate the matching images (`0000BF7D`). Preserve the
-addresses of subsequent sections. The planner checks the ELF and memory
-files independently and never fills partial tokens or gaps.
+每个 32 位程序字必须包含八个十六进制数字，包括一个部分的最后一个字。如果最终压缩后的指令留下一个半字，例如 `BF7D`，则需要在未使用的上两位中为 ELF 提供零填充，并重新生成相应的镜像（`0000BF7D`）。保留后续章节的地址。规划器会独立检查 ELF 文件和内存文件，绝不会填充不完整的标记或空白。
 
-## Native workflow
+## 原生工作流程
 
-Use a licensed host with Vivado 2025.2 SW build 6299465. Each invocation
-uses the thread count its plan records, two unless `plan --threads N`
-(1 to 8) asked for another. Keep it equal on both sides of a comparison.
-It also uses `xcux35-vsva1365-3-e`, rebuilt hierarchy,
-AlternateRoutability and Explore. Obtain regular compute admission for
-each foreground job separately. Where a shared broker is used, reserve
-the first two slots, respect priority, poll every 15 seconds and require
-60 GiB plus 20 GiB per start in the previous 30 minutes. Keep the 40 GiB
-preflight with a 300-second limit. Apply the 10,800-second tool timeout
-and 60-second kill grace after admission. A timeout leaves incomplete
-evidence. Keep the broker and launcher outside this tree.
+使用具有 Vivado 2025.2 软件版本 6299465 的授权主机。每次调用时，使用的线程数应与其计划记录中的线程数相同，除非 `plan --threads N`（1 到 8）另有要求。在比较中，两侧的线程数应保持相等。此外，还使用了 `xcux35-vsva1365-3-e`、重建的层次结构、AlternateRoutability 以及 Explore 功能。分别为每个前台作业获取定期的计算资源。如果使用共享代理，则预留前两个资源位，按照优先级分配资源，每 15 秒轮询一次，并要求在前 30 分钟内每次启动占用 60 GiB 加上 20 GiB 的资源。同时保留 40 GiB 的预取资源，限制时间为 300 秒。在接纳后，应用 10,800 秒的工具超时时间以及 60 秒的终止宽限期。超时会导致证据不完整。将中介器和启动器排除在这棵树之外。
 
-Run the following payload from the fresh stage after admission. Set
-`approval` to the independently reviewed **manifest** digest.
+在准入后，从新鲜阶段运行以下 payload。将 `approval` 设置为经过独立审核的 **清单** 摘要。
 
 ```bash
 cd "$out"
@@ -244,48 +102,15 @@ python3 -B fpga/ooc/views.py inventory --out "$PWD" --approved "$approval"
 timeout -k 60s 10800s vivado -mode batch -source flow.tcl -tclargs "$approval"
 ```
 
-The launcher must capture `console.txt`, `command.txt`, `usage.txt`
-and the original integer statuses in `exits.json` under `plan`,
-`launcher`, `tool` and `extraction`. Preserve nonzero exits through the
-caller, including comparison failures. Never manufacture a zero from a
-marker. CLI validation errors exit nonzero. Native Tcl errors exit 1 and
-include the Tcl stack. Use fresh stages for every attempt.
+启动器必须在 `plan`、`launcher`、`tool` 和 `extraction` 下捕获 `console.txt`、`command.txt`、`usage.txt` 以及 `exits.json` 中的原始整数状态。通过调用者传递非零的退出结果，包括比较失败的情况。切勿从标记中生成零值。CLI 验证错误会导致非零退出。出现原生 Tcl 错误时，退出码为 1，并会包含 Tcl 堆栈信息。每次尝试时都应使用新的阶段。
 
-Before either action the eight settings lines are format 2, ID, top,
-split, dual, POR, divisor and reset-hold capability. All flags, sources
-and projections must agree with the typed case. Discovery promotes only
-exact bracketed message IDs (`[Synth 8-11241]`, `[Synth 8-6901]`,
-`[Synth 8-605]`, and `[Synth 8-324]`) to errors so longer IDs such as
-`[Synth 8-6057]` or `[Synth 8-3240]` keep their default severity. Discovery
-writes the shell XDC once. All data ports have explicit zero minimum and maximum
-delays. Packed structs cross the shell boundary as flat `$bits` vectors,
-including their sample registers. The connection to each typed input and
-the assignment from each typed output preserve packed bit order. This
-keeps the port and sampler names stable when Vivado splits struct fields.
+在任一操作之前，这八条设置线都采用格式 2，包括 ID、top、split、dual、POR、divisor 以及复位保持功能。所有标志、来源和预测值必须与所输入的案例一致。 Discovery 仅将精确括起来的消息 ID（`[Synth 8-11241]`、`[Synth 8-6901]`、`[Synth 8-605]` 和 `[Synth 8-324]`）标记为错误，而较长的 ID 如 `[Synth 8-6057]` 或 `[Synth 8-3240]` 则保持默认的严重程度。Discovery 会一次性写入 shell XDC。所有数据端口的延迟都有明确的最小和最大值。打包的结构体以扁平的 `$bits` 向量形式跨越壳边界，包括它们的样本寄存器。与每个类型化的输入的连接以及从每个类型化的输出进行的赋值都保持了打包后的位顺序。这样，当 Vivado 拆分结构体字段时，端口和采样器的名称就能保持稳定。
 
-Each snapshot checks the design's `TOP` and exact part. A primary clock
-must identify the expected source port and be the only clock on that
-port and its net. The I/O audit groups up to 256 paths per query and
-matches each endpoint to its own launch, clock, zero delay and edges in
-both analyses. Vivado can omit `IS_C_INVERTED` on inferred flip-flops.
-The timing report must confirm both edges even when the property is
-absent. An explicit inversion value must agree with the expected edge.
+每个快照都会检查设计的 `TOP` 以及具体的部件。主时钟必须能够识别预期的源端口，并且是该端口及其网络上的唯一时钟。I/O 审计功能能够将每个查询中的最多 256 条路径进行分组，并将每个端点与其自身的启动点、时钟、零延迟以及两种分析中的边沿进行匹配。 Vivado 可以在推断出的触发器中省略 `IS_C_INVERTED`。即使该属性被省略，时序报告也必须确认两个触发器的时序一致性。显式的反相值必须与预期的触发器时序一致。
 
-h7 derives prog by four from sys, keeps separate tx, rx, free
-and tck domains and adds core for split and pcs for dual. The two TDO
-outputs use falling edges. Split uses independent equal-period inputs.
-The boundary library installs only reviewed crossings, checks effective
-bounds, and inventories the four Gray group/bit populations of 16/140,
-38/208, 40/344 and 62/412. The two fault and startup request synchronizers
-have depth two and startup reply has depth three. The 1G lock path has
-a 3 ns bound from the free-clock sample.
+h7 通过从 sys 获取 4 个内核来派生 prog，保持独立的传输、接收、空闲和 TCK 域，并添加用于分割的内核以及用于双核系统的 PCS。两个 TDO 输出使用下降沿。分割使用独立的等周期输入。边界库仅安装经过审核的边界条件，检查有效边界，并列出四种 Gray 群/位种群：16/140、38/208、40/344 和 62/412。两个故障和启动请求同步器具有深度为 2 的同步机制，而启动回复具有深度为 3 的同步机制。 1G 时钟路径的时钟偏移上限为 3 纳秒，该值是根据自由时钟样本得出的。
 
-Discovery saves synth and mapped checkpoints and reopens the mapped
-one before writing `DISCOVERED`. From the repository root run
-`views.py seal --out DIR --approved HASH` with the stage manifest digest.
-Preserve the returned **receipt** digest. Independently review the literal
-maps for each stage before issuing any restricted queries. Prepare a
-second empty stage with the following command.
+“Discovery”功能会保存合成器配置和映射检查点，并在写入 `DISCOVERED` 之前重新打开映射后的配置。从仓库根目录运行 `views.py seal --out DIR --approved HASH`，并附带阶段清单摘要。保留返回的 **收据** 摘要。在发出任何受限查询之前，需独立审查每个阶段的实际映射情况。使用以下命令准备第二个空阶段。
 
 ```bash
 python3 -B fpga/ooc/views.py bind --discovery "$out" --approved "$receipt" \
@@ -293,140 +118,54 @@ python3 -B fpga/ooc/views.py bind --discovery "$out" --approved "$receipt" \
     --out "$base/verify-h3-div1"
 ```
 
-Review the new manifest and run the same native payload with its own
-approval. Verification opens the two hashed checkpoints separately,
-checks saved inventories and maps and writes `COMPLETE` only at the end.
-It never installs XDC or invokes optimization. Supply reviewed evidence
-before sealing verification. No artifacts may be added after sealing.
+审核新的清单，并运行相同的原生 payload，同时需要获得相应的批准。验证过程会分别打开两个哈希化的检查点，检查保存的库存和地图信息，并在最后写入 `COMPLETE`。该过程从不安装 XDC，也不调用优化功能。在密封验证之前，供应方已经审核了所有证据。密封之后，不得添加任何新的物品或证据。
 
 
-## External pin and review records
+## 外部引脚与审核记录
 
-Keep the historical data, discovered identities and all approvals outside
-the source tree. Run the historical checks independently of the tool.
+保留历史数据、发现的身份信息以及所有审批记录，这些都应保存在源树之外。可以独立于工具来运行历史检查。
 
 ```bash
 python3 -B -m fpga.ooc.population "$dictionary" "$export" --controls
 ```
 
-The frozen dictionary contains headered UTF-8 TSV files `launch.tsv`
-(launch ID, relative startpoint) and `capture.tsv` (line, family, launch
-ID, relative endpoint, margin, logic delay, net delay, levels, routes,
-fanout). Their byte digests are in `population.py`. The 12-field native
-export is the separate observation. The join preserves 600 distinct
-captures in 43 source/destination families, including two distinct sources
-for one destination family. Every line, replica, terminal and printed
-field matters. The checker exercises 2,400 row faults, 43 family omissions
-and the shared-destination reversal. Do not derive expectations from the
-observed winners.
+这个冻结字典包含带有标题的 UTF-8 TSV 文件，`launch.tsv`（启动 ID，相对起点）和 `capture.tsv`（行号、家族、启动 ID、相对终点、边距、逻辑延迟、网络延迟、层级、路由、扇出）。它们的字节摘要存储在 `population.py` 文件中。12 字段的原生导出格式是单独的观测数据。该连接操作在 43 个源/目标家族中保留了 600 个不同的捕获点，其中有一个目标家族有两个不同的源点。每一行、每一个副本、每一个终端以及每一个打印字段都至关重要。该检查器检测到了 2,400 个行级错误、43 个家族遗漏问题，以及共享目标位置的错误。不要从观察到的获胜者身上得出预期。
 
-Supply one directory each for `synth` and `mapped`. Each file below is
-headerless TSV with a final newline. Use literal object names, zero-based
-segment numbers and comma lists without spaces. Use `-` for an empty
-through list. An empty file is valid only for an inapplicable table.
+为 `synth` 和 `mapped` 分别提供一个目录。以下每个文件都是无头头的 TSV 格式，最后有一个换行符。使用实际的对象名称、从零开始的段号以及无空格的逗号列表。使用 `-` 来表示空的通行列表。对于不适用的表格，可以使用空文件。
 
-| File | Ordered columns |
+| 文件 | 有序列 |
 |---|---|
-| history.tsv | Fnn, original line, original clock pin, original capture, claim, max role keys, proof, witness, case ID, stage |
-| objects.tsv | binding key, type P/C/N (pin/cell/net), literal name |
-| routes.tsv | watch, segment, from binding, ordered through bindings, to binding, launch clock, capture clock |
-| roles.tsv | role key, clock pin, driven output, ordered points, sink, launch clock, capture clock, group, max/min, edge pair such as rise-rise, requirement in ns |
-| blocks.tsv | block, DUT/IN/OUT/MODEL/RESET |
-| pins.tsv | block, S/D (start/destination), clock, P/T (pin/port), literal name, logical bit or replica fold |
-| uses.tsv | captured pin, its output, functional branch output, required downstream terminal |
-| geometry.tsv | check key, singleton binding, property, expected value |
-| issue.tsv | field, index or dash, terminal, live/constant |
-| absence.tsv | watch, NO_PATH/PRUNED, proof |
-| review.tsv | case ID, stage, role key, logical bit, update, originating request, proof, witness, accepted |
-| cache_history.tsv | identity, misses, beat, original/successor/constant/eliminated, evidence (h3/4/7 only) |
+| history.tsv | Fnn，原始线路，原始时钟引脚，原始捕获，声明，最大角色键，证据，见证，案件 ID，阶段 |
+| objects.tsv | 绑定键，类型 P/C/N（针脚/单元/网络），字面名称 |
+| routes.tsv | 观察、分割、从绑定开始，按照绑定顺序进行，直到绑定完成，启动时钟、捕获时钟 |
+| roles.tsv | 角色键、时钟引脚、驱动输出、有序点、接收器、启动时钟、捕获时钟、组、最大/最小值、如上升-上升这样的边缘对、以纳秒为单位的要求 |
+| blocks.tsv | 块、被测设备/输入/输出/模型/复位 |
+| pins.tsv | 块、起始/目的地、时钟、引脚/端口、字面名称、逻辑位或副本折叠 |
+| uses.tsv | 捕获的引脚，其输出，功能分支输出，所需的下游端子 |
+| geometry.tsv | 检查键、单例绑定、属性、预期值 |
+| issue.tsv | 字段、索引或破折号、终端、实时/常量 |
+| absence.tsv | 观察，NO_PATH/已修剪，验证 |
+| review.tsv | 病例 ID、阶段、角色密钥、逻辑位、更新、原始请求、证据、见证者、已接受 |
+| cache_history.tsv | 身份、遗漏、传输拍、原始/继任者/常量/被消除、证据（仅适用于 h3/4/7） |
 
-Use `same`, `successor`, `merged`, `eliminated` or h1's `outside_cut`
-for the history claim. Preserve each new physical copy, its control and
-data alternatives and actual next loads. Supply both analyses on related
-clocks. Cover every connected pin-to-pin copy in the role map even if it
-loses to another source in the same bank. The separate per-source export
-must match the exact copy set. Include adjacent live consumers for removed functions. A retained
-cell with a dead continuation fails. Cache histories of 137 and 75 pins
-retain their own namespaces and shared members. Area bindings use
-`area.glue` and disjoint `area.NAME` groups. Named watch keys, active
-geometry and mandatory neighbors are defined in the per-view Tcl files.
-The verifier times each connected copy, bank, clock pair and unrestricted
-destination. It keeps losing alternatives, exact paths, per-pin threshold
-sets and ten worst distinct inter-block destinations per launch block.
+使用 `same`、`successor`、`merged`、`eliminated` 或 h1 的 `outside_cut` 来表示历史记录。保留每个新的物理副本、其控制和数据副本以及实际的下一次加载操作。在相关的时钟上提供这两种分析。即使某个源在同类别中排名靠后，也能覆盖角色图中所有相互连接的引脚对。每个源的单独导出结果必须完全匹配原有的引脚对。对于被移除的功能，需要包含其相邻的活跃消费者。如果某个单元格的延续路径失效，则该单元格将无法正常工作。缓存历史记录为 137 和 75 个引脚的缓存保留各自的命名空间和共享成员。区域绑定使用 `area.glue` 组，而不相交的 `area.NAME` 组。命名观察键、活动几何结构以及强制邻居在每视图的 Tcl 文件中定义。该验证器会测量每个连接的副本、银行、时钟对以及不受限制的目标的时钟。它会不断尝试不同的替代方案、精确路径、每引脚的阈值设置，以及每个发射块中十个最糟糕的不同块间目标。
 
-## Calibration and comparison
+## 校准与比较
 
-Use `calibration --driver FILE --wrapper FILE --revision SHA --role ROLE
---out DIR` for the pinned external reproduction. The roles are `parent`,
-`negative` and `corrected`. Use the arguments in `calibration.json` with
-the staged driver. Only the negative fixture receives the analysis hook.
-It requires both ordered rising-edge PC[50] paths, one ending at cached
-tag CE and one at Normal ready D, with finite negative setup margins.
-Changed mapping is inconclusive. Preserve the passing parent and corrected
-direction separately. Execute `exception_control` only in an isolated
-native session on a disposable, digest-checked copy with a proven
-competitor. Never save the mutated checkpoint.
+使用 `calibration --driver FILE --wrapper FILE --revision SHA --role ROLE --out DIR` 表示固定的外部再现。角色包括 `parent`、`negative` 和 `corrected`。使用 `calibration.json` 中的参数与分阶段驱动程序进行交互。只有负固定点会接收分析钩子。需要有序的上升沿 PC[50]路径，其中一个路径终止于缓存的标签 CE，另一个终止于 Normal ready D，并且具有有限的负设置余量。改变的映射结果并不确定。需要分别保留经过的父节点和修正后的方向。仅在具有独立原生会话的环境中执行 `exception_control`，使用经过验证的、经过摘要验证的副本，并且由可靠的竞争对手提供支持。切勿保存经过变异的检查点。
 
-Each verification stage root also needs `evidence.json`. Its keys are
-`PROOFS` in `pair.py`. Each entry binds a local file by `path` and
-`sha256`. The file contains `case`, `check`, `result` equal to `pass`
-and nonempty `witnesses`. Supply independently reviewed functional,
-cycle, formal, four-state, constraint, storage and diagnostic evidence
-for the same immutable inputs. The mutation receipt also carries
-`trials` as checked by `check_controls`. Keep baseline, one-change mutant
-and exact restoration with the target, surviving competitors, evidence
-digests, exits and specific diagnostics. Retain detailed raw records
-with their witnesses. A synthetic check alone cannot calibrate a build.
+每个验证阶段的根节点也需要 `evidence.json`。其键在 `pair.py` 中由 `PROOFS` 表示。每个条目通过 `path` 和 `sha256` 绑定一个本地文件。该文件包含 `case`、`check` 和 `result`，它们都等于 `pass`，并且 `witnesses` 是空的。为相同的不可变输入，提供经过形式验证的功能性、循环、形式验证的四种状态、约束、存储和诊断证据。突变收据中也包含了 `trials`，并且已经通过 `check_controls` 进行了确认。保留基线数据、一次突变后的变异体以及与目标完全一致的恢复方案，同时保留存活的竞争对手、证据摘要、退出机制以及具体的诊断方法。保留详细的原始记录及其相关证据。仅通过合成检查是无法校准构建的。
 
-Use `python3 -B -m fpga.ooc.pair schedule.json --full` to check a
-predeclared JSON array. Start with the output of `edges`. Retain
-`comparison`, `parent_shape` and `shape`. Resolve the role names to
-`parent`, `reference` and `candidate` case IDs and assign a unique `id`.
-Include `budget` from `policy.LIMITS`, a `changes` object mapping affected
-watch prefixes to applicable policies, and `allowed` with two lists of
-exact differing field paths relative to the parent and frozen reference.
-For a changed physical watch, supply a reviewed `successors` object keyed
-by stage, then by parent or reference. Each list entry gives a `candidate`
-key (watch, launch clock, capture clock, pin), `predecessors` and an
-independently approved `proof` digest. An empty predecessor list denotes
-a new watch. Every old alternative must be accounted for. Merged copies
-retain the tightest prior margin. Include additional trials and their
-attribution controls before launching.
+使用 `python3 -B -m fpga.ooc.pair schedule.json --full` 来检查预先声明的 JSON 数组。以 `edges` 的输出为起点。保留 `comparison`、`parent_shape` 和 `shape`。将角色名称转换为 `parent`、`reference` 和 `candidate` 的用例 ID，并为其分配唯一的 `id`。包含来自 `policy.LIMITS` 的 `budget`，一个将受影响的监视前缀映射到适用策略的 `changes` 对象，以及包含两个列表的 `allowed`，这两个列表分别列出了相对于父节点的确切不同的字段路径和冻结引用。对于已更改的物理时钟，需提供经过审核的 `successors` 对象键，该键按阶段、父级或引用进行排序。每个列表条目包含一个 `candidate` 键（时钟、启动时钟、捕获时钟、引脚），一个 `predecessors` 值，以及一个独立批准的 `proof` 摘要。空的前置列表表示一个新的时钟。每一个旧的替代方案都必须得到解释。合并后的副本保留了最紧密的先前边际。在发布之前，需要包含额外的试验及其归属控制信息。
 
-Every view with a vector unit times the executor's two event registers
-(`fp.pmu`) when the source has the vector event output. When rolling or
-pairing is built, it also times the registers that the option adds
-(`rolling.due`, `vector.pair.grant`). The run fails when a requested option's
-registers are missing, or when an option that the case turns off still has
-them. If only one side of a comparison has these watches, list them in
-`successors`. The event registers have no fixed floor. A comparison can add
-one in `changes`.
+当源具有向量事件输出时，每个向量单元乘以执行器的两个事件寄存器（`fp.pmu`）。在构建滚动或配对功能时，还会乘以选项所添加的寄存器（`rolling.due`、`vector.pair.grant`）。当请求的选项的寄存器缺失时，或者当被禁用选项的寄存器仍然存在时，该运行会失败。如果比较中只有一侧具有这些寄存器，请将它们列在 `successors` 中。事件寄存器没有固定的下限。比较可以在 `changes` 中添加一个值。
 
-Pass a second JSON file to compare results. Each row has the same `id`
-and each of the three sides gives its `root` and receipt `sha256`.
-Use the original pricing parent as the reference for active recovery.
+请传递第二个 JSON 文件以比较结果。每一行都包含相同的 `id`，而三个方面分别提供了它们的 `root` 和收据 `sha256`。使用原始的定价父文件作为主动恢复的参考依据。
 
-Review costs per scope, stage and mode. Keep observations, proposed
-exceptions and repair budgets separate. Positive margins must survive
-the corresponding watch floors. No storage growth is approved by default.
-Record the four-way interaction with `policy.interaction` and the
-independent savings check with `policy.recovery`. A passed screen is
-limited to the supplied evidence. Missing bindings or receipts leave
-the comparison incomplete. A diagnostic repair or a clean OOC result
-cannot authorize a hardware release.
+按范围、阶段和模式进行评审成本核算。将观察结果、拟议的例外情况以及维修预算分开管理。正利润必须能够承受相应的监管压力。默认情况下，不批准任何存储增长。记录与 `policy.interaction` 的四路交互以及与 `policy.recovery` 的独立保存检查。通过的检查仅基于所提供的证据。如果缺少绑定或记录，则比较将不完整。仅有的诊断修复或干净的 OOC 结果无法授权硬件的释放。
 
-## Reset and 1G status constraint scope
+## 复位和 1G 状态约束范围
 
-In `h7_bus`, `fpga/ooc/reset.tcl` checks connectivity and eight MAC preset pins
-per MAC (`u_tx_reset` and `u_rx_reset`, `sync_core` and `sync_req`, two stages
-each). When inactive (`oq::install == 0`) it checks connectivity only; when
-installed (`oq::install == 1`) it installs `set_false_path -to` across all
-eight presets, including `u_tx_reset`. Neither mode establishes TX reset
-transport delay, so OOC `h7_bus` results do not certify TX reset timing.
+在 `h7_bus` 中，`fpga/ooc/reset.tcl` 负责检查连通性以及每个 MAC 地址的八个 MAC 预设引脚（`u_tx_reset` 和 `u_rx_reset`、`sync_core` 和 `sync_req`，每阶段各两个）。当处于非激活状态（`oq::install == 0`）时，它仅检查连通性，当被激活（`oq::install == 1`）时，它会将 `set_false_path -to` 安装到所有八个预设位置，包括 `u_tx_reset`。这两种模式都不会产生 TX 复位传输延迟，因此 OOC `h7_bus` 结果并不能证明 TX 复位的时序。
 
-In `fpga/ooc/levels.tcl`, the dual-MAC 1G checks attribute `u_clk_ok_sync`
-(two bits) and `u_phy_status_sync` bit 1 to `pcs -> sys`, matching the
-PCS-clocked `i_nic_1g_clk_ok_q` input bank in `templates/h7_bus.sv.in`. On
-VCU118, `boards/vcu118/vcu118_eth1g.sv` registers `clk_ok_q` on `i_clk_div4`
-rather than the PCS clock; reconcile that OOC attribution with endpoint-level
-physical evidence before relying on OOC timing for those signals.
+在 `fpga/ooc/levels.tcl` 中，双 MAC 1G 检查属性 `u_clk_ok_sync`（两位）以及 `u_phy_status_sync` 位 1 到 `pcs -> sys`，与 `templates/h7_bus.sv.in` 中的 PCS 时钟驱动的 `i_nic_1g_clk_ok_q` 输入组相匹配。在 VCU118 上，`boards/vcu118/vcu118_eth1g.sv` 寄存器实际上对应 `i_clk_div4` 上的 `clk_ok_q`，而不是 PCS 时钟，在依赖这些信号的 OOC 计时之前，需要先将 OOC 的归属与端点级别的物理证据进行核对。

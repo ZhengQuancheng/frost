@@ -1,462 +1,172 @@
-# Reorder Buffer
+# 重排序缓冲区
 
-The reorder buffer (ROB) tracks every in-flight instruction from dispatch
-until it retires. Instructions complete out of order but retire from the
-head in program order, which makes exceptions precise and lets a mispredicted
-branch discard everything younger. The ROB has 32 entries
-(`riscv_pkg::ReorderBufferDepth`), shared by integer and FP instructions, and
-allocates and retires up to two per cycle. An entry's index is its ROB tag,
-the name the rest of the back end uses for the instruction: the RAT maps
-registers to tags, reservation stations wait on tags, and the CDB broadcasts
-results by tag.
+重排序缓冲区会跟踪从分派到退休的每一个正在执行的指令。指令可能会以无序的方式完成，但会以程序顺序从头部开始退休，这使得异常处理更加精确，并且可以让误判的分支丢弃所有较晚的指令。 ROB 有 32 个条目（`riscv_pkg::ReorderBufferDepth`），由整数指令和浮点指令共享，并且每个周期最多可以分配和退休两个条目。一个条目的索引就是其 ROB 标签，这是后端其他部分用于指代该条目的名称：RAT 将寄存器映射到标签上，预留站等待在标签上，而 CDB 则按标签来广播结果。
 
-An entry's life: allocate at dispatch, complete, retire at the head.
+条目的生命周期：在分派时分配，完成后再退休。
 
-[`reorder_buffer.sv`](reorder_buffer.sv) holds the entries, and
-[`rob_serializer.sv`](rob_serializer.sv) pins the head while an instruction
-there waits on something outside the ROB. The
-[back-end overview](../README.md) shows how the ROB fits with the other
-blocks.
+[`reorder_buffer.sv`](reorder_buffer.sv) 保存着各个条目，[`rob_serializer.sv`](rob_serializer.sv) 则用于固定头部，同时该处的指令会等待 ROB 之外的某个操作完成。[后端概述](../README.md) 则展示了 ROB 如何与其他模块协同工作。
 
-## Structure
+## 结构
 
-Head and tail pointers carry an extra wrap bit to tell full from empty.
-`dest_rf` selects the register file an entry writes.
+头部和尾部指针额外携带了一个标记位，用于区分是否为空状态。`dest_rf` 选择条目写入的寄存器堆。
 
-The external `o_empty` status is registered from the exact next occupancy,
-including accepted allocations, both retirement slots and recovery. It equals
-the current pointer comparison on every cycle after reset. The logic compares
-occupancy for each possible retirement width before selecting the result, so
-vector commit backpressure reads the register directly. The `rob_empty_status`
-proof checks this equality without an occupancy bound, and the full ROB proof
-and simulation assertion check it alongside the entry state.
+外部 `o_empty` 状态是从下一个确切的占用状态开始记录的，包括已接受的分配、指令退休槽位以及恢复操作。它在复位后的每个周期都等于当前的指针比较值。该逻辑在选择结果之前，会先比较每种可能的指令退休宽度的占用情况，因此向量提交背压会直接读取寄存器。 `rob_empty_status` 断言在不受占用限制的情况下验证这一等式，而完整的 ROB 证明和仿真断言则与进入状态一起验证这一等式。
 
-Multi-bit fields live in distributed RAM: PC, fall-through PC, destination
-register, checkpoint ID, head metadata, value, exception cause, FP flags,
-branch target, the CSR address, op, and write data, and the instruction
-bits. A RAM with several
-write ports keeps one bank per port and a live value table (LVT) that records
-which bank holds each entry's newest value. Allocation-only fields have two
-write ports, one per dispatch slot, and share one packed memory and LVT (the
-head+1 copy leaves out the CSR fields and the instruction bits). The FP-flag and exception-cause RAMs
-add one port per CDB lane. The branch target is split by producer: JAL
-targets go into an allocation-written RAM, and branch and JALR targets into a
-single-port RAM written on branch update, and the head selects between the
-two. Single-bit state (`valid`, `done`, `exception`, the replay flag, and the
-branch flags) stays in flip-flops, so reset and flushes can clear any set of
-entries at once.
+多比特字段存在于分布式 RAM 中：PC、fall-through PC、目标寄存器、检查点 ID、头部元数据、值、异常原因、浮点标志、分支目标、CSR 地址、操作码、写入数据以及指令位。一种具有多个写入端口的 RAM，每个端口对应一个存储体，并且有一个实时值表（LVT），用于记录哪个存储体保存了某个条目的最新值。仅用于分配字段有两个写端口，每个分派槽一个，并且共享一个打包的内存和 LVT（头+1 的副本不包括 CSR 字段和指令位）。FP 标志和异常原因 RAM 为每个 CDB 通道增加了一个端口。分支目标由生产者进行分割：JAL 目标被放入一个已分配的内存区域，而分支和 JALR 目标则被放入一个单端口的内存区域，该内存区域用于存储分支更新信息，处理器在这两个目标之间进行选择。单比特状态（`valid`、`done`、`exception`、重放标志以及分支标志）保存在触发器中，因此复位和清除操作可以一次性清除所有条目。
 
-The value field has eight copies with identical writes and different read
-addresses: head, head+1, and six dispatch done-repair reads (three sources
-per slot). With `SharedLinkBank=0` (the module default), each copy has four
-banks and accepts any pair of allocations. With `SharedLinkBank=1`,
-`rob_link_value_ram` uses three: one allocation bank shared by both slots for
-link addresses, and one per CDB lane; a non-branch allocation selects zero
-through the LVT. The shared bank's write port follows slot 1's branch flag,
-so slot 2 may allocate behind a branch only if it needs no link write.
-Only `cpu_ooo` enables it (through the wrapper's `ROB_SHARED_LINK_BANK`).
-`rob_link_dispatch.sby` proves that dispatch issues at most one control
-instruction per pair and a simulation assertion checks this in the ROB. The
-head and head+1 copies of this memory also need the ROB's one-hot head masks
-to match their binary read addresses.
+值字段有八个副本，这些副本具有相同的写入操作，但读取地址不同：head、head+1，以及六个分派完成后的读取操作（每个槽位有三个读取源）。在 `SharedLinkBank=0` 模式下（模块的默认设置），每个副本拥有四个存储体，并且可以接受任何一对分配结果。在 `SharedLinkBank=1` 的情况下，`rob_link_value_ram` 使用三个通道：一个由两个通道共享的分配缓冲区，用于链接地址，每个 CDB 通道还有一个分配缓冲区，非分支分配则选择从零开始的 LVT。共享缓冲区的写端口遵循通道 1 的分支标志，因此通道 2 只有在不需要链接写入的情况下，才能在一个分支之后进行分配。只有 `cpu_ooo` 级别才能启用该功能（通过包装器的 `ROB_SHARED_LINK_BANK` 来实现）。`rob_link_dispatch.sby` 证明，分派机制每对控制指令最多只发射一条指令，而仿真断言会在 ROB 中验证这一点。这份内存的头部数据以及头部数据加 1 的副本，也需要使用 ROB 的独热头掩码，以匹配它们的二进制读取地址。
 
-The shared-link memory has separate staged allocation-address registers for
-the LVT write decode and read overrides. Both sample the same input on every
-edge, without a reset, flush or write-enable condition. Their initial values
-are unspecified; allocation establishes the staged address before a live read.
+共享链接存储器为 LVT 写解码和读覆盖操作分别设置了不同的分阶段分配地址寄存器。这两个示例在每次边缘时都会采样相同的输入，且不存在复位、冲刷或写使能条件。它们的初始值未指定，分配会在实际读取之前确定地址的分配顺序。
 
-Both value implementations update their LVT one cycle after an allocation,
-which imposes one rule: no CDB write may target an entry in the cycle after
-its allocation, or the live write would win the LVT over the staged
-allocation and corrupt the new entry. No real completion is that fast. A
-simulation check flags violations; the unit bench, which drives the CDB
-directly, turns it off with `DrainWindowCheck=0`.
+两种价值实现方式在分配后一个周期更新其 LVT，这规定了一条规则：在分配后的周期内，不得对目标进行 CDB 写入，否则实时写入会优先于分阶段分配，从而破坏新的条目。实际上，完成过程并不如此迅速。仿真检查会标记出违规情况，直接驱动 CDB 的测试平台会通过 `DrainWindowCheck=0` 指令将其关闭。
 
-A CDB write reaches a free entry only if it is stale: a completion for a tag
-that was flushed or has already retired (a JALR's wakeup broadcast can trail
-its retirement unless `i_result_held` marks the JALR while its link waits).
-If it lands in the cycle that entry is reallocated, the allocation wins in
-every field. The state bits and the exception cause take CDB writes only for
-valid entries, the value copies resolve the collision in the staged LVT, and
-the FP-flag RAMs number their allocation ports above their CDB ports. A store,
-JAL or conditional branch, which never completes on the CDB, therefore retires
-with zero FP flags.
+只有当 CDB 的写入操作是过时的，才会出现空闲的入口：对于那些被冲刷了或已经已退休的标签，会触发完成操作（除非 `i_result_held` 标记了 JALR，否则 JALR 的唤醒广播可能会晚于其退休时间，而此时其链接仍在等待）。如果它落在重新分配条目的周期中，那么该分配将在所有字段中获胜。状态位和异常会导致 CDB 仅对有效的条目进行写入，值复制解决了分阶段 LVT 中的冲突，而 FP 标志 RAM 会将其分配端口与其 CDB 端口进行编号。一个存储、JAL 或条件分支，在 CDB 上永远不会完成，因此会以零个 FP 标志退休。
 
-## Allocation
+## 分配
 
-Slot 1 takes the tail entry and slot 2 the next, so ring order is program
-order, which retirement and checkpoint age comparisons rely on. Slot 2
-allocates only with slot 1, and only when two entries are free
-(`full_for_2`). Allocation is gated off in flush cycles.
+第 1 个槽位接收最后一个条目，第 2 个槽位接收下一个条目，因此环序就是程序序，这是指令退休和检查点年龄比较所依赖的。第 2 个槽位的分配仅在第 1 个槽位有空位（`full_for_2`）时才进行。在冲刷周期中，分配会被暂停。
 
-Dispatch stalls on registered full flags (`o_full`, `o_full_for_2`, and the
-`full` field of each allocation response). They count this cycle's
-allocations but not its retirements, so they err toward stalling; on a flush
-they use the exact number of surviving entries. They are computed from the
-raw request valids, which is safe because dispatch obeys rules the RTL
-asserts: slot 1 is never presented while the ROB is full or flushing, and
-slot 2 only with slot 1 and never while `full_for_2` is set.
+在经寄存的全标志（`o_full`、`o_full_for_2` 以及每个分配响应的 `full` 字段）上，分派会停顿。它们会计算这一周期的分配次数，但不会计算其指令退休次数，因此会出现停顿的情况，在冲刷情况下，它们会使用存活的条目数量。这些数值是根据原始的请求有效值计算得出的，这是安全的，因为分派遵循 RTL 所指定的规则：当 ROB 已满或正在进行冲刷时，不会呈现槽 1，而当 `full_for_2` 被设置时，也不会呈现槽 2。
 
-### Legality checks at allocation
+<a id="legality-checks-at-allocation"></a>
 
-Scalar legality and the dispatch vector fault are reduced separately and joined
-at the allocation edge. The exception bit and cause still update together, with
-the existing CDB and replay priorities. `rob_alloc_legality` compares both slots
-with a combined reference that enumerates the RV64 CSR map independently
-of the RTL decoder and package addresses. It checks all 4,096 addresses
-with and without the vector unit and accepts arbitrary allocation inputs
-and resolved CSR gates. The CSR file determines the gate values.
+### 分配阶段的合法性审查
 
-Privileged ISA 1.13 reserves accesses to nonexistent CSRs. FROST takes
-an illegal-instruction exception in every mode, including for RV32
-counter high halves and the unused machine counter address `0xB01`.
+标量合法性和分派向量错误分别进行减少，然后在分配边缘进行合并。异常位和原因仍然会一起更新，同时保留现有的 CDB 和重放优先级。 `rob_alloc_legality` 通过结合使用参考向量，对 RV64 CSR 映射进行了独立分析，该参考向量与 RTL 解码器和封装地址无关。它检查了所有 4,096 个地址，包括使用向量单元的情况和未使用向量单元的情况，并接受了任意的分配输入和解析后的 CSR 门结构。 CSR 文件决定了门的值。
 
-The ROB decides at allocation whether an instruction is illegal and records
-it as an exception with cause `ExcIllegalInstr`. The check covers privilege
-level, counter enables, `mstatus` TVM, TW, and TSR, S-mode `stimecmp` access
-without `menvcfg.STCE` or `mcounteren.TM`, AIA `mireg`/`sireg`/`stopei`
-legality, Smstateen gates for supervisor state-enable/environment/AIA CSRs,
-Debug-only instructions and CSRs, unimplemented CSRs,
-writes to read-only CSRs, FP use while `mstatus.FS` is Off, vector CSR
-accesses while `mstatus.VS` is Off (with `VECTOR=1`; without it the vector
-CSRs do not exist), dispatch-time vector legality (`vec_illegal`, covering
-tracked `vtype` and nonzero `vstart`), and an FP
-instruction with dynamic rounding while `frm` holds a
-reserved value (5 to 7), which traps like the reserved static modes do.
-Dispatch marks such an instruction with the request's `fp_dyn_rm` bit: an F/D
-instruction whose `funct3` is `111`, or (with `VECTOR=1`) a vector FP
-instruction for which `riscv_pkg::vector_fp_uses_frm` is true. For F/D instructions,
-`funct3` `111` is always an `rm` field set to dynamic, since every legal F/D
-instruction without an `rm` field has a `funct3` of `101` or less.
+Privileged ISA 1.13 保留了对不存在的 CSRs 的访问权限。FROST 会在所有模式下处理非法指令异常，包括 RV32 架构的计数器高位部分以及未使用的机器计数器地址 `0xB01`。
 
-Deciding at allocation is exact because that state cannot change under a
-live entry: every CSR instruction keeps younger instructions out of dispatch
-until its CSR write is done (only CSR writes change `frm`), traps, xRETs, and
-Debug Mode transitions flush younger work, and hardware never sets
-`mstatus.FS` to Off (it only sets Dirty).
+在分配阶段，ROB 会判断一条指令是否非法，并将其记录为带有原因 `ExcIllegalInstr` 的异常。该检查涵盖了权限级别、计数器启用、`mstatus` TVM、TW 和 TSR，S 模式下的 `stimecmp` 访问，不包括 `menvcfg.STCE` 或 `mcounteren.TM` 的情况，AIA 的 `mireg`/`sireg`/`stopei` 合法性检查，用于监督状态启用/环境/AIA CSRs 的状态门控，仅用于调试的指令和 CSRs，未实现的 CSRs，对只读 CSRs 的写入操作，在 `mstatus.FS` 关闭时使用 FP，在 `mstatus.VS` 为关闭状态时，分派向量 CSR 的访问权限（`VECTOR=1` 为开启状态时，否则向量 CSR 不存在），分派时向量合法性（`vec_illegal`，涵盖被跟踪的 `vtype` 和非零的 `vstart`），以及一条具有动态舍入的 FP 指令，此时 `frm` 持有一个保留值（5 到 7），该指令会像保留的静态模式一样陷入异常状态。分派会用请求中的 `fp_dyn_rm` 位来标记此类指令：即一个 `funct3` 为 `111` 的 F/D 指令，或者（以 `VECTOR=1` 为例）一个 `riscv_pkg::vector_fp_uses_frm` 为真的向量 FP 指令。对于 F/D 指令，`funct3` 和 `111` 始终是一个被设置为动态的 `rm` 字段，因为所有合法的 F/D 指令，如果没有 `rm` 字段，那么 `funct3` 的值就一定是 `101` 或更小。
 
-A normal CDB completion leaves an allocation-time fault in place, while an
-exceptional one sets the exception and replaces the cause. ID marks F/D
-instructions illegal while `mstatus.FS` is Off, so no FP load or store
-reaches the memory pipeline and takes a memory fault. The only exceptional
-completion that can reach an entry with an allocation-time fault and name a
-different cause is an instruction fetch fault, which the privileged spec
-ranks above illegal-instruction: the fetch-fault pseudo-op carries the
-faulting fetch's bytes, and they can decode as, say, an access to a CSR that
-does not exist. Exceptional completions set the exception bit and cause only
-while the entry is valid, so a stale write for a recycled tag cannot
-overwrite the cause of the entry allocated there in the same cycle.
+在分配阶段进行决策是准确的，因为在该状态下，状态不会发生变化：每个 CSR 指令都会将较晚的指令排除在分派之外，直到其 CSR 写入操作完成（只有 CSR 写入操作会改变 `frm`），陷入、xRETs 以及调试模式转换会冲刷掉较晚的工作，而硬件永远不会将 `mstatus.FS` 设置为 Off（它只将状态设置为 Dirty）。
 
-## Completion
+正常的 CDB 完成操作会留下一个分配时间错误，而异常的情况则会设置异常标志并替换原来的错误。当 `mstatus.FS` 为关闭状态时，ID 会标记 F/D 指令为非法，因此没有任何 FP 加载或存储操作能够到达内存流水线，从而导致内存错误。唯一能够遇到分配时间错误并指定不同原因的异常完成情况是取指错误，这种错误在特权规格中排名高于非法指令：取指错误伪操作会携带出错时的取指字节，这些字节可以被解码为，比如说，对不存在的 CSR 的访问。特殊的完成操作会设置异常位，并且仅在条目有效时才会生效。因此，对于被回收的标签进行的陈旧写入，无法覆盖同一周期内分配的该条目的相关数据。
 
-Most entries allocate not done and become done when their result arrives on
-either CDB lane; the two lanes always carry different tags. The others:
+<a id="completion"></a>
 
-| Instruction | Becomes done |
+## 完成度
+
+大多数通道在结果到达 CDB 通道时才会完成分配，这两个通道总是携带不同的标签。其他的：
+
+| 指令 | 完成 |
 |-------------|--------------|
-| JAL | At allocation: ID computes its link address and target |
-| JALR, conditional branch | On its branch update |
-| FENCE, FENCE.I, SFENCE.VMA, WFI, xRET | At allocation; the serializer handles them at the head |
-| Cached store, buffered write-through store, or Zicbom (and uncached stores when `MEM_RESPONSE_ERRORS=0`), other than SC | When it issues without a fault, on a direct store-completion port instead of the CDB (with `MEM_RESPONSE_ERRORS=1`, precise Device and strict uncached stores complete on the MEM CDB slot after their write response) |
+| JAL | 在分配阶段：ID 计算其链接地址和目标 |
+| JALR，条件分支 | 在其分支更新中 |
+| FENCE, FENCE.I, SFENCE.VMA, WFI, xRET | 在分配阶段，序列化器会在头部处理它们 |
+| 缓存存储、缓冲直写存储，或 Zicbom（当 `MEM_RESPONSE_ERRORS=0` 为未缓存存储时），以及其他非 SC 存储 | 当存储系统在直接存储完成端口上发射数据时，且未出现故障（使用 `MEM_RESPONSE_ERRORS=1` 模式，精确的设备和严格的无缓存存储在 MEM CDB 插槽中完成，在写入响应之后） |
 
-Allocation writes the link address into the value field of every branch and
-jump, so JAL and JALR hold their register result from the start. It also
-writes every entry's link address, which ID computes as pc + 2 or pc + 4, into
-a fall-through PC RAM. Commit reads that RAM for the not-taken redirect and
-for the next-PC outputs (the interrupt resume PC and the FENCE.I target), so
-no adder sits after the head's PC read. A simulation check compares each
-allocation's link address with its PC and size.
+分配操作将链接地址写入每个分支和跳转的 value 字段中，因此 JAL 和 JALR 从开始就持有它们的寄存器结果。它还将每个条目的链接地址写入到 fall-through PC RAM 中，该地址由 ID 计算为 pc + 2 或 pc + 4。提交会读取未成功重定向的 RAM 以及下一个 PC 输出的内容（即中断恢复的 PC 和 FENCE.I 目标），因此在头部 PC 读取之后不会有一个加法器处于活动状态。仿真检查会比较每个分配内容的链接地址与其 PC 和大小。
 
-### Same-cycle CDB bypass
+### 同周期 CDB 旁路
 
-A CDB write sets `done` at the next clock edge, so on its own the head would
-retire a cycle after its result arrives. The bypass matches both CDB lanes
-against the head and head+1 tags and feeds a hit straight into retirement.
-At the head it applies only to ordinary completions: exceptions, branches and
-jumps, CSRs, fences, WFI, and xRETs keep their usual paths. CSRs, xRETs,
-branches and jumps must stay excluded there, because `o_csr_start`,
-`o_mret_start` and the misprediction and correct-branch strobes read the
-stored done bit (an assertion checks this). At head+1 the bypass excludes
-only exceptional completions, since the two-wide hazard gate below already
-keeps the serializing classes off slot 2.
+CDB 的写入操作会在下一个时钟边沿设置 `done` 值，因此仅就自身而言，头单元会在其结果到达后完成一个周期的退休操作。旁路将两条 CDB 通道与头单元和头单元+1 的标签进行匹配，并将匹配到的数据直接送入退休操作。在头部，它仅适用于普通的完成操作：异常、分支和跳转、CSR、围栏、WFI 以及 xRET，它们仍然保持原有的路径。 CSRs、xRETs、分支和跳转必须被排除在外，因为 `o_csr_start`、`o_mret_start` 以及误预测和正确的分支 strobes 会读取存储的完成位（断言会检查这一点）。在旁路模式下，仅排除特殊情况下的完成操作，因为下方的双发射危险门已经将串行化类排除在插槽 2 之外。
 
-## Retirement
+## 指令退休
 
-The head retires when it is valid and done, has no exception, the serializer
-does not stall it, and retirement is permitted: no commit hold from cpu_ooo,
-no early-recovery pulse, and no flush. An entry marked in `i_result_held`,
-whose result a CDB adapter still holds, does not count as done at the head and
-cannot use the head bypass. Only a JALR, done on its branch update, can be
-done while its result is held; the Tomasulo wrapper marks it so that it waits
-for its link (see the
-[tag-reuse rule](../README.md#cdb-priority-and-tag-reuse)). Any other marked
-entry is not done, so a mark never takes away a head the serializer owns. An
-exceptional head never retires; it traps. Nothing retires in a flush cycle,
-and the store queue relies on that: its flush logic has no guard for a store
-committing in the same cycle, so that store's write would be lost.
+当指令退休有效且已完成时，不会有任何例外，序列化器不会使其停顿，并且允许退休：没有来自 cpu_ooo 的提交保持，没有提前恢复脉冲，也没有冲刷。标记为 `i_result_held` 的条目，其结果仍由 CDB 适配器持有，不被视为已完成，也无法使用旁路机制。只有在其分支更新时完成的 JALR 才能在其结果被持有时完成，Tomasulo 包装器会标记该条目，使其等待其链接的完成（参见 [标签重用规则](../README.md#cdb-priority-and-tag-reuse)）。其他任何标记的操作都不会发生，因此标记永远不会剥夺序列化器所拥有的头部。特殊的头部永远不会退休，它只会触发陷阱。在冲刷周期中，没有任何东西会退休，存储队列也依赖于这一点：其冲刷逻辑没有针对在同一周期内进行存储操作的防护机制，因此该存储的写入操作将会丢失。
 
-### Two-wide commit
+### 双发射提交
 
-Head and head+1 retire together when both are ready and both pass the hazard
-gate, unless slot 2 is held off with `i_widen_commit_ok`. cpu_ooo does that
-during a debugger single step, so exactly one instruction retires before the
-halt, and the Tomasulo wrapper does it while the ALU adapter holds head+1's
-result. Slot 2 has no serializer, trap, or redirect path, so the gate keeps on
-slot 1 anything that needs one: CSRs, FENCE, FENCE.I, SFENCE.VMA, WFI, xRETs,
-AMO, LR, SC, vector instructions, exceptions, a mispredicted branch at the
-head, and a mispredicted or early-recovered branch at head+1.
+当头和头+1 都准备好且都通过了危险门时，它们会一起退休，除非第 2 个插槽被 `i_widen_commit_ok` 阻止。cpu_ooo 在调试器单步执行时执行此操作，因此在停止之前恰好有一个指令退休，而 Tomasulo 包装器在 ALU 适配器持有头+1 的结果时执行此操作。第 2 插槽没有序列化器、陷入功能或重定向路径，因此网关会将需要这些功能的资源一直放在第 1 插槽：CSRs、FENCE 等，FENCE.I、SFENCE.VMA、WFI、xRETs、AMO、LR、SC、向量指令、异常、头部出现的误预测分支，并且在头部+1 处出现了一个误预测或提前恢复的分支。
 
-Slot 2 carries the register write, store commit, and RAT clear, plus branch
-and checkpoint fields for a correctly predicted branch; its strobe
-`o_commit_correct_branch_2_raw` frees the checkpoint and trains the
-predictors. Its `misprediction` bit is always 0, and for a branch its
-`redirect_pc` is the next PC. Fields that slot 2 retires have a `_next`
-memory copy that reads head+1. Slot 2 never retires an exception or a CSR, so the exception-cause and CSR
-fields have no head+1 copy.
+第 2 槽位负责存储写入、提交操作以及 RAT 清除操作，同时还包含针对正确预测到的分支的分支和检查点字段，其选通信号 `o_commit_correct_branch_2_raw` 用于释放检查点并触发预测器的运行。其 `misprediction` 位始终为 0，对于分支操作而言，其 `redirect_pc` 位表示下一个程序计数器的值。在 Slot 2 中退休的字段有一个 `_next` 内存副本，该副本会读取 head+1。Slot 2 永远不会退休异常或 CSR，因此异常原因和 CSR 字段没有 head+1 的副本。
 
-When both slots write the same register, slot 2 holds the newer value. The
-register files (two write ports merged by an LVT) give its write priority.
-The RAT cannot still map the register to slot 1, because slot 2 renamed it
-later, so only slot 2's commit can clear the mapping, and only if nothing
-younger has renamed the register since.
+当两个插槽都写入同一个寄存器时，第二个插槽会保留较新的值。寄存器堆（由两个通过 LVT 合并的写端口组成）决定了其写入的优先级。 RAT 仍然无法将寄存器映射到插槽 1，因为插槽 2 后来重新命名了该寄存器，所以只有插槽 2 的提交才能清除该映射，而且前提是自那以后没有较晚的版本重新命名了该寄存器。
 
-The store queue's second commit port accepts a plain store, `cbo.zero`, or a
-Zicbom operation marked done in the ROB. SCs and AMOs retire alone.
+存储队列的第二个提交端口可以接受普通的存储设备 `cbo.zero`，或者是在 ROB 中标记为已完成的 Zicbom 操作。SCs 和 AMOs 单独退休。
 
-### Commit buses
+### 提交总线
 
-Each slot has a combinational commit bus (`o_commit_comb`, `o_commit_comb_2`)
-and a registered copy (`o_commit`, `o_commit_2`). The full core leaves the
-registered copies unconnected: the wrapper registers the combinational buses
-in `commit_bus_pipeline`, and the register files, RAT, store queue, SC logic,
-and CSR file use that view. The misprediction flush controller in cpu_ooo
-acts in the retirement cycle, on the combinational buses and the strobes
-`o_commit_misprediction_raw`, `o_commit_correct_branch_raw`, and
-`o_commit_correct_branch_2_raw`.
+每个存储槽都有一个组合式提交总线（`o_commit_comb`、`o_commit_comb_2`）和一个已注册副本（`o_commit`、`o_commit_2`）。整个内核将已注册副本保持未连接状态：包装器将组合式总线注册到 `commit_bus_pipeline` 中，而寄存器堆、RAT、存储队列、SC 逻辑和 CSR 文件则使用该视图。 cpu_ooo 中的错误冲刷控制器在指令退休周期中发挥作用，作用于组合总线和 `o_commit_misprediction_raw`、`o_commit_correct_branch_raw`、`o_commit_correct_branch_2_raw` 的选通信号。
 
-The registered bus also drives `instret`, through cpu_ooo's `commit_actions`.
-A full flush masks that bus a cycle after it is raised, so four retirements
-never reach it, and `cpu_ooo` counts them separately: an xRET, which never
-commits; a FENCE.I or SFENCE.VMA, whose own flush masks its registered
-commit; a WFI that a halt or interrupt takes over at the head, where the
-take saves the PC after the WFI; and a misaligned load or store completed by
-the misaligned-access engine (`ma_done`).
+经寄存的总线还通过 cpu_ooo 的 `commit_actions` 驱动 `instret`。指令退休后，冲刷会覆盖该周期，因此四次指令退休都不会影响到它，而 `cpu_ooo` 会单独计数这些指令退休：一个是 xRET，它永远不会提交，另一个是 FENCE.I 或 SFENCE.VMA，其自身的冲刷会覆盖其已经寄存的提交操作，还有一个 WFI，在 WFI 的头部会发生暂停或中断，此时会保存 PC 值。以及由未对齐访问引擎（`ma_done`）完成的未对齐加载或存储操作。
 
-### Early-recovered branches
+### 早期恢复的分支
 
-[`early_misprediction_recovery`](../../cpu_ooo/branch_recovery/early_misprediction_recovery.sv)
-starts recovery one cycle after a checkpointed conditional branch or JALR
-resolves as mispredicted. A staged mispredicted JAL can launch early recovery
-while behind the ROB head as soon as the recovery payload is free, without
-waiting for older unresolved checkpoints to resolve. Recovery marks the entry `early_recovered`
-(`i_early_recovery_en`, `i_early_recovery_tag`) so it can retire without
-redirecting again. A JALR recovers at retirement when `EarlyJalrRecovery`
-is cleared, and a JAL recovers at retirement if early recovery did not launch.
-If another recovery is active, an older JALR records its resolved target and
-misprediction in the ROB. It redirects at retirement if it survives until then.
+[`early_misprediction_recovery`](../../cpu_ooo/branch_recovery/early_misprediction_recovery.sv) 在检查点标记的条件分支或 JALR 被误预测后，会启动一个周期的恢复过程。一种经过设计的误预测操作，可以让 JAL 在 ROB 头部之后提前启动恢复操作，而无需等待那些尚未解决的较早检查点得到解决。指令退休标志着进入 `early_recovered` 状态（`i_early_recovery_en`、`i_early_recovery_tag`），这样它就可以退休而无需再次重定向。当 `EarlyJalrRecovery` 被清除时，JALR 会在退休时恢复，如果早期恢复未能成功，JAL 会在退休时恢复。如果另一个恢复过程正在执行，较早的 JALR 记录其已解决的目标和误预测情况在 ROB 中。如果在指令退休时仍然存活，它会重新定向。
 
-## Serializing instructions
+<a id="serializing-instructions"></a>
 
-[`rob_serializer.sv`](rob_serializer.sv) pins the head while it waits for a
-drained store queue, a cache sync, a CSR handshake, the trap unit, or an
-interrupt.
+## 序列化指令
+
+[`rob_serializer.sv`](rob_serializer.sv) 引脚在等待存储队列清空、缓存同步、CSR 握手、陷入单元或中断时保持激活状态。
 
 ```mermaid
 stateDiagram-v2
     direction LR
     [*] --> IDLE
-    IDLE --> WAIT_SQ: fence, SQ busy
-    IDLE --> FENCE_I_SYNC: sync fence, SQ empty
-    WAIT_SQ --> FENCE_I_SYNC: sync fence, SQ empty
-    WAIT_SQ --> IDLE: FENCE, SQ empty
-    FENCE_I_SYNC --> IDLE: sync done, permit
+    IDLE --> WAIT_SQ: 围栏，SQ 正在忙碌
+    IDLE --> FENCE_I_SYNC: 同步屏障，SQ 空
+    WAIT_SQ --> FENCE_I_SYNC: 同步屏障，SQ 空
+    WAIT_SQ --> IDLE: FENCE, SQ 空
+    FENCE_I_SYNC --> IDLE: 同步完成，允许
     IDLE --> CSR_EXEC: CSR
-    CSR_EXEC --> CSR_TRANSLATION_DRAIN: done, translation CSR
-    CSR_EXEC --> IDLE: done, ordinary CSR
-    CSR_TRANSLATION_DRAIN --> IDLE: SQ empty, permit
+    CSR_EXEC --> CSR_TRANSLATION_DRAIN: 完成，地址转换任务
+    CSR_EXEC --> IDLE: 完成，普通 CSR
+    CSR_TRANSLATION_DRAIN --> IDLE: SQ 为空，请办理相关许可手续
     IDLE --> MRET_EXEC: xRET
-    MRET_EXEC --> IDLE: xRET done
-    IDLE --> WFI_WAIT: WFI, no interrupt
-    WFI_WAIT --> IDLE: live or saved wake and retirement allowed
-    IDLE --> TRAP_WAIT: exception
-    TRAP_WAIT --> IDLE: trap taken
+    MRET_EXEC --> IDLE: xRET 已完成
+    IDLE --> WFI_WAIT: 无中断，WFI
+    WFI_WAIT --> IDLE: 允许随时指令退休
+    IDLE --> TRAP_WAIT: 异常
+    TRAP_WAIT --> IDLE: 陷入
 ```
 
-State names omit the RTL's `SERIAL_` prefix. `SQ empty` means committed
-stores have drained (`i_sq_committed_empty`); the wrapper also holds it low
-while a retired vector memory instruction is still accessing memory, so the
-serializer's FENCE, FENCE.I, SFENCE.VMA, CSR-translation and xRET drains wait
-for those accesses too (`i_vmem_quiet`). `sync fence` is FENCE.I or
-SFENCE.VMA (the ROB treats SFENCE.VMA as a subtype of FENCE.I). `permit`
-means retirement is allowed: no commit hold, early-recovery pulse, or flush.
-`xRET` covers MRET, SRET, and DRET. A comma joins conditions that must all
-hold.
+州名中省略了 RTL 的 `SERIAL_` 前缀。 `SQ empty` 表示已退休的向量存储已耗尽（`i_sq_committed_empty`），在已退休的向量内存指令仍在访问内存时，包装器也会保持低状态，因此序列化器的 FENCE、FENCE.I、SFENCE.VMA、CSR-translation 和 xRET 也等待这些访问操作完成（`i_vmem_quiet`）。 `sync fence` 表示 FENCE.I 或 SFENCE.VMA（ROB 将 SFENCE.VMA 视为 FENCE.I 的亚型）。`permit` 表示允许指令退休：无需提交保留、无需提前恢复脉冲，也无需进行冲刷。`xRET` 涵盖 MRET、SRET 和 DRET。多个条件用逗号连接，且这些条件必须全部成立。
 
-The FSM leaves IDLE only for a ready head with retirement permitted, and an
-exception outranks the instruction's class. Reset or a full flush returns it
-to IDLE. A plain FENCE with committed stores drained, and a WFI with an
-interrupt pending, retire straight from IDLE.
+该有限状态机仅在允许指令退休且处于空闲状态的条件下才会离开 IDLE 状态，而异常情况则优先于指令类别。通过复位或完全冲刷可以将状态恢复至 IDLE 状态。如果存储内容已被清除，则直接退休至 IDLE 状态，如果处于 WFI 状态且存在中断待处理的情况，则直接从 IDLE 状态退休。
 
-The serializer has two stall outputs. Retirement uses
-`o_commit_stall_for_retire`, which in FENCE_I_SYNC and CSR_TRANSLATION_DRAIN
-omits the permit terms that every retirement condition already has.
-Performance counters and assertions must use `o_commit_stall`, which keeps
-them, so blocked cycles in those states still count.
+该串行器有两个停顿输出。指令退休使用了 `o_commit_stall_for_retire` 这一参数，而在 FENCE_I_SYNC 和 CSR_TRANSLATION_DRAIN 版本中，该参数省略了所有与指令退休相关的许可条款。性能计数器和断言必须使用 `o_commit_stall` 格式，这样它们才能被保留下来，因此在这些状态下被阻塞的循环仍然会被计算在内。
 
 ### CSRs
 
-Entering CSR_EXEC raises `o_csr_start`; cpu_ooo returns `i_csr_done` a cycle
-later, and an ordinary CSR retires then. The CSR file reads and writes the
-register in the next cycle, from the registered commit bus, while cpu_ooo
-holds retirement; the read value reaches the destination register a cycle
-after that.
+进入 CSR_EXEC 会触发 `o_csr_start` 的响应，cpu_ooo 在下一个周期后返回 `i_csr_done`，此时普通的 CSR 会退休。CSR 文件会在下一个周期从已经寄存的提交总线中读取和写入寄存器，而 cpu_ooo 则负责记录退休过程，读取的值会在下一个周期后到达目标寄存器。
 
-A CSR that may change address translation needs everything after it
-refetched. The ROB classifies these conservatively at allocation: any `satp`
-access, and any `mstatus` or `sstatus` access with write intent. On
-`i_csr_done` such a CSR moves to CSR_TRANSLATION_DRAIN unconditionally, so
-the one-cycle done pulse is never lost, and it retires once committed stores
-have drained and retirement is permitted. The drain is required because the
-recovery ends in a full flush, which empties the store queue.
+一个可能会更改地址的 CSR 在重新获取资源后，需要处理所有相关情况。ROB 在分配时对这些情况进行保守的归类：任何 `satp` 类型的访问，以及任何具有写入意图的 `mstatus` 或 `sstatus` 类型的访问。在 `i_csr_done` 状态下，这样的 CSR 会无条件地移动到 CSR_TRANSLATION_DRAIN 状态，因此，整个周期内的脉冲传输永远不会丢失，一旦被指令退休的存储资源用尽，并且允许退休时，系统就会执行退休操作。需要冲刷，因为恢复操作会导致存储队列被清空。
 
-### Fences and FENCE-class recovery
+### 围栏与 FENCE 类恢复机制
 
-FENCE, FENCE.I, and SFENCE.VMA wait at the head for committed stores to
-drain. FENCE.I and SFENCE.VMA then hold FENCE_I_SYNC, asserting
-`o_fence_i_sync_req` until the caches return `i_fence_i_sync_done`. By then
-the committed stores have been installed, instruction-copy writes have
-completed, and the L1I has invalidated. Refills probe L1D through the home,
-so code fetched after the fence sees the stores before it. For SFENCE.VMA,
-`o_sfence_window` is high for exactly the same cycles, and the wrapper turns
-it into the TLB and page-table-walker invalidate. The drain and the
-invalidate together order PTE stores before later page-table walks; see
-[Ordering page-table stores](../../README.md#ordering-page-table-stores).
+FENCE、FENCE.I 和 SFENCE.VMA 都在头部等待已提交的存储数据被清除。然后，FENCE.I 和 SFENCE.VMA 会持有 FENCE_I_SYNC，并使 `o_fence_i_sync_req` 有效，直到缓存返回 `i_fence_i_sync_done`。此时，已提交的存储数据已被安装，指令复制写入已完成，而 L1I 也已失效。回填探测 L1D 到归属节点，因此取指操作在探测之后进行，此时存储操作会先于它完成。对于 SFENCE.VMA，`o_sfence_window` 在完全相同的周期内为高值，而包装器会将其转化为 TLB 和页表遍历器的无效化操作。在后续页表遍历之前，先对存储数据进行清理和无效化处理，详见 [订单页面存储](../../README.md#ordering-page-table-stores)。
 
-An SFENCE.VMA also carries its rs1 and rs2 values. With `SfenceOperands` set
-(`tomasulo_wrapper` does), the MEM_RS holds the instruction until both
-registers are ready and, when it issues, hands the page number (rs1[38:12]),
-the ASID (rs2[8:0]) and two flags (rs1 and rs2 are not x0) to
-`sfence_operand_store` under its ROB tag. The store clears an entry's ready bit
-when the ROB allocates the tag, so a flushed SFENCE.VMA leaves nothing behind.
-The serializer leaves IDLE for an SFENCE.VMA only when its entry is ready, and
-the head entry is registered into `o_sfence_flush`, a `tlb_flush_t` whose `en`
-is `o_sfence_window`. The head is pinned throughout FENCE_I_SYNC, so the
-filter is stable for the whole window.
+SFENCE.VMA 还携带其 rs1 和 rs2 值。当 `SfenceOperands` 被设置时（`tomasulo_wrapper` 也被设置），MEM_RS 会保留该指令，直到两个寄存器都准备好为止。在发射指令时，它会将页码（rs1[38:12]）、ASID（rs2[8:0]）以及两个标志（rs1 和 rs2 不是 x0）传递给 `sfence_operand_store`，同时将这些数据存储在 ROB 标签下。当 ROB 分配了标签时，存储会清除存储中某个条目的准备状态，因此冲刷后的 SFENCE.VMA 不会留下任何数据。序列化器仅在存储中的条目准备好时才会将 IDLE 状态保留下来，而头部条目会被寄存到 `o_sfence_flush` 中，`tlb_flush_t` 的 `en` 值为 `o_sfence_window`。在整个 FENCE_I_SYNC 时间段内，头部都是固定的，因此滤波器在整个窗口期间都是稳定的。
 
-FENCE.I, SFENCE.VMA, and translation CSRs end in a full flush and refetch.
-`o_fence_class_flush_event` marks the event, and `o_fence_i_flush`, the same
-signal a cycle later, requests the flush:
+FENCE.I、SFENCE.VMA 以及地址转换后的 CSRs 以完整的冲刷和重新获取操作结束。`o_fence_class_flush_event` 标记了该事件，而 `o_fence_i_flush` 则在同一周期后发出相同的信号，请求进行冲刷操作：
 
-| Retiring instruction | Cycle T | T+1 | T+2 |
+| 退休指令 | T 周期 | T+1 | T+2 |
 |----------------------|---------|-----|-----|
-| FENCE.I, SFENCE.VMA | Retires; `o_fence_class_flush_event` | `o_fence_i_flush` | |
-| Translation CSR | Retires | Registered commit bus writes the CSR file; `o_fence_class_flush_event`, `o_translation_csr_commit_shadow` | `o_fence_i_flush` |
+| FENCE.I, SFENCE.VMA | 退休了，`o_fence_class_flush_event` | `o_fence_i_flush` | |
+| 地址转换 CSR | 退休 | 已经寄存的提交总线会写入 CSR 文件，`o_fence_class_flush_event`、`o_translation_csr_commit_shadow` | `o_fence_i_flush` |
 
-The extra cycle lets the CSR write land before the flush, and cpu_ooo stalls
-the trap unit from the shadow cycle through the flush. The CSR file requests
-the page-table-walker and walk-cache invalidate itself for every `satp` access
-and for an `mstatus` write that changes MPRV (or changes MPP while MPRV is
-set); it also requests a full TLB flush on an MPRV (or MPP-under-MPRV) change
-or on a `satp` write that changes the root PPN under the same ASID, retaining
-ASID-tagged TLB entries on other `satp` accesses.
-SUM and MXR changes need no invalidate, because every TLB lookup applies them
-live. The ROB's broader classification decides only the drain and the flush.
+额外的周期让 CSR 在冲刷之前写入 land，而 cpu_ooo 则使陷入单元从阴影周期一直陷入到冲刷结束。该 CSR 文件请求页表遍历器和缓存冲刷机制，在每次进行 `satp` 次访问以及进行一次会改变 MPRV 的 `mstatus` 次写入操作时，都需要使缓存失效，同时，当发生改变 MPRV 或 MPP 即被 MPRV 覆盖的情况，或者发生一次会改变同一 ASID 下的根 PPN 的 `satp` 次写入操作时，还需要进行完整的 TLB 冲刷，在其他 `satp` 访问时保留带有 ASID 标签的 TLB 条目。 SUM 和 MXR 的更改不需要无效化，因为每次 TLB 查找都会直接应用这些更改。ROB 的更广泛分类仅决定了数据的冲刷时机。
 
-### xRET, WFI, and exceptions
+### xRET、WFI 以及异常情况
 
-An xRET enters MRET_EXEC and requests the return with `o_mret_start`
-(`o_mret_start_is_sret` and `o_mret_start_is_dret` say which). The trap unit
-takes it only in a cycle where committed stores have drained, so the ROB
-raises `o_mret_start` only while they have. It can rise in MRET_EXEC as well
-as in IDLE: an xRET that reaches the head while stores are still draining
-enters MRET_EXEC first and raises the start once they finish. A start that
-could rise only on entry would never rise then, leaving the FSM stuck. The
-trap unit redirects to `mepc`, `sepc`, or `dpc`, and its full flush, which
-arrives with `i_mret_done`, clears the ROB, xRET included.
+一个 xRET 进入 MRET_EXEC，并使用 `o_mret_start` 请求返回（`o_mret_start_is_sret` 和 `o_mret_start_is_dret` 表示具体的值）。陷入单元只会在已完成的存储操作被清除后的周期中处理它，因此 ROB 只有在有存储项时才会更新 `o_mret_start`。它可以在 MRET_EXEC 以及 IDLE 中上升：当 xRET 达到头部时，而存储仍在释放过程中，它会先进入 MRET_EXEC，并在释放完成后再次上升。如果上升只能在进入时发生，那么此时就不会上升，从而导致 FSM 陷入僵局。陷入单元被重定向到 `mepc`、`sepc` 或 `dpc`，而冲刷后的水则通过 `i_mret_done` 到达，从而清除 ROB 以及 xRET。
 
-WFI always traps in U. In S with `mstatus.TW` set it traps immediately,
-even with an interrupt pending. TW leaves M execution unchanged.
-Any pending interrupt can wake a legal WFI, even if disabled or delegated.
-If retirement is blocked, the serializer remembers the wake across holds
-and younger branch recovery. Retirement consumes the wake and a full
-flush discards it. For an interrupt or halt that takes over a waiting
-WFI, cpu_ooo saves PC+4 and counts one retirement. By design, a WFI
-behind a retiring store still seeds the resume PC with PC+4 while the
-store drains and counts as retired on entry. A second WFI exposed by
-the retirement of a waking WFI cannot advance that PC or count during
-the same interrupt hold.
+在 U 模式下，WFI 总会触发陷阱。在 S 模式下，若 `mstatus.TW` 置位，即使有待处理中断，WFI 也会立即触发陷阱。TW 不影响 M 模式下的执行。任何待处理中断都能唤醒合法的 WFI，即使该中断已被禁用或委托。若退休受阻，串行器会在停顿和后续分支恢复期间保留唤醒状态。指令退休时消耗该状态，完全冲刷则将其丢弃。若等待中的 WFI 被中断或调试暂停接管，cpu_ooo 会保存 PC+4，并计入一次退休。按照设计，若 WFI 紧跟在正在退休的存储指令之后，则在排空存储操作期间仍会将恢复地址初始化为 PC+4，并在进入处理流程时将 WFI 计为已退休。如果被唤醒的 WFI 退休后，下一条指令仍是 WFI，则在同一次中断保持期间，第二条 WFI 不能再推进恢复地址或增加退休计数。
 
-An exception at the head raises `o_trap_pending` with `o_trap_pc`,
-`o_trap_cause`, and `o_trap_value`, and waits in TRAP_WAIT until the trap's
-full flush removes it. `o_trap_value` is the entry's value field, where the
-producer parks the faulting virtual address for instruction access and page
-faults (the INT ALU shim) and for misaligned, access, and page faults on
-data (the load and store paths). cpu_ooo writes it to `mtval` or `stval` for
-those causes, except for a data access fault from a failed bus response: that
-entry's value is zero, and cpu_ooo takes the virtual address from the
-wrapper's table of issue addresses instead. `o_trap_insn` is the head entry's instruction bits, which
-dispatch stores in the head-only allocation memory (a compressed
-instruction's 16 bits zero-extended). cpu_ooo writes them to `mtval` or
-`stval` for an illegal-instruction exception, whichever stage raised it.
+在头部发生的异常会触发 `o_trap_pending`，并伴随 `o_trap_pc`、`o_trap_cause` 和 `o_trap_value` 的异常信号，然后会在 TRAP_WAIT 中等待，直到陷入的异常被完全冲刷掉。 `o_trap_value` 是入口的值字段，生产者在此存储用于指令访问和缺页异常的虚拟地址（INT ALU 层），以及用于数据未对齐、访问和缺页异常的地址（加载和存储路径）。出于上述原因，cpu_ooo 将其写入 `mtval` 或 `stval`，但如果是由于总线响应失败导致的数据访问故障，则该条目的值为零，cpu_ooo 会取用封装器的发射地址表中对应的虚拟地址。 `o_trap_insn` 是头部条目的指令位，这些指令分派到仅包含头部信息的存储区（即压缩后的指令的 16 位零扩展形式）。cpu_ooo 将这些指令写入 `mtval` 或 `stval`，用于处理非法指令异常，具体写入哪个存储区取决于引发异常的阶段。
 
-For the misaligned-access engine, the ROB also presents the head's memory
-fields: funct3 and the store's `rs2` (from the `csr_op` and `csr_addr` fields,
-which dispatch writes for every instruction), the destination register, file
-and valid bit, the integer and FP store flags, an LR/SC/AMO flag, and the
-fall-through PC.
+对于未对齐访问引擎，ROB 还提供了头部的内存字段：funct3 以及存储器的 `rs2`（来自 `csr_op` 和 `csr_addr` 字段，这些字段用于分派每条指令的写入操作）、目标寄存器、文件与有效位、整数和浮点存储标志、LR/SC/AMO 标志，以及跳转到前一个地址的 PC。
 
-### Memory-order replay
+### 内存顺序重放
 
-When a DMA write invalidates a line, the wrapper's
-[coherence port](../tomasulo_wrapper/coherence/lq_coherence_port.sv) flags
-every in-flight load that has already read it (`i_replay_set_mask`). A
-flagged entry becomes exceptional with cause `ExcMemReplay`, and at the head
-the trap unit restarts the load at its own PC, with no CSR or privilege
-change. Otherwise a younger load that read the line before the DMA write
-could retire after an older load that read it afterward. The flag is set
-only on a valid entry with no stored exception, and clears on allocation,
-retirement, flush, or an exceptional completion.
+当 DMA 写入使某行数据无效时，加载器中的 [一致性端口](../tomasulo_wrapper/coherence/lq_coherence_port.sv) 会标记所有正在进行的加载操作，这些加载操作已经读取过该数据（`i_replay_set_mask`）。被标记的条目会被标记为异常，异常原因标记为 `ExcMemReplay`。此时，陷入单元会重新启动加载操作，加载器的程序计数器保持不变，也不会发生特权或 CSR 的变更。否则，较早的加载程序在 DMA 写入之前读取该行，可以在较晚的加载程序读取该行之后退休。该标志仅在有有效条目且没有存储的异常情况下设置，并在分配、退休、冲刷或异常完成时被清除。
 
-### Atomics
+### 原子论
 
-AMO, LR, and SC have no serializer state. The LQ issues an LR or AMO only
-at the head after committed stores and older vector memory operations have
-drained. `sc_pending_unit` also selects at the head, with an empty
-committed-store drain and a quiet VMT. These checks include older vector
-loads, irrespective of address. A selected cached SC completes when its
-reply and the MEM result slot are ready.
+AMO、LR 和 SC 没有序列化器状态。LQ 在存储已提交和较早的向量内存操作完成后，才会发射 LR 或 AMO。`sc_pending_unit` 也位于头部，其已提交的存储状态为空，向量内存状态也处于安静状态。这些检查包括较早的向量加载，而不考虑地址。当所选的缓存 SC 的回复和 MEM 结果槽位准备好时，加载操作就会完成。
 
-## Performance counters
+## 性能计数器
 
-The ROB drives the head-wait, commit-blocked, and two-wide commit events in
-the [counter reference](../../cpu_ooo/perf/README.md): `head_wait_total` and
-per-class `head_wait_*` events, `commit_blocked_*` for cycles the serializer
-holds a ready head, and the two-wide funnel (`head_and_next_done`,
-`head_plus_one_done`, `commit_2_opportunity`, `commit_2_fire_actual`, and the
-`commit_2_blocked_*` causes). A head that completes and retires in the same
-cycle does not count as waiting.
+在 [参考计数器](../../cpu_ooo/perf/README.md) 中，ROB 负责处理头部等待、提交阻塞以及双发射提交事件，这些事件包括 `head_wait_total` 和每类 `head_wait_*` 事件，`commit_blocked_*` 用于记录序列化器持有的就绪头部，而双发射漏斗机制则涉及 `head_and_next_done`、`head_plus_one_done`、`commit_2_opportunity`、`commit_2_fire_actual` 以及 `commit_2_blocked_*` 所引发的事件。在同一周期内完成退休的，不被视为在等待状态。
 
-## Verification
+<a id="verification"></a>
 
-The mixed-traffic bench requires 50 accepted instructions. It checks PCs,
-tags, destinations, results, FP flags and branch outcomes across both slots.
+## 验证
 
-The `reorder_buffer` cocotb bench covers allocation, completion, branch
-resolution, two-wide commit, serialization (including translation CSRs),
-allocation-time faults, flushes, and tag reuse. At the tag wrap it checks
-a load page fault on either lane beside a successful head, the trap
-payload until it is taken or reset, wrong-path cancellation after a
-redirect and both registered commit packets. Random traffic checks both
-retirement slots against the model in order, including PCs and results,
-and compares the live entries and pointers after a partial flush.
-The `reorder_buffer` formal
-target checks pointer and occupancy invariants, allocation into free entries,
-retirement, serializer invariants, and FENCE-class event timing. The
-`rob_occupancy` target proves by induction that the buffer never holds more
-than its 32 entries. For any live entry, at most 31 allocations are accepted
-behind it before it retires or a flush.
-Smaller `rob_*` targets check restructured control and storage against
-reference equations.
+混合流量测试平台需要 50 条被接受的指令。它会对测试平台、标签、目的地、结果、浮点运算标志以及分支结果进行验证，这些验证会同时针对两个测试平台进行。
 
-See the [test runner](../../../../../../tests/README.md) for commands and the
-[formal guide](../../../../../../formal/README.md) for proof scope and assumptions.
+`reorder_buffer` 个 cocotb 测试平台涵盖了分配、完成、分支处理、双发射提交、序列化（包括转换 CSRs）、分配时出错、刷新以及标签重用等功能。在标签包裹处，它会检查加载页面在成功的头部旁边出现的陷入情况，以及陷入后的有效载荷，直到有效载荷被获取或复位为止。在重定向之后，还会检查错误路径的取消操作，以及所有已经寄存的提交数据包。随机冲刷会按顺序对比两个指令退休槽位与模型中的内容，包括处理器和结果，并在部分冲刷后比较实际条目和指针。 `reorder_buffer` 形式验证目标检查指针和占用不变量、分配到空闲条目、指令退休、序列器不变量以及 FENCE 类事件计时。`rob_occupancy` 目标通过归纳证明，缓冲区永远不会持有超过其 32 个条目。对于任何实时输入，最多允许在其退休或发生冲刷之前进行 31 次分配。较小的 `rob_*` 目标会对照参考方程检查重新结构化的控制和存储。
+
+有关命令的详细信息，请参阅 [测试运行器](../../../../../../tests/README.md)，有关证明范围与假设的信息，请参阅 [形式验证指南](../../../../../../formal/README.md)。

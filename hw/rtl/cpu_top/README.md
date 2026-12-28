@@ -1,483 +1,236 @@
-# CPU integration boundary
+# CPU 集成边界
 
-`cpu_top` contains the RV64 CPU pipeline, MMUs and page-table walker, L0/L1D/L1I/L2 caches, fetch buffers, coherence sequencing, machine and supervisor IMSIC files, and outgoing AXI master. It has one clock and no board memory, external interrupt controller, debug transport, DMA engine, NIC, or power controller. Compile `cpu_top.f` with `ROOT` set to the repository root. `platform_top` connects it to the FROST `soc_top`.
+`cpu_top` 包含 RV64 计算机体系结构、MMU 以及页表遍历器、L0/L1D/L1I/L2 缓存、取指缓冲区、一致性排序机制、机器和监管者 IMSIC 文件，以及外发的 AXI 主控制器。它只有一个时钟，没有板载内存、外部中断控制器、调试传输接口、直接内存访问引擎、网络接口或电源控制器。将 `cpu_top.f` 编译，并将 `ROOT` 设置为仓库根目录。`platform_top` 将其连接到 FROST 的 `soc_top`。
 
-## Internal structure
+## 内部结构
 
-`cpu_top` composes one `frost_hart` with one `frost_cluster_memory`.
-The hart and shared memory communicate through coherent channels and the
-uncached data and instruction ports.
+`cpu_top` 由一个 `frost_hart` 和一个 `frost_cluster_memory` 组成。hart 和共享内存通过一致的通道进行通信，未缓存的数据和指令也通过相应的通道进行传输。
 
-| Module | Contents |
+| 模块 | 内容 |
 | --- | --- |
-| `frost_hart` | `cpu_ooo` with its MMUs, walker, L0 and IMSIC files; the instruction fetch providers; `coherent_hart_cache` with the S/M L1D, L1I, walker bridges, Zicbom requester and FENCE.I sequencing; the line client; and `cpu_uncached_adapter` |
-| `frost_cluster_memory` | The DMA ingress queue; `coherence_home` with independent completions, the L2 array and victim ownership; and `cpu_memory_fabric` with its AXI master |
+| `frost_hart` | `cpu_ooo` 包含其 MMUs、取指器、L0 和 IMSIC 文件，取指提供程序，`coherent_hart_cache` 包含 S/M L1D、L1I、取指器桥接、Zicbom 请求器以及 FENCE.I 排序机制，缓存行客户端，以及 `cpu_uncached_adapter` |
+| `frost_cluster_memory` | 待替换行队列，`coherence_home` 具有独立的完成功能，以及 L2 数组和待替换行队列的所有权，而 `cpu_memory_fabric` 则拥有其 AXI 主设备 |
 
-The line client is a `coherence_dma_ingress` under the hart's own source and
-port class 3, with `LINE_CLIENT_IDS` request identities (two without `VECTOR`;
-eight with `VECTOR`: two for the misaligned-access engine and six for the
-vector memory unit). It makes sector reads and masked sector writes that the
-home serves as it serves DMA: it probes the hart's own L1D, merges dirty data
-and applies the byte mask. It has its own D, G, C and U channels. In
-`frost_cluster_memory` its D and C take the last port of the home's arbiters,
-so while it is idle the other ports' rotation is unchanged. G and U for
-hart source 0, class 3, IDs below `HartLineIds` return to the line client.
-Class 3 ID `CmoId` returns to the Zicbom requester on the hart's coherent
-link. With `MISALIGNED_HW`
-or `VECTOR` set, the misaligned-access engine and the vector memory unit issue
-their sector reads and writes on it (never concurrently). A registered owner
-selects the requester after older vector memory drains and before the
-misaligned engine finishes translation. Registered request controls track the
-engine's issue transitions without delaying a sector request. If both options
-are disabled, nothing in the hart uses it.
+线客户端是 hart 自身源和端口类 3 下的 `coherence_dma_ingress`，具有 `LINE_CLIENT_IDS` 请求标识（两个没有 `VECTOR`，八个有 `VECTOR`：两个用于未对齐访问引擎，六个用于向量内存单元）。在归属节点执行 DMA 传输时，会进行探测和掩蔽扇区写入操作：它会探测 hart 自身的 L1D，合并脏数据，并应用字节掩码。它拥有自己的 D、G、C 和 U 通道。在 `frost_cluster_memory` 中，其 D 和 C 占用归属节点的最后一个端口，因此当该端口处于空闲状态时，其他端口的轮转过程不会发生变化。对于 hart 的源节点 0，类 3 的 ID 低于 `HartLineIds` 的节点会返回到线路客户端。类 3 的 ID `CmoId` 会返回到 hart 的同步链路上的 Zicbom 请求者。当 `MISALIGNED_HW` 或 `VECTOR` 被设置为较早时，发射向量内存单元会对其执行读取和写入操作（但不会同时执行）。在较早的向量内存被释放之后，但在发射向量内存单元完成操作之前，已经寄存的拥有者会选择请求者。经寄存的请求控制机制能够追踪引擎的发射转换，而不会延迟扇区请求的完成。如果这两种选项都被禁用，那么 hart 中的任何内容都不会被使用。
 
-The D/P/R/W/WA/G/C/U channels carry requests, probes, dirty data, grants
-and completion ownership. Dirty data merges through L2. `cpu_top` latches
-fatal indications and addresses from the hart, shared cache and uncached
-adapter. It supplies cache performance events to the hart's counters.
-`ENABLE_CACHED_TIER=0` omits the L1 and L2 caches and ties off their channels.
+D/P/R/W/WA/G/C/U 通道负责传输请求、探测、脏数据、授权以及完成所有权信息。脏数据通过 L2 层进行合并。`cpu_top`  latch 负责从 hart、共享缓存和未缓存的适配器中获取致命指示和地址信息。它向 hart 的计数器提供缓存性能事件信息。 `ENABLE_CACHED_TIER=0` 省略了 L1 和 L2 缓存，并连接了它们的通道。
 
-### Hart and cluster-memory links
+<a id="hart-and-cluster-memory-links"></a>
 
-`MEMORY_LINK_STAGES` (default 0) puts that many register stages on every
-channel between `frost_hart` and `frost_cluster_memory`. At 0 every link is a
-wire and the tile is unchanged. Boards pass the parameter through
-`platform_top` and `frost`. The simulation default is zero. For a system
-test with top `frost`, run
-`MEMORY_LINK_STAGES=1 ./scripts/frost.py cocotb ddr_bench` to add one stage.
-Component tests use link-stage parameters from their test configuration.
-Each channel uses one kind of `coherence_link`
-([cache library](../lib/cache/README.md#hart-and-home-links)):
+### hart 与集群内存链接
 
-| Channel | Direction | Link kind |
+`MEMORY_LINK_STAGES`（默认值为 0）表示在 `frost_hart` 和 `frost_cluster_memory` 之间的每个通道上添加相同数量的寄存器阶段。当值为 0 时，每个链接都相当于一条线路，且 tile 保持不变。各板卡通过 `platform_top` 和 `frost` 传递该参数。仿真的默认值为零。对于使用最高级 `frost` 的系统测试，运行 `MEMORY_LINK_STAGES=1 ./scripts/frost.py cocotb ddr_bench` 以添加一个阶段。组件测试使用其测试配置中的链接阶段参数。每个通道使用一种 `coherence_link`（[缓存库](../lib/cache/README.md#hart-and-home-links)）：
+
+| 通道 | 方向 | 链接类型 |
 | --- | --- | --- |
-| D, C | hart to home | credit: the requester's handshake happens when the link takes the message |
-| R | hart to home | always taken: a reply always finds its prober waiting |
-| W | hart to home | mirrored: the put endpoint's handshake follows the home's acceptance |
-| P | home to hart | credit with one entry: the L1D serves one probe at a time |
-| G, U, WA | home to hart | always taken: the requester or put slot waits for each one |
-| line client D, C; G, U | hart to home; home to hart | credit; always taken, as for the L1D's channels |
-| fatal stop, L2 events | both | always taken |
-| coherent DMA request, response | SoC to cluster memory and back | Requests use credits. With stages, acceptance requires enabled coherence and cached tier and a cached, 32-byte-aligned address. Reset clears the link's credits. After a fatal stop the link can still take requests on any remaining credits. They wait until CPU reset discards them. Responses are always taken. |
-| memory request, response | home to `cpu_memory_fabric` and back | credit, always taken |
+| D, C | 从 hart 返回到归属节点 | 致谢：当链接接收到消息时，请求者会进行握手操作。 |
+| R | 从 hart 返回到归属节点 | 总是被采纳：回复总是能找到其提出者。 |
+| W | 从 hart 返回到归属节点 | 镜像：put 端点的握手过程遵循归属节点的接受流程 |
+| P | 归属节点到 hart | 一次仅为一个探测提供信用：L1D 一次仅为一个探测服务 |
+| G, U, WA | 归属节点到 hart | 总是被占用：请求者或放置槽会等待每一个情况 |
+| 线端客户 D、C，G、U | hart 到归属节点，归属节点到 hart | 信用，始终被考虑，尤其是对于 L1D 的通道 |
+| 致命停止，二级事件 | 两者 | 一直被采用 |
+| 连贯的 DMA 请求、响应 | 将 SoC 的内存连接到集群内存，然后再返回 | 请求需要使用信用。在阶段模式下，接受请求需要启用一致性以及缓存层，并且地址需要是 32 字节对齐的缓存地址。复位会清除链接的信用。在发生致命停止后，链接仍然可以继续处理剩余的信用。它们会等待，直到 CPU 将信用清除掉。总是会进行回应。 |
+| 内存请求，内存响应 | 往返于 `cpu_memory_fabric` 的归属节点 | 始终持有信用 |
 
-The hart's uncached data and instruction ports are not staged: they reach
-`cpu_memory_fabric` directly, so Normal (BRAM) and Device accesses keep their
-latency. With stages, the L1D also stops presenting a put on W once a probe has
-absorbed it (`WITHDRAW_ABSORBED_W`), so no delayed copy of a cancelled put can
-reach the home.
+hart 的未缓存数据和指令端口并不经过阶段处理：它们直接到达 `cpu_memory_fabric`，因此普通访问和设备访问的延迟保持不变。如果经过阶段处理，L1D 在探测器吸收数据后也会停止将数据写入 W（`WITHDRAW_ABSORBED_W`），因此被取消的写入操作不会产生延迟的副本，也无法到达归属节点。
 
-The hart and the home share one CPU clock. The staged channels are synchronous
-credit and pulse protocols: a message or a returned credit is a one-cycle pulse
-that the other side samples on the next clock edge. A link is not an
-asynchronous FIFO and cannot join two clock domains.
+hart 和归属节点共享同一个时钟。分阶段通道采用同步信用和脉冲协议：一条消息或返回的信用是一个周期性的脉冲，另一方会在下一个时钟边沿对其进行采样。链接不是异步的 FIFO，因此不能连接两个不同的时钟域。
 
-A link that crosses an SLR boundary in a multi-die FPGA needs
-`MEMORY_LINK_STAGES` of at least 2, with the first stage register on the sending
-side and the next one on the receiving side. Each crossing then leaves a
-register and enters a register. On valid and return bits, one LUT beside the
-receiving register can add the reset or, on P, hold a waiting probe. At one
-stage the register drives the receiver's logic directly, and that logic shares
-the crossing's clock period. The [VCU118 build](../../../boards/vcu118/README.md#cluster-memory-in-slr1)
-sets the stage count and can place the two sides in different SLRs.
+在多芯片 FPGA 中，当链接跨越 SLR 边界时，至少需要 `MEMORY_LINK_STAGES` 为 2。发送端的第一个寄存器与接收端的下一个寄存器之间会有一个交叉点。每次交叉点都会留下一个寄存器，并进入另一个寄存器。在有效的探测位上，接收寄存器旁边的一个 LUT 可以执行复位操作，或者在 P 模式下，保持一个待处理的探测。在某个阶段，时钟驱动接收器的逻辑，而该逻辑与时钟周期同步。 [VCU118 版本](../../../boards/vcu118/README.md#cluster-memory-in-slr1) 用于设置舞台计数，并可以将两侧放置在不同的 SLR 中。
 
-Each stage adds one cycle to every message on a staged channel: an L2 hit
-completes 2 cycles later (D and G), an L2 miss 4 (D, G and the memory request
-and response), an instruction refill or page-table read 4 (it also probes the
-L1D), a home AMO 4 and a home SC 6. A coherent DMA access completes 4
-cycles later (its request, its probe of the L1D and its response), and 2 more
-when it misses the L2. A put reaches
-the home 1 cycle later and holds its slot 2 cycles longer, and the W channel
-accepts one put per 2N+1 cycles for N stages. Fatal stops and L2 events arrive
-one cycle later per stage. CPU reset clears the event link's valid bits.
-The hart sees zero L2 events and write statistics until the first valid
-sample arrives after reset, even if the link is deeper than the reset duration.
+每个阶段都会使归属节点上每条消息的传输周期增加一个周期：L2 命中会在 2 个周期后完成（D 和 G 阶段），L2 未命中则会在 4 个周期后发生（D、G 阶段以及内存请求和响应阶段），指令回填或页表读取也会在 4 个周期后发生（这也会对 L1D 进行探测），归属节点的 AMO 会在 4 个周期后发生，而 SC 则会在 6 个周期后发生。探测完成后， coherent DMA 访问会完成 4 个周期（包括其请求、对 L1D 的探测以及响应），当未能命中 L2 时，还需要再完成 2 个周期。put 在 1 个周期后到达归属节点，并继续持有其插槽 2 个周期，而 W 通道每 2N+1 个周期接受一次 put，N 为阶段数。每个阶段中，致命停止和 L2 事件会延迟一个周期才发生。CPU 复位会清除事件链接中的有效位。在复位后，hart 会看到没有 L2 事件和写入统计信息，直到第一个有效样本出现为止，即使链接的持续时间超过了复位时间。
 
-## Clock, reset and boot
+## 时钟、复位和启动
 
-The CPU tile runs on the rising edge of `i_clk`. Its integrating wrapper
-synchronizes external controls and interrupt levels and supplies coherent
-snapshots of multibit inputs.
+CPU 芯片在 `i_clk` 的上升沿运行。其集成封装器可以同步外部控制和中断级别，并提供多比特输入的连贯快照。
 
-- `i_rst` is the active-high CPU reset. In a standalone tile, hold it high
-  for at least two clock edges. With `RESET_NEXT=0` and `RESET_LEAVES=1`
-  (the defaults), the local resets in the tile, hart and cluster memory
-  assert and release two rising edges after changes on `i_rst`. With
-  `RESET_LEAVES=0`, the reset copies feed those loads directly and the
-  delay is one edge.
-- With `RESET_NEXT=1`, connect `i_rst_next` to the value that `i_rst`
-  will take at the next rising edge. The reset leaves or copies load
-  `i_rst_next` directly so the local resets track `i_rst` in either
-  `RESET_LEAVES` setting. `platform_top` connects these inputs to
-  `soc_top.o_cpu_rst_next` and `soc_top.o_cpu_rst`, respectively, to align
-  the CPU and DMA bridge resets. `i_rst_next` defaults to zero and may be
-  omitted with `RESET_NEXT=0`.
-- `RESET_ASYNC=1` applies with `RESET_NEXT=1`. On an independent CPU clock,
-  supply `i_rst_next` and `i_rst` from adjacent stages of the reset
-  synchronizer. Both assert asynchronously, so the local reset copies or
-  leaves assert even with the CPU clock stopped. `i_rst_next` releases
-  one CPU edge before `i_rst`, and the local resets release with `i_rst`.
-  `platform_top` sets `RESET_ASYNC=0` and drives `i_rst` / `i_rst_next`
-  from registered `core_clk` reset logic in `soc_top`.
-- Keep the halfword-aligned `i_boot_addr` stable through the local reset.
-  The shared fetch PC and interrupt resume PC sample it on reset edges.
-  The predictor lookup registers capture the corresponding address bits.
-  Both fetch providers use the shared PC. A halt at reset release saves
-  the boot address in DPC. After release, cache initialization and normal
-  fetch handshakes determine when execution starts. `o_rst_done` clears on
-  reset and rises after 255 rising edges without CPU reset. It indicates
-  reset duration. It does not gate execution or indicate fabric idle.
-- On a common clock, supply a synchronous transport reset. The outer `frost` wrapper isolates the hardware DDR pins during reset detection.
-- `i_axi_rst` resets **both sides** of the AXI connection. Assert it during initial system reset and whenever the fabric discards outstanding transactions. The CPU must discard its owners before the transport accepts new work. On the first common-clock fabric reset edge, the transport blocks outgoing VALID and incoming READY. The SoC sets the CPU and DMA bridge reset registers on that edge. Both discard their owners on the next edge, and the CPU remains in reset for one edge after the bridge reset clears. Transport reset releases synchronously to `i_clk`.
-- A CPU-only reset does not withdraw an already presented AXI request. The master completes outstanding AW/W/AR handshakes and drains R/B responses from the old CPU epoch before issuing new hart traffic. A stale DDR alias read or write can require the home to issue memory traffic during this drain, as described below. A previously accepted device access can still have its side effect.
-- CPU reset invalidates caches and discards dirty lines in the writeback region. The Normal read-cache policy creates no dirty lines. Drain stores and write back cached data that must survive reset before asserting it; reset itself performs no cache writeback.
-- CPU reset does not clear the integer or floating-point register files. Apart from hardwired `x0`, software must initialize register values before using them; integration must not assume zeroed GPRs after reset.
-- `o_axi_idle` covers the master's queued requests, fabric transactions, buffered responses, and reset drain. It does not prove that all dirty cache lines have reached memory, and it is not a clock-gating permission by itself.
+- `i_rst` 是活跃的 CPU 复位信号。在独立的 tile 中，保持该信号为高电平至少两个时钟周期。当 `RESET_NEXT=0` 和 `RESET_LEAVES=1`（默认值）被激活时，tile、hart 和集群内存中的本地复位信号会在 `i_rst` 发生更改后产生两个上升沿信号。使用 `RESET_LEAVES=0` 时，复位副本会直接加载这些数据，延迟时间为一个时钟周期。
+- 使用 `RESET_NEXT=1`，将 `i_rst_next` 连接到 `i_rst` 在下一个上升沿将取的值。复位会直接设置或复制加载值 `i_rst_next`，因此局部复位会跟踪 `i_rst`，无论 `RESET_LEAVES` 处于何种状态。`platform_top` 将这些输入分别连接到 `soc_top.o_cpu_rst_next` 和 `soc_top.o_cpu_rst`，以对齐 CPU 和 DMA 桥接的复位。 `i_rst_next` 默认为零，当使用 `RESET_NEXT=0` 时也可以省略。
+- `RESET_ASYNC=1` 与 `RESET_NEXT=1` 一起使用。在独立的时钟下，从复位同步器的相邻阶段提供 `i_rst_next` 和 `i_rst`。两者都是异步触发的，因此即使时钟停止，本地复位仍然会生效。 `i_rst_next` 在 `i_rst` 之前释放一个 CPU 边缘，而本地复位则在 `i_rst` 时释放。`platform_top` 设置 `RESET_ASYNC=0`，并从 `soc_top` 中的寄存 `core_clk` 复位逻辑中驱动 `i_rst`/`i_rst_next`。
+- 在局部复位期间保持半字对齐的 `i_boot_addr` 稳定。共享的取指 PC 和中断处理程序在复位时刻重新取指该地址。预测器查找寄存器会捕获相应的地址位。两个取指提供程序都使用共享的 PC。在复位释放时，会将启动地址保存在 DPC 中。在释放后，缓存初始化和正常取指握手决定了执行的开始时间。`o_rst_done` 在复位时会被清除，并且在没有 CPU 复位的情况下，在出现 255 的上升沿后才会上升。它表示复位持续时间。它不会影响执行的开始，也不会表示结构处于空闲状态。
+- 在普通时钟上，提供一个同步传输复位。外部的 `frost` 封装在复位检测期间隔离了硬件 DDR 引脚。
+- `i_axi_rst` 对 AXI 连接的 **双方** 进行复位。在系统初始复位时以及当结构丢弃未处理的事务时，都需要执行此操作。CPU 必须在传输接受新的工作之前，先丢弃其拥有的事务。在第一次使用相同时钟进行的复位操作中，传输模块会输出“VALID”信号，同时输出“READY”信号。SoC 会在该时刻设置 CPU 和 DMA 桥接器的复位寄存器。在下一个时刻，这两个信号都会被丢弃，而 CPU 会在桥接器复位后继续处于复位状态，持续一个时刻。复位操作同步释放到 `i_clk`。
+- 仅复位 CPU 并不能撤销已经提交的 AXI 请求。主设备会完成未处理的 AW/W/AR 握手，并从旧的代次中清除 R/B 响应，然后再发出新的 hart 流量。发射或写入过期的 DDR 别名时，归属节点可能需要在此期间进行内存传输，如下所述。之前已接受的设备访问仍然可能产生副作用。
+- CPU 复位会使缓存失效，并丢弃写回区域中的脏缓存行。普通读取-缓存策略不会产生脏缓存行。在复位之前，需要保留存储的缓存数据，并进行写回操作，而复位本身并不执行缓存写回操作。
+- CPU 复位不会清除整数或浮点寄存器堆。除了硬连线的 `x0` 之外，软件必须在使用这些寄存器之前对其进行初始化，集成系统不得假设复位后寄存器的值为零。
+- `o_axi_idle` 包含了主设备的排队请求、 fabric 事务、缓冲的响应以及复位操作。它并不能证明所有脏缓存行都已经到达内存，也不是一个独立的时钟门控许可。
 
-FROST's SoC combines external reset, DDR transport reset, the Debug Module's `ndmreset`, and SYSRESET for CPU reset. The Debug Module survives both CPU-only reset requests. Its board and JTAG clock crossings belong to `soc_top` and `frost`.
-With `ASYNC_CPU_CLOCK=1`, FROST runs the Debug Module and the core side of
-its transport on the CPU clock. Debug data CSR reads and writes therefore
-share the same clock. The SoC boundary carries memory and DMA AXI channels
-through asynchronous FIFOs, interrupt levels through two-flop synchronizers,
-and the writable timer through a snapshot handshake. The standalone CPU's
-ports and reset-drain contract are independent of that option.
+FROST 的 SoC 结合了外部复位、DDR 传输复位、调试模块的 `ndmreset`，以及 SYSRESET 用于 CPU 复位。调试模块能够承受仅针对 CPU 的复位请求。其板载和 JTAG 时钟交叉点属于 `soc_top` 和 `frost`。通过 `ASYNC_CPU_CLOCK=1`，FROST 在 CPU 时钟上运行调试模块及其传输的内核部分。因此，调试数据 CSR 的读写操作共享同一时钟。该 SoC 边界通过异步 FIFO 传输内存和 DMA AXI 通道，通过双触发器同步器传输中断级别，并通过快照握手传输可写的定时器。独立 CPU 的端口和复位引脚连接与该选项无关。
 
-## Outgoing AXI4 master
+## 外出型 AXI4 主设备
 
-The flat `o_axi_*` / `i_axi_*` ports are one AXI4 master. Addresses are full physical byte addresses; `cpu_top` never subtracts a platform base. Address width is `riscv_pkg::PhysAddrBits`. Data width is `8 * L2_LINE_BYTES` (default 512 bits; 256 bits with 32-byte L2 lines). `AXI_ID_BITS` defaults to 6; supported widths are 6 through 8 bits. AW and W handshake independently.
+扁平的 `o_axi_*` / `i_axi_*` 端口是一个 AXI4 主设备。地址是完整的物理字节地址，`cpu_top` 从不减去平台基数。地址宽度为 `riscv_pkg::PhysAddrBits`。数据宽度为 `8 * L2_LINE_BYTES`（默认值为 512 位，在 32 字节的 L2 缓存行配置下为 256 位）。`AXI_ID_BITS` 的默认值为 6，支持的数据宽度为 6 到 8 位。 AW 和 W 的握手是独立的。
 
-Every transaction has AxLEN=0, AxBURST=INCR, AxLOCK=0, and WLAST/RLAST=1. A wrapper must preserve AxADDR, AxSIZE, AxCACHE, AxPROT, WSTRB, IDs and RRESP/BRESP. Device data accesses and all non-writeback stores use their original byte address and size (1, 2, 4 or 8 bytes). Data and strobes occupy the addressed lanes of the wide bus. With the standalone default `CACHE_NORMAL_MEMORY=0`, uncached Normal data also retains its original size, and instruction fetch uses aligned 8-byte reads without next-block prefetch. The optional Normal read-cache policy is described below. Device memory is never fetched, prefetched, or line-filled.
+每笔交易都满足以下条件：AxLEN=0，AxBURST=INCR，AxLOCK=0，且 WLAST/RLAST=1。存储设备必须保留 AxADDR、AxSIZE、AxCACHE、AxPROT、WSTRB、IDs 以及 RRESP/BRESP。设备数据的访问以及所有非写回存储操作都使用其原始的字节地址和大小（1、2、4 或 8 字节）。数据和指令占用宽总线的指定通道。在默认情况下，独立使用的 `CACHE_NORMAL_MEMORY=0` 通道，未缓存的普通数据仍保持原始大小，取指操作采用对齐的 8 字节读取方式，无需预取下一个块的数据。下面描述了可选的普通数据缓存策略。设备内存永远不会被取指、预取或行填充。
 
-| Traffic | AxCACHE | AxPROT[2] | Size |
+| 流量 | AxCACHE | AxPROT[2] | 大小 |
 | --- | --- | --- | --- |
-| Shared writeback cache fills/writebacks | `1111` | 0 | One L2 line |
-| Uncached Normal data | `0010` | 0 | Original access size |
-| Device data, and every scalar or vector data access through an Svpbmt NC or IO mapping of memory | `0000` | 0 | Original access size |
-| Uncached instruction memory | `0010` | 1 | 8 bytes |
-| Optional Normal read-cache data fill, except through an NC or IO mapping | AR `1110` | 0 | Aligned 8 bytes |
-| Optional Normal write-through store, except through an NC or IO mapping | AW `0110` | 0 | Original access size |
-| Optional Normal instruction-cache fill | AR `1110` | 1 | Aligned 32 bytes |
+| 共享写回缓存的填充/写回操作 | `1111` | 0 | 一条二级缓存行 |
+| 未缓存的普通数据 | `0010` | 0 | 原始访问大小 |
+| 设备数据，以及通过 Svpbmt NC 或 IO 映射访问内存时所有的标量或向量数据 | `0000` | 0 | 原始访问大小 |
+| 未缓存的指令内存 | `0010` | 1 | 8 字节 |
+| 可选的普通读取-缓存数据填充，除非通过 NC 或 IO 映射实现 | AR `1110` | 0 | 对齐 8 字节 |
+| 可选的普通直写存储方式，但可以通过 NC 或 IO 映射实现 | AW `0110` | 0 | 原始访问大小 |
+| 可选的正常缓存填充指令 | AR `1110` | 1 | 对齐 32 字节 |
 
-The cache is a unified physical memory domain below its private levels: a downstream cache fill can serve instruction, data, walker, or coherent-agent requests. Its AXI transactions use the configured `AXI_MEMORY_PROT` (default `011`, privileged and Non-secure). This is the tile's bus security domain, **not** a reflection of the current RISC-V privilege mode. The CPU's MMUs enforce RISC-V permissions before cache access. An external security firewall must trust that domain; translating AxPROT into the hart's current privilege would mislabel outstanding walks and writebacks. Uncached instruction requests set bit 2 on that domain value.
+缓存是一个统一的物理内存域，位于各个私有级别之下：下游的缓存可以处理指令、数据、寻址器或一致性代理的请求。其 AXI 事务使用配置的 `AXI_MEMORY_PROT` 端口（默认为 `011`，具有特权且非安全模式）。这是缓存的缓存安全域，**不** 是当前 RISC-V 权限模式的反映。CPU 的 MMUs 在访问缓存之前会执行 RISC-V 的权限检查。外部安全防火墙必须信任该域，将 AxPROT 转换为 hart 当前的权限会错误标注出错的写回操作。未缓存的指令请求会设置该域值的第 2 位。
 
-| AXI ID | Owner |
+| AXI ID | 所有者 |
 | --- | --- |
-| 0–31 | L2 fill/writeback ownership |
-| 32 | Normal/Device data adapter, including optional write-through traffic |
-| 34–35 | Two Normal instruction fetch slots |
+| 0–31 | L2 填充/写回所有权 |
+| 32 | 普通/设备数据适配器，包括可选的直写流量 |
+| 34–35 | 两个正常取指槽位 |
 
-ID 33 and IDs above 35 are unused. An ID stays owned until its CPU-side response is consumed. Different IDs may complete out of order; each response is matched to its owner. ID values do not select cacheability, device behavior, ordering or address routing.
+ID 33 以及大于 35 的 ID 都是未使用的。一个标识符会一直被拥有，直到其对应的 CPU 端响应被处理完毕为止。不同的标识符可能会以无序的方式组合在一起，每个响应都与其对应的所有者相匹配。ID 值并不决定缓存能力、设备行为、排序方式或地址路由方式。
 
-The master holds a presented AR until the slave accepts it. On FROST, an
-uncached DDR alias read (ID 32) can need a cache fill on that same channel.
-The [SoC slave](../soc_top/README.md) can queue both BRAM fetches (IDs 34
-and 35) behind the active alias and still accept the fill. The master
-never has to withdraw a stalled address to make progress.
+主设备会持有被提交的 AR，直到从设备接受它。在 FROST 协议中，一个未缓存的 DDR 别名读取（ID 32）可能需要在同一通道上进行缓存填充。[SoC 从设备](../soc_top/README.md) 可以先将 BRAM 的读取操作（ID 34 和 35）排队，然后再接受缓存填充。主程序永远不必停顿，才能取得进展。
 
-An alias read or write in transit at CPU reset can reach the SoC after
-reset and miss in the newly initialized cache. A narrow store needs the
-old line to preserve the other bytes. The fabric remembers whether the
-last ID 32 request accepted by the master used the alias. While that
-alias request is stale, the fabric reserves the register for the home
-and the cluster holds both cached hart demand ports. Once all old fills
-and writebacks have returned, the master can issue home requests on free
-IDs 0–31. Waiting for fetch IDs 34–35 here could block the fill because
-those reads can be queued behind the alias. The home receives the fill
-and merges the written bytes for a store. The master discards the stale
-ID 32 R or B response and waits for any remaining stale IDs before issuing
-new hart traffic.
+在 CPU 复位时，传输过程中进行的别名读写操作可能会在复位后到达 SoC，并在新初始化的缓存中发生未命中。窄存储需求需要保留旧的缓存行以保存其他字节。架构会记住主设备最后一次接受的 ID 32 请求是否使用了别名。虽然该别名请求已经过时，但 fabric 会为归属节点保留寄存器，而集群则持有缓存的 hart 需求端口。一旦所有旧的填充和写回操作完成，主节点就可以在空闲的 ID 0–31 上发出归属节点请求。在这里等待取指 ID 34–35 可能会阻塞填充过程，因为这些读取操作可能会被排在归属节点的取指操作之后。归属节点接收到填充结果后，会将写入的字节合并到存储中。主节点会丢弃那些已经过期的 ID 32 R 或 B 响应，并等待任何剩余的过期 ID，然后再发起新的 hart 操作。
 
-Instruction-fetch IDs belong only to reads. The fabric keeps a dedicated copy of the fetch slot ID, captured with the master's R ID and held through either reset. Data and error status use the master's registered R payload directly. For an accepted owned R response, the fabric captures the word-lane selection with the R payload; this metadata holds with the buffered response. Shared R/B arbitration produces a read-publication flag before fetch-ID decoding. The fetch payload is consumed only when that arbitration publishes its ID.
+取指 ID 仅适用于读取操作。网络结构会保留一个专用的取指槽 ID 副本，该副本通过主机的 R ID 进行捕获，并在复位时保持不变。数据及错误状态则直接使用主机已经寄存的 R 负载。对于被接受的拥有权 R 响应，结构会捕获与 R 负载相关的通道选择信息，这些元数据会与缓冲的响应一起保存。共享的 R/B 仲裁在取指-ID 解码之前会生成一个读取发布标志。取指负载只有在仲裁器发布其 ID 时才会被消耗。
 
-The R-data payload write condition uses incoming RVALID and either buffer
-vacancy or selected-read readiness. Captures during reset or for unowned
-responses cannot set read validity. A buffered read holds its data under
-backpressure.
+复位时，R 数据负载的写入条件依赖于传入的 RVALID 信号，以及缓冲区为空或已准备好进行读取的情况。在复位过程中或对于未被占用的响应，无法设置读取的有效性。在背压条件下，缓冲区的读取能够保持其数据不被破坏。
 
-An internal request register separates client arbitration from the master's ID and channel availability checks. It holds the complete address, attributes, ID, data and strobes under backpressure and permits simultaneous dequeue and replacement. CPU reset discards this request if it has not reached the master; already presented AXI traffic still drains. `o_axi_idle` includes this register.
+一个内部请求寄存器将客户端仲裁与主机的 ID 和通道可用性检查分离。它保存了完整的地址、属性、ID、数据以及背压下的脉冲信号，并允许同时出队和替换。如果 CPU 尚未到达主节点，它将丢弃此请求，已经呈现的 AXI 流量仍然会被消耗。`o_axi_idle` 包含此寄存器。
 
-On a successful response, the uncached adapter may enqueue its next waiting
-request into that register on the same edge. The master releases the previous
-ID's ownership before accepting the replacement. Read and write completions
-are registered, and held read responses stay stable. When both a queued write
-and a pending read wait together, queued writes win response-turnover
-decisions ahead of the read; this standalone component behavior is bounded in
-the core because `data_mem_request_router` (`write_port_busy` including
-`i_uncached_write_inflight`) and the vector uncached grant do not admit an
-uncached read while an uncached write is in flight. Uncached writes originate
-from ordinary buffered SQ drains over the finite committed store queue,
-head-serialized precise uncached stores that can launch before commit at the
-ROB head, router uncached AMO writes (`amo_uncached_write_launch`), and optional
-vector write strobes (`vec_unc_write_launch`), each with its own serialization.
+在收到成功响应后，未缓存的适配器可以将下一个等待的请求入队到同一寄存器上。主设备在接受替换请求之前会释放之前 ID 的所有权。读写操作的结果会被记录下来，而已读取的响应则保持稳定状态。当排队写入和待处理的读取同时等待时，排队写入会优先于读取获得响应切换决策，这种独立组件的行为在内核中是有限制的，因为 `data_mem_request_router`（`write_port_busy` 包括 `i_uncached_write_inflight`）和向量未缓存授权不允许在正在执行未缓存写入时进行未缓存读取。未缓存的写入操作来源于普通的缓冲 SQ 队列中的提交存储队列，这些队列中的写入操作是精确的、未缓存的，可以在提交之前在 ROB 队列的头部发起，还有路由器未缓存的 AMO 写入操作（`amo_uncached_write_launch`），以及可选的向量写入脉冲（`vec_unc_write_launch`），每个写入操作都有其自己的序列化方式。
 
-`AXI_USER_BITS` is a positive width, default 1. AWUSER, ARUSER and WUSER are zero. RUSER and BUSER are ignored. A wrapper may omit USER or carry its own metadata without changing CPU semantics. AxQOS and AxREGION are zero. AXI exclusive transactions and ATOP extensions are not used.
+`AXI_USER_BITS` 表示一个正的宽度，默认值为 1。AWUSER、ARUSER 和 WUSER 的值为零。RUSER 和 BUSER 被忽略。包装器可以省略 USER 或携带自己的元数据，而不会改变 CPU 的语义。AxQOS 和 AxREGION 的值为零。未使用 AXI 独占事务和 ATOP 扩展。
 
-Attribute encodings follow the [Arm AXI specification](https://developer.arm.com/-/media/Arm%20Developer%20Community/PDF/IHI0022H_amba_axi_protocol_spec.pdf).
+属性编码遵循 [Arm AXI 规范](https://developer.arm.com/-/media/Arm%20Developer%20Community/PDF/IHI0022H_amba_axi_protocol_spec.pdf) 格式。
 
-## Completion, faults and ordering
+## 完成度、错误与排序
 
-The [memory error response tests](../../../tests/README.md#cpu-memory-error-responses)
-check rejected store-conditionals, vector element faults and the physical
-sector address reported for a failed split store.
+[内存错误响应测试](../../../tests/README.md#cpu-memory-error-responses) 检查拒绝了存储条件向量元素故障以及故障存储体的物理扇区地址。
 
-External reads and writes complete only on their R or B response. Backpressure has no fixed deadline. A request is presented once and is never retried automatically; holding a response does not repeat a device side effect. Device reads and precise uncached stores execute at the ROB head behind the interrupt/debug shield. Scalar Svpbmt IO loads have the same protection over low BRAM and the DDR alias. NC memory loads carry Device attributes too, but can replay on return from an interrupt or debug halt: the attributes name the transfer class, not the replay policy. Successful uncached store-conditionals and AMOs wait for B before retiring, including when Normal read caching is enabled. Failed store-conditionals perform no write. With write-through enabled, plain scalar stores to eligible low BRAM can retire before B, including through Svpbmt NC and IO mappings. The store queue retains ownership until the response.
+外部读写操作仅在它们的 R 或 B 响应中完成。背压没有固定的截止时间。请求只提出一次，不会自动重试，保持响应不会重复设备端的副作用。设备读取和精确的未缓存存储操作在中断/调试屏蔽后面的 ROB 头部执行。Scalar Svpbmt IO 加载对低 BRAM 和 DDR 别名具有相同的保护。 NC 内存加载也会携带设备属性，但可以在中断或调试暂停后重新执行：这些属性指的是传输类别，而不是重新执行策略。成功的无缓存存储条件语句和 AMO 在退出之前会等待 B，即使在启用正常读取缓存的情况下也是如此。失败的存储条件操作不会进行写入。当启用直接写入时，普通的标量存储可以优先在 B 之前被写入到低内存带宽的存储设备中，包括通过 Svpbmt NC 和 IO 映射实现。存储队列会保留所有权，直到收到响应为止。
 
-Misaligned loads, stores and atomics trap in the CPU before issuing an AXI
-request, including before firmware installs `mtvec`. The standalone interface
-does not split misaligned accesses into multiple transactions. With
-`MISALIGNED_HW` set, plain misaligned loads and stores to cached DDR are
-performed by the CPU's misaligned-access engine through the coherent line
-client instead; other regions still trap.
+加载、存储和原子操作在发出 AXI 请求之前就陷入了 CPU 的陷入状态，包括在安装 `mtvec` 固件之前。独立接口不会将未对齐的访问操作拆分为多个事务处理。在 `MISALIGNED_HW` 被设置的情况下，对缓存中的 DDR 进行的普通未对齐加载和存储操作，将由 CPU 的未对齐访问引擎通过连贯的缓存行客户端来执行，其他区域仍然会陷入未对齐状态。
 
-RRESP/BRESP SLVERR and DECERR propagate as access faults for data reads,
-precise uncached stores/AMOs, instruction fetch and page-table walks.
-Read-fill errors never install cache data or executable instruction-cache
-entries. A fetch error belongs only to the current candidate window and its
-next line. Accepted branch steering releases abandoned error records even
-without a recovery redirect, so a later visit retries memory. A response
-still owed by the current window preserves its fault, including through a
-stall or a coincident redirect to that same address. Every one of these
-access faults reports the faulting virtual
-address in `xtval`, as Sstvala requires: the load, store or atomic's address
-(`rs1` plus the offset), the misaligned-access engine's first byte of the
-failed part, or the fetch address of the failed instruction parcel. See the
-[privileged architecture](https://docs.riscv.org/reference/isa/priv/machine.html).
+RRESP/BRESP SLVERR 和 DECERR 作为数据读取、精确的未缓存存储/可执行指令、取指以及页表遍历时的访问故障进行传播。读取填充错误不会安装缓存数据或可执行指令缓存条目。取指错误仅属于当前候选窗口及其下一行。接受分支导向可以释放被放弃的错误记录，即使没有恢复重定向，之后访问也会重新尝试内存。当前窗口所欠的响应仍然会保留其错误状态，包括通过停顿或同时重定向到同一地址的情况。这些访问错误中的每一个都会报告在 `xtval` 中的错误虚拟地址，因为 Sstvala 需要：加载、存储或原子的地址（`rs1` 加上偏移量）、未对齐访问引擎中失败部分的第一个字节，或者取指地址。请参阅 [特权架构](https://docs.riscv.org/reference/isa/priv/machine.html)。
 
-With `CACHE_NORMAL_MEMORY=0`, a registered retarget discards buffered
-instruction bytes and outstanding fills. An error returning on that edge
-keeps its tag if the PC is unchanged and the old and new translations
-still require the failed line. This includes word 1 of a straddling pair.
-An explicit flush such as FENCE.I takes precedence and discards the error.
+使用 `CACHE_NORMAL_MEMORY=0` 时，已经寄存的重新定位操作会丢弃缓冲的指令字节以及未完成的填充操作。如果在该边缘发生错误，且程序计数器保持不变，且旧的新地址转换和新地址转换仍然需要失败的行，那么错误会保留其标签。这包括跨行对中的第一个字。像 FENCE.I 这样的明确冲刷操作具有优先权，并会丢弃错误。
 
-For a vector element run at the reorder-buffer head, a failed cache fill
-reports a load or store access fault at the first byte of the lowest
-failing part of the element or segment field. A fault-only-first load
-past element zero retires with a shorter `vl`. The
-[vector memory rules](../cpu_and_mem/cpu/README.md) describe restart,
-split fields and sector groups.
+对于在重排序缓冲区头部运行的向量元素，缓存填充失败会报告在元素或段字段中最低级别失败部分的第一个字节处发生的加载或存储访问错误。仅发生错误的加载操作，且经过元素零之后，会以较短的 `vl` 表示退休。 [向量内存规则](../cpu_and_mem/cpu/README.md) 描述了重启、分割字段以及扇区组。
 
-Buffered cached stores may already have retired when a writeback or
-write-allocated refill fails. Failed sector responses on retired vector
-loads or stores and on first-page elements executed ahead of a second-page
-fault also take the fatal path. Such failures retain any dirty cache
-ownership, suppress further vector register writes, assert sticky
-`o_fatal_error`, record `o_fatal_addr`, and stop further CPU retirement and
-new side effects. They do not fabricate a precise exception for an
-instruction that has already retired. The wrapper must handle the fatal
-indication and eventually reset the CPU. There are no automatic retries.
+在写回或写回时回填失败的情况下，已退休的缓冲存储可能已经存在。在已退休的向量加载或存储上以及在第一页元素上执行时，如果失败，也会采取致命路径。这些故障会保留所有脏缓存的所有权，阻止进一步的向量寄存器写入操作，断言 `o_fatal_error` 的值，记录 `o_fatal_addr`，并停止后续的 CPU 指令退休过程以及产生的新副作用。它们不会为已经指令退休的指令制造一个精确的异常。封装层必须处理致命指示，并最终复位 CPU。不会自动重试。
 
-A failed store response to the misaligned-access engine also stops the
-hart. The engine records a fatal diagnostic with the physical base of the
-failed sector on `o_fatal_addr`, in either response order for a split store.
+对未对齐访问引擎的存储响应失败，也会导致 hart 停止工作。该引擎会记录一个致命的故障诊断信息，其中故障扇区的物理基础位于 `o_fatal_addr`，无论是在存储分割的哪种响应顺序下。
 
-Fetch delivery and frontend backpressure use local fatal-stop registers and
-stop one edge after the incoming fatal indication. The providers sample
-their own local copies. Retirement and data-side request suppression keep
-their direct fatal controls, so the extra frontend cycle cannot retire an
-instruction or launch a new data-side request after fatal stop.
+取指传递和前端背压使用本地致命停止寄存器，并在收到致命指示后停止一个边缘。提供者会采样自己的本地副本。指令退休和数据侧请求抑制仍然保留着它们直接的致命控制机制，因此额外的前端周期无法在指令退休后或数据侧请求启动后继续执行。
 
-The same fatal contract applies to a failed B response for a store that retired before it: a write-through store, or a store through an Svpbmt NC or IO mapping of eligible low BRAM, which carries Device attributes. Its adapter ownership is retained, later requests are blocked, and fences cannot complete past the failure. SC/AMO and writes to physical Device regions remain precise and do not use this buffered-store error path. Retirement and new data-side requests stop on the cycle after the failure, from the latched flag. Fetch delivery, frontend admission, and provider window suppression follow their local fatal registers one cycle later, together with the internal execution hold; any intervening execution result cannot retire.
+对于在已退休之前出现故障的存储，同样适用该致命的约定：即采用直写存储方式，或者通过 Svpbmt 的 NC 或 IO 映射来实现存储，这种存储方式适用于低 BRAM 的设备，且这些设备具有设备属性。其存储的所有权被保留，后续的请求会被阻塞，且 屏障指令 无法在故障之后完成。SC/AMO 以及对物理设备的写入操作仍然准确无误，不会使用这种缓冲存储错误路径。在故障发生后，指令退休以及新的数据侧请求会在循环过程中停止，这是由于已锁定的标志所导致的。取指、前端准入和提供者窗口抑制会在各自本地致命寄存器之后一个周期进行，同时伴随着内部执行暂停，在此期间发生的任何执行结果都无法退休。
 
-Fences cannot pass an uncached store waiting for B. The request router drains older committed stores before a device read. FENCE.I waits for committed-store installation, invalidates L1I and the fetch buffers, and discards old fetch responses before refetch. Instruction refills and page-table reads probe L1D through the home, including dirty resident and evicted data. `i_imem_sync_done` must be high before fence completion; it reports completion of earlier instruction-copy writes outside the home. It may lag by a cycle, because the fence samples it at least two cycles after the last older store response. It defaults high for fabrics whose store responses already guarantee instruction visibility. Ordinary FENCE orders accesses; it is not a flush of all dirty L2 data to external memory. Agents accessing cached memory must use the coherent ingress below. A noncoherent agent cannot assume that an ordinary fence makes private dirty data visible on AXI.
+Fences 无法传递正在等待 B 的未缓存存储。请求路由器会在设备读取之前清空较早已提交的存储。FENCE.I 在等待存储已提交后，会使 L1I 和取指缓冲区无效，并丢弃旧的取指响应，然后再重新取指。执行回填操作以及读取页表，对 L1D 进行探测，包括脏驻留数据和被清除的数据。在完成围栏设置之前，`i_imem_sync_done` 必须处于高位，它报告了在归属节点之外完成之前的指令复制操作。可能会延迟一个周期，因为栅栏在最后一个较早的存储响应之后至少冲刷两次。对于存储响应已经保证了指令可见性的结构来说，该值默认为高。普通的 FENCE 命令访问操作，这并不是将所有脏的 L2 数据冲刷到外部存储器。访问缓存内存的代理必须使用“连贯接入”机制。非连贯的代理不能假设普通的屏障能够使私有脏数据在 AXI 上可见。
 
-## Optional Normal read caching and write-through stores
+<a id="optional-normal-read-caching-and-write-through-stores"></a>
 
-`CACHE_NORMAL_MEMORY=0` is the standalone default. FROST's `platform_top` and `frost` enable it by default to avoid paying an AXI round trip for every BRAM instruction and repeated data load. It applies only to the configured Normal region named by `FROST_PMA_UNCACHED_BASE` / `..._BYTES`; it does not reclassify Device regions or route BRAM through the DDR writeback caches.
+## 可选的普通读取缓存和直写存储
 
-With this option, Normal data reads fetch an aligned dword into L0 except on
-the 4 KiB pages that contain any part of the 1 KiB debug slice. Data accesses
-on those pages bypass L0 and remain precise. Reads retain their original
-address and size. The default slice ends at `0x17fff`, so `0x18000` is
-cacheable. If `FROST_CPU_DEBUG_BASE` is `0x17fe0`, both pages from `0x17000`
-through `0x18fff` bypass L0. Svpbmt NC and IO loads bypass L0 even over
-Normal memory. Every scalar or vector load and store through an NC or IO
-mapping leaves with Device AXI attributes and its own translated byte
-address and access size, as an access to a physical device does. Whether a
-store can retire before B depends on its physical region, not on the page
-type. Peripheral read strobes depend on the physical address.
+`CACHE_NORMAL_MEMORY=0` 是默认的独立模式。FROST 的 `platform_top` 和 `frost` 默认启用该模式，以避免每次执行 BRAM 指令时都需要进行 AXI 往返操作以及重复的数据加载。它仅适用于由 `FROST_PMA_UNCACHED_BASE` / `..._BYTES` 命名的已配置的正常区域，它不会重新分类设备区域，也不会将 BRAM 通过 DDR 写回缓存进行路由。
 
-`L0_CACHE_DEPTH` defaults to 512 entries (4 KiB) with this option and 128 entries (1 KiB) otherwise. An explicit override selects either profile's capacity. Ordinary stores remain narrow write-through transactions. They update matching L0 bytes. A full-dword store can allocate an entry, but a partial store cannot allocate unknown bytes. A read that overlaps a newer store may complete to its original load but cannot reinstall stale L0 data.
+通过此选项，普通数据取指会将一个对齐的 dword 读入 L0，但包含 1 KiB 调试切片任何部分的 4 KiB 页面除外。这些页面上的数据访问会旁路 L0，且保持精确性。读取操作会保留其原始地址和大小。默认的分片在 `0x17fff` 处结束，因此 `0x18000` 可以被缓存。如果 `FROST_CPU_DEBUG_BASE` 等于 `0x17fe0`，那么从 `0x17000` 到 `0x18fff` 的所有页面都可以旁路 L0。即使是在正常内存环境下，Svpbmt 的 NC 和 IO 加载也都可以旁路 L0。通过 NC 或 IO 映射进行的每个标量或向量加载和存储，都会带有 Device AXI 属性以及其自身的转换后的字节地址和访问大小，因为这是对物理设备的访问。存储是否能在 B 之前退休，取决于其物理区域，而不是页面类型。外围设备的读取脉冲取决于物理地址。
 
-A Normal SC that passes its reservation check updates L0 at write launch.
-SC.D can allocate a dword and SC.W merges its bytes into a matching entry.
-On OKAY, a subsequent load can hit that entry without another AXI read.
-On a write error, the first SQ result cycle arms an L0 invalidation for
-the next cycle. The dword clears before the store access fault redirects
-fetch. The SC blocks younger retirement until the trap squashes any
-speculative reads of the rejected bytes. The handler reads unchanged RAM.
+使用此选项时，`L0_CACHE_DEPTH` 默认设置为 512 个条目（4 KiB），否则为 128 个条目（1 KiB）。显式覆盖可以選择任一配置文件的容量。普通的存储仍支持窄写操作，它會更新匹配的 L0 字节。一个完整的双字存储可以分配一个条目，但部分存储无法分配未知的字节。如果读取操作与新的存储内容重叠，则读取操作可能会完成到原始的加载状态，但无法重新安装已经失效的 L0 数据。
 
-Executable Normal memory uses a direct-mapped instruction cache with `NORMAL_FETCH_LINES` 32-byte lines (default 256 lines, or 8 KiB). The same parameter is exposed by `frost`, `platform_top`, and the X3 subsystem and wrapper; it has no effect when `CACHE_NORMAL_MEMORY=0`. Two fill slots serve instruction windows and permitted next-line prefetches. The prefetch address must remain executable under the configured PMA. Branches retain these entries; FENCE.I, CPU reset, and debug GO requests invalidate them and discard old fills.
+一个通过预留检查的正常 SC 在写入时更新 L0。SC.D 可以分配一个双字，而 SC.W 将其字节合并到相应的条目中。在确认后，后续的加载操作可以直接访问该条目，而无需再次进行 AXI 读取。在取指错误发生时，第一个 SQ 结果周期会为下一个周期触发 L0 无效化。在存储访问错误导致取指重定向之前，该 dword 会被清除。SC 会阻塞较晚的指令退休操作，直到陷入现象消除，从而阻止对被拒绝的字节进行推测性读取。处理程序会读取未改变的 RAM 数据。
 
-The first halt enters the park loop without a GO. The Debug Module waits for the activation writes to reach instruction memory before it passes the halt request to the CPU, so the first fill sees the park instruction.
+可执行普通内存使用直接映射的指令缓存，其缓存行大小为 `NORMAL_FETCH_LINES` 32 字节（默认值为 256 个缓存行，即 8 KiB）。相同的参数也通过 `frost`、`platform_top` 以及 X3 子系统进行标识，当 `CACHE_NORMAL_MEMORY=0` 被启用时，该参数不会产生任何效果。两个填充槽用于指令窗口和允许的下行预取。预取地址必须在配置的 PMA 下保持可执行状态。分支保留这些条目，FENCE.I、CPU 复位以及调试 GO 请求会使这些条目失效，并丢弃旧的填充数据。
 
-With Normal instruction caching enabled, `debug_fetch_barrier` captures each debug GO target and issues a registered invalidation pulse before releasing GO to the CPU. The requester makes debug instruction writes visible before asserting GO and holds the request until acknowledgement or cancellation. Withdrawal cancels a pending GO even if its invalidation has already occurred. A held request cannot replay after acknowledgement and must drop for a clock edge before another request. CPU reset clears the barrier and the Debug Module withdraws any outstanding GO. The uncached profile connects GO directly to the CPU. Every accepted GO target must be executable uncached Normal memory below 4 GiB. Cached debug execution would also need L1I maintenance and is unsupported.
+第一个停止指令在没有得到“允许”的情况下进入了公园循环。调试模块会等待激活写入数据到达指令内存后，才会将停止请求传递给 CPU，因此第一个填充操作会看到公园指令。
 
-Direct-cache tag comparisons use the line bits above the entry index. A valid entry's low line bits equal that index because each fill writes the entry selected by its own line address. Error records compare their complete line identities.
+在启用正常指令缓存功能的情况下，`debug_fetch_barrier` 会捕获每一个调试目标，并在向 CPU 释放调试指令之前，发出一个已经寄存的无效信号。请求者在发出“GO”指令之前，会先让调试信息可见，并持续持有该请求，直到收到确认或取消指令为止。复位操作会取消待处理的 GO 指令，即使其无效化已经发生。已持有的请求在确认后无法重新执行，必须在另一个请求之前在时钟边沿之前被放弃。CPU 复位会清除屏障，而调试模块会取消所有未完成的 GO 指令。未缓存的配置文件将 GO 直接连接到 CPU。每个被接受的 GO 目标必须是可执行的、未缓存的，普通内存容量不超过 4 GiB。缓存的调试执行也需要进行 L1I 维护，并且不受支持。
 
-Each direct-cache word uses local busy and discard copies to qualify its data and predecode write. The tag uses a separate copy. The response ID selects the eligible groups in parallel with read arbitration. Response valid and invalidation qualify the final writes on the same edge. These registers take the fill engine's next state on the same edge as the engine. Reset, invalidation, discarded responses and failed responses suppress every payload write, including writes to invalid entries.
+缓存标签比较使用缓存行索引以上的缓存行位。有效缓存行的低缓存行位等于该索引，因为每次填充操作都会写入由自身缓存行地址选定的缓存行所包含的条目。错误记录则比较它们的完整缓存行身份。
 
-Data and predecode are stored in one bank per word position within a line. The two words of a fetch window have opposite parity, so each bank reads the line index of the word with matching parity. This also applies to windows crossing a line or translated page boundary within one memory tier. If adjacent virtual pages map to different tiers, the front end ends the window at the page boundary. The second provider fetches the next word, including any remaining halfword of an instruction. Each provider restricts fills to its own tier. Each bank has one asynchronous read address, and a fill writes every bank on the same edge.
+每个直接缓存字使用本地忙标记和丢弃副本来标记其数据，并预先解码写入操作。标签则使用单独的副本。响应 ID 用于选择与读取仲裁同时进行的有效组。响应有效性和无效性决定了在同一边缘上的最终写入操作。这些寄存器会获取填充引擎在同一边缘处的下一个状态。复位、无效、丢弃的响应以及失败的响应都会抑制所有有效载荷的写入，包括对无效条目的写入。
 
-Use Normal caching only for private or externally coordinated memory. The coherent ingress covers the separate writeback region. With the default `NORMAL_MEMORY_WRITER=0`, external data writes require CPU reset before cached data is reused. FROST's board image loaders hold the CPU in reset while replacing BRAM contents. Executable-memory changes require FENCE.I or reset before execution.
+数据和预取信息按照每行每个字的位置存储在一个存储单元中。取指窗口中的两个字具有相反的奇偶性，因此每个存储单元会读取具有匹配奇偶性的字的线索引。这一点也适用于跨越内存层内的行或地址转换页边界的窗口。如果相邻的虚拟页面映射到不同的层级，前端会在页面边界处终止窗口。第二个提供者会获取下一个字，包括指令中剩余的一半字。每个提供者将填充限制在其自己的层级内。每个 banks 都有一个异步读取地址，并且一次写入操作会同时填充所有的 banks。
 
-On a strict Normal port or with `NORMAL_MEMORY_WRITER=1`, the load queue holds younger loads behind each live FENCE with a nonempty predecessor mask and R or I in its successor mask. Including I covers FIOM conservatively. With Normal caching enabled, these fences also invalidate L0 at the ROB head. This permits a coordinated handoff from an independent writer. The VCU118 platform enables this setting for its boot controller. Software waits for the status read to report completion and executes `FENCE I,R` before loading the data. This protocol does not provide continuous coherence or protect concurrent atomic updates.
+仅将正常缓存用于私有或外部协调的内存。连贯的写入过程涵盖了单独的写回区域。在默认设置 `NORMAL_MEMORY_WRITER=0` 下，外部数据的写入需要在 CPU 复位后，缓存的数据才能被再次使用。 FROST 的板载镜像加载器在替换 BRAM 内容时会将 CPU 置于复位状态。执行可执行内存操作之前，需要先执行 FENCE.I 或进行复位操作。
 
-This policy creates no dirty BRAM cache lines. FENCE waits for the B response of each earlier write-through store. FROST's BRAM slave responds only after the RAM write, so a successful fence leaves those BRAM bytes updated. An external AXI fabric may acknowledge write-through traffic at an intermediate buffer; it must preserve ordering with subsequent accesses and drain those buffers before resetting or powering down that fabric. B completion alone does not prove final-memory visibility in such a fabric. Reset can still discard unissued store-buffer entries; software must drain writes whose persistence it requires before requesting CPU reset. Already presented AXI writes drain across CPU-only reset as specified above.
+在严格的 Normal 端口模式下，或者当设置为 `NORMAL_MEMORY_WRITER=1` 时，加载队列会保留那些较晚的加载项，这些加载项位于每个活跃的 FENCE 之后，且其前置掩码非空，并且其后续掩码为 R 或 I。包括 I 的做法可以保守地覆盖 FIOM。在启用 Normal 缓存模式时，这些 FENCE 还会使 ROB 头部的 L0 无效。这允许从独立的写入器进行协调的切换。VCU118 平台为其启动控制器提供了这一功能。软件会等待状态读取结果以确认完成，然后在加载数据之前执行 `FENCE I,R` 操作。该协议无法提供持续的一致性，也无法保护并发的原子性更新。
 
-## Static address map and PMA configuration
+该策略不会产生任何脏的 BRAM 缓存行。FENCE 会等待每个先前的写通存储的 B 响应。FROST 的 BRAM 从设备仅在 RAM 写入之后才做出响应，因此，成功的 fencing 操作会更新那些 BRAM 字节。外部 AXI 结构可以确认对中间缓冲区的直接写入流量，它必须保持后续访问的排序性，并在复位或关闭该结构之前清空这些缓冲区。仅 B 完成状态并不能证明该结构具有最终的内存可见性。复位仍然可以丢弃尚未提交的存储缓冲区条目，软件必须在请求 CPU 复位之前，先清除需要持久化的写入操作。如上所述，已经执行的 AXI 写入操作在仅通过 CPU 进行的复位过程中也会被清除。
 
-The CPU map is a build configuration shared by all modules using `riscv_pkg`. Supply compiler definitions, or set `FROST_CPU_CONFIG` to a quoted header path containing the definitions. A wrapper does not edit CPU RTL to change these values.
+## 静态地址映射与 PMA 配置
 
-| Definition | FROST default | Meaning |
+CPU 映射是一种构建配置，所有使用 `riscv_pkg` 的模块都共享该配置。需要提供编译器定义，或者将 `FROST_CPU_CONFIG` 设置为包含这些定义的引用头文件路径。包装器不会编辑 CPU 的 RTL 代码来更改这些值。
+
+| 定义 | FROST 默认设置 | 含义 |
 | --- | --- | --- |
-| `FROST_PMA_CACHED_BASE` | `0x80000000` | Cached Normal memory, executable and atomic-capable |
-| `FROST_DDR_CAPACITY_LOG2_BYTES` | 30 | Size of that region, as a power of two |
-| `FROST_PMA_UNCACHED_BASE` | 0 | Uncached Normal memory base |
-| `FROST_PMA_UNCACHED_BYTES` | 262144 | Uncached data/atomic-capable size |
-| `FROST_PMA_UNCACHED_EXEC_BYTES` | 131072 | Executable prefix of the uncached region |
-| `FROST_PMA_DEVICE0_BASE` / `..._BYTES` | `0x40000000` / `0x31000` | First Device region |
-| `FROST_PMA_DEVICE1_BASE` / `..._BYTES` | `0x44000000` / `0x400000` | Second Device region |
-| `FROST_PMA_DEVICE2_BASE` / `..._BYTES` | `0x48000000` / `0x200000` | Third Device region |
-| `FROST_PMA_LEGACY_DEVICE_STORES` | 1 | Select FROST-specific decoding on the default map, including the DDR alias for supported apertures. Set 0 for generic region decoding |
-| `FROST_CPU_DEBUG_BASE` | `0x17c00` | Debug execution slice; the whole nonwrapping 1 KiB must avoid cached DDR. When debug is used, map it into executable uncached Normal memory below 4 GiB |
+| `FROST_PMA_CACHED_BASE` | `0x80000000` | 缓存正常内存，可执行且具备原子性 |
+| `FROST_DDR_CAPACITY_LOG2_BYTES` | 30 | 该区域的规模，以 2 的幂次方表示 |
+| `FROST_PMA_UNCACHED_BASE` | 0 | 未缓存的普通内存基础 |
+| `FROST_PMA_UNCACHED_BYTES` | 262144 | 未缓存的数据/具备原子性的大小 |
+| `FROST_PMA_UNCACHED_EXEC_BYTES` | 131072 | 未缓存区域的可执行前缀 |
+| `FROST_PMA_DEVICE0_BASE` / `..._BYTES` | `0x40000000` / `0x31000` | 第一设备区域 |
+| `FROST_PMA_DEVICE1_BASE` / `..._BYTES` | `0x44000000` / `0x400000` | 第二设备区域 |
+| `FROST_PMA_DEVICE2_BASE` / `..._BYTES` | `0x48000000` / `0x200000` | 第三设备区域 |
+| `FROST_PMA_LEGACY_DEVICE_STORES` | 1 | 在默认地图中选择与 FROST 相关的解码方式，包括支持的开孔对应的 DDR 别名。对于通用区域解码，设置为 0。 |
+| `FROST_CPU_DEBUG_BASE` | `0x17c00` | 调试执行切片，整个非包装的 1 KiB 必须避免访问缓存的 DDR 内存。当使用调试模式时，将其映射到 4 GiB 以下的可执行、无缓存的普通内存中。 |
 
-Regions use nonoverlapping, page-aligned half-open intervals; elaboration checks alignment, overflow and overlap. A zero size disables an uncached or Device region. The cached region always has its configured power-of-two size. The executable uncached prefix must fit within its data region. Physical width is derived from the highest region limit, with a minimum of 32 bits and a maximum of 56 bits. Device addresses may be above 4 GiB. There is one cached region and one uncached memory region in this implementation; it is not a runtime-programmable PMA table.
+各个区域使用不重叠的、与页面对齐的半开放区间，系统会进行校验以确保区间的对齐、溢出和重叠情况。零大小的区间会禁用未缓存的区域或设备区域。已缓存的区域始终具有其配置的 2 的幂次方大小。可执行文件的未缓存前缀必须位于其数据区域内。物理宽度是从最高区域限制中得出的，最小值为 32 位，最大值为 56 位。设备地址可能超过 4 GiB。在此实现中，有一个缓存区域和一个未缓存的内存区域，这不是一个可在运行时编程的 PMA 表。
 
-Bare and translated stores to unmapped physical addresses raise a store access fault before issuing an AXI write. Devices permit loads/stores, prohibit instruction fetch and atomics, and bypass every cache including L0. Page tables must reside in the configured cached region; the walker coherently probes L1D and reads through L2.
+将未映射的物理地址的加载和存储转换为存储地址，在发出 AXI 写操作之前就引发了存储访问错误。这些设备允许加载/存储操作，禁止取指和原子操作，并且旁路了包括 L0 在内的所有缓存。页表必须位于配置的缓存区域中，探测程序会一致地探测 L1D 并读取 L2 中的数据。
 
-The external AXI slave defines the UART, FIFO and APLIC register map.
-The core decodes legacy UART RX and FIFO read pulses at `MMIO_ADDR` plus
-`0x4`, `0x8` and `0xC` for the fixed-latency fixture. `frost_hart` leaves
-these pulse outputs unconnected. The SoC's peripheral map and its linker
-scripts use the platform addresses.
+外部 AXI 从设备定义了 UART、FIFO 和 APPLIC 寄存器映射。内核在 `MMIO_ADDR` 以及 `0x4`、`0x8` 和 `0xC` 处解码传统的 UART RX 和 FIFO 读取脉冲，用于固定延迟的测试环境。`frost_hart` 将这些脉冲输出保持未连接状态。该系统的外设映射及其链接脚本使用的是平台地址。
 
-## Interrupt and debug controls
+<a id="interrupt-and-debug-controls"></a>
 
-`i_interrupts` is the packed `riscv_pkg::interrupt_t` value `{meip, mtip, msip}`. `i_interrupts.meip` and `i_seip` supply the machine and supervisor APLIC direct lines to the local IMSIC files. These are synchronous level inputs; hold them until the interrupt source is serviced. CSR enables, delegation and privilege determine delivery. Reset clears the CPU's enables, not the external source. `i_mtime` supplies the synchronous 64-bit time value for the time CSR; the wrapper provides any timer and any required coherent clock crossing.
+## 中断与调试控制
 
-Each hart owns two 63-identity IMSIC files beside `csr_file` in `cpu_ooo`.
-`i_msi_valid`, `i_msi_level` and `i_msi_id[10:0]` accept one MSI on each edge,
-with level zero for machine and one for supervisor. There is no backpressure.
-The ingress registers a one-hot identity per file before updating pending
-state. The files register their output lines into the CPU's interrupt inputs.
-Reset clears pending and enabled identities and selects APLIC direct delivery
-with `eidelivery = 0x40000000` at both levels.
+`i_interrupts` 是打包后的 `riscv_pkg::interrupt_t` 值 `{meip, mtip, msip}`。`i_interrupts.meip` 和 `i_seip` 为机器和主管 APLIC 提供了直接访问本地 IMSIC 文件的线路。这些是同步级输入，在中断源得到处理之前，请保持这些输入不变。CSR 的启用、委托和权限决定了数据的传递方式。复位会清除 CPU 的使能位，而不是外部源。`i_mtime` 提供用于时间 CSR 的同步 64 位时间值，封装器则提供任何计时器以及所需的同步时钟交叉功能。
 
-The hart implements `miselect`, `mireg`, `mtopei`, `mtopi`, `mvien`, `mvip`,
-`siselect`, `sireg`, `stopei` and `stopi`. Select registers retain values up to
-`0x1ff` and map larger writes to `0x1ff`. Their implemented register decodes
-are flops written with the selects. Major priorities and `mvien` read zero.
-`mtopi` reports the highest pending, enabled, undelegated major interrupt in
-MEI, MSI, MTI, SEI, SSI, STI, LCOFI order. `stopi` reports delegated SEI, SSI,
-STI and LCOFI in that order. Both report priority 1 and ignore global interrupt enables.
-`mvip` exposes the software SSIP and SEIP bits and the software STIP bit while
-STCE is clear. A `*topei` write claims its reported identity; a pure read has
-no side effect. The [IMSIC guide](../peripherals/imsic/README.md) gives the
-indirect register map and simultaneous-event rules.
+每个 hart 在 `cpu_ooo` 中的 `csr_file` 旁边拥有两个容量为 63 的 IMSIC 文件。`i_msi_valid`、`i_msi_level` 和 `i_msi_id[10:0]` 在每条边上各接受一个 MSI，其中机器端为级别零，主管端为级别一。不存在背压现象。进入设备在更新待定状态之前，会为每个文件创建一个一热码标识。这些文件将它们的输出行寄存到 CPU 的中断输入中。复位会清除待处理和已启用的状态，并在两个级别上选择 APLIC 直接传输方式，使用 `eidelivery = 0x40000000`。
 
-The Debug Module interface uses the core clock:
+hart 实现了 `miselect`、`mireg`、`mtopei`、`mtopi`、`mvien`、`mvip`、`siselect`、`sireg`、`stopei` 和 `stopi`。部分寄存器会保留直到 `0x1ff` 的值，而更大的写入操作会被映射到 `0x1ff`。这些寄存器的实现方式是通过使用选择器来解码的 flops。主要的优先级由 `mvien` 决定，其读值为零。 `mtopi` 报告了在 MEI、MSI、MTI、SEI、SSI、STI、LCOFI 排序中，最高优先级且已启用、未委托的主要中断。`stopi` 则报告了按该顺序排列的委托的 SEI、SSI、STI 和 LCOFI。两者都报告了优先级 1，并且会忽略全局中断的启用状态。 `mvip` 在 STCE 为清闲状态时，会暴露软件 SSIP 和 SEIP 位以及软件 STIP 位。`*topei` 写入操作会声明其报告的身份，纯读取操作则不会产生任何副作用。[IMSIC 指南](../peripherals/imsic/README.md) 则提供了间接寄存器映射以及同时发生事件的规则。
 
-- `i_dbg_haltreq`: halt-request level; CPU entry is precise at the architectural boundary. A fatal stop ignores it until reset.
-- `i_dbg_go` and `i_dbg_go_addr`: hold the request and 32-bit execution address until `o_dbg_go_taken` pulses. Go releases a parked hart to its debug code. The address must be halfword-aligned (bit 0 zero). The fetch PC retains bit 0 of an odd address, and the fetched packet starts at the halfword-aligned address. The debug module supplies aligned addresses.
-- `i_dbg_data`: stable 64-bit debug data input. `o_dbg_data_we` pulses for one cycle with `o_dbg_data_wdata` on every committed access to the `ddata` CSR (`0x7B4`), including reads. A plain read writes back the value it read.
-- `o_debug_mode` is high throughout Debug Mode; `o_dbg_parked` is high there while no debug command runs. `o_dbg_cmd_err` latches a debug-command exception until the next accepted go or CPU reset. All three clear on CPU reset. Transport and Debug Module state belong outside the tile.
+调试模块接口使用内核时钟：
 
-An integration without debug ties the input controls/data low and supplies ordinary executable memory at its boot address. The optional commit and IRQ-status outputs are passive observations, not execution-control handshakes.
+- `i_dbg_haltreq`: 停止请求级别，CPU 的入口在架构层面是精确的。致命停止会忽略该请求，直到复位为止。
+- `i_dbg_go` 和 `i_dbg_go_addr`：用于保存请求和 32 位执行地址，直到 `o_dbg_go_taken` 脉冲出现。Go 操作会将停放的 hart 释放给其调试代码使用。该地址必须是对半字对齐的（第 0 位为 0）。取指 PC 保留奇数地址的第 0 位，而取指到的数据包则从对半字对齐的地址开始。调试模块提供对齐的地址。
+- `i_dbg_data`: 稳定的 64 位调试数据输入。`o_dbg_data_we` 脉冲用于一个周期，当 `o_dbg_data_wdata` 开启时，每次对 `ddata` CSR（`0x7B4`）进行访问时都会触发这一脉冲，包括读取操作。普通的读取操作会返回其读取的值。
+- 在调试模式下，`o_debug_mode` 始终为高电平，在没有执行调试命令时，`o_dbg_parked` 也为高电平。`o_dbg_cmd_err` 会锁定调试命令异常状态，直到下一个可接受的启动或 CPU 复位。在 CPU 复位时，这三个引脚都会变为低电平。传输和调试模块的状态属于模块外部。
 
-## Optional coherent ingress
+一种没有调试功能的集成方式，会连接输入控件/数据到较低层级，并在其启动地址提供普通的可执行内存。可选的提交和 IRQ 状态输出只是被动的观测结果，并非用于执行控制的握手信号。
 
-`ENABLE_COHERENCE=0` is the supported default for an independent CPU. All coherent inputs may be tied low. Regardless of those input values, request-ready, response-valid, response-error, response-ID and response-data remain zero; no inbound traffic enters the hierarchy.
+## 可选的一致性接入
 
-With `ENABLE_COHERENCE=1`, `i_coherent_req_*` / `o_coherent_resp_*` expose
-the FROST 32-byte line protocol. This **incoming** interface is separate
-from the CPU's outgoing memory master and does not implement ACE or CHI.
-Requests carry full physical addresses, 256-bit data, 32 byte strobes,
-write/read selection and a 4-bit ID. Hold a request until valid/ready
-acceptance. In normal operation each accepted request produces one response
-pulse with the same ID, data and an error flag. There is no response-ready
-signal, so the agent must always be able to consume responses. IDs cannot
-be reused while outstanding.
+`ENABLE_COHERENCE=0` 是独立 CPU 的默认支持值。所有一致性输入可以设置为低值。无论这些输入值如何，请求就绪、响应有效、响应错误、响应 ID 和响应数据的值都将保持为零，不会有任何入站流量进入该层次结构。
 
-The ingress holds eight accepted requests with independent completion.
-It preserves all four ID bits and presents requests to the home in acceptance
-order. Different sectors may complete out of order. A read responds once the home's grant carries its data; a write
-responds after the home's completion release. An ID remains occupied until both its response and that release, so a
-request that reuses an ID right after its response may wait for acceptance. The queue holds payloads through
-backpressure and permits admission while another request executes.
+通过 `ENABLE_COHERENCE=1`、`i_coherent_req_*` 或 `o_coherent_resp_*`，可以访问 FROST 32 字节的线路协议。这个 **传入** 接口与 CPU 的传出内存控制器是分开的，并不实现 ACE 或 CHI 功能。请求中包含完整的物理地址、256 位数据、32 字节的脉冲序列、读写选择功能，以及 4 位的数据 ID。持有一个请求，直到其被有效接受。在正常运行中，每个被接受的请求都会产生一个具有相同 ID、数据和错误标志的响应脉冲。没有响应已准备好的信号，因此代理必须始终能够接收响应。在请求未处理期间，ID 不能被重复使用。
 
-When fatal stop reaches `frost_cluster_memory`, the ingress stops accepting
-requests and starting D offers. An offer already waiting for ready stays
-valid until acceptance or reset. With link stages, the SoC can still spend
-request credits before the link fills. A request waiting in the link or
-the ingress queue can remain there until reset.
+该归属节点接收八个被接受的请求，并独立完成这些请求。它保留所有四个 ID 位，并按接受顺序将请求提交给归属节点。不同的扇区可能会以不同的顺序完成这些请求。当归属节点的授权携带其数据时，会进行一次读取响应，在归属节点的完成释放之后，会进行一次写入响应。一个 ID 在它的响应和释放完成之前一直会被占用，因此，在响应完成后再次使用同一 ID 的请求可能需要等待被接受。该队列通过背压来保持有效载荷，并在另一个请求执行时允许进入。
 
-Keep consuming responses during fatal stop. Once the ingress takes a
-read grant or a write release, it still returns exactly one response for
-that ID unless reset intervenes. Other requests may never reach that
-point, so the wrapper must be able to reset the cluster and DMA masters
-without waiting for all outstanding responses.
+当致命停止达到 `frost_cluster_memory` 时，入口将停止接受请求并开始 D 提议。已经等待就绪状态的提议将继续有效，直到被接受或复位。在链接阶段中，SoC 仍可以在链接填充之前使用请求信用。在链接队列或入队队列中等待的请求可以一直停留在那里，直到进行复位操作。
 
-CPU reset clears the ingress queue and cancels inbound requests and responses.
-The AXI bridge, mux and both connected masters reset with that ownership.
-Requests accepted before reset are not guaranteed a response. Outgoing AXI
-transactions already presented drain as described above.
+在致命停止期间继续接收响应。一旦入口节点获取了读取授权或释放了写入权限，它仍然会为该 ID 返回一个响应，除非进行复位操作。其他请求可能永远无法达到那个点，因此封装器必须能够在不等待所有未处理的响应的情况下，重新设置集群和 DMA 主控器。
 
-Requests must be aligned to 32 bytes and remain within the configured cached
-memory region. An invalid address is not accepted and triggers a simulation
-assertion. The ingress queues requests; the coherence home probes the L1D
-and orders their service. The L1D coordinates invalidations with the load
-queue, and the home orders DMA with atomic and SC operations. FROST connects
-its NIC and DMA test engine, both AXI4 masters, through `axi_mux` and
-`axi_coherent_bridge` in `soc_top`
-([AXI library](../lib/axi/README.md)). External masters accessing cached
-memory must use this path; bypassing it on the external AXI fabric is
-noncoherent. AMOs use CPU serialization and this coherence protocol, not AXI
-exclusives. Uncached atomic memory must be private to the hart or protected
-by the integrating system from competing noncoherent masters.
+CPU 复位会清除进入队列，并取消入站请求和响应。AXI 桥、多路复用器以及所有连接的主机也会随之复位。在复位之前接受的请求无法保证会得到响应。如上所述，已经提交的出站 AXI 事务也会被取消。
 
-`i_coherent_req_non_alloc` defaults to zero. When asserted, it steers
-misses to L2 way 0. If a hit pins way 0 in that set after the first
-lookup, retries use normal replacement. Hits in every way and probes of private
-caches are coherent. The AXI bridge derives this hint from each channel's
-allocation attribute.
+请求必须保持为 32 字节的一致性，并且不得超出配置的缓存内存区域。无效的地址不会被接受，并将触发仿真断言。归属节点负责处理请求，归属节点通过探测对 L1D 进行监控，并安排其服务。通过加载队列对 L1D 坐标进行无效化处理，并使用原子和 SC 操作对归属节点的队列进行 DMA 操作。FROST 通过其 NIC 和 DMA 测试引擎（均为 AXI4 主设备）通过 `soc_top` 中的 `axi_mux` 和 `axi_coherent_bridge` 来实现连接（[AXI 库](../lib/axi/README.md)）。访问缓存内存的外部主机必须使用此路径，在外部 AXI 架构中旁路此路径是不一致性的。AMOs 使用 CPU 序列化以及此一致性协议，而非 AXI 独有的协议。未缓存的原子内存必须仅对 hart 可见，或者由集成系统保护，以避免与非同步的主机发生冲突。
 
-L2 is inside this single-hart `cpu_top`. The outgoing AXI master does not
-provide coherence between separate CPU instances.
+`i_coherent_req_non_alloc` 默认为零。当被置位时，它会将未命中的情况引导到 L2 的通道 0。如果在第一次查找后，某个命中的情况使通道 0 被固定在该集合中，那么后续探测将使用正常的替换方式。所有通道中的命中情况以及私有缓存的探测结果是相互一致的。AXI 桥从每个通道的分配属性中获取这一提示信息。
 
-`frost_hart` contains `coherent_hart_cache`, and `frost_cluster_memory`
-contains `coherence_home`. The [cache interface](../lib/cache/README.md#coherent-one-hart-cache-path)
-uses S/M permissions for one hart. The home admits twenty-four requests,
-four of them kept for its stream prefetcher, with eight probe/data engines and
-`L2_NUM_MSHR` fill controls (eight by default). Valid victims reserve one of
-`L2_NUM_WB` write-back slots (four by default). Engines share image storage
-with eight result credits, and a ninth result buffer holds a grant forwarded
-from a fill. Two ordinary PutM controls drain independently.
-Identities and way pins last through Release.
-There is no E permission or second hart. `ENABLE_COHERENCE` controls DMA
-ingress. `ENABLE_CACHED_TIER=0` omits the cache hierarchy.
+L2 位于这个单 hart 系统 `cpu_top` 内部。外出的 AXI 主控制器无法在不同的 CPU 实例之间提供一致性。
 
-Reset and fatal handling cover the whole cluster. Debug halt and WFI leave
-cache, probe and completion service running.
+`frost_hart` 包含 `coherent_hart_cache`，而 `frost_cluster_memory` 包含 `coherence_home`。[缓存接口](../lib/cache/README.md#coherent-one-hart-cache-path) 对一个 hart 使用 S/M 权限。归属节点可以处理二十四个请求，其中四个请求保留用于其流预取器，还有八个探测/数据引擎以及 `L2_NUM_MSHR` 填充控制功能（默认情况下为八个）。有效的待替换行保留 `L2_NUM_WB` 个写回槽位中的一个（默认为四个）。引擎与八个结果信用共享镜像存储，而第九个结果缓冲区则保存从填充操作中传递的授权信息。两个普通的 PutM 控制项会独立地释放资源。身份和路径标记在释放操作后会持续有效。没有 E 权限或第二个 hart。`ENABLE_COHERENCE` 控制 DMA 输入。`ENABLE_CACHED_TIER=0` 省略了缓存层次结构。
 
-## BRAM-only profile
+复位和异常处理覆盖整个集群。调试暂停和 WFI 会使缓存保持运行，而探测和完成服务则继续运行。
 
-`ENABLE_CACHED_TIER=1` is the default. FROST's BRAM-only simulation profile
-sets `ENABLE_CACHED_TIER=0`, which builds no L1 or L2 cache and no coherent
-agents. The load queue rejects scalar DDR loads, LR and AMOs before
-store forwarding, an L0 hit or a memory request. Loads and LR take a load
-access fault (cause 5). AMOs take a store/AMO access fault (cause 7).
-Vector DDR loads and stores take cause 5 and 7 respectively when the
-platform returns DECERR on the uncached port. Each fault reports the
-original address in `xtval`.
+## 仅基于 BRAM 的配置文件
 
-Plain scalar DDR stores still discard their data. Cached instruction fetch and
-page-table walks have no provider. Keep code and data in BRAM and use
-Bare addressing in this profile. External integrations should keep the
-cached tier enabled even if their boot code resides in uncached memory.
+`ENABLE_CACHED_TIER=1` 是默认设置。FROST 的仅使用 BRAM 的仿真配置将 `ENABLE_CACHED_TIER=0` 设置为不构建 L1 或 L2 缓存，也不使用一致性代理。加载队列在存储转发之前，会拒绝标量 DDR 加载、LR 和 AMO，除非发生 L0 命中或内存请求。加载和 LR 会触发加载访问故障（原因 5）。 AMOs 遇到存储/AMO 访问故障（原因 7）。当平台在未缓存的端口上执行 DECERR 操作时，向量 DDR 的加载和存储分别会触发 5 和 7 号操作。每个故障信息都会标明原始的地址，格式为 `xtval`。
 
-## Verification
+普通的标量 DDR 存储仍然会丢弃数据。取指和页表操作没有缓存机制。将代码和数据保存在 BRAM 中，并在该配置中使用裸地址方式。外部集成模块应始终保持缓存层启用状态，即使它们的启动代码存储在未缓存的内存中也是如此。
 
-Run tests in the pinned repository container:
+<a id="verification"></a>
+
+## 验证
+
+在固定的仓库容器中运行测试：
 
 ```sh
 ./scripts/frost.py cocotb cpu_top_boundary
@@ -506,61 +259,43 @@ Run tests in the pinned repository container:
 ./scripts/frost.py cocotb hello_world
 ```
 
-The standalone bench executes real instructions while an external AXI model varies channel readiness and response latency. It checks every aligned byte, halfword, word and dword lane for uncached Normal memory and Device traffic, including retained RAM across reset and exact AXI sizes/attributes. Unit benches separately exercise ownership, reset draining, held responses, cache faults, narrow strobes, and precise uncached store completion. Fetch tests cover replay handoff between cached and uncached memory, including delivery of an instruction-page fault without issuing a memory read.
+该独立的测试平台执行实际指令，而外部 AXI 模型则改变通道的就绪状态和响应延迟。它会检查每个对齐的字节、半字、字和双字通道中的未缓存的普通内存和设备流量，包括复位时保留的 RAM 以及准确的 AXI 大小/属性。各个单元分别负责存储管理、缓存复位、取指操作、复位处理、缓存错误、窄位 strobe 操作以及精确的未缓存存储完成。取指测试涵盖了缓存内存与未缓存内存之间的数据传递，包括在不发出内存读取指令的情况下，传递一个指令页错误的情况。
 
-In both `cpu_top_boundary` and `cpu_top_writethrough`,
-`instruction_bus_error_on_same_pc_retarget` delays a branch with a load
-and returns one SLVERR for its target as the branch redirects there.
-The bench checks response ownership, the first trap and the absence of
-a second read of the target.
+在 `cpu_top_boundary` 和 `cpu_top_writethrough` 中，`instruction_bus_error_on_same_pc_retarget` 会陷入一个分支，并在加载后返回一个 SLVERR 给目标，因为分支会重定向到那里。测试平台会检查响应所有权、第一次陷入以及目标是否没有第二次读取。
 
-| Interface requirement | Directed coverage |
+| 接口要求 | 定向覆盖率 |
 | --- | --- |
-| Cached traffic and uncached instruction fetch | `cpu_top_boundary` boots real code and exercises the cache. `fetch_provider_uncached` checks memory-tier handoff, page faults and response ownership across redirects and flushes |
-| Abandoned MRET refill | `cpu_top_boundary` holds one cached fill, borrows the other engine for MRET and interrupts to low memory. The cached error and the handler reply arrive together with the same local ID. The handler entry retires once without a fetch fault. |
-| Narrow MMIO and side-effecting reads | `cpu_top_boundary` and `cpu_uncached_adapter` check all aligned sizes/lanes, exact attributes/strobes, and one side effect per accepted access |
-| Debug data | `cpu_debug_slice_cross_page` checks narrow reads on both pages of a relocated slice. `cpu_top_writethrough` checks narrow access and a precise store fault at the last debug byte and a cacheable fill on the following page. |
-| Backpressure and response ownership | `cpu_axi_master` and `cpu_memory_fabric` stall channels, reorder responses, and check stable payloads and IDs |
-| DDR alias progress | `soc_axi_slave` checks all address orders and repeated local IDs. `cluster_alias_two_fetch_progress` and `cluster_alias_redirect` check alias and fetch data through the cluster and the running hart. `memory_cdc_late_alias_core_reset` checks a cold fill during reset drain and the load after reboot |
-| DDR alias stores across reset | `memory_cdc_late_alias_core_reset` checks that a queued store updates one byte, the master discards the stale response and the rebooted hart reads the result without repeating the store |
-| AXI errors | `cpu_top_boundary` checks precise instruction/data/device faults and a fatal buffered-store failure. `cpu_top_memory_errors` checks handler readback after rejected Normal SC.W and SC.D writes. `ptw_errors` checks walker failures. |
-| Ordering and fences | `cpu_top_boundary`, `data_mem_request_router_axi`, and `tomasulo_wrapper_axi` check store draining, delayed B responses, and store-conditional completion |
-| Loads after a read fence | `cpu_top_boundary` checks the flag and data retired after a peer publishes data, and checks the peer's read of an older store against the hart's data load. It covers R,R, TSO, I,I with FIOM, I,R, W,R and O,R. Empty predecessor and NOP controls allow early reads. |
-| Boot port and cached Normal data | `platform_dma_reset` and `platform_dma_reset_async` wait for the VCU118 boot writer to drain, then check that a load after `FENCE I,R` sees the programmed word both cold and after a prior L0 fill. |
-| Instruction visibility | `cpu_top_boundary` warms a 32-bit instruction split across noncontiguous Sv39 frames, rewrites both halfwords, executes FENCE.I and checks the new result |
-| Indirect calls and jumps | `cpu_top_boundary` trains ITTAGE to override a taken fast BTB hit above an older link. A call must leave exactly one inner link and predict the matching RET correctly. A plain jump must leave just the older link. Both cases check the architectural link register and target sequence. |
-| Interrupts | `cpu_top_boundary` asserts an interrupt during side-effecting reads and writes and checks that it waits for completion without replaying the access. `cpu_top_writethrough` checks saved CSRs, handler-visible results and both retirement slots across WFI wake, writes to interrupt controls and privilege returns |
-| Checked vector load error | `cpu_top_vec_ff_irq` holds a timer interrupt pending across a masked fault-only-first DDR read error and checks retirement, the saved PC, vector CSRs and destination bytes |
-| Debug and interrupt retirement boundaries | `cpu_top_boundary` checks DPC, DRET and the first resumed PC for a halt during reset, at reset release or with the boot fetch outstanding. It checks a timer interrupt between LR.D and SD in a predicted loop and before the WFI following a cached or uncached SC.D or AMOADD.D. |
-| Reset and boot address | `cpu_top_boundary`, `cpu_axi_master`, and `cpu_memory_fabric` distinguish queued cancellation from draining presented transactions, check retained external RAM, and boot at a new address |
-| Disabled DMA ingress | `cpu_top_boundary` checks that the disabled ingress remains inactive while outgoing traffic runs |
-| Configurable PMA | `cpu_top_custom_map` checks relocated regions. `cpu_top_boundary` and `cpu_top_strict_map` check rejection outside the device windows with both address decoders |
-| Optional Normal read caching | `cpu_top_writethrough` repeats the shared boundary cases and checks FENCE.I, read faults, precise SC/AMO errors, fatal buffered writes and a device read parked behind the post-commit write buffer. `cpu_top_writethrough_custom_map` relocates the regions above 4 GiB |
-| Committed write buffer | `cpu_top_writethrough` holds L1D store credit after absorption to check fence retirement before a UART write, hashed L0 invalidation on byte-store drain, and load priority when the SQ and buffer both match |
-| Read-cache coherence and fills | `load_queue_writethrough` prevents stale responses from replacing newer store data; `lq_l0_cache_128` / `256` / `512` check byte updates and invalidation priority; `fetch_provider_direct` checks hits, conflicts, straddles, late fills and executable-region limits |
+| 缓存流量与未缓存的取指 | `cpu_top_boundary` 启动实际代码并触发缓存操作。`fetch_provider_uncached` 负责检查内存层之间的切换、缺页异常以及重定向过程中的响应所有权问题，并执行缓存清理操作。 |
+| 回填后的废弃 MRET | `cpu_top_boundary` 保存着一个缓存的填充值，同时借用另一个引擎用于 MRET 操作以及中断处理，并将数据取到低内存中。缓存的错误信息以及处理程序的回复信息会同时到达，且它们都带有相同的本地标识符。处理程序的入口在没有任何取指错误的情况下会立即退出。 |
+| 窄 MMIO 与副作用读取 | `cpu_top_boundary` 和 `cpu_uncached_adapter` 会检查所有对齐的通道、精确的属性/ Strobes，以及每个被接受的访问操作有一个副作用。 |
+| 调试数据 | `cpu_debug_slice_cross_page` 检查了重新定位的存储片中两个页面上的窄读取操作。`cpu_top_writethrough` 检查了窄访问操作、最后一个调试字节处的存储错误，以及后续页面上的可缓存填充操作。 |
+| 背压与响应所有权 | `cpu_axi_master` 和 `cpu_memory_fabric` 停顿通道，重新排序响应，并检查稳定的有效载荷和标识符 |
+| DDR 别名 进展 | `soc_axi_slave` 检查所有地址顺序和重复的本地 ID。`cluster_alias_two_fetch_progress` 和 `cluster_alias_redirect` 检查别名并通过集群和正在运行的 hart 取指数据。`memory_cdc_late_alias_core_reset` 在复位排程和重启后的加载过程中检查冷填充操作。 |
+| 复位时跨存储体的 DDR 别名存储 | `memory_cdc_late_alias_core_reset` 检查存储中排队更新的存储只更新了一字节，主设备丢弃了过时的响应，重新启动后的 hart 读取结果，无需重复存储操作。 |
+| AXI 错误 | `cpu_top_boundary` 用于检查精确的指令/数据/设备错误以及致命的存储缓冲区故障。`cpu_top_memory_errors` 用于检查在拒绝写入正常 SC.W 和 SC.D 后处理器的读取回读操作。`ptw_errors` 用于检查遍历器故障。 |
+| 排序与连接 | `cpu_top_boundary`、`data_mem_request_router_axi` 和 `tomasulo_wrapper_axi` 负责检查存储的排空、延迟的 B 响应以及存储条件性完成 |
+| 读取屏障后的加载 | `cpu_top_boundary` 检查在 peer 发布数据后已退休的标记和数据，并比较 peer 对较早存储的读取操作与 hart 的加载操作。它涵盖了 R、R、TSO、I、I 以及 FIOM、I、R、W、R 和 O、R。空 predecessor 和 NOP 控制允许进行早期读取。 |
+| 启动端口与缓存的普通数据 | `platform_dma_reset` 和 `platform_dma_reset_async` 等待 VCU118 的引导程序完成加载过程，然后检查在 `FENCE I,R` 之后的加载过程中，所加载的编程字在冷态下以及经过之前的 L0 填充后都能被正确识别。 |
+| 指令可见性 | `cpu_top_boundary` 对分布在非连续 Sv39 帧中的 32 位指令进行加温处理，重新编写两个半字，执行 FENCE.I 并检查新的结果。 |
+| 间接调用和跳转 | `cpu_top_boundary` 使 ITTAGE 能够覆盖在较早的链接上被占用的快速 BTB 中断。调用必须恰好留下一个内部链接，并正确预测匹配的 RET。普通的跳转则必须只留下较早的链接。这两种情况都会检查架构链接寄存器和目标序列。 |
+| 中断 | `cpu_top_boundary` 在产生副作用的读取和写入过程中触发中断，并确保在等待指令退休完成之前不进行重新访问。`cpu_top_writethrough` 检查保存的 CSRs、处理器可见的结果以及 WFI 唤醒期间的两个退休槽位，同时检查对中断控制的写入和特权返回操作。 |
+| 向量加载错误 | `cpu_top_vec_ff_irq` 在仅 masked 故障情况下的 DDR 读取错误发生时，会保持一个定时器中断待处理状态，并检查指令退休、保存的 PC、向量 CSRs 以及目标字节 |
+| 调试与中断指令退休边界 | `cpu_top_boundary` 在复位时、复位释放时，或者当启动取指任务尚未完成时，会检查 DPC、DRET 以及第一次复位的 PC。它还会在预测循环中的 LR.D 和 SD 之间，以及在缓存或未缓存的 SC.D 或 AMOADD.D 之后的 WFI 之前，检查一个定时器中断。 |
+| 复位和启动地址 | `cpu_top_boundary`、`cpu_axi_master` 和 `cpu_memory_fabric` 分别用于区分排队取消操作、处理已提交的交易、检查保留在外部 RAM 中的数据，以及从新地址启动系统。 |
+| 禁用的数据传输入口 | `cpu_top_boundary` 检查被禁用的入站连接是否保持不活跃状态，同时允许出站流量进行传输。 |
+| 可配置 PMA | `cpu_top_custom_map` 用于检查重新定位的区域。`cpu_top_boundary` 和 `cpu_top_strict_map` 用于检查设备窗口之外的拒绝情况，同时使用两个地址解码器进行处理。 |
+| 可选的正常读取缓存 | `cpu_top_writethrough` 会重复检查共享边界情况，并检查 FENCE.I、读取错误、精确的 SC/AMO 错误、致命的缓冲写入以及存储在提交写入缓冲区之后的设备读取操作。`cpu_top_writethrough_custom_map` 则重新定位大于 4 GiB 的区域。 |
+| 已提交写入缓冲区 | `cpu_top_writethrough` 在吸收后保留 L1D 存储信用，以在 UART 写入之前检查围栏的指令退休，在字节存储耗尽时进行 L0 无效处理，当 SQ 和缓冲区都匹配时具有加载优先级 |
+| 缓存一致性与填充情况 | `load_queue_writethrough` 可以防止陈旧响应取代新的存储数据，`lq_l0_cache_128` / `256` / `512` 用于检查字节更新和无效化优先级，`fetch_provider_direct` 用于检查命中、冲突、跨区处理、延迟填充以及可执行区域限制。 |
 
-When SEIP is already pending and `i_mtime` reaches `stimecmp` on SRET or
-the write setting SIE, the interrupt tests accept either entry order. They
-check both saves and vectors within one 256-clock test timeout. If SEI enters
-first, STI interrupts the S handler. If STI enters first, the M handler masks
-STIE and returns so SEI can enter at the original resume PC.
+当 SEIP 已经待处理，且 `i_mtime` 在 SRET 时达到 `stimecmp`，或者写入设置 SIE 时，中断测试接受任意的进入顺序。它们在一个 256 时钟的测试超时时间内检查保存数据和向量。如果 SEI 先进入，STI 会中断 S 处理程序。如果 STI 先进入，M 处理程序会屏蔽 STIE，并返回，这样 SEI 就可以以原来的方式恢复 PC。
 
-The interrupt suite also checks these entry and retirement boundaries.
+中断系列还会检查这些进入和退出边界。
 
-- SSI enabled by a write to `sie` waits for an older store to drain and
-  enters before a queued SC.D or AMOADD.D can update memory.
-- Enabling MSIE takes MSI at the queued instruction's PC and leaves it
-  unretired, whether it is a WFI or a misaligned LR.D.
-- After MRET, LCOFI enters M ahead of SSI when STIP clears before the
-  [CPU rechecks pending sources](../cpu_and_mem/cpu/README.md#aia-interrupt-files).
-  The steady-timer control expects STI.
+- 通过向 `sie` 写入数据来启用 SSI，该过程会等待较早的存储数据被清除，然后才能在进行队列中的 SC.D 或 AMOADD.D 操作之前更新内存。
+- 启用 MSIE 会在排队指令的 PC 处获取 MSI，并使其保持未退休状态，无论它是 WFI 还是未对齐的 LR.D。
+- 在 MRET 之后，LCOFI 在 STIP 先于 [CPU 重新检查待处理的来源](../cpu_and_mem/cpu/README.md#aia-interrupt-files) 被清除时，会先于 SSI 进入 M 状态。稳态计时器的控制期望 STI。
 
-A queued SC.D or AMOADD.D can still retire before the timer interrupt that
-woke WFI. The two WFI wake tests expect that specific failure. The ADDI
-control requires the interrupt to enter before ADDI retires.
+一个处于排队状态的 SC.D 或 AMOADD.D 仍然可以在唤醒 WFI 的定时器中断之前退休。这两个 WFI 唤醒测试都预期会出现这种特定的故障。ADDI 控制要求中断在 ADDI 退休之前进入。
 
-The full-platform `debug_openocd_test` additionally checks halt and resume at WFI,
-single-step, breakpoints, register/memory access, privilege, and reset through
-the external Debug Module and transport. Set `FROST_REQUIRE_OPENOCD=1` when
-running it to require the OpenOCD and GDB sessions. GDB checks register and
-memory access, software breakpoints, and single stepping.
+全平台 `debug_openocd_test` 还通过外部调试模块和传输功能，检查在 WFI 时的暂停与恢复、单步执行、断点、寄存器/内存访问、权限以及复位等操作。在运行时设置 `FROST_REQUIRE_OPENOCD=1`，以启用 OpenOCD 和 GDB 会话。 GDB 可以检查寄存器和内存访问、软件断点以及单步执行。

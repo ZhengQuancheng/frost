@@ -1,220 +1,95 @@
-# Memory residual audit: round 2 archive
+# 内存剩余审计：第二轮归档
 
-**Round 2 remains blocked: 3 of ten RTL comparisons fail the unchanged
-5% cycle target.** The published sequential-read residual is back within 5%
-at -4.60% (126.1 versus 132.2 MB/s), down from +21.03%.
-U08 is -18.92% (139.7 versus 172.3 MB/s), compared with
--20.04% in round one and -45.36% before the hint change. This is progress on
-mechanism coverage, not an accepted explanation of the copy discrepancy.
-Several other published predictions regress beyond the allowed budget.
+**第二轮仍被阻塞：十次 RTL 比较中有三次未能达到未改变的 5%周期目标。** 发布的顺序读取残差已回到 5%以内，为-4.60%（126.1 MB/s 对比 132.2 MB/s），较第一轮的+21.03%有所下降。U08 的残差为-18.92%（139.7 MB/s 对比 172.3 MB/s），而第一轮时为-20.04%，在提示更改之前为-45.36%。这是关于机制覆盖率方面的进展，并不能作为解释副本差异的被认可的解释。其他一些已发表的预测结果超出了允许的预算范围。
 
-No fitter was run. The published configuration still uses
-`l2_data_cycles=39` and `ddr.latency_cycles=148`; the simulation mirror still
-uses `l2_data_cycles=29` and DDR latency plus 24 cycles. Changing the home
-stages changes the meaning of that aggregate path allowance. The evidence
-below exposes this problem; it is not resolved by choosing new constants.
+没有运行任何仿真。发布的配置仍然使用 `l2_data_cycles=39` 和 `ddr.latency_cycles=148`，仿真中的镜像仍然使用 `l2_data_cycles=29` 以及 DDR 延迟加上 24 个周期。改变归属节点的阶段会改变该聚合路径允许值的含义。以下证据揭示了这个问题，通过选择新的常数并不能解决这一问题。
 
-## What changed and what the probes establish
+## 发生了什么变化，探测设备又发现了什么
 
-The reference remains `699b7068e8e8f192463ea9727266e0248f4c5fff`.
-Two fresh simulations in the pinned `frost` image add L1D and home observers:
-the read/write/chase group at DDR 80, and copy at DDR 160. Both use the
-archived scalar workload, reduced 16 KiB L1D / 256 KiB L2 capacities and
-one CPU cycle per home cycle. The
-[capture manifest](../results/l1d_lookahead_r2/captures.json) records executable,
-source, image and compressed-log identities. The
-[stream observer](../results/l1d_lookahead_r2/probe-stream.patch) and
-[copy observer](../results/l1d_lookahead_r2/probe-copy.patch) apply to the pinned
-revision and do not alter functional RTL. The original ten reference windows
-remain unchanged in [rtl.json](../results/l1d_lookahead/rtl.json).
+参考值保持不变为 `699b7068e8e8f192463ea9727266e0248f4c5fff`。在归属节点 `frost` 中进行的两次新的仿真会增加 L1D 和归属节点观测器：位于 DDR 80 的读写/追踪组，以及位于 DDR 160 的复制操作。这两种操作都使用了存档的标量工作负载，L1D 减少至 16 KiB，L2 容量减少至 256 KiB，并且每个归属节点周期只使用一个 CPU 周期。 [捕获清单](../results/l1d_lookahead_r2/captures.json) 记录了可执行文件、源代码、镜像以及压缩日志的标识。[流观察者](../results/l1d_lookahead_r2/probe-stream.patch) 和 [副本观察者](../results/l1d_lookahead_r2/probe-copy.patch) 适用于固定的修订版本，不会改变功能性的 RTL 代码。在 [rtl.json](../results/l1d_lookahead/rtl.json) 中，原始的十个参考窗口保持不变。
 
-The L1D rule now includes replacement-probe service:
+L1D 规则现在包括探测服务：
 
-1. An offered ProbeRead wins local selection unless the preceding accepted
-   reply credited one local turn. Ownership excludes local controller work
-   through R acceptance. Clean or absent probes use tags only; Modified
-   probes read data and downgrade the resident sector to Shared.
-2. R credits a ready grant, head store, younger store look-ahead, or a ready
-   read when the two-bit consecutive-probe count was three. Thus a pending
-   read can get a turn after the fourth consecutive probe. Endpoint zero
-   still outranks the separate read turn credited by a demand installation.
-3. Any offered P cancels a hint at LookupWait or Acquire, even if its address
-   differs. Other ownership conflicts use the previous edge's
-   `lookup_conflict_q`. A store arriving on Acquire itself therefore orders
-   after that sampled check. A read credited ahead of a waiting grant may
-   look up a hit or attach to an endpoint, but cannot start a new acquisition.
-4. Read slots use the lowest free old slot vector; a responding slot is
-   reusable on the following edge. The independent hit port also refuses
-   active probe service. Victims remain visible to probes until installation.
+1. 如果提供的“ProbeRead”功能被接受，那么它就会获得本地选择的机会，除非之前收到的回复需要花费一次本地回合来处理。所有权不包括通过 R 系统进行的本地控制操作。使用标签的探测装置是干净的，或者根本就没有探测装置，修改后的探测功能可以读取数据，并将驻留扇区降级为共享状态。
+2. 当连续探测次数达到三个时，R 会优先处理存储中的数据、较早的存储数据、较晚的存储数据，或者已经准备好的读取操作。因此，在第四次连续探测之后，待处理的读取操作可以获得一次读取机会。端点零仍然优先于通过需求安装而获得的单独读取机会。
+3. 任何提供的 P 都会取消对 LookupWait 或 Acquire 的提示，即使其地址不同。其他所有权冲突则使用前一个边缘的 `lookup_conflict_q`。因此，在 Acquire 过程中到达的存储会按照该采样检查后的顺序进行排序。在等待许可之前进行的读取操作，虽然可以查找已存在的数据或连接到某个端点，但无法开始新的数据采集。
+4. 探测使用最低空闲的旧向量槽位，响应中的槽位可以在下一个边缘重新使用。独立的命中端口也拒绝活跃的探测服务。待替换行在安装之前仍然可以被探测发现。
 
-The home now distinguishes D acceptance from tag service. Accepted hart
-requests, including hits and retries that have not yet reached their first
-lookup, train the prefetch table once. Every matching successor entry advances;
-a simultaneous request load and observation use the same old table image.
-Request identities remain owned beyond the decision through modeled minimum
-result/G/C/U stages. A live demand can mark a queued prefetch no-fill before
-its modeled dispatch boundary. A prefetch still completes after one decision even when declined;
-its later hits can train further predictions. There is no kernel-name policy.
+现在，归属节点能够区分 D 接受和标签服务。被接受的 hart 请求，包括尚未完成第一次查找的命中请求和重试请求，会触发预取表的更新。每个匹配的后续条目都会得到更新，同时进行的加载请求和观察请求则使用相同的旧表镜像。在分派决策之后，请求身份仍归其所有，这一过程通过建模的最小结果/优先级/使用阶段来实现。实时需求可以在建模的分派边界之前标记一个已排队的前置请求，使其免于填充。即使请求被拒绝，前置请求仍然会在一次决策之后完成，其后续的成功可以进一步训练预测模型。没有内核名称的策略。
 
-Every valid victim reserves a writeback slot, including a clean victim.
-The replacement memory read overlaps two unconditional 32-byte ProbeRead
-transactions and the home row read. Clean ownership ends at Detach only after
-both replies and the row data are available. Dirty ownership continues until
-the memory write response. Parked demand readers wake for another tag/data
-service instead of all receiving the primary's forward immediately.
+每个有效的待替换行都会预留一个写回槽位，包括未受影响的待替换行。替换内存读取操作会跨越两次无条件的 32 字节 ProbeRead 事务以及归属节点的行读取操作。只有在回复消息和行数据都可用之后，未受影响的待替换行的所有权才会结束。脏标签状态会持续下去，直到收到内存写入的响应为止。处于暂停状态的请求读取器会再次等待标签/数据的服务，而不是立即接收主节点的转发数据。
 
-Five home cycles between tag decisions and one home cycle of sampled room
-are now defaults. At a 2:1 CPU/home ratio these are ten and two CPU cycles.
-Explicit lookup/room overrides remain diagnostic controls; the corresponding
-three historical study cases now equal the baseline.
+在标签决策之间默认有五个归属节点周期，而在采样房间阶段则有一个归属节点周期。在 2:1 的 CPU/归属节点比例下，这相当于十个 CPU 周期和两个 CPU 周期。显式查找/房间覆盖仍然属于诊断性控制手段，现在，相对应的三个历史研究案例已经达到了基准水平。
 
-The [recall summaries](../results/l1d_lookahead_r2/recall_L80_stream.json) and
-[copy summary](../results/l1d_lookahead_r2/recall_L160_copy.json) retain edge-span
-distributions and invariant counts. They check reply sectors, both replies
-and row readiness before Detach, local-turn credit, and fill/way/victim
-reserves at prefetch admission. The copy observer additionally checks accepted
-local selection under probe exclusion and both hint decision stages. The
-stream observer's original `TOTAL` field counted a combinational candidate;
-it is deliberately excluded from acceptance. Hint-path checks are retained
-separately in the [stream](../results/l1d_lookahead_r2/l1d_L80_stream.json) and
-[copy](../results/l1d_lookahead_r2/l1d_L160_copy.json) summaries.
+[召回摘要](../results/l1d_lookahead_r2/recall_L80_stream.json) 和 [副本摘要](../results/l1d_lookahead_r2/recall_L160_copy.json) 保留边缘跨度分布和不变的计数。它们在 Detach、本地转接、填充/方式/待替换行预留以及在预取接入时检查回复扇区、回复信息以及行准备情况。探测观察器还会在探测排除以及两个提示决策阶段下，检查被接受的本地选择。流观察器的原始 `TOTAL` 字段统计了一个组合候选者，该候选者被故意排除在接受范围之外。 Hint-path 检查在 [流](../results/l1d_lookahead_r2/l1d_L80_stream.json) 和 [副本](../results/l1d_lookahead_r2/l1d_L160_copy.json) 摘要中分别保留。
 
-| Observation | Read/write/chases, DDR 80 | Copy, DDR 160 |
+| 观察 | 读/写/追踪，DDR 80 | 复制，DDR 160 |
 |---|---:|---:|
-| Accepted replacement probes | 113,204 | 73,736 |
-| Clean / dirty Detach events | 40,218 / 16,384 | 22,532 / 14,336 |
-| Checked victim-slot releases | 56,602 | 36,868 |
-| Accepted local turns after R | 44,784 | 20,870 |
-| Checked idle edges under probe ownership | Not instrumented | 147,472 |
-| Offered-P vetoes at hint LookupWait / Acquire | Not instrumented | 2,803 / 44 |
-| Observer invariant violations | 0 | 0 |
+| 已接受的替代探测 | 113,204 | 73,736 |
+| 清洁/脏污分离事件 | 40,218 / 16,384 | 22,532 / 14,336 |
+| 已检查待替换行 | 56,602 | 36,868 |
+| R 之后的接受本地回合 | 44,784 | 20,870 |
+| 在探测器的所有权下，已检查的空闲边缘 | 未进行仪器化 | 147,472 |
+| 已提出——在 Hint LookupWait/Acquire 阶段进行否决处理 | 未进行仪器化 | 2,803 / 44 |
+| 观察者不变性违反 | 0 | 0 |
 
-The W records independently check ownership throughout each recall. A clean
-slot's cleared valid bit appears one edge after Detach; a dirty slot's cleared
-bit appears one edge after its memory response. All 93,470 releases satisfy
-those rules. Neither run observes an absorbed reply. Frozen-Put absorption is therefore
-a known model omission, not an established cause of these errors. The
-prefetch identity analysis excludes duplicate table requests dropped by the
-agent; those requests have neither a D transaction nor a U return.
+W 记录在整个召回过程中独立地检查所有权。干净插槽的“清除有效位”在“Detach”操作之后出现，脏插槽的“清除位”则在其内存响应之后出现。所有 93,470 个释放操作都符合这些规则。没有任何一次运行观察到被吸收的响应。因此，冻结-置位吸收是一种已知的模型遗漏，并非这些错误的既定原因。预取一致性分析排除了被代理丢弃的重复表请求，这些请求既没有 D 事务，也没有 U 返回。
 
-A clean or absent probe's capture-to-R span is **three edge differences**;
-a Modified reply without absorption takes six. Round one's four-cycle
-median used an inclusive count; it did not measure an extra stage. The new
-summarizer consistently uses edge differences. Offered-probe waiting,
-local turns, row arbitration and home phases are additional service, so
-these figures are not fixed per-victim penalties.
+一个干净的或缺失的探测器的捕获到 R 的跨度是 **三要素差异**，一个没有吸收的修改回复需要六次。第一轮的四周期中位数使用了包含性计数，它没有测量额外的阶段。新的总结器始终使用边缘差异。探测等待、本地转换、行仲裁以及归属节点阶段都是额外的服务，因此这些数值并非每个待替换行都有固定的惩罚值。
 
-## All ten comparisons
+## 所有十项比较
 
-[model_validation.json](../results/l1d_lookahead_r2/model_validation.json)
-contains complete configurations, counters, source identities and unchanged
-reference identities. Positive cycle error means the model is slower.
-Streams use cycles per 64-byte line (copy per source line); chases use cycles
-per hop. Every row must have absolute error at most 5%.
+[model_validation.json](../results/l1d_lookahead_r2/model_validation.json) 包含完整的配置、计数器、源身份以及未改变的参考身份。正循环错误意味着模型运行速度较慢。流式传输按每 64 字节行计算循环次数（每源行进行一次复制），追逐模式则按每次跳转计算循环次数。每一行的绝对误差不得超过 5%。
 
-| DDR latency | Kernel | RTL cycles/unit | Model cycles/unit | Cycle error | Gate |
+| DDR 延迟 | 内核 | RTL 周期/单位 | 模型周期/单元 | 循环错误 | 门 |
 |---:|---|---:|---:|---:|---|
-| 80 | copy_steady_h2 | 140.10 | 165.87 | +18.39% | FAIL |
-| 80 | read_steady_h2 | 88.52 | 102.33 | +15.60% | FAIL |
-| 80 | write_steady_h2 | 116.89 | 121.48 | +3.92% | pass |
-| 80 | chase_l2 | 53.21 | 53.66 | +0.85% | pass |
-| 80 | chase_dram | 133.04 | 139.48 | +4.84% | pass |
-| 160 | copy_steady_h2 | 204.81 | 229.11 | +11.87% | FAIL |
-| 160 | read_steady_h2 | 85.39 | 84.83 | -0.65% | pass |
-| 160 | write_steady_h2 | 187.01 | 192.32 | +2.84% | pass |
-| 160 | chase_l2 | 53.46 | 53.89 | +0.82% | pass |
-| 160 | chase_dram | 212.81 | 219.01 | +2.91% | pass |
+| 80 | copy_steady_h2 | 140.10 | 165.87 | +18.39% | 失败 |
+| 80 | read_steady_h2 | 88.52 | 102.33 | +15.60% | 失败 |
+| 80 | write_steady_h2 | 116.89 | 121.48 | +3.92% | 通过 |
+| 80 | chase_l2 | 53.21 | 53.66 | +0.85% | 通过 |
+| 80 | chase_dram | 133.04 | 139.48 | +4.84% | 通过 |
+| 160 | copy_steady_h2 | 204.81 | 229.11 | +11.87% | 失败 |
+| 160 | read_steady_h2 | 85.39 | 84.83 | -0.65% | 通过 |
+| 160 | write_steady_h2 | 187.01 | 192.32 | +2.84% | 通过 |
+| 160 | chase_l2 | 53.46 | 53.89 | +0.82% | 通过 |
+| 160 | chase_dram | 212.81 | 219.01 | +2.91% | 通过 |
 
-These are scalar micro-op mirrors, not instruction replays. The sequential
-read body now follows the archived disassembly's interleaved last four loads
-and accumulation/pointer order; the previous mirror grouped all loads first.
-No instruction count, latency or scale was fitted to a measured result.
-The fresh DDR-80 grouped read is 702,388 cycles versus the original reference's
-725,120; retaining the original reference avoids selecting the more convenient
-window. This small grouping effect does not explain the remaining error.
+这些是标量微操作镜像，而非指令重放。当前的顺序读取过程遵循了存档的拆解结果中最后四个加载操作以及累加/指针操作的顺序，之前的镜像则将所有加载操作都分组在一起。没有对测量结果进行指令计数、延迟或规模调整。新的 DDR-80 分组读取结果为 702,388 次循环，而原始参考值为 725,120 次循环，保留原始参考值可以避免选择更方便的时间窗口。这种小的分组效应无法解释剩余的误差。
 
-The DDR-160 read prefetch fill share is
-96.9%, compared with the earlier RTL observation near 97%. At DDR 80 it
-reaches 37.5%, versus about 86% in the original capture. Copy
-also retains too many L1D hint acquisitions. Matching one read stream does
-not validate the recovery schedule for all streams.
+DDR-160 的读取预取填充占比为 96.9%，而之前在 RTL 阶段观察到的数值接近 97%。在 DDR 80 时，这一比例降至 37.5%，而原始捕获数据中的数值约为 86%。此外，Copy 操作还保留了过多的 L1D 提示采集数据。仅匹配一个读取流并不能验证所有流的恢复计划。
 
-The failed rows have not been declared unavoidable. The present abstraction
-cannot give a justified correction for them with its existing scalar latency
-allowances. Remaining structural differences include:
+那些失败的行并未被认定为无法避免的。目前的抽象层次无法在现有的标量延迟限制下对这些行进行合理的修正。剩余的结构性差异包括：
 
-- The home has result engines, completion seats and way pins, registered
-  round-robin selectors, independent tag/read/update ports and shared G/C/U
-  channels. The model uses a FIFO decision queue and minimum uncontended
-  spans. A parked request's return and a prefetch identity's release can
-  therefore change order, affecting recovery after a decline. The copy probe
-  measures minimum decision-to-U spans of ten edges for absent prefetches
-  and eleven for resident hits, with longer spans under contention; the model
-  now uses those minima but does not reproduce all observed queuing.
-  It also marks prefetch dispatch at lookup-queue entry; the RTL marks work
-  selection earlier, so late-demand no-fill precedence remains approximate.
-- The model still starts an ordinary acquisition before representing every
-  L1D Acquire and D-transport edge, chooses L1D victims early, and omits
-  frozen-Put absorption. Reserved ways exclude ordinary hits sooner than
-  the RTL. The minimum stage counts are not a complete channel model.
-- The observed minimum home-memory request/response span is DDR latency plus
-  four edges for reads and plus five for writes (occasional extra edges reflect
-  response serialization). The mirror's single latency-plus-24
-  allowance includes other omitted path work and applies to both directions.
-  With explicit D-to-decision stages, this no longer provides the previous
-  dependent-miss budget. Nine demand-admission stages replace three tag
-  cycles at 1:1: six extra cycles explain the chase drift. At 2:1 that adds
-  twelve CPU cycles per ordinary miss. PutM also retains a read-side response
-  abstraction, unlike the RTL's acknowledgement path.
+- 该归属节点配备了结果引擎、完成席位和路径标记、经寄存的循环选择器、独立的标签/读取/更新端口以及共享的 G/C/U 通道。该模型采用 FIFO 决策队列和最小无占用跨度。因此，已停放的请求的返回以及预取身份的释放可以改变顺序，从而影响下降后的恢复情况。该探测探测了在不存在预取情况下，十个边的决策到 U 的最小跨度，在存在预取的情况下，最小跨度为十一个边。在争用情况下，最小跨度会更长。目前，该模型使用这些最小值，但并未完全再现所有观察到的排队情况。它还标记了在查找队列条目时的预分派操作，RTL 在更早的阶段就进行了工作选择，因此后期需求的“不填充”优先级仍然保持近似不变。
+- 该模型在表示每个 L1D Acquire 和 D-transport 边之前，仍然会先进行一次普通的获取操作，并提前选择 L1D 待替换行，同时忽略冻结-Put 吸收过程。预留的路径在 RTL 阶段就会优先排除普通命中情况。最小阶段计数并不构成完整的信道模型。
+- 观测到的最小归属节点内存请求/响应跨度是 DDR 延迟加上读取时的四个边缘，写入时加上五个边缘（偶尔会有额外的边缘，反映了响应序列化）。镜像的单一延迟加 24 的允许值还包括了其他被省略的路径工作，且适用于双向传输。通过明确的 D 到决策阶段，这不再提供之前依赖未命中的预算。九个需求准入阶段取代了三个标签周期，按照 1:1 的比例，额外的六个周期解释了追踪偏差。按照 2:1 的比例，这相当于每普通未命中情况需要增加十二个 CPU 周期。 PutM 还保留了读取端响应的抽象层，这与 RTL 的确认路径不同。
 
-Changing a hold, release delay, read/write offset or prefetch distance to
-make these rows pass would be fitting. Further work must separate the
-observed channel boundaries and implement the missing arbitration/ownership,
-then repeat the complete matrix. No error is assigned wholly to memory
-service, and no row receives a relaxed tolerance.
+更改持有状态、释放延迟、读/写偏移量或预取距离，以使这些行能够通过，这是合理的。下一步工作应该是分离出观察到的通道边界，实现缺失的仲裁/所有权机制，然后重复整个矩阵的操作。没有任何错误完全归因于内存服务，也没有任何行被赋予宽松的容忍度。
 
-## Every published residual
+## 每篇已发表的残差研究
 
-Round-one inputs are preserved in [before.json](../results/l1d_lookahead_r2/before.json)
-and its [archived audit](memory_residuals_round1.md). The calibration and
-residual study for the figures below are under
-`perf-modeling/results/vcu118_sync10i/` at `4da7ca95d`. The files at the same
-paths in later checkouts describe the restored default configuration.
-Errors are `100 * (prediction / measurement - 1)`.
-Rates use MB/s; the last two rows use ns/load. The last column measures the
-change in absolute disagreement, so positive means worse agreement.
+第一轮输入被保存在 [before.json](../results/l1d_lookahead_r2/before.json) 及其 [归档的审计记录](memory_residuals_round1.md) 中。下面这些数据的校准和残差处理工作位于 `perf-modeling/results/vcu118_sync10i/` 的 `4da7ca95d` 位置。后续检查中相同路径下的文件描述了恢复后的默认配置。错误则被保存在 `100 * (prediction / measurement - 1)` 中。这些指标使用 MB/s 来表示，最后两行则使用 ns/load 来表示。最后一列测量的是绝对不一致性的变化，因此正值表示一致性更差。
 
-| Kernel | Measured | R1 model | R2 model | R1 error | R2 error | Absolute-error change, points |
+| 内核 | 实测值 | R1 模型 | R2 模型 | R1 错误 | R2 错误 | 绝对误差变化，点数 |
 |---|---:|---:|---:|---:|---:|---:|
-| Sequential 8-byte read | 132.2 | 160.0 | 126.1 | +21.03% | -4.60% | -16.43 |
-| Stride 16 B | 209.4 | 261.3 | 192.2 | +24.77% | -8.23% | -16.55 |
-| Stride 32 B | 327.5 | 445.7 | 266.4 | +36.10% | -18.64% | -17.46 |
-| Stride 64 B | 518.1 | 524.2 | 429.6 | +1.18% | -17.08% | +15.91 |
-| Stride 128 B | 1108.0 | 868.2 | 918.7 | -21.64% | -17.08% | -4.56 |
-| Sequential 8-byte write | 97.7 | 100.5 | 65.3 | +2.90% | -33.20% | +30.29 |
+| 顺序 8 字节读取 | 132.2 | 160.0 | 126.1 | +21.03% | -4.60% | -16.43 |
+| 16 步法 B | 209.4 | 261.3 | 192.2 | +24.77% | -8.23% | -16.55 |
+| 32 位 stride | 327.5 | 445.7 | 266.4 | +36.10% | -18.64% | -17.46 |
+| Stride 64 B 架构 | 518.1 | 524.2 | 429.6 | +1.18% | -17.08% | +15.91 |
+| 128 位 stride | 1108.0 | 868.2 | 918.7 | -21.64% | -17.08% | -4.56 |
+| 顺序 8 字节写入 | 97.7 | 100.5 | 65.3 | +2.90% | -33.20% | +30.29 |
 | memcpy | 172.3 | 137.8 | 139.7 | -20.04% | -18.92% | -1.11 |
-| memset | 97.6 | 100.5 | 65.3 | +3.00% | -33.14% | +30.14 |
-| DRAM chase | 818.6 | 820.2 | 880.2 | +0.20% | +7.53% | +7.33 |
-| L2 chain | 181.9 | 184.1 | 184.5 | +1.21% | +1.44% | +0.23 |
+| 内存设置 | 97.6 | 100.5 | 65.3 | +3.00% | -33.14% | +30.14 |
+| DRAM 追逐 | 818.6 | 820.2 | 880.2 | +0.20% | +7.53% | +7.33 |
+| L2 链 | 181.9 | 184.1 | 184.5 | +1.21% | +1.44% | +0.23 |
 
-Sequential read is within 5%, and hence within the study's 10% broad
-comparison tolerance. Stride-64, sequential write, memset and DRAM chase
-worsen by more than five absolute percentage points. Their regressions are
-explicit **acceptance failures**, not approved exceptions: the required
-combination of matching RTL validation and a measured memory parameter is
-absent. Stride-64 reflects adopting the actual shared lookup interval;
-write/memset add dirty recall service and keep the historical equal read/write
-latency; DRAM chase gains the explicit admission stages described above.
-Those mechanisms explain what changed in the model, but do not establish
-why the measured platform differs. U08 remains well outside its 10% target.
+顺序读取的误差在 5%以内，因此符合研究规定的 10%宽对比容忍范围。而 64 位顺序写入、memset 操作以及 DRAM 的追踪功能导致的误差则超过了五个绝对百分点。他们的回归分析明确使用了 **接受失败** 作为参数，但这并非经过批准的例外情况：缺乏将 RTL 验证与测量到的内存参数相结合所需的必要条件。 Stride-64 体现了采用实际的共享查找间隔，写/内存设置操作会添加脏数据回读服务，并保持历史性的等读/写延迟，DRAM 追踪则具备上述明确的准入阶段。这些机制可以解释模型中发生了哪些变化，但无法解释为什么测量到的平台会有所不同。U08 仍然远远低于其 10%的目标。
 
-All ten study cases retain all ten kernels in the JSON. Selected residuals
-are shown here to expose sensitivity without selecting a better-looking
-configuration as the new default.
+所有十个研究案例在 JSON 文件中都保留了所有十个内核的信息。这里展示了部分选定的残差结果，以便观察其敏感性，而不会选择某个看起来更好的配置作为新的默认设置。
 
-| Case | Read | Write | memcpy | DRAM chase |
+| 案例 | 阅读 | 编写 | memcpy | DRAM 追逐 |
 |---|---:|---:|---:|---:|
-| baseline | -4.60% | -33.20% | -18.92% | +7.53% |
+| 基线 | -4.60% | -33.20% | -18.92% | +7.53% |
 | cpu_clock_control | +8.70% | -5.66% | -29.63% | +2.03% |
 | cpu_clock_lookup_and_room_control | +3.29% | -12.51% | -24.89% | +2.03% |
 | hints_disabled_control | -37.67% | -33.20% | -49.15% | +7.53% |
@@ -225,37 +100,17 @@ configuration as the new default.
 | registered_room | -4.60% | -33.20% | -18.92% | +7.53% |
 | release_doubled_control | -3.57% | -14.18% | -21.71% | +7.53% |
 
-## What remains open
+## 尚未解决的问题
 
-The model-side half of U08 is still blocked on the failed equal-service
-rows and the remaining home/controller scheduling differences. Probe
-exclusion, reply-driven clean-victim ownership and registered training are
-now represented and directly observed; their throughput consequences have
-not passed the full acceptance matrix.
+U08 的模型端部分仍然受到故障的均衡服务行以及剩余的归属节点/控制器调度差异的阻碍。探测排除、以回复为驱动的待替换行所有权以及寄存训练现已得到体现并直接观察，它们的吞吐量后果尚未通过完整的验收标准。
 
-The memory-side half still requires the planned capture: separate read and
-write response distributions, victim occupancy, physical source/destination
-layout, the compiled copy loop and translation activity. The original
-148-cycle fit includes approximately 0.54 DTLB misses per chase hop and
-cannot identify streaming or write-response service. No new hardware
-measurement was taken. Current RTL also has full-line stores and a newer
-hint path that must be represented before comparing current copy/write
-results. Missing capture evidence does not excuse the failed simulation gates.
+内存侧的部分仍然需要按照计划进行替换：独立的读写响应分布、待替换行的占用情况、物理源/目标布局、编译后的副本循环以及地址转换活动。原始的 148 周期配置中，每次跳转大约会出现 0.54 次 DTLB 缺失，且无法识别流处理或写入响应服务。没有进行新的硬件测量。当前 RTL 存储系统也包含全线存储结构，以及一种较新的提示路径，在比较当前复制/写入结果之前必须表示出这种提示路径。未能捕获相关证据并不能成为仿真失败的理由。
 
-## Regression checks and reproduction
+## 回归检查与复现
 
-The binary-bound BRAM comparator still retires 226,801 instructions in
-190,556 model cycles against 200,797 RTL cycles: +5.374273% IPC, passing the
-unchanged 10% tolerance. [bram_calibration.json](../results/l1d_lookahead_r2/bram_calibration.json)
-records that rerun. The one-, two- and four-chain L1D spans remain exactly
-4,599, 2,296 and 1,146 cycles in the
-[load comparison](../results/l1d_lookahead_r2/hit_path_comparison.json).
-The perf-model tests cover the new reply ownership, register edges, local
-turn, clean/dirty Detach, table advance/load collision and admission rules.
-Stored exploration/sweep outputs are regenerated rather than hand-edited.
+该二进制限定的 BRAM 比较器在 190,556 个模型周期中仍完成了 226,801 条指令的执行，而相应的 RTL 周期为 200,797 个周期：IPC 增加了 5.374273%，超过了未改变的 10%的容忍度。[bram_calibration.json](../results/l1d_lookahead_r2/bram_calibration.json) 记录了这一结果。单链、双链和四链 L1D 在 [加载比较](../results/l1d_lookahead_r2/hit_path_comparison.json) 中的加载周期分别恰好为 4,599、2,296 和 1,146 个周期。性能模型测试涵盖了新的回复所有权、寄存器边、局部转换、干净/脏分离、表推进/加载冲突以及准入规则。存储的搜索/扫描输出是重新生成的，而不是手动编辑的。
 
-Use the model checkout at `4da7ca95d` and run the commands from its root
-inside the repository image.
+在 `4da7ca95d` 处使用模型 checkout，并在仓库镜像中从其根目录运行命令。
 
 ```bash
 mkdir -p tests/calibration
@@ -270,15 +125,4 @@ python3 -m pytest tests/test_perf*.py tests/test_instruction_trace.py \
 pre-commit run --all-files
 ```
 
-The RTL comparator intentionally exits 1 while any row fails 5%. For probes,
-use an isolated checkout at the pinned revision and apply the corresponding
-observer patch with `git apply --unidiff-zero`. Copy the archived
-[`workload.c.txt`](../results/l1d_lookahead/workload.c.txt) and
-[`workload.Makefile.txt`](../results/l1d_lookahead/workload.Makefile.txt) into
-`sw/apps/memprobe/memprobe.c` and `sw/apps/memprobe/Makefile`. The patch includes
-the test registration, reduced cache capacities and kernel mask. Set
-`DDR_MODEL_LATENCY`, then run `make clean` in `tests/` before `memprobe_d`
-inside the image. Summarize its files with `tools/summarize_recall.py` and
-`tools/summarize_l1d_lookahead.py`; only the copy observer supports
-`--accepted-selection-check`. These observers report facts and do not feed
-back fitted delays into the model.
+当任何行失败 5%时，RTL 比较器会故意输出 1。对于探测点，需要在固定的修订版本下进行隔离的检核，并应用相应的观察者补丁，使用 `git apply --unidiff-zero`。将存档的 [`workload.c.txt`](../results/l1d_lookahead/workload.c.txt) 和 [`workload.Makefile.txt`](../results/l1d_lookahead/workload.Makefile.txt) 复制到 `sw/apps/memprobe/memprobe.c` 和 `sw/apps/memprobe/Makefile` 中。该补丁包含测试注册、降低的缓存容量以及内核掩码。在镜像内设置 `DDR_MODEL_LATENCY`，然后在 `tests/` 中运行 `make clean`，最后在 `memprobe_d` 之前执行操作。使用 `tools/summarize_recall.py` 和 `tools/summarize_l1d_lookahead.py` 来汇总相关文件，只有 `--accepted-selection-check` 支持该操作。这些观察者只报告事实，并不向模型中输入拟合后的延迟数据。

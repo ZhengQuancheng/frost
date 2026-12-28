@@ -431,8 +431,8 @@ Set x3 CPU setup clock uncertainty to 0.5 ns (place overconstraint)
 
     section = timing_util_summary.format_readme_utilization_section(utilization)
     assert (
-        "**Alveo X3522PV** (UltraScale+ xcux35; "
-        "`ExtraNetDelay_high`/0.500 post-place report)" in section
+        "**Alveo X3522PV**（UltraScale+ xcux35，"
+        "`ExtraNetDelay_high`/0.500 post-place 报告）" in section
     )
     assert "Virtex" not in section
     assert "MHz" not in section
@@ -471,9 +471,9 @@ def test_readme_utilization_uses_xcux35_and_plain_formatting() -> None:
             }
         }
     )
-    assert "**Alveo X3522PV** (UltraScale+ xcux35; post-synthesis report)" in section
-    assert "|   LUT as Distributed RAM | 30,562 | - | - |" in section
-    assert "|   LUT as Shift Register | 1,618 | - | - |" in section
+    assert "**Alveo X3522PV**（UltraScale+ xcux35，post-synthesis 报告）" in section
+    assert "|   用作分布式 RAM 的 LUT | 30,562 | - | - |" in section
+    assert "|   用作移位寄存器的 LUT | 1,618 | - | - |" in section
     assert "Virtex" not in section
     assert "MHz" not in section
     assert "\u2014" not in section

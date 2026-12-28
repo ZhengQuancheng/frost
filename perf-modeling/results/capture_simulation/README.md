@@ -1,42 +1,14 @@
-# Memory capture validation
+# 内存捕获验证
 
-The named RTL groups use shift 3, 16 KiB L1, 256 KiB L2, 256 MiB DDR and one
-execution at each of 38, 80 and 160 cycles, with jitter and reordering disabled.
-A full matrix contains 30 executions and 114 measured windows. No calibration
-parameter changes as a result of this capture.
+这些命名的 RTL 组使用移位 3、16 KiB 的 L1 缓存、256 KiB 的 L2 缓存、256 MiB 的 DDR 内存，并且在 38、80 和 160 个周期中分别进行一次执行操作。同时，抖动和乱序现象被禁用。整个矩阵包含 30 次执行操作和 114 个测量窗口。由于此次捕获操作，没有校准参数发生任何变化。
 
-Simulation collection: 20/30 executions, 64/114 windows.
-Revision 4 uses 2,048 bytes every 131,072 cycles, preserving the average offered
-byte rate while reserving at least 20% of the steady interrupt-duty budget.
-The observer still spans the last normal retirement before entry through the
-first normal retirement after return, including save/restore, MRET and adjacent
-stalls. Qualification requires at least one interrupt, zero refused starts,
-and a summed bound below 0.5% of the window. For the steady-duty check,
-divide the same sum by `interrupts × 131072` cycles. This window average
-must be at most 0.4%.
-See [the measured rationale](../../../sw/apps/copy_pair/README.md).
+仿真结果：共执行了 20/30 次，使用了 64/114 个窗口。版本 4 在 131,072 个周期内占用 2,048 字节的存储空间，同时保持了平均每周期使用的字节数，同时至少预留了 20%的稳态中断处理预算。指令退休之前的最后一段正常退休期、通过第一次正常退休后的那段时间，包括保存/恢复、MRET 以及相邻的停顿阶段。资格要求至少有一个中断事件、零次拒绝启动，且累计偏差低于窗口的 0.5%。对于稳态负载检查，将相同的数值除以 `interrupts × 131072` 个周期。该窗口平均值不得超过 0.4%。详见 [测量依据](../../../sw/apps/copy_pair/README.md) 部分。
 
-All six periodic windows are collected and gate-checked at L38, L80 and L160.
-Every copy group now has a complete L80 representative, including all eight
-steady/offset windows and both stride windows. All DRAM groups have completed
-at all three settings. Only the ten nonperiodic sensitivity extensions may
-remain during independent native acquisition; each is listed below.
+所有六个周期性窗口在 L38、L80 和 L160 处被收集并进行门级检查。每个副本组现在都包含完整的 L80 代表数据，包括所有八个稳态/偏移窗口以及两个步长窗口。所有 DRAM 组在所有三种设置下都已经完成检查。在独立原生采集过程中，只有这十个非周期性敏感性扩展可以保留，每个扩展的列表如下。
 
-Revision 2 corrected source-2 attribution, bank row changes, pre-window drains
-and the preceding snapshot bank. All collected logs use framing=2 and preserve
-source identities. Half streams drain separately and retain cache contents.
-Legacy pc[0..105] include setup; instret, HPM and cache counters exclude the
-profiling readout. Functional success, ordered kernels, all 141 counters,
-refresh samples, quiescence and instruction windows are required. Overlap and
-interrupt duty remain separate analysis gates.
+修订版 2 已修正了源 2 的归属标注、银行行的更改、预窗口排水以及之前的快照银行。所有收集到的日志都使用帧号为 2 的方式处理，并保留源标识。半流分别进行排水，同时保留缓存内容。 Legacy PC[0..105]包括设置、接口、HPM 以及缓存计数器，但不包括性能分析数据。需要的功能成功率、有序内核、所有 141 个计数器、刷新样本、 quiescence 以及指令窗口等数据。重叠和中断任务仍属于不同的分析类别。
 
-`default_equivalence.json` records 15 Yosys/slang component proofs against the
-starting main commit, with source and log hashes. The tracked reproducer is
-[`check_capture_equivalence.py`](../../tools/check_capture_equivalence.py).
-Reproduce the component checks at `ff38f773f` in a clean standalone checkout
-with the listed base available to Git inside the container. The source guard
-allows the capture RTL changes and Markdown. Later RTL changes in the guarded
-paths make that historical comparison fail.
+`default_equivalence.json` 记录了 15 个针对起始主提交的 Yosys/slang 组件证明，包括源代码和日志哈希值。被跟踪的复现组件是 [`check_capture_equivalence.py`](../../tools/check_capture_equivalence.py)。在 `ff38f773f` 处复现该组件检查，使用的是干净的独立版本，且容器内的 Git 中已包含列出的基础版本。源保护机制允许捕获 RTL 更改以及 Markdown 信息。在受保护的路径中进行的后续 RTL 更改会导致该历史比较失效。
 
 ```sh
 mkdir -p tests/calibration
@@ -47,81 +19,38 @@ results_dir=$(mktemp -d tests/calibration/capture-equivalence.XXXXXX)
   --report "$results_dir/report.json"
 ```
 
-The command creates the `proofs` subdirectory, archives the reference
-sources and regenerates all inputs, elaborations, contracts and logs.
-PERF_COUNTERS is zero throughout. Both
-ENABLE_COHERENCE=0 and 1 are covered; MEMORY_LINK_STAGES remains at its default
-zero. Each component retains its sequential logic. Child outputs are common
-arbitrary inputs; child inputs are compared outputs. Memory parameters and
-initial contents match and every memory interface is compared. The source
-guard checks the unchanged-child premise and the package's added fields.
+该命令会创建 `proofs` 子目录，归档参考源文件，并重新生成所有输入文件、详细资料、约定文件以及日志文件。PERF_COUNTERS 在整个过程中保持为零。ENABLE_COHERENCE 既可以是 0 也可以是 1，MEMORY_LINK_STAGES 则保持默认状态，即为零。每个组件都保持其原有的逻辑顺序。子输出是常见的任意输入，子输入则用于比较输出结果。内存参数和初始内容需要匹配，并且每个内存接口也需要进行比较。源保护机制会检查“子内容未改变”的前提条件，以及数据包中新增的字段。
 
-The default home, cluster, cache, core, hart and CPU contracts prove all added
-producer bits zero and all added consumer bits irrelevant. The profiling
-aggregator is absent in both default CPU configurations. Checks use
-`check -assert`, structural/simple equivalence, two-step induction and
-`equiv_status -assert`, without undriven-net substitution. Inverting the home
-readiness output must fail the same proof. Directed simulations separately
-check enabled counters, delayed clean recalls, blocked prefetches, both DMA
-opcodes and source identities, and both snapshot banks. No untracked evidence
-directory is required to reproduce these checks.
+默认的归属节点、集群、缓存、内核、hart 和 CPU 配置中，所有添加的生产者位均为零，所有添加的消费者位则无关紧要。在两种默认的 CPU 配置中，均不存在性能分析聚合器。这些检查使用了 `check -assert`、结构/简单等价性、两步归纳法以及 `equiv_status -assert`，并且没有使用无驱动的网替换。反转归属节点的准备状态输出也必须导致同样的证明失败。仿真分别检查了启用计数器、延迟的清除调用、被阻塞的预取操作、DMA 操作码以及源地址信息，同时还检查了快照缓冲区。不需要任何未跟踪的证据目录来重现这些检查。
 
-Revision 2 checks each corrected behavior separately:
+修订版 2 分别检查了每个已修正的行为：
 
-| Concern | Check |
+| 关注点 | 检查 |
 | --- | --- |
-| DMA attribution | Both read/write opcodes count for source 2 and remain excluded for source 0. |
-| Writeback events | External write requests/responses agree with sent occupancy; delayed clean recalls have valid occupancy above frozen occupancy; blocked prefetches add no slot-decline event. |
-| Bank groups | Every access changes its bank's open row at shifts 0 through 3; lines remain unique and each group uses seven L1 sets. |
-| Phase boundaries | Named captures observe zero valid writebacks at each quiescence marker. L80 read_dirty has 1,024 writes and exactly 87,040 sent-slot cycles. |
-| Counter windows | Current/preceding snapshot tests cover indices 134 through 140. Retirement observations exclude profiling readout; legacy counters remain diagnostics. |
-| Interrupt boundary | Interrupts are masked before the final cycle read and snapshot; status, abort and drain follow. |
-| Warm and half streams | The L2 warm pass starts with clean priming. Each half drains separately while retaining cache contents, matching model preparation phases. |
-| Failure retention | A compiled C runner with controlled counter reads rejects both an earlier zero-cycle window followed by a positive window and a final zero-cycle window. |
-| Session gates | Command-line tests reject invalid overlap, refused starts, persistent spread and missing duty evidence; a repeat request exits nonzero. |
+| 直接内存访问分配 | 两种读写操作码都适用于源 2，而源 0 则被排除在外。 |
+| 写回事件 | 外部写入请求/响应与已发送的占用情况一致，延迟的清理回叫在冻结占用率之上仍具有有效的占用率，被阻塞的预取操作不会引发插槽拒绝事件。 |
+| 银行集团 | 每次访问都会改变其缓存行在 0 到 3 的开放行，行保持唯一性，每组使用七个 L1 集合。 |
+| 相界 | 命名捕获在每一个静止标记处观察到零次有效的写回操作。L80 read_dirty 有 1,024 次写操作，并且恰好有 87,040 个发送槽周期。 |
+| 计数器窗口 | 当前/之前的快照测试涵盖了索引 134 到 140。指令退休的观测结果排除了性能分析数据，传统的计数器仍用于诊断功能。 |
+| 中断边界 | 在最终周期读取和快照之前，会屏蔽中断，之后会处理状态、中止和排空操作。 |
+| 温暖与半流媒体 | L2 缓存预热过程从初始化缓存开始。每个阶段分别进行，同时保留缓存内容，这与模型准备阶段的方式一致。 |
+| 故障保留 | 一个编译后的 C 语言运行器，通过控制计数器来读取数据，能够排除之前出现的零周期窗口、之后的正周期窗口，以及最后的零周期窗口。 |
+| 会话门控 | 命令行测试未命中无效的重叠、被拒绝的启动、持续的扩散以及缺失的职责证据，重复请求的结果为非零。 |
 
-The C verdict regression substitutes the architecture-specific memory kernels
-and counter interface while executing the application's runner and final
-verdict directly from its source. Full executable behavior is checked by the
-named RTL captures. The two fast suites are `pytest tests -m 'not cocotb and
-not synthesis and not formal and not slow'` and `pytest perf-modeling/tests`,
-both run in the repository image.
+C verdict 回归模型在执行应用程序的运行时和最终 verdict 时，替换了特定于架构的内存内核和计数器接口，直接从源代码进行执行。完整的可执行行为通过指定的 RTL 捕获点进行验证。这两套快速组件分别是 `pytest tests -m 'not cocotb and not synthesis and not formal and not slow'` 和 `pytest perf-modeling/tests`，都在仓库镜像中运行。
 
-An earlier main suite recorded 5,092 passes and one history-check failure:
-`origin/main` had removed vector exceptions after this branch's base, while
-this branch left that policy unchanged. The affected check is rerun with
-`FROST_VEC_PERF_BASE=5d65b43b9d3f8cdf828e4b6a920926fcbf397051`, the fixed
-branch base. `validation.json` retains the original full-run exit code and
-log identity alongside the separate rerun result and unresolved-failure count.
+之前的一个主要分支记录了 5,092 次执行，其中一次出现了历史检查失败：在 `origin/main` 之后移除了向量异常，而该分支则没有改变这一策略。受影响的检查将使用 `FROST_VEC_PERF_BASE=5d65b43b9d3f8cdf828e4b6a920926fcbf397051` 重新执行，以修复该分支的基础问题。 `validation.json` 保留了原始的完整运行退出代码、日志信息，以及单独的重新运行结果和未解决的故障数量。
 
 
-## Program and collection evidence
+## 程序与集合证据
 
-`program_equivalence.json` compares clean builds of the previous and revised C
-source for masks 0x001, 0x007, 0x018, 0x020, 0x040 and 0x100 at shift 3. Loaded
-bytes, entry and every PT_LOAD segment, including BSS extent, are identical.
-The archived copy ELF comparisons, including the periodic observations,
-are against the builds recorded in the validation files. Original ELF
-hashes are kept because unloaded metadata may differ. Both complete
-applications also built at shifts 0 and 3. The matrix source hashes and
-default proof hashes match the sources at `ff38f773f`.
+`program_equivalence.json` 比较了之前和修改后的 C 源代码的干净版本，这些版本用于掩码 0x001、0x007、0x018、0x020、0x040 和 0x100，移位位数为 3。加载的字节、各个 PT_LOAD 段，包括 BSS 范围，都是相同的。存档的 ELF 比较结果，包括定期观察结果，都是针对验证文件中记录的构建版本。原始 ELF 哈希值被保留下来，因为卸载的元数据可能会有所不同。完整的应用程序也在 0 号和 3 号班次上构建。矩阵源哈希值与默认证明哈希值在 `ff38f773f` 时刻与源数据一致。
 
-The earlier steady L80 simulator passed, but a wrapper edit lost its UART log.
-`collection_faults.json` retains the PASS XML identity and wrapper exit 127.
-Its eight measurements were never accepted. The separate replacement has now
-completed with its original wrapper unchanged; all eight windows are parsed
-and gate-checked in `measurements.json`.
+之前的稳定 L80 模拟器通过了测试，但一个包装器编辑操作丢失了 UART 日志。`collection_faults.json` 保留了 PASS XML 标识以及包装器退出状态 127。它的八项测量数据从未被接受。单独的替换工作现已完成，原有的包装层保持不变，所有八个窗口都在 `measurements.json` 中进行了解析和门检查。
 
-`superseded_periodic.json` preserves both prior schedules: the 32,768-cycle
-schedule failed all six L80 duty bounds; the 65,536-cycle schedule passed its
-window gate but left only 1.3% steady reserve in copy_dmap_h2. Both are excluded
-from the revised workload matrix because the program changed. Neither a failed
-gate nor the narrow reserve is waived. The following observations use the new
-schedule and the unchanged conservative observer. Steady duty divides total
-observed interrupt cycles by `interrupts * 131072`; reserve is the remaining
-fraction of the 0.5% budget, not a discount from an incomplete final period.
+`superseded_periodic.json` 保留了之前的两种调度方案：32,768 个周期的调度方案未能满足所有六个 L80 工作负载的约束条件，而 65,536 个周期的调度方案虽然通过了窗口限制，但仅保留了 1.3%的剩余资源在 copy_dmap_h2 中。由于程序发生了变更，这两种调度方案都被排除在修订后的工作负载矩阵之外。无论是失败的门限还是狭窄的储备都未被免除。以下观察结果采用了新的时间表，而保守的观察者则保持不变。稳定职责将观测到的总中断周期除以 `interrupts * 131072`，预留部分占预算的 0.5%，并非因最终期限未完全结束而进行的折扣。
 
-| Service | Window | Interrupts | Cycles/interrupt | Window duty | Steady duty | Budget reserve |
+| 服务 | 窗口 | 中断 | Cycles/interrupt | 值班 | 持续工作 | 预算储备 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | L38 | copy_dmap_h1 | 5 | 286.60 | 0.2041% | 0.2187% | 56.3% |
 | L38 | copy_dmap_h2 | 5 | 273.40 | 0.1942% | 0.2086% | 58.3% |
@@ -142,47 +71,25 @@ fraction of the 0.5% budget, not a discount from an incomplete final period.
 | L160 | stride16_dmap | 3 | 267.67 | 0.1612% | 0.2042% | 59.2% |
 | L160 | stride32_dmap | 2 | 220.50 | 0.1208% | 0.1682% | 66.4% |
 
-The separate copy_clean capture contains 43,019 validated instructions
-and 16,384 eight-byte DDR accesses covering the full 65,536-byte source and
-destination once each. Its sealed count matches retirements. The saved ELF
-matches the stream identity and the recorded loaded-program comparison.
-The window excludes counter-array readout. The isolated source archive was
-based on `cf4736435` and had no Git metadata, so the trace header records
-`rtl_commit=unknown`.
-`validation.json` retains this check, both fresh fast suites, directed duty and
-mixed-group parser checks, procedure fixtures and pre-commit.
+单独的 copy_clean 捕获文件包含 43,019 条经过验证的指令以及 16,384 次八字节的 DDR 访问操作，这些访问操作覆盖了全部 65,536 字节的源地址和目标地址。其保存的计数与指令退休数量一致。保存的 ELF 文件与流身份以及记录的加载程序结果一致。该窗口排除了计数器数组的读取。该隔离的源档案基于 `cf4736435`，没有 Git 元数据，因此跟踪头记录了 `rtl_commit=unknown`。`validation.json` 保留了这一检查，包括新的快速套件、定向职责以及混合组解析器检查、程序固定配置以及提交前的操作。
 
-The original native UART logs recorded handler-body cycles. The corrected
-periodic firmware emits `CAPTURE_DUTY` with a deadline-to-resume bound.
-With `--check-gates`, exit 4 means duty is unmeasured, exit 3 requests more
-retained runs, and exit 1 means a measured gate failed. The
-[corrected periodic series](../x3_copy_pair/README.md#periodic-duty-repair-and-qualification)
-passed with exit 0 and replaces the original periodic inputs for calibration.
+原始的本地 UART 日志记录了处理器的循环周期。修正后的周期性固件会发出 `CAPTURE_DUTY`，并设定了恢复截止时间。当达到 `--check-gates` 时，退出 4 表示 duty 未被测量，退出 3 请求保留更多运行数据，退出 1 则表示测量的门限失败。 [修正的周期性序列](../x3_copy_pair/README.md#periodic-duty-repair-and-qualification) 以退出码 0 传递，并替代了原始的周期性输入以进行校准。
 
-## Outstanding executions
+## 出色的执行能力
 
-The matrix is incomplete (`measurements.json.complete=false`). Persistent
-units retain logs, return codes, executables and source identities for these
-exact cases. All have a completed, gate-checked L80 representative.
+该矩阵不完整（`measurements.json.complete=false`）。持久化单元会保留这些特定情况的日志、返回码、可执行文件以及源代码信息。所有这些信息都都有经过验证的、符合门控要求的 L80 版本。
 
-| Case | Windows | Completed representative | Check still required |
+| 案例 | Windows | 完成代表 | 仍需检查 |
 | --- | ---: | --- | --- |
-| `copy_pair_main_chases_L160` | 3 | `copy_pair_main_chases_L80` | All three copy chase windows are captured and gate-checked at L80, and the separate DRAM chase groups at all three settings. This extension checks the copy executable at another service setting; its model ratios and any fit using them remain unaccepted. |
-| `copy_pair_main_chases_L38` | 3 | `copy_pair_main_chases_L80` | All three copy chase windows are captured and gate-checked at L80, and the separate DRAM chase groups at all three settings. This extension checks the copy executable at another service setting; its model ratios and any fit using them remain unaccepted. |
-| `copy_pair_main_dma_cont_L160` | 6 | `copy_pair_main_dma_cont_L80` | All six continuous-DMA windows are captured and gate-checked at L80, including full-window overlap. This extension checks overlap and service sensitivity at another latency; no L80 result substitutes for its own overlap gate or model ratios. |
-| `copy_pair_main_dma_cont_L38` | 6 | `copy_pair_main_dma_cont_L80` | All six continuous-DMA windows are captured and gate-checked at L80, including full-window overlap. This extension checks overlap and service sensitivity at another latency; no L80 result substitutes for its own overlap gate or model ratios. |
-| `copy_pair_main_pairs_L160` | 6 | `copy_pair_main_pairs_L80` | Clean/dirty copy, write and read pairs are captured and gate-checked at L80, with identical loaded programs. This extension checks service sensitivity; its cycle/counter ratios and any fit using them remain unaccepted. |
-| `copy_pair_main_pairs_L38` | 6 | `copy_pair_main_pairs_L80` | Clean/dirty copy, write and read pairs are captured and gate-checked at L80, with identical loaded programs. This extension checks service sensitivity; its cycle/counter ratios and any fit using them remain unaccepted. |
-| `copy_pair_main_steady_L160` | 8 | `copy_pair_main_steady_L80` | All eight steady and offset windows are captured and gate-checked at L80, including drain boundaries and retained cache state. This extension checks service sensitivity of the long streams; its model ratios and any fit using them remain unaccepted. |
-| `copy_pair_main_steady_L38` | 8 | `copy_pair_main_steady_L80` | All eight steady and offset windows are captured and gate-checked at L80, including drain boundaries and retained cache state. This extension checks service sensitivity of the long streams; its model ratios and any fit using them remain unaccepted. |
-| `copy_pair_main_strides_L160` | 2 | `copy_pair_main_strides_L80` | Both stride windows are captured and gate-checked at L80 with observed boundaries and complete counters. This extension checks prefetch sensitivity at another service setting; its model ratios and any fit using them remain unaccepted. |
-| `copy_pair_main_strides_L38` | 2 | `copy_pair_main_strides_L80` | Both stride windows are captured and gate-checked at L80 with observed boundaries and complete counters. This extension checks prefetch sensitivity at another service setting; its model ratios and any fit using them remain unaccepted. |
+| `copy_pair_main_chases_L160` | 3 | `copy_pair_main_chases_L80` | 所有三个复制追踪窗口在 L80 处被捕获并进行门控检查，三个不同设置下的 DRAM 复制追踪组也均进行了检查。该扩展功能还检查了另一个服务设置下的复制可执行文件，其模型比例以及使用这些比例进行的任何调整仍然未被接受。 |
+| `copy_pair_main_chases_L38` | 3 | `copy_pair_main_chases_L80` | 所有三个复制追踪窗口在 L80 处被捕获并进行门控检查，三个不同设置下的 DRAM 复制追踪组也均进行了检查。该扩展功能还检查了另一个服务设置下的复制可执行文件，其模型比例以及使用这些比例进行的任何调整仍然未被接受。 |
+| `copy_pair_main_dma_cont_L160` | 6 | `copy_pair_main_dma_cont_L80` | 所有六个连续的数据传输窗口都在 L80 时刻被捕获并进行门控检查，包括整个窗口的重叠情况。这种扩展检查在另一个延迟时刻的重叠和服务敏感性，没有任何 L80 结果可以替代其自身的重叠门控或模型比率。 |
+| `copy_pair_main_dma_cont_L38` | 6 | `copy_pair_main_dma_cont_L80` | 所有六个连续的数据传输窗口都在 L80 时刻被捕获并进行门控检查，包括整个窗口的重叠情况。这种扩展检查在另一个延迟时刻的重叠和服务敏感性，没有任何 L80 结果可以替代其自身的重叠门控或模型比率。 |
+| `copy_pair_main_pairs_L160` | 6 | `copy_pair_main_pairs_L80` | 在 L80 阶段，会捕获加载后的读写对，并进行门级检查，这些读写对都是相同的程序。该扩展功能会检查服务的敏感性，其循环/计数器比例以及使用这些比例进行匹配的方式仍然不被接受。 |
+| `copy_pair_main_pairs_L38` | 6 | `copy_pair_main_pairs_L80` | 在 L80 阶段，会捕获加载后的读写对，并进行门级检查，这些读写对都是相同的程序。该扩展功能会检查服务的敏感性，其循环/计数器比例以及使用这些比例进行匹配的方式仍然不被接受。 |
+| `copy_pair_main_steady_L160` | 8 | `copy_pair_main_steady_L80` | 所有八个稳定且偏移的窗口都在 L80 处被捕获并进行门级检查，包括 Drain 边界和保留的缓存状态。此扩展检查了长流的服务敏感性，其模型比例以及使用这些比例进行拟合的方法仍然未被接受。 |
+| `copy_pair_main_steady_L38` | 8 | `copy_pair_main_steady_L80` | 所有八个稳定且偏移的窗口都在 L80 处被捕获并进行门级检查，包括 Drain 边界和保留的缓存状态。此扩展检查了长流的服务敏感性，其模型比例以及使用这些比例进行拟合的方法仍然未被接受。 |
+| `copy_pair_main_strides_L160` | 2 | `copy_pair_main_strides_L80` | 两个步幅窗口在 L80 处被捕获并进行门限检查，同时记录了边界值和完整的计数器值。这一扩展还检查了预取对性能的影响，其模型比率以及使用这些比率进行的任何调整仍然未被接受。 |
+| `copy_pair_main_strides_L38` | 2 | `copy_pair_main_strides_L80` | 两个步幅窗口在 L80 处被捕获并进行门限检查，同时记录了边界值和完整的计数器值。这一扩展还检查了预取对性能的影响，其模型比率以及使用这些比率进行的任何调整仍然未被接受。 |
 
-These extensions can run alongside independent native acquisition, which saves
-observations without fitting or validating a model. L80 representatives cover
-each executable and working set, while the three periodic service settings
-qualify the interrupt budget now. Remaining cases measure sensitivity to DDR
-service, and their own ratios, overlap checks and fits remain blocked until
-they complete. Native observations do not substitute for missing simulations.
-No failed simulation or measured gate is deferred. U08 remains open until its
-model mechanisms and residuals meet the separate plan acceptance conditions.
+这些扩展可以独立于原生采集程序运行，从而无需拟合或验证模型即可进行观测。L80 代表涵盖了每一种可执行程序和工作集，而三种周期性服务设置则对中断预算进行了限定。剩余的案例用于衡量对 DDR 服务的敏感性，以及它们自身的比率。重叠检查和拟合操作在案例完成之前仍然会被阻塞。原始的观测结果不能替代缺失的仿真结果。没有任何失败的仿真或测量的门数被推迟处理。 U08 将继续保持开放状态，直到其模型机制和残差满足单独的计划验收条件为止。

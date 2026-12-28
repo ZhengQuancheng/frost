@@ -1,58 +1,42 @@
-# Debian on an NFS root
+# 使用 NFS 根文件系统启动 Debian
 
-This guide boots Debian 13 (trixie, riscv64) on the Alveo X3 with its root
-filesystem on an NFS server, which the board reaches through the FROST NIC
-over a 10GBASE-R optical link. The JTAG loader packs Debian's kernel and
-initramfs with OpenSBI and a device tree; the initramfs loads the FROST NIC
-module and mounts the export as `/`. The [Linux reference](../linux/README.md)
-describes the boot interface.
+本指南介绍如何在 Alveo X3 上启动 Debian 13（trixie，riscv64）。根文件系统位于 NFS 服务器上，开发板通过 FROST 网卡和 10GBASE-R 光纤链路访问该服务器。JTAG 加载器将 Debian 内核、initramfs、OpenSBI 和设备树打包。启动时，initramfs 加载 FROST 网卡驱动模块，并将 NFS 导出目录挂载为 `/`。启动接口详见 [Linux 参考文档](../linux/README.md)。
 
-The VCU118 uses the same kernel, driver and NFS setup through its RJ-45
-or QSFP1 interface. Its [board guide](../boards/vcu118/README.md#debian-over-nfs)
-gives the loader and interface selections. The commands below select X3.
+VCU118 可通过 RJ-45 或 QSFP1 接口使用相同的内核、驱动和 NFS 配置。加载器和网络接口的选择方法见 [VCU118 指南](../boards/vcu118/README.md#debian-over-nfs)。以下命令适用于 X3。
 
-Examples use server `192.0.2.1`, board `192.0.2.2`, and export
-`/srv/nfs/debian`; substitute your own. The loader uses the board's default CPU
-clock unless `FROST_CPU_CLK_HZ` is set for a divided-clock build.
+示例中服务器地址为 `192.0.2.1`，开发板地址为 `192.0.2.2`，NFS 导出目录为 `/srv/nfs/debian`。请按实际环境替换。加载器默认使用板卡的 CPU 时钟频率。若构建时采用分频时钟，可通过 `FROST_CPU_CLK_HZ` 指定实际频率。
 
-## Requirements
+## 环境要求
 
-What the board needs from the network:
+开发板对网络环境的要求如下。
 
-| Need | Detail |
+| 项目 | 要求 |
 |---|---|
-| Link | An SFP+ 10GBASE-R optic in the X3's DSFP28 cage labelled 2, with fiber to a matching optic on a 10GBASE-R partner: a server NIC port, a switch port, or a media converter running 10G on both ports. The NIC uses lane 1 of that cage (GTY X0Y28), the lane an SFP+ module occupies ([NIC integration](../hw/rtl/peripherals/nic/README.md#integration)). |
-| Address | IPv4, which the initramfs configures from the kernel's `ip=` before it mounts the root. Use a static address, or DHCP with a reservation for the board's MAC and an infinite or very long lease: the initramfs takes one lease at boot and nothing renews it. Debian does not take DNS servers from that lease. |
-| MAC | A locally administered address that is unique on the network (`FROST_LINUX_MAC`). Every board defaults to `02:11:22:33:44:55`. |
-| NFS server | Linux `nfs-kernel-server` serving NFSv3 over TCP. The initramfs mounts with `vers=3,tcp,hard`, and its klibc `nfsmount` speaks only NFSv2 and NFSv3, so an NFSv4-only server does not work. Export one riscv64 root tree per board, read-write to that board's address, with `no_root_squash`. |
-| Firewall | TCP from the board to the server's rpcbind (111), mountd, and nfsd (2049). mountd's port is dynamic unless `port=` is set under `[mountd]` in `/etc/nfs.conf`. |
-| apt (optional) | DNS, a route to a Debian mirror or an apt proxy, and a time source: the board has no RTC. |
+| 链路 | 将 SFP+ 10GBASE-R 光模块插入 X3 上标有 2 的 DSFP28 插槽，用光纤连接到对端匹配的光模块。对端可为服务器网卡端口、交换机端口或两端均工作于 10G 的介质转换器。网卡使用该插槽的通道 1（GTY X0Y28），即 SFP+ 模块占用的通道。详见[网卡集成](../hw/rtl/peripherals/nic/README.md#integration)。 |
+| IP 地址 | 使用 IPv4。initramfs 在挂载根文件系统前根据内核参数 `ip=` 配置地址。可以使用静态地址，也可以使用 DHCP。使用 DHCP 时，请为开发板的 MAC 地址设置保留地址，并将租期设为无限或足够长。initramfs 仅在启动时获取一次租约，此后不会续租。Debian 不会使用该租约提供的 DNS 服务器。 |
+| MAC 地址 | 使用网络中唯一的本地管理地址（`FROST_LINUX_MAC`）。所有开发板的默认值都是 `02:11:22:33:44:55`。 |
+| NFS 服务器 | 在 Linux 上使用 `nfs-kernel-server`，通过 TCP 提供 NFSv3 服务。initramfs 使用 `vers=3,tcp,hard` 挂载，所用的 klibc `nfsmount` 仅支持 NFSv2 和 NFSv3，因此服务器必须支持 NFSv4 以外的版本。为每块板单独导出一套 riscv64 根文件系统，允许该板的 IP 地址读写，并设置 `no_root_squash`。 |
+| 防火墙 | 允许开发板通过 TCP 访问服务器的 rpcbind（111）、mountd 和 nfsd（2049）。mountd 默认使用动态端口，可在 `/etc/nfs.conf` 的 `[mountd]` 节中设置 `port=` 来固定端口。 |
+| apt（可选） | 需要 DNS，以及通往 Debian 镜像站或 apt 代理的网络路由。开发板没有 RTC，还需要外部时间源。 |
 
-The loading host needs Vivado, Python, Make, `dtc`, the
-[RISC-V toolchain](tooling.md#shared-risc-v-toolchain), and read access to
-the kernel and initramfs files. The loader builds any missing
-[firmware or test-image components](../linux/buildroot-external/README.md#build)
-itself. Open a UART terminal at 115200 baud, 8N1.
+运行加载器的主机需要安装 Vivado、Python、Make、`dtc` 和 [RISC-V 工具链](tooling.md#shared-risc-v-toolchain)，并且能够读取内核和 initramfs 文件。加载器会自行构建缺失的[固件或测试镜像组件](../linux/buildroot-external/README.md#build)。打开 UART 终端，设置为 115200 波特、8N1。
 
-## 1. Build the root filesystem
+## 1. 构建根文件系统
 
-Run these on the server (Debian or Ubuntu) as root. `mmdebstrap`, and `chroot`
-after it, run the riscv64 programs under QEMU user emulation registered
-through binfmt. Every path goes through `${R:?}`, so a command refuses to run
-if `R` is unset instead of touching the server's own files.
+在服务器（Debian 或 Ubuntu）上以 root 身份运行以下命令。`mmdebstrap` 和后续的 `chroot` 会通过 binfmt 注册的 QEMU 用户态模拟器执行 riscv64 程序。所有路径都使用 `${R:?}`，因此未设置 `R` 时命令会拒绝执行，避免误改服务器自身的文件。
 
 ```bash
 apt install nfs-kernel-server mmdebstrap qemu-user qemu-user-binfmt
-# With QEMU older than 9.1 (Debian 12, Ubuntu 24.04), install qemu-user-static
-# in place of qemu-user and qemu-user-binfmt. A server that is not Debian
-# itself (Ubuntu, say) also needs debian-archive-keyring.
+# 如果 QEMU 版本早于 9.1（Debian 12、Ubuntu 24.04），则需要安装 qemu-user-static。
+# 替代 qemu-user 和 qemu-user-binfmt。一个非 Debian 的服务器
+# 无论是 Ubuntu 还是其他系统，也需要 debian-archive-keyring。
 R=/srv/nfs/debian
 mmdebstrap --arch=riscv64 \
   --include=openssh-server,ca-certificates,dbus,libpam-systemd,systemd-timesyncd \
   trixie ${R:?} http://deb.debian.org/debian
 
-# Enable trixie-backports and install the pinned 7.3 kernel, its headers,
-# kbuild, and DKMS.
+# 启用 trixie-backports，并安装固定的 7.3 内核及其头文件，
+# kbuild，以及 DKMS。
 echo 'deb http://deb.debian.org/debian trixie-backports main' \
   > ${R:?}/etc/apt/sources.list.d/trixie-backports.list
 chroot ${R:?} apt-get update
@@ -64,50 +48,40 @@ chroot ${R:?} apt-get install -y --no-install-recommends -t trixie-backports \
   dkms
 ```
 
-The tree needs about 1.2 GB, including kernel headers and build tools. The
-explicit sources select `trixie main` and `trixie-backports main`; add the
-updates and security sources you need. The chroot starts with a copy of the
-server's resolver settings.
+该树结构大约需要 1.2GB 的空间，包括内核头文件以及构建工具。明确的源代码选择 `trixie main` 和 `trixie-backports main`，添加您需要的更新和安全源。chroot 操作开始时，会复制服务器的解析器设置。
 
-The `trixie-backports` 7.3 kernel (`CONFIG_RISCV_ISA_SUPM=y`) exposes the
-`Supm` tagged-address ABI for FROST's `Ssnpm` pointer masking; `linux-base`
-from `trixie-backports` populates `/boot/vmlinux-7.3.4+deb13-riscv64` and
-`update-initramfs` writes `/boot/initrd.img-7.3.4+deb13-riscv64`. A manual
-boot works with any installed kernel and its matching initramfs; the hardware
-regression requires the pinned release (`python3 linux/debian_kernel.py release`
-prints it).
+`trixie-backports` 7.3 内核（`CONFIG_RISCV_ISA_SUPM=y`）提供了用于 FROST 的 `Ssnpm` 指针掩码技术的 `Supm` 标记地址接口，`trixie-backports` 中的 `linux-base` 用于填充 `/boot/vmlinux-7.3.4+deb13-riscv64` 和 `update-initramfs`，同时 `/boot/initrd.img-7.3.4+deb13-riscv64` 被写入。手动启动适用于任何已安装的内核及其对应的初始化文件系统，硬件回归则需要固定的版本号（`python3 linux/debian_kernel.py release` 会显示它）。
 
-## 2. Configure the tree
+## 2. 配置树状结构
 
-Edit the tree as root on the server. With `no_root_squash`, the board sees
-those files as root's.
+在服务器上以根节点编辑该树结构。使用 `no_root_squash` 时，系统会将这些文件视为根节点的内容。
 
 ```bash
 R=/srv/nfs/debian
 
-# SSH: root logs in with a key only.
+# SSH：仅使用密钥进行 root 登录。
 install -d -m 700 ${R:?}/root/.ssh
 install -m 600 /path/to/key.pub ${R:?}/root/.ssh/authorized_keys
 printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\n' \
   > ${R:?}/etc/ssh/sshd_config.d/keys-only.conf
 
-# Name. mmdebstrap copied the server's /etc/hostname and /etc/resolv.conf.
+# 名称。mmdebstrap 复制了服务器的/etc/hostname 和/etc/resolv.conf 文件。
 echo frost > ${R:?}/etc/hostname
 printf '127.0.0.1\tlocalhost\n127.0.1.1\tfrost\n' > ${R:?}/etc/hosts
 
-# Keep the kernel's interface name, eth0: mask udev's predictable naming.
+# 保留内核的接口名称，即 eth0，同时遵循 udev 的命名规则。
 ln -sf /dev/null ${R:?}/etc/systemd/network/99-default.link
 
-# A resolver the board can reach; the copy may be a local stub (127.0.0.53).
+# 该解析器可以到达该开发板，该副本可能是一个本地存根（127.0.0.53）。
 rm -f ${R:?}/etc/resolv.conf
 echo 'nameserver <resolver-ip>' > ${R:?}/etc/resolv.conf
 
-# A time source the board can reach. It has no RTC and boots at systemd's build
-# date, and apt rejects current repository metadata until the clock is set.
+# 该开发板能够到达的时间点。它没有 RTC 功能，并且以 systemd 的方式启动操作系统。
+# 设置时钟之前，暂时拒绝当前存储库的元数据。
 mkdir -p ${R:?}/etc/systemd/timesyncd.conf.d
 printf '[Time]\nNTP=<ntp-server>\n' > ${R:?}/etc/systemd/timesyncd.conf.d/ntp.conf
 
-# Console root autologin, required by hardware regression.
+# 控制台 root 自动登录，由硬件回归需求。
 mkdir -p ${R:?}/etc/systemd/system/serial-getty@ttyS0.service.d
 cat > ${R:?}/etc/systemd/system/serial-getty@ttyS0.service.d/autologin.conf <<'EOF'
 [Service]
@@ -115,7 +89,7 @@ ExecStart=
 ExecStart=-/sbin/agetty --autologin root --noreset --noclear --keep-baud 115200,57600,38400,9600 - ${TERM}
 EOF
 
-# Allow slower bitstreams enough time for udev to create ttyS0.
+# 给较慢的比特流足够的时间，让 udev 能够创建 ttyS0。
 mkdir -p ${R:?}/etc/systemd/system.conf.d
 cat > ${R:?}/etc/systemd/system.conf.d/device-timeout.conf <<'EOF'
 [Manager]
@@ -123,78 +97,60 @@ DefaultDeviceTimeoutSec=300s
 EOF
 ```
 
-- The initramfs configures eth0 and mounts the root over it before Debian
-  starts, so renaming or reconfiguring eth0 cuts the board off from its root.
-  Leave eth0 out of `/etc/network/interfaces` and `interfaces.d`, and enable
-  no DHCP client, systemd-networkd, or NetworkManager for it.
-- Create the `99-default.link` mask before step 3: the initramfs built there
-  copies it.
-- `/etc/fstab` needs no root entry; the initramfs mounts `/`.
-- root has no usable password. Log in over SSH, or on the console through the
-  autologin above.
+- initramfs 会在 Debian 启动之前配置 eth0，并通过它挂载根文件系统。因此，重新命名或重新配置 eth0 会导致系统无法访问其根文件系统。在 `/etc/network/interfaces` 和 `interfaces.d` 中不要包含 eth0，并且为其禁用 DHCP 客户端、systemd-networkd 以及 NetworkManager。
+- 在步骤 3 之前创建 `99-default.link` 掩码：在那里构建的 initramfs 会复制该掩码。
+- `/etc/fstab` 不需要根条目，initramfs 会挂载 `/`。
+- root 账户没有可用的密码。可以通过 SSH 登录，或者通过上述自动登录功能在控制台登录。
 
-## 3. Build the DKMS drivers and initramfs
+## 3. 构建 DKMS 驱动程序和初始化文件系统镜像
 
-Build the [`frost_net10g`](../linux/frost-net10g/README.md) and
-[`frost_memerr`](../linux/frost-memerr/README.md) DKMS modules for the pinned
-kernel and add `frost_net10g` to the initramfs. Run this from the repository
-root on the server. Pass `-k` explicitly, because `uname -r` in the chroot
-reports the server's kernel.
+为固定内核构建 [`frost_net10g`](../linux/frost-net10g/README.md) 和 [`frost_memerr`](../linux/frost-memerr/README.md) DKMS 模块，并将 `frost_net10g` 添加到 initramfs 中。在服务器上的仓库根目录下执行此操作。需要显式传递 `-k`，因为 chroot 中的 `uname -r` 会报告服务器的内核信息。
 
 ```bash
 R=/srv/nfs/debian
 K=7.3.4+deb13-riscv64
 net_ver=$(sed -n 's/^PACKAGE_VERSION="\(.*\)"$/\1/p' linux/frost-net10g/dkms.conf)
 cp -r linux/frost-net10g ${R:?}/tmp/
-chroot ${R:?} dkms add /tmp/frost-net10g   # copies it to /usr/src/frost-net10g-$net_ver
+chroot ${R:?} dkms add /tmp/frost-net10g   # 将其复制到 /usr/src/frost-net10g-$net_ver 目录下
 chroot ${R:?} dkms build "frost-net10g/$net_ver" -k "$K"
 chroot ${R:?} dkms install "frost-net10g/$net_ver" -k "$K"
 rm -r ${R:?}/tmp/frost-net10g
 
 memerr_ver=$(sed -n 's/^PACKAGE_VERSION="\(.*\)"$/\1/p' linux/frost-memerr/dkms.conf)
 cp -r linux/frost-memerr ${R:?}/tmp/
-chroot ${R:?} dkms add /tmp/frost-memerr   # copies it to /usr/src/frost-memerr-$memerr_ver
+chroot ${R:?} dkms add /tmp/frost-memerr   # 将其复制到 /usr/src/frost-memerr-$memerr_ver 目录下
 chroot ${R:?} dkms build "frost-memerr/$memerr_ver" -k "$K"
 chroot ${R:?} dkms install "frost-memerr/$memerr_ver" -k "$K"
 rm -r ${R:?}/tmp/frost-memerr
 
-# initramfs-tools' default MODULES=most leaves DKMS modules out: list it.
+# initramfs-tools 的默认配置中，MODULES=most 选项会将一些 DKMS 模块排除在外。请列出这些被排除的模块。
 grep -qxF frost_net10g ${R:?}/etc/initramfs-tools/modules || \
   echo frost_net10g >> ${R:?}/etc/initramfs-tools/modules
 chroot ${R:?} update-initramfs -u -k "$K"
 chroot ${R:?} lsinitramfs "/boot/initrd.img-$K" | grep frost_net10g
 ```
 
-`ls /lib/modules` inside the chroot lists installed kernels when several are
-present; set `K` to the target release. `lsinitramfs` must show
-`frost_net10g.ko` (possibly compressed) under that version's module
-directory. Keep `MODULES=most` so the initramfs includes the NFS client.
+在 chroot 环境中列出已安装的内核时，如果存在多个内核，则使用 `ls /lib/modules`，将 `K` 设置为目标发行版。`lsinitramfs` 必须显示该版本模块目录下的 `frost_net10g.ko`（可能已压缩）。保留 `MODULES=most`，以便 initramfs 包含 NFS 客户端。
 
-## 4. Export it
+## 4. 导出它
 
-Give the server an address on the board's link (192.0.2.1/24 here), then:
+在板的链接上给服务器一个地址（这里为 192.0.2.1/24），然后：
 
 ```bash
 echo '/srv/nfs/debian 192.0.2.2(rw,sync,no_subtree_check,no_root_squash)' >> /etc/exports
 exportfs -ra
-rpcinfo -p | grep -w nfs     # must list version 3 over tcp
-showmount -e localhost       # lists the export
+rpcinfo -p | grep -w nfs     # 必须通过 TCP 列出版本 3
+showmount -e localhost       # 列出出口项
 ```
 
-If version 3 is missing, set `vers3=y` under `[nfsd]` in `/etc/nfs.conf` and
-restart `nfs-server`.
+如果版本 3 缺失，请在 `/etc/nfs.conf` 中的 `[nfsd]` 下设置 `vers3=y`，然后重新启动 `nfs-server`。
 
-Put the export on a dedicated filesystem or keep its size-limited backing
-image on storage with independently reserved capacity. A sparse backing file
-grows as the board writes. If it sits on the server's root filesystem, it can
-exhaust that filesystem's free space. The following example moves the tree into
-a file-backed filesystem with the board stopped. Use `/srv/nfs` on dedicated
-storage for the image.
+将导出文件存放在专用的文件系统中，或者将其大小受限的备份镜像保存在具有独立预留空间的存储设备上。随着板载设备的写入操作，稀疏的备份文件会不断增大。如果备份文件存放在服务器的根文件系统中，可能会占用该文件系统的可用空间。以下示例将树结构迁移到基于文件系统的存储系统中，同时暂停了相关操作。请将镜像存储在专用存储设备上，并使用 `/srv/nfs` 进行存储管理。
 
 ```bash
-truncate -s 20G /srv/nfs/debian.img          # sparse file, grows as data is written
+truncate -s 20G /srv/nfs/debian.img          # 稀疏文件，随着数据的写入而增长
 mkfs.ext4 -q -F -L frost-root /srv/nfs/debian.img
-# with the board stopped, move the tree into it and mount it in its place
+# 当主板停止运转时，将树状结构移入其中，并安装到其位置上。
 mkdir /mnt/img && mount -o loop /srv/nfs/debian.img /mnt/img
 cp -a /srv/nfs/debian/. /mnt/img/ && umount /mnt/img
 mv /srv/nfs/debian /srv/nfs/debian.old && mkdir /srv/nfs/debian
@@ -202,19 +158,16 @@ echo '/srv/nfs/debian.img /srv/nfs/debian ext4 loop,nofail,defaults 0 2' >> /etc
 mount /srv/nfs/debian && exportfs -ra
 ```
 
-`nofail` keeps a missing image from blocking the server's own boot. Boot the
-board again afterwards: the server identifies an exported filesystem
-internally, and the swap changes that identity.
+`nofail` 未命中了某个镜像，该镜像可能会阻塞服务器自身的启动过程。之后需要重新启动该板卡：服务器会内部识别出一个已导出的文件系统，而交换分区则会改变这个识别结果。
 
-## 5. Boot
+## 5. 启动
 
-Build and program the bitstream, open the UART console, and load the tree's
-kernel and initramfs:
+构建并编程比特流，打开 UART 控制台，并加载树状结构的内核和初始化文件系统：
 
 ```bash
 ./fpga/build/build.py x3
 ./fpga/program_bitstream/program_bitstream.py x3
-K=7.3.4+deb13-riscv64      # step 3's K, the version in the tree's /boot
+K=7.3.4+deb13-riscv64      # 步骤 3 的 K，树结构中的/boot 版本
 FROST_LINUX_NFSROOT=192.0.2.1:/srv/nfs/debian \
 FROST_LINUX_IP=192.0.2.2::192.0.2.1:255.255.255.0:frost:eth0:off \
 FROST_LINUX_KERNEL=/srv/nfs/debian/boot/vmlinux-$K \
@@ -222,43 +175,32 @@ FROST_LINUX_INITRD=/srv/nfs/debian/boot/initrd.img-$K \
   ./fpga/load_software/load_software.py x3 linux_boot
 ```
 
-- For a divided-clock build, set `FROST_CPU_CLK_HZ` to the configured CPU clock in Hz.
-- Give each board its own `FROST_LINUX_MAC`.
-- `FROST_LINUX_IP` takes the kernel's `ip=` syntax. For a manual load with a
-  generated device tree, leaving it unset selects DHCP.
-- Kernel and initramfs paths must be absolute and readable on the loading
-  host. Debian's `vmlinux-<version>` is an uncompressed RISC-V `Image` and
-  needs no conversion; the compressed `vmlinuz-<version>` does not work. The
-  kernel unpacks the initramfs itself.
-- Check the packer's summary for `Linux Image` and, on X3,
-  `memory 0x40000000 B`. The load takes several minutes.
+- 对于分时钟构建，将 `FROST_CPU_CLK_HZ` 设置为配置的 CPU 时钟频率（以 Hz 为单位）。
+- 给每个电路板分配一个独立的 `FROST_LINUX_MAC`。
+- `FROST_LINUX_IP` 采用内核的 `ip=` 语法。对于带有生成的设备树的手动加载，将其设置为未设置则选择 DHCP。
+- 内核和 initramfs 的路径必须是绝对路径，并且能够在加载主机上读取。Debian 的 `vmlinux-<version>` 是一个未压缩的 RISC-V `Image`，不需要进行任何转换，而压缩后的 `vmlinuz-<version>` 则无法使用。内核会自行解压 initramfs。
+- 请查看包装器的摘要，其中 `Linux Image` 的相关内容，在 X3 阶段，还要查看 `memory 0x40000000 B` 的相关内容。加载过程需要几分钟时间。
 
-Multi-user startup takes about three minutes after the load. The console
-shows the NIC, `IP-Config: eth0 complete`, the NFS mount, and systemd's
-startup. `Unknown kernel command line parameters` for `boot=nfs`, `nfsroot`,
-and `ip` is expected: the initramfs consumes them. With a static IP, the
-initramfs can also report missing search or nameserver values; configure DNS
-in the root tree instead.
+加载完成后，多用户启动大约需要三分钟。控制台显示的是 NIC `IP-Config: eth0 complete`、NFS 挂载点以及 systemd 的启动过程。`Unknown kernel command line parameters` 代表 `boot=nfs`、`nfsroot` 和 `ip`，预计这些资源会被 initramfs 占用。使用静态 IP 地址时，initramfs 也可能报告缺少搜索或名称服务器的值，因此，应在根树中配置 DNS。
 
-## 6. Verify
+## 6. 验证
 
 ```bash
-# Optional, on a client that can read the tree: pin the board's host key.
+# 可选，适用于能够读取树状结构的客户端：固定主板上的主机键。
 k=$(cut -d' ' -f1,2 /srv/nfs/debian/etc/ssh/ssh_host_ed25519_key.pub) &&
   echo "192.0.2.2 $k" >> ~/.ssh/known_hosts
 
 ssh root@192.0.2.2
-uname -r                       # the packed kernel: 7.3.4+deb13-riscv64 here
-lsmod | grep frost_net10g      # the NIC driver, loaded by the initramfs
-findmnt /                      # 192.0.2.1:/srv/nfs/debian, nfs, vers=3 ... hard,nolock,proto=tcp
-systemctl is-system-running    # running; systemctl --failed lists any failed unit
-free -m                        # ~940 MiB of the X3's 1 GiB
+uname -r                       # 打包的内核：7.3.4+deb13-riscv64 版本
+lsmod | grep frost_net10g      # 由 initramfs 加载的 NIC 驱动程序
+findmnt /                      # 192.0.2.1:/srv/nfs/debian, NFS 版本=3... 硬件支持，不支持锁定，传输协议为 TCP
+systemctl is-system-running    # 运行，使用systemctl --failed命令列出所有失败的单元
+free -m                        # X3 的 1 GiB 内存中，约有~940 MiB 未被使用
 ```
 
-## 7. apt
+## 7. apt 软件包管理器
 
-One way to give the board a route to a mirror is NAT on the server, which the
-`ip=` above already names as the board's gateway. This needs `iptables`:
+一种为棋盘提供通往镜像路径的方法是在服务器上使用 NAT 功能，上述 `ip=` 已经将其称为棋盘的网关。这需要 `iptables`：
 
 ```bash
 echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/90-board-nat.conf
@@ -279,11 +221,7 @@ EOF
 systemctl enable --now board-nat.service
 ```
 
-With `ip_forward` set, the server forwards traffic for any host that routes
-through it, unless its `FORWARD` policy is `DROP`. `DROP` is the safer choice
-on a shared network, and Docker sets it. Under `DROP`, also accept the board's
-traffic and its replies, with a matching delete for each rule, in the
-`[Service]` section:
+当 `ip_forward` 被设置为时，服务器会为所有通过它进行路由的主机转发流量，除非其 `FORWARD` 策略为 `DROP`。在共享网络中，`DROP` 是更安全的选择，Docker 会将其设置为默认值。在 `DROP` 下，同时接受棋盘上的通信及其回复，并在 `[Service]` 部分为每个规则提供相应的删除操作：
 
 ```text
 ExecStart=/usr/sbin/iptables -I FORWARD -s 192.0.2.0/24 -j ACCEPT
@@ -292,228 +230,111 @@ ExecStop=/usr/sbin/iptables -D FORWARD -s 192.0.2.0/24 -j ACCEPT
 ExecStop=/usr/sbin/iptables -D FORWARD -d 192.0.2.0/24 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
 ```
 
-An apt proxy replaces NAT: put `Acquire::http::Proxy "http://<proxy>:<port>/";`
-in `/srv/nfs/debian/etc/apt/apt.conf.d/90proxy`.
+合适的代理可以替代 NAT：将 `Acquire::http::Proxy "http://<proxy>:<port>/";` 放入 `/srv/nfs/debian/etc/apt/apt.conf.d/90proxy` 中。
 
-Until the board reaches a time source, set its clock from a host whose clock
-is right, then update. Each apt step takes minutes: the board does the work,
-and its root filesystem is across the network.
+在时钟达到时钟源之前，先从时钟正确的主机处设置时钟，然后再进行更新。每个步骤都需要几分钟的时间：时钟进行工作，而其根文件系统则通过网络进行传输。
 
 ```bash
 ssh root@192.0.2.2 date -s @$(date +%s)
 ssh root@192.0.2.2 'apt update && apt install -y <package>'
 ```
 
-A kernel update takes effect only at the next load; see
-[Operation](#operation).
+内核更新仅在下一次加载时生效，请参阅 [操作](#operation)。
 
-## Hardware regression
+<a id="hardware-regression"></a>
 
-The `linux_boot` stage requires `FROST_LINUX_NFSROOT` and `FROST_LINUX_IP`.
-Set them in the environment or in the Git-ignored `fpga/site.env`.
+## 硬件回归测试
+
+`linux_boot` 阶段需要 `FROST_LINUX_NFSROOT` 和 `FROST_LINUX_IP`。将它们设置在环境中，或者放在被 Git 忽略的 `fpga/site.env` 中。
 
 ```
 FROST_LINUX_NFSROOT=192.0.2.1:/srv/nfs/debian
 FROST_LINUX_IP=192.0.2.2::192.0.2.1:255.255.255.0:frost:eth0:off
 ```
 
-On X3 the ISA probe expects Linux to expose V by default. Leave off
-`linux_boot` to run the default stage list.
+在 X3 上，ISA 探测程序期望 Linux 默认情况下会暴露 V。关闭 `linux_boot` 以运行默认的阶段列表。
 
 ```bash
 ./fpga/hw_regression.py --board x3 linux_boot
 ```
 
-The stage packs the pinned kernel from the checkout's cache
-(`linux/debian-kernel`) and that release's `boot/initrd.img-<version>` from
-the export. `FROST_LINUX_KERNEL` and `FROST_LINUX_INITRD` override either
-file. `site.env` accepts these overrides too, and the environment wins over
-the file. The packer uses a supplied DTB (`--linux-dtb` or
-`FROST_LINUX_DTB`) as-is. Include the NFS boot arguments and IP settings in
-its `/chosen/bootargs`, and match `/chosen/linux,initrd-start` and
-`/chosen/linux,initrd-end` to the packed initramfs. The tree must match the
-selected board, enabled hart's vector ISA, clock and DDR capacity.
+该阶段从检出的缓存（`linux/debian-kernel`）中提取固定的内核，并从导出文件中获取 `boot/initrd.img-<version>`。`FROST_LINUX_KERNEL` 和 `FROST_LINUX_INITRD` 会覆盖这两个文件。`site.env` 也会接受这些覆盖，最终环境决定文件的版本。打包工具直接使用提供的 DTB（`--linux-dtb` 或 `FROST_LINUX_DTB`）。在 `/chosen/bootargs` 中包含 NFS 启动参数和 IP 设置，并将 `/chosen/linux,initrd-start` 和 `/chosen/linux,initrd-end` 与打包的 initramfs 匹配。该树结构必须符合所选的板卡、启用的 hart 的向量 ISA、时钟以及 DDR 容量要求。
 
-Beyond a root that boots by hand, the stage needs:
+除了需要手动启动的根之外，舞台还需要：
 
-| Need | Why |
+| 需要 | 为什么 |
 |---|---|
-| The export directory on the loading host | The stage reads the tree's console configuration and installs programs into it. If the server is another machine, mount the export on the loading host at the same path, or run the regression on the server. |
-| The console autologin from step 2 | The stage logs in on the UART, and root has no usable password. |
-| `usr/local/bin` writable by the user running the regression | Before each run, the stage cross-compiles `frost_stress`, `frost_nettest`, `frost_isa_probe`, and `frost_supm_probe` from `linux/buildroot-external/package/frost-stress` and installs them there, so the programs it runs come from this checkout. The tree belongs to root, so give that one directory away: `install -d -m 755 -o <user> /srv/nfs/debian/usr/local/bin`. |
-| A riscv64 Linux cross compiler on the loading host | Use Debian's `gcc-riscv64-linux-gnu`, a `FROST_LINUX_CROSS_COMPILE` prefix, or the toolchain a Buildroot build leaves in `linux/build-mmu/host/bin` to build those programs as static binaries. Preflight checks ELF attributes for `v` and `zve*` with `readelf` and checks for vector instruction encodings and vector CSR accesses with `objdump`. The instruction scan allows these encodings only in `frost_isa_probe` routines whose names start with `isa_probe_`. |
-| The pinned kernel release on the root | The stage requires that release's boot banner, and the preflight reads the release out of the packed `Image` first. Install that version on the root, with `frost_net10g` in its initramfs (step 3). |
-| The pinned kernel in the checkout's cache | Unless `FROST_LINUX_KERNEL` names a kernel, the stage packs the one in `linux/debian-kernel` (or `FROST_DEBIAN_KERNEL_CACHE`), and the preflight fails if it is not there yet. Run `python3 linux/debian_kernel.py fetch` once to fill the cache. |
-| NFSv3 over TCP | Step 4. The preflight sends the server an NFSv3 NULL call. |
-| A server on the board's own subnet | `frost_nettest` takes the root's interface down and loops it back. The kernel may send ARP requests for the server meanwhile; the test captures them and accounts for them in its counter checks. When the interface comes back, the kernel restores its connected route but not a route through a gateway, so a server behind a gateway can leave the root stranded. The preflight reports which case applies. |
-| An executable `/dev/shm` | `frost_nettest` runs from a copy in `/dev/shm` while the root's link is down, so that tmpfs must not be mounted `noexec`. |
-| A fresh initramfs after driver changes | The initramfs carries the DKMS build from step 3. After editing `linux/frost-net10g`, repeat step 3. Preflight unpacks the early section and first compressed archive with `unmkinitramfs`. It requires at least one `frost_net10g.ko` (including `.xz`, `.zst`, and `.gz` copies) and uses `modinfo -F version` to check each copy against `MODULE_VERSION` in `linux/frost-net10g/frost_net10g.c`. For a mismatch it names the file and both versions. If the module is missing or a tool fails, it reports the problem and the required version. The Linux stage checks the loaded driver's version after boot through `/sys/module/frost_net10g/version`. Raise `MODULE_VERSION` and `PACKAGE_VERSION` in `dkms.conf` with every driver change. |
-| `unmkinitramfs` and `modinfo` on the loading host | Required on `PATH` (`initramfs-tools-core` and `kmod`) so the preflight can unpack the initramfs (early section and first compressed archive) and check every unpacked copy of `frost_net10g`. |
+| 加载主机上的导出目录 | 该阶段会读取树的控制台配置，并将程序安装到其中。如果服务器是另一台机器，则需要在加载主机上以相同的路径挂载导出文件，或者直接在服务器上进行回归测试。 |
+| 从步骤 2 开始，控制台自动登录 | 该阶段通过 UART 进行登录，而 root 没有可用的密码。 |
+| `usr/local/bin` 可由运行回归分析的用户修改 | 在每次运行之前，阶段会从 `linux/buildroot-external/package/frost-stress` 中交叉编译 `frost_stress`、`frost_nettest`、`frost_isa_probe` 和 `frost_supm_probe`，并将它们安装到该阶段中。因此，它运行的程序都来自这个版本。该目录属于根目录，所以需要将那个目录 `install -d -m 755 -o <user> /srv/nfs/debian/usr/local/bin` 也包含进来。 |
+| 在加载主机上的 riscv64 Linux 交叉编译器 | 使用 Debian 的 `gcc-riscv64-linux-gnu`，`FROST_LINUX_CROSS_COMPILE` 前缀，或者 Buildroot 构建过程中留在 `linux/build-mmu/host/bin` 中的工具链，来将这些程序构建为静态二进制文件。通过 `readelf` 对 `v` 和 `zve*` 的 ELF 属性进行预检查，并通过 `objdump` 检查向量指令编码以及向量 CSR 访问情况。指令扫描仅允许在名为 `isa_probe_` 开头的 `frost_isa_probe` 程序中使用这些编码。 |
+| 固定在根节点上的内核版本 | 该阶段要求发布版本的启动横幅，并且需要先从打包的 `Image` 中读取发布信息。将该版本安装在根分区上，并将 `frost_net10g` 包含在 initramfs 中（步骤 3）。 |
+| 缓存中的固定内核 | 除非 `FROST_LINUX_KERNEL` 指定了内核，否则缓存会填充 `linux/debian-kernel` 中的内核（或 `FROST_DEBIAN_KERNEL_CACHE` 中的内核），如果内核尚未存在，则预检查会失败。运行 `python3 linux/debian_kernel.py fetch` 以填充缓存。 |
+| TCP 协议的 NFSv3 | 步骤 4. 预飞行阶段会向服务器发送一个 NFSv3 NULL 调用。 |
+| 开发板自身子网中的服务器 | `frost_nettest` 关闭根节点的接口，并将其回环。与此同时，内核可能会发送针对服务器的 ARP 请求，测试会捕获这些请求，并在其计数器检查中予以考虑。当接口返回时，内核会恢复其连接的路由，但不会恢复通过网关的路由，因此位于网关后面的服务器可能会使根节点触发陷阱。预检查报告会指出适用的情况。 |
+| 可执行的 `/dev/shm` | 在根链接中断的情况下，`frost_nettest` 从 `/dev/shm` 中的副本运行，因此 tmpfs 不得被挂载在 `noexec` 上。 |
+| 驱动程序更改后生成的新的 initramfs | initramfs 携带了来自步骤 3 的 DKMS 构建文件。在编辑 `linux/frost-net10g` 之后，重复步骤 3。Preflight 工具会解压早期部分以及第一个压缩文件，使用 `unmkinitramfs` 进行操作。至少需要一个 `frost_net10g.ko`（包括 `.xz`、`.zst` 和 `.gz` 副本），并使用 `modinfo -F version` 来比较每个副本与 `linux/frost-net10g/frost_net10g.c` 中的 `MODULE_VERSION`。如果发生冲突，它会标记该文件以及两个版本。如果模块缺失或工具出现故障，系统会报告问题以及所需的版本。 Linux 阶段在启动后通过 `/sys/module/frost_net10g/version` 检查已加载驱动程序的版本。每次驱动程序发生变化时，在 `dkms.conf` 中触发 `MODULE_VERSION` 和 `PACKAGE_VERSION`。 |
+| 加载主机上的 `unmkinitramfs` 和 `modinfo` | 需要在 `PATH`（`initramfs-tools-core` 和 `kmod`）上进行操作，以便预检查可以解压 initramfs（早期部分和第一个压缩文件），并检查 `frost_net10g` 的每个已解压版本。 |
 
-Before any stage touches the board, a preflight builds or reuses the test
-userspace and firmware and checks `dtc`, the export, the NFS server, the
-kernel and initramfs files, the driver version in the initramfs, the
-autologin, and the cross build. It reports a problem as `ENV_FAIL`, not as
-a failure of the design under test. Without `--keep-going`, the run prints the
-problem as `ERROR: linux_boot: ...` and stops before the first stage, with no
-summary. With `--keep-going`, the other stages run, and the summary lists
-`linux_boot` with the status `ENV_FAIL`. Missing, timed-out, or failing
-`unmkinitramfs` or `modinfo` tools report the same environment failure with the
-tool name and the step 3 rebuild steps. After boot reaches its shell prompt and
-before `frost_nettest`, the Linux stage reads `/sys/module/frost_net10g/version`
-and fails with the same step 3 rebuild instructions if the loaded driver
-version differs, is missing, or is unreadable.
+在任何阶段对系统进行测试之前，需要先对测试用户空间和固件进行预构建或重用，并检查 `dtc`、导出功能、NFS 服务器、内核以及 initramfs 文件，还要确认 initramfs 中的驱动程序版本、自动登录功能，以及交叉构建过程是否正常。它报告的问题是 `ENV_FAIL`，而不是被测试设计的故障。如果没有 `--keep-going`，运行过程会显示问题为 `ERROR: linux_boot: ...`，并在第一阶段之前停止，没有总结信息。如果有 `--keep-going`，其他阶段会继续运行，而总结信息中会列出 `linux_boot`，状态为 `ENV_FAIL`。未命中、超时或失败的 `unmkinitramfs` 或 `modinfo` 工具会报告相同的环境故障，包括工具名称和步骤 3 的重建步骤。在启动进入 shell 提示符后，但在执行 `frost_nettest` 之前，Linux 阶段会读取 `/sys/module/frost_net10g/version`，如果加载的驱动程序版本不同、缺失或无法读取，则会在相同的步骤 3 重建指令下失败。
 
-`--linux-timeout` (default 1200 seconds) covers the build, the JTAG load, the
-boot, and the tests. Raise it for a divided-clock bitstream, or for a first
-build that must download the Buildroot toolchain or the kernel.
+`--linux-timeout`（默认值为 1200 秒）涵盖了构建过程、JTAG 加载、启动以及测试环节。如果需要使用分时时钟模式，或者在进行首次构建时必须下载 Buildroot 工具链或内核，则需要增加此时间。
 
-On a loopback carrier timeout, `frost_nettest` prints the
-[link registers](../linux/frost-net10g/README.md#diagnosing-carrier-loss)
-and receive counters. Allow another 30 seconds for it to report a late
-carrier before it restores the interface and reports failure. This
-observation interval does not extend the five-second pass deadline.
+在回环载波超时的情况下，`frost_nettest` 会打印出 [链接寄存器](../linux/frost-net10g/README.md#diagnosing-carrier-loss) 以及接收计数器的值。允许再等待 30 秒，以便它能够报告一个延迟的载波情况，之后才会恢复接口并报告故障。这个观察间隔不会延长五秒的截止时间。
 
-To diagnose an intermittent `frost_nettest` failure, set
-`FROST_HW_NETTEST_REPEAT=<n>` (1 to 20) to run the test n times in one boot.
-Each repetition restores the MTU and flags, enables IPv6, and checks the
-root before the next.
-Repetitions before the last report `FROST_NET_DIAG_PASS rep=<r>` or
-`FROST_NET_DIAG_FAIL rep=<r> <reason>`, which do not end the capture, and any
-failed repetition fails the stage. A repetition holds the link down for 65
-seconds and takes about 80 in all, so raise `--linux-timeout` to match.
-`FROST_HW_NETTEST_POKE_NFS=<s>` schedules a background lookup of a fresh name
-under `/root`. It accepts delays from 1 to 300 seconds, measured from just
-before each repetition runs the test. Choose a delay well inside the
-65-second hold to target the outage. The stage prints
-`FROST_NET_DIAG: nfs poke scheduled at +<s> s` and discards the lookup result.
+为了诊断间歇性的 `frost_nettest` 故障，将 `FROST_HW_NETTEST_REPEAT=<n>` 设置为 1 到 20，以在一次启动中运行该测试 n 次。每次重复都会恢复 MTU 和标志，启用 IPv6，并在下一次测试之前检查根节点。在最后一次报告 `FROST_NET_DIAG_PASS rep=<r>` 或 `FROST_NET_DIAG_FAIL rep=<r> <reason>` 之前发生的重复行为，如果未能结束捕获过程，则视为失败。每次重复行为会使链接保持关闭状态 65 秒，总共大约需要 80 次重复行为。因此，需要设置 `--linux-timeout` 来匹配这些重复行为。`FROST_HW_NETTEST_POKE_NFS=<s>` 会安排对 `/root` 下的新名称进行背景查询。它接受从 1 到 300 秒的延迟，这些延迟是从每次测试执行前的那一刻开始计算的。请选择一个在 65 秒的保持时间内内的延迟，以针对该中断。该阶段会打印出 `FROST_NET_DIAG: nfs poke scheduled at +<s> s`，并丢弃查找结果。
 
-The stage checks the NFS mount and systemd and runs the stress and counter
-tests. Systemd must report `running`, or `degraded` with only failed
-`session-N.scope` units whose `Result` is `resources`. These logind session
-races are logged as tolerated. Every other failed unit or result fails the
-stage. It loads the memory error driver, requires its scrub self-test and an
-accelerated RAM patrol pass with zero memory error counts, and reloads it at
-the daily default. The X3 checks require an advancing, unsaturated
-CPU-visible ECC poll count.
-VCU118 reports the controller's ECC state separately through JTAG in the
-`ddr_ecc` stage. The patrol check allows 150 one-second waits. It then runs
-`frost_isa_probe` to check ISA discovery and register-state handling against
-`--linux-isa-expect`. The default is `present` on X3 and on VCU118 with
-`--vector`. Scalar VCU118 and `--vlen 0` select an `absent` probe expectation.
-The X3 loader uses its vector device-tree profile. Supply a DTB that matches
-the configured core. An explicit `--linux-isa-expect` sets the expectation
-for the probe.
-It also runs `frost_supm_probe` to check the Supm tagged-address ABI through
-`prctl(PR_SET_TAGGED_ADDR_CTRL)`. The stage runs the NIC loopback test from
-`/dev/shm` on the interface named in the
-kernel `ip=` parameter and checks the interface reported by each run. It drops
-dentry and inode caches before the test. Sysfs counters and carrier are
-opened before the link goes down.
-The test holds the interface down for 65 seconds before reading counters,
-exceeding NFS's default directory attribute cache lifetime.
-It verifies a queued burst at MTU 1500, including frame lengths around the
-RX copybreak threshold, before checking jumbo frames and teardown at MTU 9000.
-The shell saves the MTU and flags, disables IPv6, and opens the MTU, flags,
-and `disable_ipv6` files before the test drops the link. It restores the
-saved MTU and flags and writes `0` to `disable_ipv6` regardless of the
-previous IPv6 setting. The open descriptors avoid absolute sysfs or proc
-lookups that can revalidate the NFS root. It writes, syncs, and removes a
-file on the root to check that the root is reachable again. It leaves
-`frost_stress`, `frost_nettest`, `frost_isa_probe`, `frost_supm_probe`, and
-`frost_memerr.ko` in `/usr/local/bin`.
-Reload the X3 images for a fresh boot: SYSRESET does not restore the mutable
-firmware and kernel images in DDR.
+该阶段会检查 NFS 挂载和 systemd 的状态，并运行压力测试与计数器测试。systemd 必须报告 `running`，或者报告 `degraded`，其中只有部分 `session-N.scope` 单元失败，且这些单元的 `Result` 值为 `resources`。这些登录会话的延迟现象被视作可以接受的。任何失败的单元或结果都会导致该阶段失败。它加载了内存错误驱动程序，需要对其进行自我检测，并进行一次加速的 RAM 巡检，以确保没有内存错误发生。之后，它会将驱动程序重新加载到每日默认设置中。X3 检查要求 CPU 可感知的 ECC 轮询次数逐渐增加。 VCU118 通过 JTAG 在 `ddr_ecc` 阶段单独报告控制器的 ECC 状态。巡逻检查允许有 150 秒的等待时间。之后，它会运行 `frost_isa_probe` 来检查 ISA 发现以及寄存状态处理，并与 `--linux-isa-expect` 进行对比。默认情况下，在 X3 和 VCU118 上设置为 `present`，而在 `--vector` 情况下则不同。 Scalar VCU118 和 `--vlen 0` 选择一个 `absent` 探测期望值。X3 加载器使用其向量设备树配置文件。提供一个与配置的内核匹配的 DTB。显式的 `--linux-isa-expect` 设置探测的期望值。它还运行 `frost_supm_probe` 以通过 `prctl(PR_SET_TAGGED_ADDR_CTRL)` 检查 Supm 标记地址 ABI。该阶段从内核中名为 `ip=` 参数的接口上的 `/dev/shm` 执行 NIC 回环测试，并检查每次测试时报告的接口状态。在测试之前，会清除 dentry 和 inode 缓存。在链路断开之前，会打开 Sysfs 计数器和载体。该测试在读取计数器之前，使接口处于关闭状态长达 65 秒，这超过了 NFS 的默认目录属性缓存寿命。测试验证了在 MTU 1500 时的队列突发情况，包括接近 RX copybreak 阈值的帧长度，然后才检查巨型帧以及在 MTU 9000 时的拆除操作。该 shell 会保存 MTU 和标志，禁用 IPv6，并在测试过程中断开链接之前打开 MTU、标志以及 `disable_ipv6` 文件。之后，它会恢复保存的 MTU 和标志，并将 `0` 写入 `disable_ipv6`，而不考虑之前的 IPv6 设置。这些开放描述符避免了需要绝对访问 sysfs 或 proc 的查找操作，因为这些操作可能会重新验证 NFS 根目录的可达性。它会写入、同步并删除根目录中的文件，以确保根目录再次可访问。同时，它会将 `frost_stress`、`frost_nettest`、`frost_isa_probe`、`frost_supm_probe` 和 `frost_memerr.ko` 保留在 `/usr/local/bin` 中。重新加载 X3 镜像以进行全新启动：SYSRESET 不会恢复 DDR 中的可修改固件和内核镜像。
 
-### CoreMark® executables
+<a id="coremark-executables"></a>
 
-The [CoreMark® app](../sw/apps/coremark/README.md#linux) uses the upstream
-POSIX port and the Linux cross compiler. The static programs
-`frost_coremark_pgo`, `frost_coremark_tuned`, `frost_coremark_o3` and
-`frost_coremark_o3_rvc` use the same scalar ELF checks and atomic
-installation in `/usr/local/bin` as the stress program. The profiled build needs a GCC version compatible
-with the app's branch profiles. Use the pinned musl compiler for static
-builds. The build checks the upstream source manifest. The ELF checks reject
-even unused vector routines in the C library.
-The record includes the GCC target triple so builds with different C
-libraries can be identified.
+### CoreMark® 可执行文件
 
-The default run and the `coremark` group build and install these programs
-during preflight. With another GCC version than the reference's, a build
-failure skips that program in the default selection. Otherwise it is a
-failure. Use Buildroot's GCC 16.2 for these builds. After all Debian checks
-pass, the same shell runs each selected program on CPU 0 with the performance
-and validation seeds.
-Each invocation prints its SHA-256 and flags. The runner checks the
-guest digest against the installed executable, checks the reported flags,
-and requires a zero exit status, matching CRCs and at least ten seconds.
+[CoreMark®应用程序](../sw/apps/coremark/README.md#linux) 使用上游的 POSIX 移植层和 Linux 交叉编译器。静态程序 `frost_coremark_pgo`、`frost_coremark_tuned`、`frost_coremark_o3` 和 `frost_coremark_o3_rvc` 使用与 `/usr/local/bin` 中应力程序相同的标量 ELF 检查和原子安装方式。带有性能分析的构建需要与应用程序分支配置文件兼容的 GCC 版本。使用固定的 musl 编译器进行静态构建。构建时会检查上游的源文件清单。即使 C 库中没有使用的向量 routines，生成的 ELF 文件也会被拒绝。该记录中包含了 GCC 的目标三元组，这样就可以区分使用不同 C 库进行的构建。
 
-Use `./fpga/hw_regression.py --board x3 --coremark-variant linux-o3` for
-just the Debian checks and the plain `-O3` pair. The other Linux selectors
-are `linux-pgo`, `linux-tuned` and `linux-o3-rvc`. The last adds the C extension
-to `linux-o3`. Both use `-mcmodel=medany`. Running `linux_boot` alone or passing
-`--skip-coremark` omits these builds and measurements.
+默认的运行方式以及 `coremark` 组在预运行时会构建并安装这些程序。如果使用的 GCC 版本与参考版本不同，构建过程中可能会跳过这些程序，否则就会引发构建失败。因此，这些构建应使用 Buildroot 的 GCC 16.2 版本进行。在所有 Debian 检查通过之后，相同的 shell 会在 CPU 0 上运行每个选定的程序，并采用相应的性能和验证种子值。每次执行都会输出其 SHA-256 哈希值以及相关标志信息。运行程序会对比已安装的可执行文件与宾客机中的摘要信息，检查报告的标志，并要求退出状态为零，同时 CRC 值需匹配，且运行时间至少为十秒。
 
-## Operation
+使用 `./fpga/hw_regression.py --board x3 --coremark-variant linux-o3` 仅用于 Debian 检查，而使用普通的 `-O3` 对则用于其他 Linux 选择器。其他 Linux 选择器为 `linux-pgo`、`linux-tuned` 和 `linux-o3-rvc`。最后一个选项会在 `linux-o3` 中添加 C 扩展。两者都使用 `-mcmodel=medany`。单独运行 `linux_boot` 或传递 `--skip-coremark` 可以跳过这些构建和测量。
 
-- One tree per board. Never export a tree read-write to two boards: the
-  initramfs mounts with `nolock`, so file locks are local to each board.
-- The root is a `hard` mount. If the server or link goes away, processes that
-  touch the root block until it returns. The board survives a server restart.
-- `no_root_squash` gives the board's root user full control of the tree, so
-  export it to the board's address only.
-- Manage the tree's packages from one place at a time: apt on the board while
-  it runs from the tree, or the chroot only while the board is stopped. Two
-  package managers writing one dpkg database corrupt it.
-- `reboot` requests SYSRESET through OpenSBI. On X3, reload both images
-  when the boot shim prints `Reload BRAM and DDR`. VCU118 flash boot reloads
-  its payload from flash. See the [reset behavior](../linux/README.md#memory-map).
-  Run `poweroff` or `sync` before reloading so writes reach the server.
+<a id="operation"></a>
 
-### Kernel updates
+## 操作
 
-apt installs a kernel beside the running one. For the pinned backports
-kernel, enable `trixie-backports` as in step 1 and install the exact kernel
-image, headers, and kbuild packages with `-t trixie-backports`. When a
-kernel's headers arrive in the same apt run, DKMS builds `frost_net10g` and
-`frost_memerr` for it before `update-initramfs` builds its initramfs; if
-upgrading `frost_net10g` or `frost_memerr` at the same time, remove the older
-DKMS version, add, build, and install the source for the target kernel, and
-run `update-initramfs -u -k <version>`. The
-[driver guide](../linux/frost-net10g/README.md#an-nfs-root-needs-the-module-in-the-initramfs)
-covers headers that arrive later. Then:
+- 每块板上一棵树。切勿将读写树导出到两块板上：initramfs 通过 `nolock` 进行挂载，因此文件锁是每块板内的。
+- 根是一个 `hard` 挂载点。如果服务器或链接中断，需要继续处理与根块相关的进程，直到块恢复。该板在服务器重启后仍能正常工作。
+- `no_root_squash` 表示开发板的 root 用户对树结构拥有完全的控制权，因此只需将其导出到开发板的地址空间中即可。
+- 可以从一个地方同时管理树状结构的软件包：在软件包运行期间使用 apt 管理，或者在软件包停止运行后仅使用 chroot 管理。如果两个软件包管理器同时操作同一个 dpkg 数据库，会导致数据损坏。
+- `reboot` 通过 OpenSBI 请求 SYSRESET。在 X3 上，当启动层打印出 `Reload BRAM and DDR` 时，重新加载两个映像文件。VCU118 的闪存启动会从闪存中重新加载其有效载荷。参见 [复位行为](../linux/README.md#memory-map)。在重新加载之前运行 `poweroff` 或 `sync`，以确保写入的数据能够到达服务器。
 
-1. Check the new initramfs with `lsinitramfs`, as in step 3.
-2. Load the new version's `vmlinux` and `initrd.img` (step 5). The board boots
-   whatever the last load packed.
-3. Until that load, keep the running kernel installed. Its
-   `/lib/modules/<version>` in the tree supplies every module loaded after the
-   initramfs.
+### 内核更新
 
-`apt autoremove` and `apt full-upgrade` (which also removes unused kernels)
-keep the running kernel when they run on the board. In a chroot on the
-server, `uname -r` names the server's kernel instead, so apt cannot tell which
-kernel the board runs.
+apt 会在正在运行的内核旁边安装另一个内核。对于固定的 backports 内核，按照步骤 1 启用 `trixie-backports`，并使用 `-t trixie-backports` 来安装相同的内核镜像、头文件以及 kbuild 包。当某个内核的头文件在同一 apt 运行中到达时，DKMS 会先为 `frost_net10g` 和 `frost_memerr` 构建相关文件，然后再为 `update-initramfs` 构建其 initramfs，如果同时需要升级 `frost_net10g` 或 `frost_memerr`，则需要删除较早的 DKMS 版本，添加、构建并安装目标内核的源代码，然后运行 `update-initramfs -u -k <version>`。 [驱动程序指南](../linux/frost-net10g/README.md#an-nfs-root-needs-the-module-in-the-initramfs) 包含稍后到达的头部信息。然后：
 
-## Troubleshooting
+1. 按照步骤 3，使用 `lsinitramfs` 检查新的 initramfs。
+2. 加载新版本的 `vmlinux` 和 `initrd.img`（步骤 5）。系统会启动最后一次加载的内容。
+3. 在加载之前，保持运行中的内核处于安装状态。树状结构中的 `/lib/modules/<version>` 表示在 initramfs 之后加载的每个模块。
 
-| Symptom | Check |
+`apt autoremove` 和 `apt full-upgrade`（同时还会移除未使用的内核）在板载运行时能够保留正在运行的内核。在服务器上的 chroot 环境中，`uname -r` 用于命名服务器本身的内核，因此 apt 无法判断该板载的是哪个内核。
+
+## 故障排除
+
+| 症状 | 检查 |
 |---------|-------|
-| eth0 never appears; `SIOCGIFINDEX: No such device` | Run `lsinitramfs` and `dkms status`: the loaded initramfs needs `frost_net10g` for the loaded kernel. Rebuild as in step 3. |
-| DHCP `IP-Config: no response` | Check the link and the DHCP reservation, or use a static IP. |
-| Repeated NFS mount retries; `No route to host` / `NFS over TCP not available` | Check the 10G optical link, the server address, the firewall, and `rpcinfo -p` for NFSv3 over TCP. |
-| NFS `Permission denied` | Check the export path and client address with `exportfs -v`. |
-| No `/sbin/init` after mount attempts | Fix any mount errors first; otherwise check that the export is a complete riscv64 root. |
-| Service permission errors after mounting | Set `no_root_squash` and re-export. |
-| `nfs: server ... not responding` | Restore the server or link; the hard mount resumes when it returns. |
-| Root stops responding after userspace starts | Something renamed or reconfigured eth0: check step 2's mask and any network managers. |
-| ttyS0 device timeout; no console login | Increase `DefaultDeviceTimeoutSec` as in step 2. SSH can still work. |
-| `eth0: re-enabled RX after a MAC domain reset` | Informational link-recovery message. |
-| apt metadata is not valid yet | Set the clock or fix NTP. |
-| apt cannot resolve names | Check `/etc/resolv.conf` and the route to its resolver. |
-| Module missing under `/lib/modules/<version>` | Keep the running kernel installed; install its module, or load a kernel that is installed. An autoremove in the chroot sees the server's kernel. |
-| SSH public-key rejection | Check the key, root ownership, mode 700 on `.ssh`, and mode 600 on `authorized_keys`. |
-| Regression waits at login / `Login incorrect` | Add the console autologin drop-in from step 2. |
-| Regression reports degraded systemd | Inspect `systemctl --failed` and `systemctl show -p Result <unit>`. Only `session-N.scope` failures with `Result=resources` are tolerated. |
-| `/dev/shm/frost_nettest: Permission denied` | Remove `noexec` from the `/dev/shm` tmpfs. |
-| Regression `ENV_FAIL` | Follow the reported export, NFSv3, kernel, initramfs, write-permission, or compiler error. |
+| eth0 从未出现，`SIOCGIFINDEX: No such device` | 运行 `lsinitramfs` 和 `dkms status`：已加载的初始化文件系统需要 `frost_net10g` 来加载内核。按照步骤 3 进行重建。 |
+| DHCP `IP-Config: no response` | 请查看链接和 DHCP 预留信息，或者使用静态 IP 地址。 |
+| 重复进行 NFS 挂载尝试，`No route to host` / `NFS over TCP not available` | 检查 10G 光链路、服务器地址、防火墙，以及通过 TCP 协议的 NFSv3 功能在 `rpcinfo -p` 上的运行情况。 |
+| NFS `Permission denied` | 使用 `exportfs -v` 检查导出路径和客户端地址。 |
+| 挂载尝试后没有找到 `/sbin/init` | 首先修复任何挂载错误，否则，请检查导出结果是否为完整的 riscv64 根目录。 |
+| 挂载后服务权限错误 | 设置 `no_root_squash` 并重新导出。 |
+| `nfs: server ... not responding` | 恢复服务器或链接，当返回信息后，硬挂载将重新启动。 |
+| 在用户空间启动后，Root 停止响应 | 某些设备已被重新命名或重新配置为 eth0：请检查第 2 步中的掩码以及任何网络管理工具。 |
+| ttyS0 设备超时，无法登录控制台 | 按照步骤 2 增加 `DefaultDeviceTimeoutSec`。SSH 仍然可以正常工作。 |
+| `eth0: re-enabled RX after a MAC domain reset` | 信息链接恢复消息。 |
+| apt 元数据尚未生效 | 设置时钟或固定 NTP 时间。 |
+| apt 无法解析名称 | 检查 `/etc/resolv.conf` 及其解析器的路由。 |
+| 模块在 `/lib/modules/<version>` 下缺失 | 保持运行中的内核已安装，安装其模块，或者加载已安装的内核。在 chroot 中的自动移除操作会看到服务器的内核。 |
+| SSH 公钥拒绝 | 检查 `.ssh` 的关键键、根所有权以及模式为 700 的情况，同时检查 `authorized_keys` 的模式为 600 的情况。 |
+| 登录时处于回归等待状态 / `Login incorrect` | 添加步骤 2 中创建的控制台自动登录插件。 |
+| 回归报告显示系统 d degraded | 检查 `systemctl --failed` 和 `systemctl show -p Result <unit>`。只有 `session-N.scope` 出现故障且伴有 `Result=resources` 问题才被允许。 |
+| `/dev/shm/frost_nettest: Permission denied` | 从 `/dev/shm` tmpfs 中移除 `noexec`。 |
+| 回归 `ENV_FAIL` | 跟踪报告的导出、NFSv3、内核、initramfs、写入权限问题，或编译错误。 |

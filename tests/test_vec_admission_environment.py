@@ -196,26 +196,23 @@ OVERLAP_ASSUMES = [
 
 # What formal/README.md says about the overlap head beyond the quoted values.
 README_HEAD_CLAIMS = (
-    "The decode tasks assume only reset",
-    "read, write and dirty non-user permissions",
-    "a full flush is free only until the CDB completion",
-    "The VRF read grant and prepare enable are always on",
-    "never reports completion or a fatal error",
-    "never ready and never responds",
+    "译码任务只假设复位",
+    "非用户页的读、写和脏位均置位",
+    "仅在 CDB 完成之前可以任意触发全量冲刷",
+    "VRF 读授权和准备使能始终有效",
+    "永不报告完成或致命错误",
+    "始终未就绪且从不响应",
     "test_vec_admission_environment",
-    "It does not expand the preprocessor or tokenize like the tools",
-    "lacks its one name",
-    "the `FORMAL` and `YOSYS` macros that `read -formal` defines",
-    "any `define`, `undef`, `include` or macro use in the active text of the file it reads",
-    "a macro that the file tests and a file read before it defines or undefines",
-    "an escaped identifier, a control character other than tab or newline, or a comment "
-    "with `translate_off` or `translate_on`",
-    "A script line that sets defines outside a read, or a read command with an option "
-    "other than `-formal`, `-sv`, `-D`, `-G`, `--top`, `--single-unit` or "
-    "`--blackboxed-module`, fails too",
-    "An assumption counts only in the top module that the task's script elaborates",
-    "other modules only if the top instantiates them",
-    "Every branch of a conditional must open and close its own blocks",
+    "检查器不展开预处理指令，也不按工具的方式分词",
+    "缺少唯一的名称",
+    "`read -formal` 定义的 `FORMAL` 和 `YOSYS` 宏",
+    "所读文件的有效文本中出现任何 `define`、`undef`、`include` 或宏调用",
+    "当前文件检查的宏由先读入的文件定义或取消定义",
+    "转义标识符、制表符和换行符以外的控制字符，或含 `translate_off` 或 `translate_on` 的注释",
+    "若脚本行在读取命令之外设置宏定义，或读取命令使用 `-formal`、`-sv`、`-D`、`-G`、`--top`、`--single-unit` 或 `--blackboxed-module` 以外的选项，检查也会失败",
+    "假设仅在任务脚本展开的顶层模块中有效",
+    "其他模块只有在顶层实例化时才允许存在",
+    "条件语句的每个分支必须自行打开和关闭其代码块",
 )
 ABI_NAMES = (
     "zero ra sp gp tp t0 t1 t2 s0 s1 a0 a1 a2 a3 a4 a5 a6 a7 "
@@ -861,11 +858,11 @@ def overlap_claims(recorded: list[str]) -> list[str]:
     vtype = int(vtype_hex, 16)
     assert vtype & 7 < 4, f"vtype {vtype_hex} has a fractional LMUL; name it in the row"
     return [
-        f"one head at tag {tag}",
-        f"`{unit_stride_name(load)}` or `{unit_stride_name(store)}`",
-        f"`vl` {vl}, e{8 << ((vtype >> 3) & 7)}/m{1 << (vtype & 7)}, `vstart` {vstart}",
-        f"(`0x{bare}` Bare, `0x{translated}` translated)",
-        f"one PPN (`0x{ppn}`), level {level}",
+        f"唯一的队首使用标签 {tag}",
+        f"`{unit_stride_name(load)}` 或 `{unit_stride_name(store)}`",
+        f"`vl` {vl}、e{8 << ((vtype >> 3) & 7)}/m{1 << (vtype & 7)}、`vstart` {vstart}",
+        f"（Bare 模式为 `0x{bare}`，地址转换模式为 `0x{translated}`）",
+        f"同一个 PPN（`0x{ppn}`），级别为 {level}",
     ]
 
 
@@ -883,7 +880,7 @@ def check_readme(readme: str, recorded: list[str] | None = None) -> None:
         assert claim in head, (
             f"the vec_head_admission row of formal/README.md lacks {claim!r}"
         )
-    assert "assume only reset" in rows["`vec_issue_admission`"], (
+    assert "只假设复位" in rows["`vec_issue_admission`"], (
         "the vec_issue_admission row of formal/README.md must say the task assumes "
         "only reset"
     )
@@ -2110,61 +2107,50 @@ def readme_with(old: str, new: str) -> str:
 
 
 README_EDITS: dict[str, tuple[str, str]] = {
-    "vl": ("with `vl` 4, e32/m1, `vstart`", "with `vl` 8, e32/m1, `vstart`"),
-    "element_width": ("`vl` 4, e32/m1, `vstart`", "`vl` 4, e64/m1, `vstart`"),
-    "vstart": ("e32/m1, `vstart` 0", "e32/m1, `vstart` 1"),
-    "tag": ("one head at tag 3", "one head at tag 4"),
-    "load_word": ("`vle32.v v8,(a0)` or", "`vle64.v v8,(a0)` or"),
-    "bare_base": ("`0x80000100` Bare", "`0x80000200` Bare"),
-    "translated_base": ("`0x400100` translated", "`0x400200` translated"),
-    "ppn": ("one PPN (`0x80000`)", "one PPN (`0x80001`)"),
-    "level": ("PPN (`0x80000`), level 0", "PPN (`0x80000`), level 1"),
-    "flush": (
-        "a full flush is free only until the CDB completion",
-        "a full flush is always free",
-    ),
-    "grant": (
-        "The VRF read grant and prepare enable are always on",
-        "The VRF read grant is always on",
-    ),
+    "vl": ("配置为 `vl` 4、e32/m1、`vstart`", "配置为 `vl` 8、e32/m1、`vstart`"),
+    "element_width": ("`vl` 4、e32/m1、`vstart`", "`vl` 4、e64/m1、`vstart`"),
+    "vstart": ("e32/m1、`vstart` 0", "e32/m1、`vstart` 1"),
+    "tag": ("唯一的队首使用标签 3", "唯一的队首使用标签 4"),
+    "load_word": ("`vle32.v v8,(a0)` 或", "`vle64.v v8,(a0)` 或"),
+    "bare_base": ("Bare 模式为 `0x80000100`", "Bare 模式为 `0x80000200`"),
+    "translated_base": ("地址转换模式为 `0x400100`", "地址转换模式为 `0x400200`"),
+    "ppn": ("同一个 PPN（`0x80000`）", "同一个 PPN（`0x80001`）"),
+    "level": ("PPN（`0x80000`），级别为 0", "PPN（`0x80000`），级别为 1"),
+    "flush": ("仅在 CDB 完成之前可以任意触发全量冲刷", "始终可以任意触发全量冲刷"),
+    "grant": ("VRF 读授权和准备使能始终有效", "VRF 读授权始终有效"),
     "preprocessor": (
-        "It does not expand the preprocessor or tokenize like the tools",
-        "It expands the preprocessor or tokenizes like the tools",
+        "检查器不展开预处理指令，也不按工具的方式分词",
+        "检查器展开预处理指令或按工具的方式分词",
     ),
-    "directive_shape": ("or lacks its one name", "or lacks a name"),
+    "directive_shape": ("或缺少唯一的名称", "或缺少名称"),
     "macros": (
-        "any `define`, `undef`, `include` or macro use in the active text of the file it reads",
-        "any `define` or `include` in the active text of the file it reads",
+        "所读文件的有效文本中出现任何 `define`、`undef`、`include` 或宏调用",
+        "所读文件的有效文本中出现任何 `define` 或 `include`",
     ),
     "frontend_macros": (
-        "the `FORMAL` and `YOSYS` macros that `read -formal` defines",
-        "the `FORMAL` macro that `read -formal` defines",
+        "`read -formal` 定义的 `FORMAL` 和 `YOSYS` 宏",
+        "`read -formal` 定义的 `FORMAL` 宏",
     ),
     "shared_macros": (
-        "a macro that the file tests and a file read before it defines or undefines",
-        "a macro that the file tests and a file read before it defines",
+        "当前文件检查的宏由先读入的文件定义或取消定义",
+        "当前文件检查的宏由先读入的文件定义",
     ),
     "lexing": (
-        "an escaped identifier, a control character other than tab or newline, or a "
-        "comment with `translate_off` or `translate_on`",
-        "an escaped identifier or a control character other than tab or newline",
+        "转义标识符、制表符和换行符以外的控制字符，或含 `translate_off` 或 `translate_on` 的注释",
+        "转义标识符或制表符和换行符以外的控制字符",
     ),
     "script_lines": (
-        "or a read command with an option other than `-formal`, `-sv`, `-D`, `-G`, "
-        "`--top`, `--single-unit` or `--blackboxed-module`, fails too",
-        "fails too",
+        "或读取命令使用 `-formal`、`-sv`、`-D`、`-G`、`--top`、`--single-unit` 或 `--blackboxed-module` 以外的选项，检查也会失败",
+        "检查也会失败",
     ),
     "top_module": (
-        "An assumption counts only in the top module that the task's script elaborates",
-        "An assumption counts in any module of the file",
+        "假设仅在任务脚本展开的顶层模块中有效",
+        "假设在文件的任意模块中有效",
     ),
-    "other_modules": (
-        "other modules only if the top instantiates them",
-        "other modules too",
-    ),
+    "other_modules": ("其他模块只有在顶层实例化时才允许存在", "也可包含其他模块"),
     "branch_balance": (
-        "Every branch of a conditional must open and close its own blocks",
-        "A conditional may open or close a block",
+        "条件语句的每个分支必须自行打开和关闭其代码块",
+        "条件语句可以打开或关闭代码块",
     ),
 }
 
@@ -2190,8 +2176,8 @@ def test_readme_names_the_issue_proof_environment() -> None:
     row = next(
         line for line in text.splitlines() if line.startswith("| `vec_issue_admission`")
     )
-    assert row.count("assume only reset") == 1
-    broken = text.replace(row, row.replace("assume only reset", "assume reset"))
+    assert row.count("只假设复位") == 1
+    broken = text.replace(row, row.replace("只假设复位", "假设复位"))
     assert broken != text
     with pytest.raises(AssertionError, match="vec_issue_admission row"):
         check_readme(broken)

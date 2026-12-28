@@ -40,27 +40,21 @@ class _Label:
 
 
 ENVIRONMENTS = {
-    "bram": _Label("Bare metal, on-chip memory", "on bare metal with on-chip memory"),
-    "ddr": _Label(
-        "Bare metal, DDR with the MMU off", "on bare metal with DDR and the MMU off"
-    ),
-    "sv39": _Label(
-        "Bare metal, DDR with the MMU on", "on bare metal with DDR and the MMU on"
-    ),
-    "linux": _Label("Debian Linux", "on Debian with cached DDR"),
+    "bram": _Label("裸机，片上存储器", "在使用片上存储器的裸机上"),
+    "ddr": _Label("裸机，DDR，关闭 MMU", "在使用 DDR 并关闭 MMU 的裸机上"),
+    "sv39": _Label("裸机，DDR，开启 MMU", "在使用 DDR 并开启 MMU 的裸机上"),
+    "linux": _Label("Debian Linux", "在使用带缓存 DDR 的 Debian 上"),
 }
 MODES = {
     "pgo": _Label(
-        "Tuned flags and a CoreMark profile",
-        "tuned flags and a CoreMark branch profile",
+        "调优参数和 CoreMark 剖析数据",
+        "使用调优参数和 CoreMark 分支剖析数据",
     ),
-    "tuned": _Label("Tuned flags, no profile", "tuned flags and no profile"),
-    "o3": _Label(
-        "Plain `-O3`", "plain `-O3` with the C extension disabled for CoreMark"
-    ),
+    "tuned": _Label("调优参数，无剖析数据", "使用调优参数，不使用剖析数据"),
+    "o3": _Label("仅 `-O3`", "仅使用 `-O3` 并对 CoreMark 禁用 C 扩展"),
     "o3-rvc": _Label(
-        "Plain `-O3`, compressed instructions",
-        "plain `-O3` with the C extension enabled for CoreMark",
+        "仅 `-O3`，启用压缩指令",
+        "仅使用 `-O3` 并对 CoreMark 启用 C 扩展",
     ),
 }
 VARIANTS = tuple(
@@ -465,12 +459,12 @@ class Record:
         self.check_complete()
         if summary:
             lines = [
-                "| CoreMark/MHz | Where it runs | How it is compiled |",
+                "| CoreMark/MHz | 运行环境 | 编译方式 |",
                 "| ---: | --- | --- |",
             ]
         else:
             lines = [
-                "| Where it runs | How it is compiled | CoreMark/MHz | Validation iterations/s/MHz |",
+                "| 运行环境 | 编译方式 | CoreMark/MHz | 验证集迭代次数/s/MHz |",
                 "| --- | --- | ---: | ---: |",
             ]
         scores = {(m.variant, m.dataset): m.coremark_per_mhz for m in self.measurements}

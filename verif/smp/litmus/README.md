@@ -1,421 +1,215 @@
-# Memory-order litmus tests and trace checker
+# 内存顺序 Litmus 测试与轨迹检查器
 
-This directory holds litmus tests for the RISC-V weak memory model (RVWMO), a
-table of allowed and forbidden outcomes for each, and a solver that derives
-those outcomes. The checker in [`order_check.py`](../order_check.py) decides
-whether a recorded execution of two or more harts obeys RVWMO. It shares no code
-with the solver. [`tests/test_smp_order.py`](../../../tests/test_smp_order.py)
-runs each against the other.
+本目录包含针对 RISC-V 弱内存模型（RVWMO）的 Litmus 测试、每项测试允许和禁止的结果表，以及推导这些结果的求解器。[`order_check.py`](../order_check.py) 中的检查器判断记录的两个或更多 hart 的执行轨迹是否符合 RVWMO。检查器与求解器没有共用代码。[`tests/test_smp_order.py`](../../../tests/test_smp_order.py) 使用两者交叉验证结果。
 
-| File | Contents |
+| 文件 | 内容 |
 |---|---|
-| [`suite.py`](suite.py) | The 167 tests and their outcome tables |
-| [`rvwmo.py`](rvwmo.py) | The solver |
-| [`program.py`](program.py) | Parser and encoder for the litmus text format |
-| [`trace_writer.py`](trace_writer.py) | Writes an execution as the traces that the checker reads |
-| [`herd.py`](herd.py) | Exchanges tests and results with herd7 |
-| [`cli.py`](cli.py) | Command line |
-| [`../order_check.py`](../order_check.py) | The trace checker |
+| [`suite.py`](suite.py) | 167 项测试及其结果表格 |
+| [`rvwmo.py`](rvwmo.py) | 求解器 |
+| [`program.py`](program.py) | Litmus 文本格式的解析器和编码器 |
+| [`trace_writer.py`](trace_writer.py) | 将执行过程以检查器读取的踪迹形式进行记录 |
+| [`herd.py`](herd.py) | 与 herd7 进行测试并分享测试结果 |
+| [`cli.py`](cli.py) | 命令行 |
+| [`../order_check.py`](../order_check.py) | 跟踪检查器 |
 
-Run the tests and print outcome tables with:
+运行测试并打印结果表格：
 
 ```bash
 ./scripts/frost.py run pytest tests/test_smp_order.py -q
 ./scripts/frost.py run env PYTHONPATH=verif python3 -m smp.litmus.cli table MP SB
 ```
 
-## How the outcomes are derived
+## 结果是如何得出的
 
-The tables in `suite.py` are written by hand, and the fast tests require each
-one to equal the solver's result. The solver builds every global memory order
-that contains preserved program order (rules 1 to 13) and satisfies the load
-value and atomicity axioms of the [RVWMO
-chapter](https://docs.riscv.org/reference/isa/v20260120/unpriv/rvwmo.html), for
-every choice of branch directions and SC results. An outcome is allowed if one
-of those orders reaches it. Every other combination of the listed values is
-forbidden. An SC that fails performs no memory operation, so no rule involves
-it, as in the manual's [formal
-models](https://docs.riscv.org/reference/isa/v20260120/unpriv/mm-formal.html).
-No result here comes from herd7, which is not in the project image; [the last
-section](#compare-with-herd7) describes how to compare with it.
+`suite.py` 中的表格都是手工编写的，而快速测试要求每个表格的结果都与求解器的结果相等。求解器构建每一个包含保留的程序顺序的全局内存顺序（规则 1 至 13），并且满足 [RVWMO 分会](https://docs.riscv.org/reference/isa/v20260120/unpriv/rvwmo.html) 的加载值和原子性公理，无论选择何种分支方向以及 SC 结果如何。如果这些顺序中的任何一个达到了某个结果，那么该结果就是允许的。禁止列出的值的任何其他组合。如果某个 SC 无法执行任何内存操作，那么就不会有相关规则适用，就像手册中的 [形式验证模型](https://docs.riscv.org/reference/isa/v20260120/unpriv/mm-formal.html) 所描述的那样。而 herd7 并未包含在项目镜像中，因此无法产生任何结果，[最后一部分](#compare-with-herd7) 则描述了如何与 herd7 进行比较。
 
-The RVWMO chapter covers scalar loads and stores, AMOs, LR/SC and `fence`. The
-suite adds the following operations, in the spelling that `program.py` lists.
+RVWMO 章节涵盖了标量加载和存储、AMOs、LR/SC 以及 `fence`。该套件增加了以下操作，按照 `program.py` 列出的拼写方式。
 
-| Operation | Treatment |
+| 操作 | 处理 |
 |---|---|
-| Vector load or store | One operation for each element |
-| `cbo.zero` | One store for each 32-byte half of the block |
-| `cbo.clean`, `cbo.flush`, `cbo.inval` | Stores to the block in the ordering rules and in `fence`. They also precede later loads of the block ([CMO chapter](https://docs.riscv.org/reference/isa/v20260120/unpriv/cmo.html)) |
-| `ncread` | A load from main memory that does not look in the coherent caches |
-| `ifetch` | An instruction fetch, which only `fence.i` orders. `fence.i` also orders the loads and stores before it before those after it ([Zifencei chapter](https://docs.riscv.org/reference/isa/v20260120/unpriv/zifencei.html)) |
-| `ptw` | The read of a page-table entry by a page walk, which only `sfence.vma` orders |
-| A column `D<n>` | A device, which performs its accesses one at a time |
+| 向量加载或存储 | 每个元素一个操作 |
+| `cbo.zero` | 每个 32 字节的块存储一个存储单元 |
+| `cbo.clean`, `cbo.flush`, `cbo.inval` | 在排序规则以及 `fence` 中存储到该块中。它们还会优先处理该块的后续加载操作（[CMO 章节](https://docs.riscv.org/reference/isa/v20260120/unpriv/cmo.html)） |
+| `ncread` | 从主内存加载的、不会访问缓存的负载 |
+| `ifetch` | 一个取指操作，仅 `fence.i` 个指令会触发该操作。在取指操作之前，还会 `fence.i` 个加载和存储操作，这些操作会在取指操作之后的 [紫宸篇](https://docs.riscv.org/reference/isa/v20260120/unpriv/zifencei.html) 个操作之前执行。 |
+| `ptw` | 页表项的读取是由页表遍历进行的，且仅涉及 `sfence.vma` 指令级操作 |
+| 列 `D<n>` | 一种一次只执行一次访问操作的设备 |
 
-After a `cbo.inval` with no later store, a load may return any value that the
-bytes held since the last clean or flush. An LR can reserve a value restored
-by an earlier invalidation. A peer store after that coherent version still
-prevents a successful SC when it intervenes between the LR and the SC.
+在没有任何后续存储的 `cbo.inval` 之后，加载可能会返回自上次清理或冲刷以来存储的任意值。LR 可以保留由之前的无效操作恢复的值。在连贯版本之后的存储仍然可以防止在 LR 和 SC 之间发生成功的 SC 操作。
 
-## Outcomes
+## 结果
 
-Each outcome lists one character per observed value: a digit, or the name of a
-location for its address. The outcome in question is the one that the test's
-final condition asks about. This table shows the main shapes. The command
-`python3 -m smp.litmus.cli table` prints all 167 tests, among them every `fence`
-kind in MP, SB and LB, both widths of AMO and LR/SC, and the ISA manual's own
-litmus tests.
+每个结果都会列出每个观测值对应的一个字符：一个数字，或者地址中某个地点的名称。所讨论的结果就是测试最终条件所询问的内容。此表展示了主要的形状。命令 `python3 -m smp.litmus.cli table` 会打印出全部 167 个测试，其中包括 MP、SB 和 LB 中的每一种 `fence` 类型，以及 AMO 和 LR/SC 的两种宽度，还有 ISA 手册中的测试。
 
-| Test | Observed values | Outcome in question | RVWMO | Allowed | Forbidden |
+| 测试 | 观测值 | 待判定结果 | RVWMO | 允许 | 禁止 |
 |---|---|---|---|---|---|
-| `MP` | `1:x5` `1:x7` | 10 | allowed | 00 01 10 11 | none |
-| `MP+fence.w.w+po` | `1:x5` `1:x7` | 10 | allowed | 00 01 10 11 | none |
-| `MP+po+fence.r.r` | `1:x5` `1:x7` | 10 | allowed | 00 01 10 11 | none |
-| `MP+fence.w.w+fence.r.r` | `1:x5` `1:x7` | 10 | forbidden | 00 01 11 | 10 |
-| `MP+fence.w.w+addr` | `1:x5` `1:x7` | 10 | forbidden | 00 01 11 | 10 |
-| `MP+fence.w.w+ctrl` | `1:x5` `1:x7` | 10 | allowed | 00 01 10 11 | none |
-| `MP+fence.tsos` | `1:x5` `1:x7` | 10 | forbidden | 00 01 11 | 10 |
-| `SB` | `0:x7` `1:x7` | 00 | allowed | 00 01 10 11 | none |
-| `SB+fence.w.r+fence.rw.rw` | `0:x7` `1:x7` | 00 | forbidden | 01 10 11 | 00 |
-| `SB+fence.tsos` | `0:x7` `1:x7` | 00 | allowed | 00 01 10 11 | none |
-| `SB+rfi-fence.r.rs` | `0:x10` `0:x11` `1:x12` `1:x13` | 1010 | allowed | 1010 1011 1110 1111 | 0000 0001 0010 0011 0100 0101 0110 0111 1000 1001 1100 1101 |
-| `LB` | `0:x5` `1:x5` | 11 | allowed | 00 01 10 11 | none |
-| `LB+data+po` | `0:x5` `1:x5` | 11 | allowed | 00 01 10 11 | none |
-| `LB+datas` | `0:x5` `1:x5` | 11 | forbidden | 00 01 10 | 11 |
-| `LB+ctrls` | `0:x5` `1:x5` | 11 | forbidden | 00 01 10 | 11 |
-| `IRIW` | `1:x5` `1:x7` `3:x5` `3:x7` | 1010 | allowed | 0000 0001 0010 0011 0100 0101 0110 0111 1000 1001 1010 1011 1100 1101 1110 1111 | none |
-| `IRIW+fence.r.rs` | `1:x5` `1:x7` `3:x5` `3:x7` | 1010 | forbidden | 0000 0001 0010 0011 0100 0101 0110 0111 1000 1001 1011 1100 1101 1110 1111 | 1010 |
-| `WRC` | `1:x5` `2:x5` `2:x7` | 110 | allowed | 000 001 010 011 100 101 110 111 | none |
-| `WRC+data+addr` | `1:x5` `2:x5` `2:x7` | 110 | forbidden | 000 001 010 011 100 101 111 | 110 |
-| `R` | `y` `1:x7` | 20 | allowed | 10 11 20 21 | none |
-| `R+fence.rw.rws` | `y` `1:x7` | 20 | forbidden | 10 11 21 | 20 |
-| `S` | `x` `1:x5` | 21 | allowed | 10 11 20 21 | none |
-| `S+fence.w.w+data` | `x` `1:x5` | 21 | forbidden | 10 11 20 | 21 |
-| `2+2W` | `x` `y` | 22 | allowed | 11 12 21 22 | none |
-| `2+2W+fence.w.ws` | `x` `y` | 22 | forbidden | 11 12 21 | 22 |
-| `CoRR` | `1:x5` `1:x7` | 10 | forbidden | 00 01 11 | 10 |
-| `CoWR` | `0:x7` `x` | 21 | forbidden | 11 12 22 | 21 |
-| `CoRW` | `0:x5` `x` | 22 | forbidden | 01 02 21 | 22 |
-| `CoRW1` | `0:x5` | 1 | forbidden | 0 | 1 |
-| `CoWW` | `x` | 1 | forbidden | 2 | 1 |
-| `MP+fence.w.w+ctrl-rfi-addr` | `1:x10` `1:x11` `1:x12` | 110 | allowed | 010 011 110 111 | 000 001 100 101 |
-| `MP+fence.w.w+addr-rsw-addr` | `1:x10` `1:x11` `1:x12` `1:x13` | 1000 | allowed | 0000 0001 1000 1001 | none |
-| `MP+amoswap.w.rl+amoor.w.aq` | `1:x5` `1:x7` | 10 | forbidden | 00 01 11 | 10 |
-| `MP+amoswap.w.aq+amoor.w.aq` | `1:x5` `1:x7` | 10 | allowed | 00 01 10 11 | none |
-| `MP+amoswap.w.rl+amoor.w.rl` | `1:x5` `1:x7` | 10 | allowed | 00 01 10 11 | none |
-| `MP+amoswap.w.aqrl+amoor.w.aqrl` | `1:x5` `1:x7` | 10 | forbidden | 00 01 11 | 10 |
-| `SB+amoswap.w.aqs` | `0:x7` `1:x7` | 00 | forbidden | 01 10 11 | 00 |
-| `SB+amoswap.w.rls` | `0:x7` `1:x7` | 00 | allowed | 00 01 10 11 | none |
-| `SB+amoswap.w.aqrls` | `0:x7` `1:x7` | 00 | forbidden | 01 10 11 | 00 |
-| `SB+amoswap.w.rl-amoor.w.aqs` | `0:x7` `1:x7` | 00 | forbidden | 01 10 11 | 00 |
-| `AMO+AMO.w` | `0:x5` `1:x5` `x` | 001 | forbidden | 012 102 | 001 002 011 101 111 112 |
-| `AMO+W.w` | `0:x5` `x` | 01 | forbidden | 02 23 | 01 03 21 22 |
-| `LRSC.w+W` | `0:x5` `0:x7` `x` | 001 | forbidden | 002 012 201 212 | 001 011 202 211 |
-| `LRSC.w+RR` | `0:x7` `1:x5` `1:x7` | 010 | forbidden | 000 001 011 100 | 010 101 110 111 |
-| `LRSC.w+LRSC.w` | `0:x7` `1:x7` `x` | 001 | forbidden | 002 011 101 110 | 000 001 010 012 100 102 111 112 |
-| `MP+sc.w.rl+lr.w.aq` | `0:x7` `1:x5` `1:x7` | 010 | forbidden | 000 001 011 100 101 | 010 110 111 |
-| `SC+unpaired` | `0:x7` | 0 | forbidden | 1 | 0 |
-| `CBO.ZERO+halves` | `1:x5` `1:x7` | 01 | allowed | 00 01 10 11 | none |
-| `MP+cbo.zero-fence.w.w+fence.r.r` | `1:x5` `1:x7` `1:x9` | 101 | forbidden | 000 001 010 011 100 | 101 110 111 |
-| `MP+cbo.clean-fence.w.w+ncread` | `1:x5` `1:x7` | 10 | forbidden | 00 01 11 | 10 |
-| `MP+cbo.clean-po+ncread` | `1:x5` `1:x7` | 10 | allowed | 00 01 10 11 | none |
-| `MP+cbo.flush-fence.w.w+ncread` | `1:x5` `1:x7` | 10 | forbidden | 00 01 11 | 10 |
-| `W+cbo.inval+R` | `0:x7` | 0 | allowed | 0 1 | none |
-| `W+cbo.clean-cbo.inval+R` | `0:x7` | 0 | forbidden | 1 | 0 |
-| `PTE+fence.w.w+sfence.vma` | `1:x5` `1:x7` | 10 | forbidden | 00 01 11 | 10 |
-| `PTE+fence.w.w+fence.rw.rw` | `1:x5` `1:x7` | 10 | allowed | 00 01 10 11 | none |
-| `PTE+po+sfence.vma` | `1:x5` `1:x7` | 10 | allowed | 00 01 10 11 | none |
-| `CODE+fence.w.w+fence.i` | `1:x5` `1:x7` | 10 | forbidden | 00 01 11 | 10 |
-| `CODE+fence.w.w+fence.rw.rw` | `1:x5` `1:x7` | 10 | allowed | 00 01 10 11 | none |
-| `CODE+po+fence.i` | `1:x5` `1:x7` | 10 | allowed | 00 01 10 11 | none |
-| `MP+vse32-fence.w.w+fence.r.r-vle32` | `1:x5` `1:v2[0]` `1:v2[1]` | 110 | forbidden | 000 001 010 011 111 | 100 101 110 |
-| `MP+fence.w.w+addr-vle32` | `1:x5` `1:v2[0]` `1:v2[1]` | 110 | forbidden | 000 001 010 011 111 | 100 101 110 |
-| `vse32+fence.r.r` | `1:x5` `1:x7` | 10 | allowed | 00 01 10 11 | none |
-| `DMA+fence.r.rs` | `1:x5` `1:x7` `2:x5` `2:x7` | 1011 | forbidden | 0000 0001 0011 0100 0101 0111 1100 1101 1111 | 0010 0110 1000 1001 1010 1011 1110 |
-| `DMA+po+fence.r.r` | `1:x5` `1:x7` `2:x5` `2:x7` | 1011 | allowed | 0000 0001 0011 0100 0101 0111 1000 1001 1011 1100 1101 1111 | 0010 0110 1010 1110 |
-| `DMA.read+fence.w.w` | `1:x5` `1:x7` | 10 | forbidden | 00 01 11 | 10 |
+| `MP` | `1:x5` `1:x7` | 10 | 允许 | 00 01 10 11 | 无 |
+| `MP+fence.w.w+po` | `1:x5` `1:x7` | 10 | 允许 | 00 01 10 11 | 无 |
+| `MP+po+fence.r.r` | `1:x5` `1:x7` | 10 | 允许 | 00 01 10 11 | 无 |
+| `MP+fence.w.w+fence.r.r` | `1:x5` `1:x7` | 10 | 禁止 | 00 01 11 | 10 |
+| `MP+fence.w.w+addr` | `1:x5` `1:x7` | 10 | 禁止 | 00 01 11 | 10 |
+| `MP+fence.w.w+ctrl` | `1:x5` `1:x7` | 10 | 允许 | 00 01 10 11 | 无 |
+| `MP+fence.tsos` | `1:x5` `1:x7` | 10 | 禁止 | 00 01 11 | 10 |
+| `SB` | `0:x7` `1:x7` | 00 | 允许 | 00 01 10 11 | 无 |
+| `SB+fence.w.r+fence.rw.rw` | `0:x7` `1:x7` | 00 | 禁止 | 01 10 11 | 00 |
+| `SB+fence.tsos` | `0:x7` `1:x7` | 00 | 允许 | 00 01 10 11 | 无 |
+| `SB+rfi-fence.r.rs` | `0:x10` `0:x11` `1:x12` `1:x13` | 1010 | 允许 | 1010 1011 1110 1111 | 0000 0001 0010 0011 0100 0101 0110 0111 1000 1001 1100 1101 |
+| `LB` | `0:x5` `1:x5` | 11 | 允许 | 00 01 10 11 | 无 |
+| `LB+data+po` | `0:x5` `1:x5` | 11 | 允许 | 00 01 10 11 | 无 |
+| `LB+datas` | `0:x5` `1:x5` | 11 | 禁止 | 00 01 10 | 11 |
+| `LB+ctrls` | `0:x5` `1:x5` | 11 | 禁止 | 00 01 10 | 11 |
+| `IRIW` | `1:x5` `1:x7` `3:x5` `3:x7` | 1010 | 允许 | 0000 0001 0010 0011 0100 0101 0110 0111 1000 1001 1010 1011 1100 1101 1110 1111 | 无 |
+| `IRIW+fence.r.rs` | `1:x5` `1:x7` `3:x5` `3:x7` | 1010 | 禁止 | 0000 0001 0010 0011 0100 0101 0110 0111 1000 1001 1011 1100 1101 1110 1111 | 1010 |
+| `WRC` | `1:x5` `2:x5` `2:x7` | 110 | 允许 | 000 001 010 011 100 101 110 111 | 无 |
+| `WRC+data+addr` | `1:x5` `2:x5` `2:x7` | 110 | 禁止 | 000 001 010 011 100 101 111 | 110 |
+| `R` | `y` `1:x7` | 20 | 允许 | 10 11 20 21 | 无 |
+| `R+fence.rw.rws` | `y` `1:x7` | 20 | 禁止 | 10 11 21 | 20 |
+| `S` | `x` `1:x5` | 21 | 允许 | 10 11 20 21 | 无 |
+| `S+fence.w.w+data` | `x` `1:x5` | 21 | 禁止 | 10 11 20 | 21 |
+| `2+2W` | `x` `y` | 22 | 允许 | 11 12 21 22 | 无 |
+| `2+2W+fence.w.ws` | `x` `y` | 22 | 禁止 | 11 12 21 | 22 |
+| `CoRR` | `1:x5` `1:x7` | 10 | 禁止 | 00 01 11 | 10 |
+| `CoWR` | `0:x7` `x` | 21 | 禁止 | 11 12 22 | 21 |
+| `CoRW` | `0:x5` `x` | 22 | 禁止 | 01 02 21 | 22 |
+| `CoRW1` | `0:x5` | 1 | 禁止 | 0 | 1 |
+| `CoWW` | `x` | 1 | 禁止 | 2 | 1 |
+| `MP+fence.w.w+ctrl-rfi-addr` | `1:x10` `1:x11` `1:x12` | 110 | 允许 | 010 011 110 111 | 000 001 100 101 |
+| `MP+fence.w.w+addr-rsw-addr` | `1:x10` `1:x11` `1:x12` `1:x13` | 1000 | 允许 | 0000 0001 1000 1001 | 无 |
+| `MP+amoswap.w.rl+amoor.w.aq` | `1:x5` `1:x7` | 10 | 禁止 | 00 01 11 | 10 |
+| `MP+amoswap.w.aq+amoor.w.aq` | `1:x5` `1:x7` | 10 | 允许 | 00 01 10 11 | 无 |
+| `MP+amoswap.w.rl+amoor.w.rl` | `1:x5` `1:x7` | 10 | 允许 | 00 01 10 11 | 无 |
+| `MP+amoswap.w.aqrl+amoor.w.aqrl` | `1:x5` `1:x7` | 10 | 禁止 | 00 01 11 | 10 |
+| `SB+amoswap.w.aqs` | `0:x7` `1:x7` | 00 | 禁止 | 01 10 11 | 00 |
+| `SB+amoswap.w.rls` | `0:x7` `1:x7` | 00 | 允许 | 00 01 10 11 | 无 |
+| `SB+amoswap.w.aqrls` | `0:x7` `1:x7` | 00 | 禁止 | 01 10 11 | 00 |
+| `SB+amoswap.w.rl-amoor.w.aqs` | `0:x7` `1:x7` | 00 | 禁止 | 01 10 11 | 00 |
+| `AMO+AMO.w` | `0:x5` `1:x5` `x` | 001 | 禁止 | 012 102 | 001 002 011 101 111 112 |
+| `AMO+W.w` | `0:x5` `x` | 01 | 禁止 | 02 23 | 01 03 21 22 |
+| `LRSC.w+W` | `0:x5` `0:x7` `x` | 001 | 禁止 | 002 012 201 212 | 001 011 202 211 |
+| `LRSC.w+RR` | `0:x7` `1:x5` `1:x7` | 010 | 禁止 | 000 001 011 100 | 010 101 110 111 |
+| `LRSC.w+LRSC.w` | `0:x7` `1:x7` `x` | 001 | 禁止 | 002 011 101 110 | 000 001 010 012 100 102 111 112 |
+| `MP+sc.w.rl+lr.w.aq` | `0:x7` `1:x5` `1:x7` | 010 | 禁止 | 000 001 011 100 101 | 010 110 111 |
+| `SC+unpaired` | `0:x7` | 0 | 禁止 | 1 | 0 |
+| `CBO.ZERO+halves` | `1:x5` `1:x7` | 01 | 允许 | 00 01 10 11 | 无 |
+| `MP+cbo.zero-fence.w.w+fence.r.r` | `1:x5` `1:x7` `1:x9` | 101 | 禁止 | 000 001 010 011 100 | 101 110 111 |
+| `MP+cbo.clean-fence.w.w+ncread` | `1:x5` `1:x7` | 10 | 禁止 | 00 01 11 | 10 |
+| `MP+cbo.clean-po+ncread` | `1:x5` `1:x7` | 10 | 允许 | 00 01 10 11 | 无 |
+| `MP+cbo.flush-fence.w.w+ncread` | `1:x5` `1:x7` | 10 | 禁止 | 00 01 11 | 10 |
+| `W+cbo.inval+R` | `0:x7` | 0 | 允许 | 0 1 | 无 |
+| `W+cbo.clean-cbo.inval+R` | `0:x7` | 0 | 禁止 | 1 | 0 |
+| `PTE+fence.w.w+sfence.vma` | `1:x5` `1:x7` | 10 | 禁止 | 00 01 11 | 10 |
+| `PTE+fence.w.w+fence.rw.rw` | `1:x5` `1:x7` | 10 | 允许 | 00 01 10 11 | 无 |
+| `PTE+po+sfence.vma` | `1:x5` `1:x7` | 10 | 允许 | 00 01 10 11 | 无 |
+| `CODE+fence.w.w+fence.i` | `1:x5` `1:x7` | 10 | 禁止 | 00 01 11 | 10 |
+| `CODE+fence.w.w+fence.rw.rw` | `1:x5` `1:x7` | 10 | 允许 | 00 01 10 11 | 无 |
+| `CODE+po+fence.i` | `1:x5` `1:x7` | 10 | 允许 | 00 01 10 11 | 无 |
+| `MP+vse32-fence.w.w+fence.r.r-vle32` | `1:x5` `1:v2[0]` `1:v2[1]` | 110 | 禁止 | 000 001 010 011 111 | 100 101 110 |
+| `MP+fence.w.w+addr-vle32` | `1:x5` `1:v2[0]` `1:v2[1]` | 110 | 禁止 | 000 001 010 011 111 | 100 101 110 |
+| `vse32+fence.r.r` | `1:x5` `1:x7` | 10 | 允许 | 00 01 10 11 | 无 |
+| `DMA+fence.r.rs` | `1:x5` `1:x7` `2:x5` `2:x7` | 1011 | 禁止 | 0000 0001 0011 0100 0101 0111 1100 1101 1111 | 0010 0110 1000 1001 1010 1011 1110 |
+| `DMA+po+fence.r.r` | `1:x5` `1:x7` `2:x5` `2:x7` | 1011 | 允许 | 0000 0001 0011 0100 0101 0111 1000 1001 1011 1100 1101 1111 | 0010 0110 1010 1110 |
+| `DMA.read+fence.w.w` | `1:x5` `1:x7` | 10 | 禁止 | 00 01 11 | 10 |
 
-## Checking a trace
+## 检查轨迹
 
-The checker reads one RVFI stream for each hart and one memory event log, with
-one JSON object on each line:
+该检查器会读取每个 hart 的一个 RVFI 流和一个内存事件日志，每行一个 JSON 对象：
 
 ```bash
 ./scripts/frost.py run python3 verif/smp/order_check.py \
     --rvfi hart0.jsonl --rvfi hart1.jsonl --events events.jsonl
 ```
 
-It exits with 0 for an allowed execution, 1 for a forbidden one and 2 for a
-trace that it cannot use, for example because the stream of a hart is missing
-or a file is not UTF-8 text. It also exits with 2 if it cannot decide, because
-one of the searches described below ends without an answer. `EVENT_FIELDS` in
-`order_check.py` lists the events and their fields. An RVFI record needs
-`order`, `insn`, `pc_rdata`, `rd_addr`, `rd_wdata`, `mem_addr`, `mem_wmask` and
-`mem_wdata`. A numeric field has a JSON integer or a string such as
-`"0x80010000"`. Only `trap` and `ok` may also be `true` or `false`.
+如果允许执行，则返回 0，如果禁止执行，则返回 1，如果无法使用该流，则返回 2，例如因为 hart 的流缺失或文件不是 UTF-8 文本。如果无法做出决定，也返回 2，因为下面描述的其中一种搜索没有找到答案。在 `order_check.py` 中，`EVENT_FIELDS` 列出了事件及其字段。一个 RVFI 记录需要 `order`、`insn`、`pc_rdata`、`rd_addr`、`rd_wdata`、`mem_addr`、`mem_wmask` 和 `mem_wdata`。数值字段可以是 JSON 整数或字符串，例如 `"0x80010000"`。只有 `trap` 和 `ok` 可以是 `true` 或 `false`。
 
-`mem_addr` is the address of the first byte that a scalar access reads or
-writes. `mem_wmask` has a bit for each byte that it writes, and the optional
-`mem_rmask` one for each byte that it reads. The checker compares the address
-and the write mask with the instruction. If the record of a store has a mask,
-all the bytes of the store must be in it. A store or SC must have written the
-data of its register, and the address must have the place in its page that the
-base register gives. The only exception is a load that crosses a page. Its
-record may have just the bytes in the first page, or just those in the second
-page and the address where that page starts. The load must then begin at the
-place that the base register gives. Bytes that are missing in the read mask of
-any other access make no difference. The page itself may be another one, because
-address translation changes it: a store of its own base register shows the
-virtual address in its data and the physical one in `mem_addr`. Where the stream
-has not written such a register yet, its records must agree on what they show of
-it. The data of a store gives the bytes that it wrote, and an address gives the
-low 12 bits of its base register. If such a load lacks some bytes and its record
-starts with a page, the load may have begun there or in the page before. The
-checker tries both unless the other records tell which one it is.
+`mem_addr` 是标量访问读取或写入的第一个字节的地址。`mem_wmask` 中，它为每个写入的字节设置一个位，而可选的 `mem_rmask` 则为每个读取的字节设置一个位。检查器会将地址和写入掩码与指令进行比较。如果存储器的记录中包含掩码，那么存储器的所有字节都必须包含在该掩码中。存储器或 SC 必须将其寄存器的数据写入掩码中，并且地址必须位于掩码所指定的页面中。唯一的例外是跨页面的加载操作。其记录可能只包含第一页的字节，或者只包含第二页的字节以及该页的起始地址。此时，加载操作必须从基础寄存器所指示的位置开始。在其它访问操作中缺失的字节则无关紧要。该页面本身可能是另一个存储体，因为地址转换会对其进行修改：其自身的基础寄存器存储着虚拟地址，而物理地址则存储在 `mem_addr` 中。如果流尚未写入这样的寄存器，那么其记录必须一致，以显示正确的虚拟地址。存储的加载数据会显示它已写入的字节数，而地址则显示其基址寄存器的低 12 位。如果这样的加载操作缺少某些字节，且其记录以某个页面开头，那么加载可能是在该页面之前开始的。检查器会尝试这两种情况，除非其他记录能明确指出具体是从哪个位置开始的。
 
-The open event of the coherence home gives the bytes of its lines, 32 or 64, in
-`line_bytes`. A log with a cache-block operation needs it, or
-`--home-line-bytes`, including `cbo.zero`. The checker does not infer it,
-because a home with 32-byte lines that lost one of the events of a block would
-look like a home with 64-byte lines.
+归属节点的一致性缓存行，将其 32 或 64 字节的数据存储在 `line_bytes` 中。需要执行缓存块操作的日志，或者 `--home-line-bytes`，包括 `cbo.zero`。该检查器不会推断出这一点，因为一个拥有 32 字节行的归属节点，如果丢失了块中的一个事件，那么其外观就会类似于一个拥有 64 字节行的归属节点。
 
-The checker matches each store and cache-block event with the instruction that
-made it. An instruction can have made an event of its kind with its bytes and
-its data, as far as the stream gives them, and with its reorder-buffer tag where
-both have one. An event with the RVFI `order` field can only be that
-instruction's. A hart's stores to the same bytes become visible in program
-order, so each instruction in turn has the oldest events that it can have made.
-A misaligned or vector store and a cache-block operation make several events, of
-which some may have `order` and others not. A trapped instruction and a failed
-SC make none. An event without an instruction is an error, and so is an
-instruction that lacks an event, such as the one for the second half of a
-`cbo.zero` or for one home line of a `cbo.clean`. A trapped instruction writes
-no register either, whatever its record shows.
+该检查器将每个存储和缓存块事件与引发该事件的指令进行匹配。从流的角度来看，一条指令可以以其字节和数据以及其重排序缓冲区标签来引发某种事件，而这两种标签在事件中都存在。具有 RVFI `order` 字段的事件只能是该指令的。hart 对相同字节的存储操作在程序顺序中可见，因此每条指令都会依次包含它所能拥有的最旧的事件。一个未对齐的存储单元和缓存块操作会引发多个事件，其中一些事件可能具有 `order` 属性，而另一些则没有。一个陷入错误的指令和一次失败的 SC 操作则不会引发任何事件。没有相关指令的事件属于错误，同样，缺乏相关事件的指令也属于错误，例如 `cbo.zero` 后半部分的指令，或者 `cbo.clean` 中仅有一行归属节点的指令。陷入错误的指令也不会写入任何寄存器，无论其记录显示如何。
 
-The address of an access comes from its record, or if that has no mask, from the
-base register. Where the stream has not written that register yet, it still
-holds its value from before the trace, which is the same for every access
-through it. If the record of another scalar access through it has a mask, the two
-are as far apart as their offsets. The record of a vector access does not show
-this, because the first element that it accessed may lie elsewhere. Otherwise the
-checker looks for a value that explains the events. It accepts the trace if some
-values of these registers give an allowed execution, and counts the addresses
-that they gave as inferred. A cache-block event gives the block of its
-instruction's address but not the place in it, so the checker then tries every
-place for another access through the same register. An access for which nothing
-shows an address may lie outside the checked range and is not judged. After 4,096
-attempts the checker gives up.
+访问地址来源于其记录，如果记录没有掩码，则来源于基址寄存器。在流尚未写入该寄存器之前，它仍然保留着追踪开始前的数值，对于通过该寄存器的每一次访问来说，这个数值都是相同的。如果通过该向量进行标量访问的记录具有掩码，那么两者之间的偏移量就是相同的。而向量访问的记录则不会显示这一点，因为访问的第一个元素可能位于其他地方。否则，检查器会寻找能够解释这些事件的值。如果这些寄存器的某些值能够支持合法的执行，那么该文档就会接受这些追踪信息，并统计这些值所指向的地址，作为已推断出的地址。缓存块事件仅提供指令的地址块，而不提供其在缓存中的位置。因此，检查器会尝试缓存中的每一个位置，以再次访问该寄存器。如果某个访问操作没有显示地址，那么该访问操作可能位于被检查的范围之外，因此不会被考虑。经过 4,096 次尝试后，检查器放弃了。
 
-The addresses of a hart are translated if the record of a scalar access has
-another page than its base register gives, if the addresses of two such accesses
-through a register are not as far apart as their offsets, or if the record of a
-load has only the bytes in one of its two pages. The base register of an access
-without a mask, such as a `cbo.clean`, then gives only its place in a page. The
-page is that of the hart's other accesses to the same virtual page, if their
-records agree on one, and otherwise any page that explains the events. A
-register that the stream has not written has one place in a page for all accesses
-through it. If the stream does not show all of this place, the events of these
-accesses must fit a common one, and those accesses that then lie in one virtual
-page must have one physical page.
+如果标量访问的记录所指向的页面与基寄存器所指示的页面不同，或者通过寄存器进行的两次此类访问的地址之间距离并不等于它们的偏移量，或者如果加载的记录的在两个页面中的只有一个页面中包含字节数，那么就需要对 hart 的地址进行转换。在没有掩码的情况下进行的访问中，基础寄存器（如 `cbo.clean`）仅提供其在页面中的位置。该页面是 hart 对同一虚拟页面的其他访问所指向的页面，如果它们的记录一致，则使用该页面，否则，使用任何能够解释这些事件的页面。在页面中，有一个位置是流尚未写入的寄存器。如果流没有显示这个位置，那么这些访问事件必须符合某种通用规则，而那些位于同一个虚拟页面中的访问，则必须对应一个物理页面。
 
-With the reorder-buffer tag in `tag` and the retirement time in `t`, each load
-is also compared with the cache reads that carry its tag, those requested after
-the tag's previous owner retired. One of them must have returned the load's
-value, unless the load could have it without them: from an older store of its
-hart, or from an earlier read of the same doubleword, which the load queue's
-cache may hold. A load with neither such a read nor such a source is rejected.
-Where the record does not show the value, as for a floating-point load, any read
-or source of its bytes will do. A load to x0 shows no value, so it is held to
-this only if its record has a read mask. A squashed instruction with the same
-tag may have made some of these reads. The report counts the loads whose reads
-it set aside. Every read that names its load with `order` must be that load's
-own, also where nothing else shows the load's address: with all its bytes, its
-tag and its value. Where the record does not show the tag or the value, the
-reads that name the load must agree on it. A vector read that names a load of
-other bytes makes the trace unusable.
+在 `tag` 中保存了指令退休信息，在 `t` 中保存了指令退休时间，每个加载操作也会与缓存读取操作进行比较，这些缓存读取操作携带了标签，且这些读取操作是在标签的先前所有者已退休之后请求的。其中必须有一个加载了加载值，除非加载值可以无需它们而获得：从较早的存储中，或者从较早的同一双字读取中获得，而缓存队列中可能存储了这些读取和存储的信息。如果没有这样的读取或来源，则加载将被拒绝。当记录中未显示该值时，对于浮点加载来说，任何读取操作或字节来源都可以获取该值。对 x0 的加载没有显示任何值，因此只有当其记录具有读取掩码时，才会将其保留。具有相同标签的压缩指令可能会进行部分读取操作。该报告统计了被标记为加载的负载。所有以 `order` 开头的读取操作，都必须是该负载自身的读取操作，而且没有任何其他数据显示该负载的地址：包括该负载的所有字节、标签以及值。如果记录中未显示该标签或值，那么引用该加载的读取结果必须一致。如果向量读取中引用了其他字节的加载，则该跟踪结果将无法使用。
 
-The RVFI streams give program order, dependencies and load results. The event
-log gives the version of a 32-byte sector that each store created, and so the
-coherence order. From these the checker finds the store that each load read and
-builds preserved program order. The program under test needs no annotation.
+RVFI 流提供了程序顺序、依赖关系以及加载结果。事件日志则记录了每个存储操作生成的 32 字节扇区的版本信息，从而确定了一致性顺序。基于这些信息，检查器能够找到每个加载操作所读取的存储操作，并构建出保留的程序顺序。被测试的程序不需要注释。
 
-| Axiom | Violations |
+| 公理 | 违反 |
 |---|---|
-| Load value | A stale, torn or unknown value in a load, a load that differs from its cache read or has no source, an AMO that returned another value than its event read, a wrong extension of a result, a store with other bytes or data, a store without an instruction, an address that does not fit the base register, a store that crosses a page of translated addresses |
-| Coherence | CoRR, CoWR, CoRW, CoWW |
-| Atomicity | An AMO that lost a store or wrote a wrong result, a store that became visible in parts, an SC that succeeded after another agent's store or without a reservation, an atomic access to a misaligned address without a trap |
-| Progress | A store or cache-block operation that never became visible |
-| Global memory order | A cycle, or no order of the operations that an incomplete log lacks |
+| 加载值 | 加载中的过时、损坏或未知值，与缓存读取结果不同的加载结果，或者没有来源加载结果，AMO 返回的值与事件读取的值不同，结果扩展名错误，存储中包含其他字节或数据，没有指令的存储，地址不符合基址寄存器的规定，以及跨越转换地址页的存储 |
+| 一致性 | CoRR, CoWR, CoRW, CoWW |
+| 原子性 | 一个陷入存储陷入的 AMO，一个存储部分可见的存储，一个在另一个代理的存储之后或无需预约的情况下成功的 SC，一个对未对齐地址的原子访问，且未陷入存储陷入 |
+| 进展 | 一种从未被看到的存储或缓存块操作 |
+| 全局内存顺序 | 一个循环，或者一个不完整日志所缺少的操作顺序 |
 
-A violation comes with its witness. For message passing whose fences had no
-effect the checker prints:
+违规行为会伴随其见证者。对于那些没有产生任何影响的消息传递，检查器会打印出以下信息：
 
 ```
 REJECTED
 global memory order (cycle): 0:12 store 0x80010000=0x1 --fence w,w--> 0:14 store 0x80010100=0x1 --rf--> 1:11 lw 0x80010100=0x1 --fence r,r--> 1:13 lw 0x80010000=0x0 --fr--> 0:12
 ```
 
-`0:12` is the instruction with RVFI order 12 on hart 0, and each arrow names the
-relation that puts the left operation before the right one. The checker prints a
-shortest cycle. It searches from the operations that remain after it has removed,
-again and again, those that nothing precedes or nothing follows, which also
-leaves those on paths between cycles. If more than 400 remain, it searches from
-the first 400 only, so a shorter cycle may exist. If none of those is on a cycle,
-it reports one through another operation, so no cycle is missed.
+`0:12` 是 hart 0 上具有 RVFI 顺序 12 的指令，每个箭头表示将左侧操作置于右侧操作之前的关系。检查器会打印出最短的循环。它从那些在反复去除后剩余的操作开始搜索，这些操作没有前置操作，也没有后续操作，同时也会保留那些位于循环之间的操作。如果还有超过 400 个操作剩余，那么它就会只从前 400 个操作开始搜索，这样可能就会存在一个更短的循环。如果上述情况都没有发生，系统会依次进行各个操作，因此不会遗漏任何周期。
 
-The log also shows facts that software cannot observe. The event of a cache read
-names the first and the last version that the read may have seen, `v0` and `v1`.
-Its data must match one of these versions or those between them, even where
-RVWMO would allow an older value. A hart's own read may also contain its stores
-that had been issued and were not visible yet. Stores must become visible in an
-order that agrees with the global memory order, so a store that passes a fence
-is an error even if no load noticed. Stores with the same time have no order,
-because the simulator decides which of them is logged first. An SC must fail
-after another hart's store anywhere in the 32-byte sector that its LR read.
-`--rvwmo-only` leaves out the checks of the store order and of the reserved
-sector. The log still gives the order of the stores to each byte, and a load
-still reads what its sector held at one moment, with its own hart's stores over
-it.
+该日志还显示了软件无法观察到的信息。缓存读取事件记录了读取内容可能遇到的第一个和最后一个版本，分别表示为 `v0` 和 `v1`。其数据必须与这些版本中的某一个或它们之间的某个版本相匹配，即使 RVWMO 允许使用较早的值也是如此。一个 hart 的加载操作也可能包含其存储内容，这些存储内容已经发射但尚未可见。存储内容必须在与全局内存顺序一致的顺序下才能变得可见，因此，即使没有加载操作注意到，通过 屏障指令 的存储内容仍然是一个错误。具有相同存储时间的存储项没有顺序，因为模拟器决定哪个存储项先被记录。当某个 hart 的存储项位于 32 字节扇区中的任何位置时，SC 必须失败。`--rvwmo-only` 省略了对存储顺序以及预留扇区的检查。日志仍然会显示每个存储器的顺序，而加载操作仍然会读取某一时刻其存储器的内容，这些存储器的内容由各自的 hart 存储器来提供。
 
-`--incomplete` accepts a log that ends before every store is visible. A store or
-cache-block operation with no event is then ordered after every logged store,
-with `--rvwmo-only` too, so the check rejects an execution that needed it
-earlier, such as one with a fence between it and a logged store. No load can
-have read such a store of another hart, or a value that such a `cbo.inval` of
-another hart brought back. All of these operations must also have one order that
-keeps preserved program order and in which:
+`--incomplete` 接受的是在每次存储可见之前就结束的日志。那么，如果没有任何事件发生的存储或缓存块操作，就会在每次记录的存储之后进行，`--rvwmo-only` 也是如此。因此，这种检查会拒绝那些需要更早进行操作的执行，比如那些在存储与记录的存储之间使用了屏障的操作。在加载状态下，无法读取其他 hart 的存储内容，也无法获取其他 hart 的 `cbo.inval` 值。所有这些操作都必须遵循一定的顺序，以保持程序的顺序性：
 
-- each AMO read what the log and the operations before it left, and wrote what
-  its operation makes of that. With rd x0 the record shows only what it wrote,
-  and without a mask not even that, so the checker computes what it can have
-  written. Where the stream does not give the operand, any will do;
-- what a store or an AMO wrote is one value for all that read it, even where the
-  trace does not show it;
-- each load after such a store of its own hart read that store, so no other
-  hart's store to the same byte comes between the two;
-- a `cbo.inval` leaves in each byte of its block any value that the byte held
-  since the last `cbo.clean` or `cbo.flush`, for the AMOs after it and for the
-  later loads of its own hart;
-- no other hart's store to the same byte comes between the store that an LR read
-  and the SC.
+- 每个 AMO 读取其前一个操作中的日志信息，并记录其操作对日志的修改内容。使用 rd x0 时，记录中仅显示其修改的内容，而如果没有掩码的话，甚至不会显示这些内容。因此，检查器可以计算出该操作可能修改的内容。如果流中并未提供操作数，那么任何内容都可以作为操作数使用。
+- 无论存储中存储了什么，或者某个 AMO 写了什么，对于所有阅读这些内容的人来说，这都是有价值的信息，即使那些痕迹并没有显示出这一点，
+- 在存储了某个 hart 的数据之后，每个加载操作都会读取该存储的数据，因此，在两个存储操作之间，没有其他 hart 的存储操作涉及到同一个字节，
+- 每个 `cbo.inval` 在其数据块中的每个字节中保留自上一个 `cbo.clean` 或 `cbo.flush` 以来该字节所持有的值，这些值对于其后的 AMOs 以及其自身 hart 的后续加载都是有用的，
+- 没有任何其他存储能够位于 LR 读取的存储和 SC 之间，以存储相同的字节。
 
-The search for this order leaves open what an AMO wrote if the trace does not
-show it, and so it does with unknown store data and unknown initial values. The
-first read of an open byte then shows its value for all others, even if several
-stores can have supplied the other bytes of that read. So two loads that
-disagree on what one store or AMO wrote are an error, however many values it can
-have written. The search gives up after 65,536 states. It may also be
-unable to decide a trace in which two AMOs with rd x0 read the same open byte,
-the second one because a `cbo.inval` brought it back. In both cases the checker
-exits with 2, or with 1 if it finds another error.
+对这种顺序的搜索使得，如果跟踪信息未能显示该顺序，那么 AMO 所写的代码就仍然处于未知状态，存储的数据和初始值同样也是未知的。因此，对某个开放字节的首次读取会显示其值，即使多个存储单元可能为该读取操作提供了其他字节的值。因此，两个加载器对某个存储或 AMO 所写入的内容存在分歧，这属于错误，无论该存储或 AMO 可以写入多少值。搜索在 65,536 种状态后放弃。此外，它也可能无法判断一种情况：两个 AMO 以 rd x0 读取同一个打开的字节，其中第二个 AMO 因为 `cbo.inval` 的触发而返回了该字节。在这两种情况下，检查器都会返回结果 2，如果发现了其他错误，则返回结果 1。
 
-A load that retired at or after the log's last event needs no read. The report
-counts the stores and cache-block operations with no event.
+在日志中的最后一个事件之后或之后已退休的加载操作无需读取。报告统计了没有发生事件的存储和缓存块操作。
 
-The verdict has these limits:
+这一裁决存在以下限制：
 
-- If several versions of a byte hold the value that a load returned, the checker
-  uses only the orderings that all of them share. It leaves out the versions
-  that the load's cache read, or the hart's accesses to the byte before and
-  after the load, rule out. Orderings among several harts can rule out more of
-  them. The checker does not work these out, so it accepts a forbidden execution
-  if nothing else shows the error. The report counts these loads as ambiguous.
-- With `--rvwmo-only` the log does not order an SC against a store that has no
-  byte in common with it. If such stores wrote the bytes that its LR read, and
-  several of their versions hold what the LR returned, the checker may accept an
-  SC that had to fail. Where the log gives the order, the LR has to read the last
-  store that another hart made before the SC, or a later one of its own hart.
-- The initial value of a byte comes from an `init` event, or else from the first
-  read that can have no other source, even after a `cbo.inval`. If that read was
-  wrong, only a read that disagrees with it can show the error.
-- Accesses outside `0x8000_0000` to `0xffff_ffff` and the I/O sets of `fence`
-  are ignored.
-- With address translation, RVFI records must carry physical addresses. The
-  checker does not follow a change of the translation. If the records show only
-  one of the physical pages that a virtual page had, it may reject an allowed
-  execution because of an access without a mask or a store that crosses a page.
-- An access that crosses a page has two physical addresses, of which its record
-  gives at most one. The checker reports a scalar store that crosses a page of
-  translated addresses as an error, whatever events it has. These are the
-  stores whose record has another page than the base register gives, those of
-  which another record of the hart shows one page at another physical page,
-  and, once any record of the hart shows a translation, those without a mask.
-  For any other store it takes the two pages to be adjacent.
-- The checker does not judge a load that crosses a page if the read mask of its
-  record has only the bytes in one page. If the mask has all of them, or if
-  there is no mask and the records show no address translation, it takes the
-  two pages to be adjacent.
-- Where the stream does not give the data of a store or the operand of an AMO,
-  the checker allows any value. It compares the values that two instructions
-  take from one register only if the record of a store shows one of them.
-- Dependencies through CSRs, floating-point arithmetic and vector registers are
-  not followed.
-- Masked, strided and indexed vector accesses are checked only against the data
-  that the cache returned.
-- A vector store that trapped may have written the elements before its fault,
-  and the extent of a masked or strided one is not known. It may have made any
-  vector write of its hart that names no instruction. Those that no other vector
-  store accounts for count as unattributed, and a load of their bytes gives no
-  order. In an incomplete log this holds for every later load of the hart, and
-  the order of the stores with no event is not checked.
-- A page walk or fetch whose event names no instruction counts as part of the
-  first instruction that retires after the walk or fetch began. A translation
-  that outlives an `sfence.vma` without a second walk is not visible in the log.
-- A store write buffer merges and drops stores, so the stores of its core cannot
-  be matched to instructions. The checker refuses to check the streams of a core
-  whose log has an open event with `store_wbuf`.
+- 如果多个版本的字节持有加载返回的值，检查器只使用所有版本共有的排序方式。它排除了加载缓存读取的版本，以及 hart 在加载前后对字节的访问。多个 hart 之间的排序可以排除更多的 hart。检查器无法处理这些排序问题，因此如果其他情况都无法指出错误，它就会接受这种被禁止的执行方式。报告将这些加载视为不确定的情况。
+- 当 `--rvwmo-only` 时，日志不会针对与自身没有共同字节的存储发出 SC 命令。如果这样的存储写入了其 LR 读取的字节，并且它们的多个版本包含 LR 返回的内容，那么检查器可能会接受原本应该失败的 SC 命令。当日志给出顺序时，LR 必须读取另一个 hart 在 SC 之前创建的最后一个存储，或者自己 hart 之后创建的存储。
+- 字节的初始值来源于 `init` 事件，或者来自第一次读取操作，该读取操作没有其他来源，即使经过 `cbo.inval` 处理也是如此。如果这次读取操作出错，只有与此次读取结果不一致的读取结果才能显示出错误。
+- 忽略从 `0x8000_0000` 到 `0xffff_ffff` 的外部访问，以及 `fence` 的 I/O 设置。
+- 在地址转换的情况下，RVFI 记录必须包含物理地址。检查器不会跟踪地址转换的变更。如果记录仅显示虚拟页面所拥有的物理页面中的一个，那么可能会因为存在未使用掩码或存储操作而跨越页面访问，从而拒绝该执行操作。
+- 一种跨越存储的访问操作有两个物理地址，而存储中的记录最多只给出一个地址。检查器会将跨越存储的标量存储操作报告为错误，无论其是否包含其他事件。这些存储体的记录所显示的页面与基寄存器给出的页面不同，其中一些存储体的 hart 记录显示的页面位于另一个物理页面上，而一旦 hart 的某些记录显示有转换情况，则这些存储体则没有掩码。对于其他任何存储体来说，只要两个页面是相邻的即可。
+- 如果某个加载操作涉及的记录中的读取掩码仅包含某一页中的字节，那么检查器不会判断该加载操作是否跨越了页面。如果掩码包含了所有字节，或者根本没有掩码，且记录中也没有显示地址转换的情况，那么检查器就会认为这两个页面是相邻的。
+- 当流没有提供存储器的数据或 AMO 的操作数时，检查器允许使用任何值。只有当存储器的记录显示其中一个操作数时，检查器才会比较两条指令从一个寄存器中获取的值。
+- 未遵循通过 CSR、浮点运算和向量寄存器的依赖关系。
+- 掩码、向量化以及索引向量访问仅会针对缓存返回的数据进行验证。
+- 一个陷入状态的向量存储可能在发生错误之前就已经写入了元素，而一个被屏蔽或按行写入的向量的范围则不得而知。它可能已经对其未指定任何指令的 hart 进行了任何向量写入操作。那些没有其他向量存储所记录的加载项被视为未指定的加载项，它们的字节组合不会产生任何顺序。在不完整的日志中，这种情况适用于每次后续的 hart 加载操作，而且没有事件的存储项的顺序也不会被检查。
+- 一种页表遍历或取指，其事件名称不属于在遍历或取指开始之后退休的第一条指令的一部分。如果某个地址转换在 `sfence.vma` 之后无需再次进行页表遍历就能存活下来，那么这种地址转换就不会在日志中显示出来。
+- 存储写缓冲区会合并和分离存储数据，因此其内核的存储数据无法与指令匹配。检查器拒绝检查那些日志中带有 `store_wbuf` 事件的内核的流数据。
 
-## Recording a trace
+## 记录轨迹
 
-[`hw/sim/frost_smp_trace.sv`](../../../hw/sim/frost_smp_trace.sv) writes the
-event log of a simulation. The module is for simulation only and drives no
-signal. The macro `FROST_SMP_TRACE_BIND` binds one instance to each L1D, one to
-the coherence home and one to each store write buffer. A write buffer's instance
-only marks the log, which tells the checker that it cannot match the stores of
-that core. Add these arguments to the Verilator build:
+[`hw/sim/frost_smp_trace.sv`](../../../hw/sim/frost_smp_trace.sv) 写入仿真的事件日志。该模块仅用于仿真，不驱动任何信号。宏 `FROST_SMP_TRACE_BIND` 将一个实例绑定到每个 L1D，一个绑定到归属节点，另一个绑定到每个存储写入缓冲区。写缓冲区实例仅标记日志，该日志告诉检查器该内核的存储内容无法匹配。将这些参数添加到 Verilator 构建文件中：
 
 ```
 -DFROST_SMP_TRACE_BIND hw/sim/frost_smp_trace.sv
 ```
 
-The simulation then writes the log to the file that `+frost_smp_trace=<path>`
-names, and nothing without that argument. `FROST_SMP_TRACE_HART` gives each
-L1D's hart number as an expression in the scope of `coherence_l1d`, such as the
-name of a parameter. The default is 0. L1Ds in the same log need distinct
-hart numbers. The checker names both instances when two open as the same hart.
+然后，仿真会将日志写入由 `+frost_smp_trace=<path>` 指定的文件中，如果没有这个参数，则不会进行任何操作。`FROST_SMP_TRACE_HART` 将每个 L1D 的 hart 数值表示为 `coherence_l1d` 范围内的一个表达式，比如某个参数的名称。默认值为 0。同一批次的 L1Ds 需要不同的 hart 编号。该检查器将两次打开的情况都命名为同一个 hart。
 
-A store gets its version when it becomes visible: an L1D store when its array
-write commits, and a write through the home when the home takes the write's
-result from its engine. The home holds the sector until then or longer. A read
-gets the first and the last version that it may have seen. The first is the
-version when the read was accepted. The last is the version one cycle after its
-answer. The home's open event gives the bytes of its lines.
+当存储变为可见时，存储会获得其版本：当存储的数组提交时，存储会获得 L1D 版本，当归属节点从自己的引擎中获取提交结果时，归属节点会获得通过归属节点的版本。归属节点会持有该扇区，直到那时或更长的时间。读取操作会获得它可能已看到的第一个和最后一个版本。第一个版本是读取内容被接受时的版本。最后一个版本是收到回复后一个周期后的版本。归属节点的开放事件会显示其行的字节数。
 
-The log has these limits:
+该日志存在以下限制：
 
-- It covers one run from reset. The checker refuses a log in which an instance
-  leaves reset twice.
-- A load that takes its value from the store queue or the L0 cache makes no L1D
-  access and has no event. The checker judges it by its register result, and
-  rejects it when neither an older store of its hart nor an earlier read could
-  have given it that value.
-- Reads and SCs that end in an access fault have no event.
-- An agent that writes memory without going through the home is not in the log.
-- It ends with the simulation. Stores that wait in a store buffer are then
-  missing, so end the program with a `fence` or check the log with
-  `--incomplete`.
-- The clock period must be at least one time unit, because the log stores
-  `$time`.
+- 它涵盖了从复位开始的一次运行过程。该检查器会拒绝那些实例两次进入复位状态的登录请求。
+- 从存储队列或 L0 缓存中获取值的加载操作不会进行 L1D 访问，也没有任何事件。检查器通过其寄存器结果来判断这一点，当其较早的存储操作或较早的读取操作都无法得到该值时，就会拒绝该加载操作。
+- 以访问错误结尾的读取和扫描操作没有产生任何事件。
+- 一个在不经过归属节点的情况下写入内存的代理不会记录在日志中。
+- 仿真结束后，存储在存储缓冲区中的数据将会丢失，因此以 `fence` 结束程序，或者检查日志以查看 `--incomplete` 的值。
+- 时钟周期必须至少为一个时间单位，因为日志存储了 `$time`。
 
-The RVFI streams come from a separate collector such as
-[`frost_rvfi_dii.sv`](../../../hw/sim/frost_rvfi_dii.sv), written as JSON lines.
-Give them the same time unit as the log if they carry a time.
+RVFI 数据流来自一个独立的收集器，例如 [`frost_rvfi_dii.sv`](../../../hw/sim/frost_rvfi_dii.sv)，以 JSON 行的形式呈现。如果这些数据中包含时间信息，请为它们设定与日志相同的时间单位。
 
-## Compare with herd7
+<a id="compare-with-herd7"></a>
 
-`export` writes the 130 tests of the base ISA as litmus files, with the solver's
-results in the format of a herd7 log. `compare` reads a herd7 log and reports
-every outcome that only one side has. With herd7 installed:
+## 与 herd7 进行比较
+
+`export` 将基础 ISA 的 130 个测试结果写入为 litmus 文件，其中求解器的结果以 herd7 日志的格式呈现。`compare` 读取一个 herd7 日志，并报告仅有一方获胜的所有结果。在安装了 herd7 的情况下：
 
 ```bash
 export PYTHONPATH=verif
@@ -424,20 +218,13 @@ python3 -m smp.litmus.cli export /tmp/litmus
 python3 -m smp.litmus.cli compare /tmp/litmus/herd7.log
 ```
 
-`compare` also reads tests from other directories. The
-[litmus-tests-riscv](https://github.com/litmus-tests/litmus-tests-riscv)
-collection includes a log of herd results for 6,874 tests:
+`compare` 还会读取其他目录中的测试数据。[litmus-tests-riscv](https://github.com/litmus-tests/litmus-tests-riscv) 集合包含了 6,874 次测试的结果日志：
 
 ```bash
 python3 -m smp.litmus.cli compare litmus-tests-riscv/model-results/herd.logs \
     litmus-tests-riscv/tests
 ```
 
-The solver agrees on 6,872 of them. The collection has no file for `SB+poscscs`.
-For `PPOCA` the log lists `1:x9=0`, which neither of the collection's two
-programs of that name can produce, because the hart always stores 1 to that
-location before the load.
+求解器对其中 6,872 项给出了相同结果。测试集中没有 `SB+poscscs` 对应的文件。对于 `PPOCA`，日志记录了 `1:x9=0`。由于该 hart 在加载之前总会先向该位置存入 1，测试集中两个同名程序都不可能产生这个结果。
 
-For this comparison `fence.i` has no effect, as in herd7's model, and
-load-acquire and store-release instructions such as `lw.aq` are RCpc. The base
-ISA has no such instructions, and the suite does not use them.
+对于这种比较来说，`fence.i` 没有任何效果，因为在 herd7 的模型中，像 `lw.aq` 这样的加载-存储指令属于 RCpc 类别。基本的 ISA 中并没有这样的指令，该套件也不会使用这些指令。

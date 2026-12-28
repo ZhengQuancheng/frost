@@ -1,198 +1,41 @@
-# Rounded vector FP operand forwarding
+# 向量浮点操作数的舍入后转发
 
-The vector FP executor uses
-[tagged instruction contexts](vector_fp_next.md), ordered reduction adders
-and registered context-conflict tracking. An eligible consumer can read a
-rounded result from the older context's return or writeback path.
+该向量 FP 执行器使用 [标记指令上下文](vector_fp_next.md)、有序的归约加法器以及经寄存的上下文冲突跟踪机制。符合条件的消费者可以从较早上下文的返回或写回路径中读取一个舍入后的结果。
 
-## Read-ahead within an instruction
+<a id="read-ahead-within-an-instruction"></a>
 
-Ordinary streaming instructions starting at element zero capture their first
-operand register group alongside the mask snapshot. The admission read already
-provides those addresses, including the optional VRF output register.
-With the read-ahead option enabled, two or four lanes, VLEN 256
-and registered VRF data, independent elements of
-eligible multi-register operations use rolling snapshots. For multi-beat
-groups, the penultimate step saves the last beat in the lane operand registers
-and captures the next group, and the final step extracts the first beat of the
-next group. For single-beat groups under effective four-wide dispatch
-(`beat_width=4`: 4-lane FP64 FMA/misc and FP32-to-FP64 widening FMA/add/sub/mul),
-`roll_single` reads ahead by three words and extracts each arriving word
-directly; a conversion producing FP64 steps at `beat_width=2` on the two full
-lanes and therefore takes two beats per 256-bit register (`roll_short`). A
-fully masked beat advances without a launch. The mask covers the
-whole instruction. Restarted streams and other operations use a separate read
-and capture sequence at register boundaries.
+## 指令内的预读
 
-`FROST_VEC_FP_ROLLING` defaults to `1` on 256-bit vector cores (set it to `0`
-to disable read-ahead). The cocotb runner and synthesis build accept only an
-explicit `0` or `1` when set. Leave the option unset to use the default. The
-production path passes the option through the CPU, unit, split engine and
-executor. On cores without a vector unit or at a VLEN other than 256, the
-default cleanly gates read-ahead off while an explicit `FROST_VEC_FP_ROLLING=1`
-fails elaboration of `cpu_ooo`. The engine requires predecoded overlap and
-registered conflict tracking.
-The option has no effect on dot capability or the five-read, two-write VRF.
+从元素零开始的普通流操作数指令会捕获其第一个操作数寄存器组以及掩码快照。访问读取已经提供了这些地址，包括可选的 VRF 输出寄存器。在“预读”选项启用的情况下，对于两个或四个通道，使用长度为 256 的 VLEN 和已经寄存的 VRF 数据，符合条件的多寄存器操作的独立元素会使用滚动快照。对于多传输拍组，倒数第二步将通道操作数寄存器中的最后一个传输拍保存下来，并捕获下一个组的数据，最后一步则提取下一个组的第一个传输拍。在有效的四通道分派下，单传输拍组（`beat_width=4`: 4 通道的 FP64 FMA/杂项运算以及 FP32 到 FP64 的扩展 FMA/加法/减法/乘法运算）中，`roll_single` 提前读取三个字，并直接提取每个到达的字，在两条完整通道上进行的转换会在 `beat_width=2` 处产生 FP64 结果，因此每 256 位寄存器需要两个传输拍（`roll_short`）。一个完全被屏蔽的传输拍在传输过程中不会触发任何动作。屏蔽覆盖了所有的指令。重新开始的流以及其他操作在寄存器边界处使用单独的读取和捕获序列。
 
-A 256-bit destination word spans 8, 4, or 2 beats at `beat_width=2` (FP16,
-FP32, or FP64, including conversions producing FP64), and 4, 2, or 1 beats at
-effective `beat_width=4` (4-lane FMA/misc).
-With four or eight beats per word the first next-word request starts at the
-mask snapshot, and each successful swap requests the following word if present.
-With two beats (`roll_short`: 2-lane FP64, 2-lane FP64-producing conversions,
-or 4-lane FP32 / FP16-to-FP32 widening) the reader requests words one and two
-at PRE2 and EXTRACT, then requests three words ahead at a crossing, always
-within the group.
-For eligible single-beat streams (`roll_single`: effective four-wide FP64 or
-FP32-to-FP64 widening, `last_pair == 0`) the reader requests words one, two and
-three at PRE, PRE2 and SNAP, then requests four words ahead at each crossing,
-always within the group.
-A widening source advances on every second destination word. The mask
-stays at v0 and each active bit uses the absolute element index.
+在 256 位向量内核上，`FROST_VEC_FP_ROLLING` 默认值为 `1`（将其设置为 `0` 可以禁用预取操作）。Cocotb 运行器和综合构建仅接受明确的 `0` 或 `1` 值。如果不设置此选项，则使用默认值。该生产路径会将选项通过 CPU、单元、拆分引擎和执行器。在没有向量单元的内核上，或者当 VLEN 不等于 256 时，默认情况下会禁用预读取功能，而当明确使用 `FROST_VEC_FP_ROLLING=1` 时，则不会执行 `cpu_ooo`。该引擎需要预解码的重叠数据以及经寄存的冲突跟踪功能。该选项对点能力或五读二写的 VRF 没有影响。
 
-The executor samples the selected physical rows and route with the
-address and follows the response through the fabric register. It checks
-validity, context, word, route, both used sources and old destination
-against the expected next word on the consuming step. Each 32-bit
-snapshot slice has a local due bit and expected word register. Its
-enable combines those checks with the current step and the common
-route, row, owner and validity checks. The phase proof checks agreement
-of every copy and every slice enable. Acceptance and reset invalidate
-older tokens. A match one clock earlier gives no
-permission to swap. On mismatch on a multi-beat word, the old last beat still
-enters the operand registers; on a due `roll_single` step with
-`current_match=0`, the sole old beat is already in the operand registers and
-steps while the next operand sample is discarded on the fresh-address path.
-The snapshot holds, lookahead tokens clear and the next boundary goes through
-ADDRESS, READ, READ2 and CAPTURE (entering STREAM directly when operands are
-ready, or through EXTRACT when needed).
-This fresh address also applies to equal widths. A mismatch disables
-read-ahead until the next instruction.
+一个 256 位的目标字在 `beat_width=2` 处跨越 8、4 或 2 个传输拍（传输拍为 FP16、FP32 或 FP64，包括转换为 FP64 的情况），在有效的 `beat_width=4` 处跨越 4、2 或 1 个通道。每个字有四或八个传输拍，第一个下一个字的传输拍从掩码快照开始，如果有的话，每个成功的传输拍都会请求下一个字的传输拍。传输拍数为 2 个，通道为 2 个：`roll_short`：2 通道的 FP64 格式，2 通道的 FP64 转换功能，或者 4 通道的 FP32 / FP16 转 FP32 扩展功能），读者在 PRE2 和 EXTRACT 阶段请求了第一和第二条信息，然后在十字路口请求三个字，这些字必须来自同一个组。对于符合条件的单传输拍流（`roll_single`：有效的四宽 FP64 或 FP32 到 FP64 的扩展，`last_pair == 0`），读取器在 PRE、PRE2 和 SNAP 处请求前三个字，然后在每个交叉点请求接下来的四个字，始终在组内进行。一个不断扩展的源在每一个目标词处继续前进。掩码保持在 v0 状态，每个激活位使用绝对元素索引。
 
-A stall when a one-beat or two-beat group needs the next word discards
-the outstanding responses. After the stalled group finishes, ADDRESS
-rebuilds the first missing row and starts its tag at that absolute word.
-READ and CAPTURE request further words. A one-beat group also uses READ2.
-All schedules stop advancing when the registered address tag reaches the
-last group. A stalled final beat of a multi-beat group keeps a completed
-swap. Reduction feedback and boundary reads are unchanged.
+执行器会采样选定的物理行，并根据地址进行路由，然后通过结构寄存器来跟踪响应。它会检查有效性、上下文、字、路由，以及使用过的源和旧的目的地，与消费步骤中预期的下一个字进行比对。每个 32 位快照切片都有一个本地到期位和预期字寄存器。其启用功能将这些检查与当前步骤以及公共路由、行、所有者和有效性的检查相结合。相位验证检查每个副本和每个切片的启用情况是否一致。接受和复位会使较早的令牌失效。比时钟早一小时的匹配结果不允许进行交换。在传输拍数不匹配的情况下，最后一个旧传输拍仍然会进入操作数寄存器，在 `current_match=0` 步长的 `roll_single` 步骤中，唯一的旧传输拍已经存在于操作数寄存器中，而在新的地址路径上，下一个操作数样本会被丢弃。快照被保留，预览标记被清除，下一个边界通过 ADDRESS、READ、READ2 和 CAPTURE 进行处理（在操作数准备好时直接进入 STREAM，或在需要时通过 EXTRACT 进行处理）。这个新的地址也适用于相同宽度的数据。不匹配会导致读预取功能被禁用，直到下一条指令执行完毕。
 
-## Forwarding between instructions
+当传输拍或传输拍组需要下一个字时，会出现停顿。在停顿的组完成传输拍后，ADDRESS 会重建缺失的第一行，并将标签从该绝对字处开始。READ 和 CAPTURE 请求会继续传输其他字。传输拍组也会使用 READ2。当经寄存的地址标签到达最后一组时，所有调度都会停止前进。多传输拍中的最后一个传输拍如果停顿，则仍能保持已完成的交换。减少反馈和边界读取保持不变。
 
-The producer releases its snapshots on its final step. Its context keeps
-all register reservations and flags until ordered completion, which can
-coincide with the final actual VRF write.
-The completion indication and nonzero flag publication remain registered.
+## 指令间的转发
 
-A dependent instruction may enter while a finished producer's results drain
-when both instructions are unmasked, same-width FP32/64 add, subtract, multiply
-or fused arithmetic. Each destination must have a one-register write mask.
-Both instructions must have `vstart=0` and a nonzero `vl` that fits in one
-register at the selected element width. The consumer's `vl` must be at most
-the producer's.
-Multi-register masks, longer consumers, conversions, widening, narrowing,
-reductions, comparisons, broadcasts, slides, divides and estimates keep the
-existing dependency interlocks. Ordinary independent overlap remains available.
+该处理器在其最后一步发布快照。其上下文会保留所有寄存器预留和标志，直到完成操作，这可能与最终的实际 VRF 写入操作同时发生。完成指示和非零标志的发布仍然被保留。
 
-Each eligible producer retains its rounded beats in storage tagged by owner
-and beat position. A consumer identifies which of its three source registers
-match that producer's destination. Its other operands come from the VRF
-snapshot. When a requested beat arrives, the lane result register feeds the
-consumer's operand register; an earlier result comes from beat storage. The
-consumer waits when neither is available. Arithmetic launches only from these
-operand registers. Flags stay with the producing instruction and are never
-forwarded as consumer exceptions.
+当两条指令都被解除掩码时，依赖指令可以执行，此时已完成的生产器的结果正在被清除。这种操作适用于相同宽度的 FP32/64 浮点运算，包括加法、减法、乘法以及融合算术运算。每个目标寄存器必须有一个单寄存器写入掩码。两条指令都必须满足 `vstart=0`，且 `vl` 非零，在所选元素宽度下所有元素都能放入一个寄存器。消费者的 `vl` 不得超过生产者的值。多寄存器掩码、更长的消费者、转换、扩展、缩小、减少、比较、广播、滑动、除法和估算等操作仍然保持原有的依赖关系。普通的独立重叠操作仍然可用。
 
-The older producer has captured all source registers before dependent admission,
-so a younger write cannot destroy an unread older source. Every older beat has
-also reserved its return position. The existing calendar keeps younger returns
-and writes after those older reservations, including writes to the same register.
-Both contexts retain their complete register masks until ordered completion,
-so vector memory, integer work and scalar vector-register reads remain protected.
-An owner may be reused on its final-write/completion edge; its flags are published
-from the old owner before the new owner starts accumulating flags.
-Allocation also requires the current operand producer to have released its
-snapshots. A consumer has therefore captured its last required beat before a
-later allocation can invalidate the older owner's stored results.
-Admission uses the producer's registered finish state. A finished producer cannot
-reserve further beats, which both the runtime assertions and context proof
-enforce. An empty producer may complete on its finish edge, but admission sees
-its freed owner after that edge. Streaming producers enter idle after the final
-step. Prepared dependent operands launch on the next rounded return.
-Each owner independently reports whether it blocks allocation and whether it
-retires on the current edge. Admission requires every blocking owner to retire;
-the forwarding mask and completion retain their existing final-write behavior.
-The executor's `i_valid` is an issue pulse already qualified by `o_ready`, as
-checked by its interface assertion. The FSM selects the prepared or normal
-entry state once for that pulse, including admission beside a final broadcast.
+每个符合条件的生产者都会在其存储中保留经过处理的传输拍，这些传输拍会被标记为操作数及其位置。消费者会确定其三个源寄存器中的哪一个与那个生产者的目标寄存器相匹配。其其他操作数则来自 VRF 快照。当传输拍到达时，通道结果寄存器会将数据传输到消费者的操作数寄存器中，较早的结果则来自传输拍存储。当这两种资源都不可用时，消费者会等待。算术运算仅从这些操作数寄存器开始执行。标志会保留在产生指令中，永远不会作为消费者异常被转发。
 
-With two or four lanes, the default `FROST_VEC_SUM_UNIT=1` runs FP16, FP32 and FP64
-sums in their own unit. Setting it to `0` selects exclusive serial
-accumulation. A sum releases its source registers once its last operand beat is
-read, so an eligible younger load can write them while it accumulates. Sums with
-an FP32 or FP64 result can overlap younger FP instructions. Same-width FP16
-sums keep exclusive FP context ownership. An eligible same-width FP32 or FP64
-sum of one register can take elements and its seed from a prepared producer's
-rounded beats. Integer, group and crypto operations wait for FP idle, or follow
-the saved register masks when sharing ports. The
-[vector unit notes](../hw/rtl/cpu_and_mem/cpu/vector/README.md) describe this
-option.
+较早的生产者已经在依赖传输拍之前捕获了所有源寄存器，因此较晚的写入不会破坏尚未读取的较早源数据。每个传输拍也都为返回位置预留了空间。现有的日历会优先处理较晚的返回操作，并在那些较早的预留操作之后进行写入操作，包括向同一个寄存器写入数据。在命令完成之前，这两种情况都会保留完整的寄存器掩码，因此向量内存、整数运算以及标量向量-寄存器读取操作仍然受到保护。所有者可以在其最终写入/完成边缘被重新使用，其标志会在新所有者开始累积标志之前，由旧所有者发布。分配还要求当前的操作数生产者已释放其快照。因此，消费者在后续分配之前会捕获其最后所需的传输拍，这样就不会使较早的拥有者存储的结果失效。准入机制使用生产者已经寄存的结束状态。已经结束的生产者无法再保留更多的传输拍，这一点既可以通过运行时断言来验证，也可以通过上下文证明来确保。空的生产者可以在其末端完成，但访问操作会使其释放后的所有者处于该状态。流式生产者在最后一步之后进入空闲状态。准备好的依赖操作会在下一次循环结束时被释放。每个所有者独立报告其是否阻止分配，以及是否会在当前边缘退休。准入要求每个阻止分配的所有者都退休，转发掩码和完成功能则保持它们现有的最终写入行为。执行器的 `i_valid` 是一个已经由 `o_ready` 认证的发射脉冲，这一点可以通过其接口断言来确认。有限状态机为该脉冲选择了预先准备好的或正常的进入状态，其中包括接纳操作以及最终的广播操作。
 
-The vector issue queue qualifies operand preparation with its VMU hazard mask,
-head validity and issue guard. Once the current single-register producer has
-captured its operands, the executor uses the free read addresses for that
-qualified candidate. Eligibility and producer length checks are registered during
-that read. In `vec_unit`, context conflicts are registered on the edge that
-changes the queue head or allocates an owner (`REGISTERED_HAZARD`), and the
-queued head descriptor stays constant while preparation remains asserted without
-acceptance, so fast admission and write-hazard checking read registered
-preparation state rather than re-comparing the queue storage. Standalone
-executors without registered context conflicts query hazards from the registered
-candidate descriptor and require that descriptor to match the current candidate
-before admission with live owners; an empty executor accepts directly. Operand
-preparation requires the candidate instruction, register masks, width, length
-and start position to remain stable for the complete VRF read latency. External
-hazards withdraw preparation, and a conflicting FP write restarts the read
-unless the current producer supplies that source through forwarding. This also
-protects a third instruction from stale data written by a retiring owner. A
-prepared admission starts at extraction; other admissions retain the normal read
-sequence. Scalar scheduling is unchanged.
+在具有两个或四个通道的情况下，默认的 `FROST_VEC_SUM_UNIT=1` 会以自己的单位进行 FP16、FP32 和 FP64 类型的求和操作。将其设置为 `0` 则选择独占的串行累积方式。当最后一个操作数传输拍被读取后，求和操作会释放其源寄存器，因此，在累积过程中，较晚的加载操作可以写入这些寄存器。具有 FP32 或 FP64 结果的传输拍可以与较晚的 FP 指令重叠。相同宽度的 FP16 传输拍则保持独立的 FP 上下文所有权。一个符合条件的相同宽度的 FP32 或 FP64 传输拍可以从准备好的生产者提供的舍入后的传输拍中获取元素及其种子。整数、组和加密操作在等待浮点运算空闲时执行，或者在共享端口时遵循已保存的寄存器掩码。[向量单元笔记](../hw/rtl/cpu_and_mem/cpu/vector/README.md) 描述了这个选项。
 
-A new instruction still needs its independent operands and an available context.
-Prepared single-register chains achieve a ten-cycle first-beat recurrence
-in the directed executor checks. The eligibility bound limits an instruction
-to at most eight FP32 beats at the largest supported VLEN. Repeated reuse of
-both owners in those checks verifies sustained recurrence across long chains,
-including the final write of an older owner and allocation of its successor.
-An exposed external source dependency, unsupported geometry or late queue
-arrival retains the normal preparation costs. Memory-interposed GEMV/GEMM
-schedules still include their memory admission and service.
+该向量发射队列通过其虚拟机单元危险标志、头部有效性和发射保护来规范操作数的准备。一旦当前的单寄存器生产者捕获了操作数，执行器就会使用空闲的读取地址来操作该合格的候选者。在读取过程中，会进行资格审核和制片人时长检查。在 `vec_unit` 中，当队列头发生变化或分配了所有者（`REGISTERED_HAZARD`）时，会注册上下文冲突。同时，队列头描述符保持不变，而准备状态则被持续确认，无需接受任何数据，因此可以快速进行准入操作，并且通过读写检查来读取已经寄存的准备状态，而无需重新比较队列存储中的数据。无寄存上下文冲突的独立执行器会查询已寄存候选描述符中的风险信息，并要求该描述符与当前候选者匹配后才能被接受，且必须拥有活体所有者，而空执行器则可以直接被接受。操作数准备要求候选指令、寄存器掩码、宽度、长度以及起始位置在完整的 VRF 读取延迟期间保持稳定。外部风险会取消准备工作，而一个冲突的 FP 写操作会重新启动读取操作，除非当前生产者通过转发方式提供该源数据。这也能保护第三个指令免受即将退休的拥有者写入的陈旧数据的影响。准备好的启动过程从提取开始，其他启动过程则保持正常的读取顺序。标量调度保持不变。
 
-The context proof checks admitted dependencies, ordered flags, reservation
-accounting and completion on the final write, with thirteen reachability covers.
-The forwarding proof follows a symbolic owner and beat through direct returns,
-stored reads, owner reuse and reset, with six covers. Executor checks compare
-dependent chains with SoftFloat across rounding modes, exceptional operands,
-source/destination aliases, scalar forms and NaN boxing, short producers,
-masked/restarted producers and consumers, changed candidate geometry, repeated
-owner reuse and reset. Directed cases also check shrinking same-register writers
-followed by a longer consumer, and two live producers supplying separate consumer
-sources through the VRF refresh and forwarding paths. The complete instruction
-matrix continues to exercise all supported geometries at each VLEN and VRF read mode.
+一条新的指令仍然需要其独立的操作数以及可用的上下文。预处理的单寄存器链在定向执行器的检查中实现了十个周期的第一传输拍重复。资格限制规定，在最大支持的 VLEN 情况下，一条指令最多只能进行八次 FP32 传输拍操作。在那些队列中反复使用相同的所有者，可以验证其在长链条中的持续出现，包括较早的所有者的最终写入以及其后续者的分配。如果存在暴露的外部源依赖、不支持的几何结构或队列到达时间较晚的情况，则仍需要承担正常的准备成本。内存介入的 GEMV/GEMM 调度仍然包括内存分配和服务过程。
 
-## Matched executable validation
+该上下文证明会检查允许的依赖关系、排序标志、预留计数以及最终写入时的完成情况，包含十三种可达性覆盖。转发证明则遵循符号化所有者机制，通过传输拍、存储读取、所有者重用以及复位等步骤进行，包含六种覆盖方式。 Executor 会检查与 SoftFloat 在各种舍入模式、特殊操作数、源/目标别名、标量形式以及 NaN 装箱、被屏蔽的/重新启动的生产者及消费者、更改后的候选几何结构、重复的使用相同操作者的情况，以及复位情况相关的比较依赖链。有导向的转发过程还会检查缩小的相同寄存器写入操作，随后是较长的消费者，以及两个实时生产者，它们通过 VRF 的刷新和转发路径为不同的消费者源提供服务。完整的指令矩阵继续在每个 VLEN 和 VRF 读取模式下对所有支持的几何形状进行测试。
 
-Compare `vec_perf_bench` at VLEN 128, 256 and 512 using identical loaded images
-on the baseline, forwarding implementation and any subsequent control changes.
-Use the registered benchmark's cached DDR configuration with fixed latency and
-zero jitter or reordering. Record vector cycles, scalar cycles and their ratio
-for every FP pair and variant; retain each run's scalar denominator because
-preceding vector work can change the history within this mixed benchmark.
-Check both regressions against the forwarding implementation and any loss of a
-vector-over-scalar result. Preserve main's current `known_slower.json` entries
-unless the current executable measurements justify changing them.
+## 匹配的可执行文件验证
 
-Run CoreMark and `csr_test` separately with identical loaded images and memory
-settings. Their ticks and complete-run cycle counts check that changes confined
-to vector admission leave scalar execution unchanged. Historical measurements
-from earlier software kernels are not comparable to the current executable.
+比较在 VLEN 为 128、256 和 512 时的 `vec_perf_bench`，使用相同的加载镜像、基线转发实现以及任何后续的控制变更。使用已经寄存的基准测试中的缓存 DDR 配置，该配置具有固定的延迟和零抖动或重排序。记录每个浮点运算对及其变体的向量循环次数、标量循环次数及其比例，保留每次运行的标量分母，因为之前的向量运算可能会改变该混合基准测试中的历史数据。对转发实现进行两次回归分析，并检查向量与标量运算结果的损失情况。除非当前可执行程序的测量数据表明需要更改，否则保留 main 当前的 `known_slower.json` 条目。
+
+分别运行 CoreMark 和 `csr_test`，使用相同的加载镜像和内存设置。它们的计数和完整运行周期计数可以验证，仅限于向量处理的更改不会影响到标量执行。早期软件内核的历史数据无法与当前可执行文件进行比对。

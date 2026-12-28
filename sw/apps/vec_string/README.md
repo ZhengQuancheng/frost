@@ -1,105 +1,37 @@
-# Vector string and memory routines
+# 向量字符串和内存 routines
 
-Include `string_rvv.h` to use the inline entries checked by the correctness
-program. The paired performance benchmark shares their bulk implementations. `memcmp_rvv`, `strlen_rvv`, `strchr_rvv`,
-and `strcpy_rvv` check the first byte inline, before a call or vector setup.
-A zero-length `memcmp_rvv` reads neither pointer. Comparisons and `strchr_rvv`'s
-search argument use unsigned bytes; `strchr_rvv(s, 0)` returns the terminator.
-`strcpy_rvv` returns the original destination and copies exactly through NUL.
+包含 `string_rvv.h` 以使用由正确性程序检查的内联条目。这些性能基准测试共享它们的批量实现。`memcmp_rvv`、`strlen_rvv`、`strchr_rvv` 和 `strcpy_rvv` 在调用或向量设置之前检查第一个字节的内联情况。零长度的 `memcmp_rvv` 不读取任何指针。比较和 `strchr_rvv` 的搜索参数使用无符号字节，`strchr_rvv(s, 0)` 返回终止符。`strcpy_rvv` 返回原始目标地址，并精确复制至 NUL 位置。
 
-The bulk entries assume the first-byte checks succeeded. The original callable
-assembly symbols also perform those checks, preserving calls from assembly
-or C code that does not include the header. `memset_rvv` and backward
-overlapping `memmove_rvv` use e8/m8 vector loops. `memcpy_rvv` (and forward
-`memmove_rvv`) uses 64-bit word copies for naturally aligned 8-to-64-byte
-inputs, overlaps an e8/m8 vector bulk pass with a 128-byte scalar word tail
-for naturally aligned copies of at least 256 bytes, and uses the e8/m8 vector
-loop for unaligned inputs and all other sizes.
+这些批量条目假设了对第一个字节的校验成功。原始的可调用汇编符号也会执行这些校验，从而保留来自不包含头文件的汇编或 C 代码的调用。`memset_rvv` 以及向后重叠的 `memmove_rvv` 使用 e8/m8 向量循环。 `memcpy_rvv`（以及后续的 `memmove_rvv`）使用 64 位字长来处理自然对齐的 8 到 64 字节的输入，通过 e8/m8 向量批量处理与 128 字节的标量字尾相结合，来处理至少 256 字节的自然对齐输入。对于未对齐的输入以及所有其他大小的数据，则使用 e8/m8 向量循环进行处理。
 
-The length and search routines first align their input with byte reads, then
-probe eleven naturally aligned 64-bit words. Zbb byte masks locate the first
-NUL or search byte. Each aligned word lies within one page, so a string ending
-at a mapped page's last byte does not read into the following page. The word
-probes cover every string through 80 characters, including its terminator,
-before vector configuration.
+探测程序首先将输入数据与字节读取结果进行对齐，然后探测 11 个自然对齐的 64 位字。Zbb 字节掩码用于定位第一个 NUL 或搜索字节。每个对齐的字都位于一个页面内，因此以映射页面的最后一个字节结尾的字符串不会读取到下一个页面。探测词会覆盖所有长度为 80 个字符的字符串，包括其终止符，这是在向量配置之前进行的。
 
-The copy routine uses the same word probes when both pointers are naturally
-aligned. It stores a whole word only after proving that every byte is nonzero.
-The final word is copied a byte at a time through the byte before NUL, and the
-front end stores the terminator. Other alignments use byte reads and stores
-through position 80 before vector setup. The shared body remains in
-`string_copy.inc`, used by both the inline and callable entries.
+该复制程序在两个指针自然对齐的情况下使用相同的探测。只有在证明每个字节都不为零之后，才会存储整个字。最后，通过 NUL 之前的字节逐字节地复制该字，而前端则存储终止符。其他对齐方式在向量设置之前使用字节读取和存储，直到位置 80。共享体始终保持在 `string_copy.inc` 状态，被内联项和可调用项共同使用。
 
-Longer strings enter a bounded fault-only-first strip that completes the first
-128 bytes; subsequent strips request 128 bytes at e8/m8. These bounds do not
-grow with VLEN. The scan reads `vl` only when advancing past a strip without a
-match. The benchmark retains its first-byte checks and keeps each comparison,
-first-character search, empty-length, and copy return within one 64-byte fetch
-line. Its length callback publishes zero before reading the separate input
-buffer. Its search callback keeps the first-hit store and return in that line.
+较长的字符串会进入一个有限大小的仅错误检测区域，该区域能够处理前 128 个字节，后续的区域则会在 e8/m8 处请求 128 个字节的数据。这些限制不会随着 VLEN 的增加而扩大。扫描仅在遇到没有匹配数据的区域时才会读取 `vl`。该基准测试保留了首字节检查功能，并将每次比较、首字符搜索、空长度检测以及复制返回操作都包含在一个 64 字节的取指范围内。其长度回调函数在读取单独的输入缓冲区之前不会返回任何值。其搜索回调会保留首次命中存储中的内容，并在该行中返回。
 
-Aligned `memcmp_rvv` bulk calls compare short whole words with scalar loads
-and retain an unrolled 256-byte word prefix for longer inputs. Remaining whole
-words use vectors. Zbb `ctz` locates the first different unsigned byte within a
-word. Unaligned inputs through 80 bytes use bounded byte comparisons; longer
-unaligned inputs use the byte vector path. No comparison load exceeds the
-supplied count.
+对齐的 `memcmp_rvv` 批量调用会将短整字与标量加载进行比较，并为较长的输入保留一个未展开的 256 字节字前缀。其余的整字则使用向量进行处理。Zbb `ctz` 用于定位字内第一个不同的无符号字节。加载超过 80 字节的未对齐数据时，将使用有界字节比较，对于更长的未对齐数据，则使用字节向量路径。比较加载的操作次数不会超过所提供的数量。
 
-Run the `vec_string_v128`, `vec_string_v256`, and `vec_string_v512` cocotb
-entries through the repository container. The quick selection retains directed
-first-byte, unsigned-character, alignment, strip-boundary, zero-length, and
-callable-entry checks. Every overlap checks both the returned destination
-and the bytes. All sections must finish without traps, including those before
-the page-end cases. Each registered `vec_string_<part>_v<width>` sweep also
-checks the UART case signature and counts against the selected length,
-offset, source and direction grid. See the [disposable controls](../vec_perf_bench/README.md#executable-result-checks).
-The Spike reference suite also runs each build at its
-own VLEN and the VLEN-128 executable at both wider widths.
+运行 `vec_string_v128`、`vec_string_v256` 和 `vec_string_v512` 这三个 cocotb 条目，通过仓库容器进行处理。快速选择功能保留了定向首字节、无符号字符、对齐、边界去除、零长度以及可调用条目等检查。所有重叠检查都会同时检查返回的目标字节和字节范围。所有部分都必须在没有陷入的情况下完成，包括那些位于页面结束之前的部分。每个经寄存的 `vec_string_<part>_v<width>` 扫描还会检查 UART 情况的签名，并根据选定的长度、偏移量、源和方向网格进行计数。详见 [一次性控制装置](../vec_perf_bench/README.md#executable-result-checks)。 Spike 参考套件也在各自的 VLEN 环境下运行每个构建，并且在更宽的宽度下运行 VLEN-128 可执行文件。
 
-Recorded comparisons
+记录的对比结果
 
-The earlier [recorded counts](performance.json) retain all 53 benchmark rows and all
-15 string/memory pairs at VLEN 128, 256, and 512. One frozen executable per
-phase runs unchanged at all widths. Every original non-string address and
-size matches the reference image, and the checked non-string kernel bodies retain
-their instruction bytes. No longer string/memory vector count increases, and
-no other row becomes a loss or a tie after a strict reference win.
+之前的 [记录计数](performance.json) 在 VLEN 为 128、256 和 512 时，会保留所有 53 个基准测试行以及所有 15 对字符串/内存数据。每个阶段都有一个冻结的可执行文件，在所有宽度下都能保持不变地运行。每个原始的非字符串地址和大小都与参考镜像相匹配，经过检查的非字符串内核体仍然保留其指令字节。不再有字符串/内存向量的数量增加，并且在严格的参考获胜后，没有其他行出现损失或平局的情况。
 
-The shared control image contains both implementations, shared buffers and
-scalar references, and the original measurement function. Each case and
-version boots separately and receives its selection over UART. Callbacks and
-assembly entries use 64-byte alignment for both versions. All scalar controls
-match exactly, and every candidate vector count is at most its reference
-count. Unchanged memory routines share one callback pointer.
+共享的控制镜像包含了两种实现方式：共享缓冲区和标量引用，以及原始的测量函数。每种情况和版本都是单独启动的，并通过 UART 接收其选择信息。回调和汇编条目对这两种版本都采用了 64 字节的对齐方式。所有标量控制项都完全匹配，且每个候选向量计数最多等于其参考计数。未改变的内存例程共享一个回调指针。
 
-The recovered rows below show vector/scalar cycles. That comparison removed nine pairs from the
-exception list, reducing it from 114 to 105.
+下面恢复的行显示了向量/标量循环。通过这种比较，从异常列表中移除了九对元素，使得异常列表从 114 减少到 105。
 
-| Kernel | VLEN 128 | VLEN 256 | VLEN 512 |
+| 内核 | VLEN 128 | VLEN 256 | VLEN 512 |
 |---|---:|---:|---:|
 | `memcmp_first_256` | 40/49 | 40/49 | 40/49 |
 | `strlen_empty` | 40/44 | 40/44 | 40/44 |
 | `strcpy_empty` | 33/42 | 33/42 | 33/42 |
 
-Short-input CI coverage
+短输入 CI 覆盖率
 
-The [performance benchmark](../vec_perf_bench/README.md) now gates 24 short
-rows at each VLEN: `strlen`, `strcpy`, search miss/first/last hit, and comparison
-equal/first/last mismatch at lengths 16, 32 and 64. Each must strictly beat
-scalar without an exception. The [schema 3 baseline](../vec_perf_bench/baseline.json)
-records warmed measurements for the short-input rows and the original roster.
-The new runner and its names live after the string code, preserving original
-non-string addresses, sizes and function bodies.
+[性能基准测试](../vec_perf_bench/README.md) 现在在每个 VLEN 处对 24 行进行传输拍控制：`strlen`、`strcpy`、未命中/首次命中/最后一次命中，以及长度分别为 16、32 和 64 时的相等/首次相等/最后一次不匹配情况。每种情况都必须严格地传输拍，不得有例外。 [3 基线架构](../vec_perf_bench/baseline.json) 记录了短输入行以及原始列表中的 warmed 测量值。新的运行者及其名称位于字符串代码之后，从而保留了原始的非字符串地址、大小以及函数体。
 
-A seven-byte prefix previously admitted these inputs to a 120-byte
-fault-only-first load. Word probes and bounded byte comparisons now handle
-them before vector setup. The first-character search return stays
-within the callback's first 64-byte fetch line. Both comparison operands are
-zero-extended unsigned bytes before the full-register branch.
+一个七字节的前缀之前允许将这些输入加载到 120 字节的仅故障优先加载中。现在，字探测和有界字节比较会在向量设置之前处理这些输入。首字符搜索的返回结果仍保留在回调函数的前 64 字节取指范围内。在完整的寄存器分支之前，两个比较操作数都是零扩展的无符号字节。
 
-The earlier [short-input counts](short_performance.json) remain an archive of
-the scratch comparison that identified the slowdown. Its `strchr_first_16`
-49/48 result predates the return-path correction and the new CI roster.
-The full benchmark includes `strchr_first_16` and `memcmp_first_256` at
-each VLEN. Its gate compares the vector and scalar cycle counts from the
-current run.
+早期的 [短输入计数](short_performance.json) 仍然是一个用于识别减速情况的临时比较的存档。其 `strchr_first_16` 结果为 49/48，这一结果早于路径修正以及新的 CI 名单的发布。完整的基准测试包括每个 VLEN 下的 `strchr_first_16` 和 `memcmp_first_256` 指标。它的门会比较当前运行的向量和标量周期计数。

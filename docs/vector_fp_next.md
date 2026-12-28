@@ -1,41 +1,17 @@
-# Vector floating-point instruction ownership
+# 向量浮点指令所有权
 
-The vector executor uses a shared arithmetic pipeline in each FP lane for
-FP16, FP32 and FP64. Conversion, estimate and iterative units are available
-on the first two lanes. See the [lane guide](vector_fp_lanes.md) for supported
-lane counts and the [RTL reference](../hw/rtl/cpu_and_mem/cpu/vector/README.md#lane-return-ownership)
-for return latencies.
+向量执行器在每个浮点通道中使用共享的算术流水线来处理浮点 16 位、浮点 32 位和浮点 64 位数据。转换、估算和迭代单元可在前两个通道上实现。有关支持的通道数量，请参阅 [通道指南](vector_fp_lanes.md)，有关返回延迟，请参阅 [RTL 参考](../hw/rtl/cpu_and_mem/cpu/vector/README.md#lane-return-ownership)。
 
-## Instruction contexts
+## 指令上下文
 
-`vec_fp_contexts` tracks two committed instructions. Each live context
-holds source and destination register masks, a pending-write count, a
-producer-completion bit and its exception flags. One operand producer holds
-the instruction, scalar operand, rounding mode and register snapshots.
-Once its operand work is complete, the producer can accept an eligible
-instruction while an older context finishes its writes.
+`vec_fp_contexts` 跟踪两条已提交的操作指令。每个活动上下文包含源寄存器掩码、目标寄存器掩码、待写入计数、生产者完成位以及其异常标志。其中一个操作数生产者包含指令、标量操作数、舍入模式以及寄存器快照信息。一旦操作数的处理完成，生产者可以在较早的上下文完成写入操作之后，接受一条符合条件的指令。
 
-Admission checks read and write conflicts against the live contexts and
-the vector memory unit's register reservation. A finished producer can
-supply a rounded destination directly to an eligible consumer. See the
-[forwarding rules](vector_fp_forward.md) for how the executor qualifies
-those operands.
+操作数读取和写入与实时上下文以及向量内存单元的寄存器预留发生冲突。完成的生产者可以直接将处理过的数据传递给符合条件的消费者。有关执行器如何对操作数进行处理的详细信息，请参阅 [转发规则](vector_fp_forward.md) 文档。
 
-## Writeback and completion
+## 写回与完成
 
-Fixed-latency operations reserve return positions in order. Each returned
-beat carries its context, destination and active slots through writeback.
-The context counts reserved writes until the register file accepts them.
-Operations that combine several beats into one register write reserve at
-their write granularity. The pending broadcast write yields to returned
-arithmetic and keeps its context until granted.
+固定延迟操作按顺序保留返回位置。每个返回的传输拍都携带其上下文、目标地址以及通过写回机制处理的活跃插槽。上下文记录了已保留的写入操作，直到寄存器堆接受这些写入操作为止。将多个传输拍合并到一个寄存器传输中。待处理的广播传输会返回计算结果，并保留其上下文，直到获得许可为止。
 
-The oldest context completes when its producer has finished and its last
-write is accepted. The executor reports completion even when all
-exception flags are zero. Reset clears the outstanding contexts and
-return validity. [Vector retirement](vector-retirement.md) describes how
-the flags reach architectural state.
+最古老的上下文在它的生产者完成操作且最后的写入被接受时完成。即使所有异常标志都为零，执行器也会报告上下文已完成。复位操作会清除未完成的上下文，并恢复有效性。[向量指令退休](vector-retirement.md) 描述了这些标志如何达到架构状态。
 
-The [formal guide](../formal/README.md) describes the context and release
-checks. The [simulation guide](../tests/README.md) lists the vector FP
-benches.
+[形式验证指南](../formal/README.md) 描述了上下文和释放检查。[仿真指南](../tests/README.md) 列出了向量浮点运算的基准测试。

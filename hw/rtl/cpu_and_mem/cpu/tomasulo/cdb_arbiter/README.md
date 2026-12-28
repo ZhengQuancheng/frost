@@ -1,161 +1,83 @@
-# CDB Arbiter
+# CDB 仲裁器
 
-The common data bus (CDB) broadcasts finished results to the ROB and every
-reservation station. It has two lanes. Each cycle, `cdb_arbiter` chooses up to
-two of the eight functional-unit (FU) completions to put on them. It is purely
-combinational and adds no latency; its clock and reset exist only for the
-formal harness.
+公共数据总线（CDB）将完成的结果广播给预留站和每一个通道。它有两个通道。在每个周期中，`cdb_arbiter` 会选择八个功能单元完成结果中的最多两个进行广播。它完全是形式验证的，不会增加任何延迟，它的时钟和复位仅存在于形式验证框架中。
 
-## Priority
+<a id="priority"></a>
+
+## 优先级
 
 ```
 MUL  >  MEM  >  ALU  >  ALU2  >  DIV  >  FP_DIV  >  FP_MUL  >  FP_ADD
 ```
 
-Lane 0 carries the highest-priority valid completion and lane 1 the next, so
-`o_grant` is 0-, 1-, or 2-hot. Inputs `i_fu_complete_0` to `_7` and the grant
-bits are numbered by `riscv_pkg::fu_type_e` (ALU, MUL, DIV, MEM, FP_ADD,
-FP_MUL, FP_DIV, ALU2), which is not the priority order. In the wrapper the FP
-engine, OPFVF scalar-operand capture and divider complete on FP_ADD, the
-vector-config unit (with the vector unit) on FP_MUL, and the vector unit's
-off-head vector-to-scalar completions and head-executed OP-VE and vector-memory
-completions on FP_DIV's test input; the FP pipeline completes on FP_DIV when
-that input presents nothing.
+通道 0 承载最高优先级的有效完成信息，通道 1 则承载次高优先级的信息，因此 `o_grant` 可以是 0-hot、1-hot 或 2-hot。输入 `i_fu_complete_0` 至 `_7` 以及授权位由 `riscv_pkg::fu_type_e` 编号（ALU、MUL、DIV、MEM、FP_ADD、FP_MUL、FP_DIV、ALU2），但这并非优先顺序。在包装器中的浮点运算引擎中，OPFVF 向量操作数捕获和除法操作在 FP_ADD 完成，向量配置单元（与向量单元一起）在 FP_MUL 完成，向量单元的非头部向量到标量转换以及头部执行的 OP-VE 和向量内存操作在 FP_DIV 的测试输入上完成，当该输入没有数据时，浮点流水线在 FP_DIV 完成。
 
-ALU and ALU2 are the two single-cycle integer pipes fed by the dual-issue INT
-reservation station. Either can win either lane, so a stream of pure ALU work
-can broadcast two results per cycle. While the ALU adapter holds a result,
-INT RS port 0's next result can arrive on the ALU2 slot instead (see the
-[wrapper README](../tomasulo_wrapper/README.md)); the held result keeps the
-ALU slot, so it still outranks the newer one.
+ALU 和 ALU2 是两个单周期整数处理通道，由双发射 INT 预留站提供资源。任何一个通道都可以使用任何一个通道，因此，纯 ALU 处理流程可以在每个周期内产生两个结果。虽然 ALU 适配器会保存一个结果，但 INT RS 端口 0 的下一个结果可能会出现在 ALU2 插槽中（参见 [包装版使用说明](../tomasulo_wrapper/README.md)），被保存的结果仍然占用 ALU 插槽，因此它的优先级仍然高于新的结果。
 
-A completion that is not granted stays in its
-[`fu_cdb_adapter`](../fu_cdb_adapter/README.md) and competes again the next
-cycle. The pipelined MUL path presents results directly and always wins a lane.
-The divider
-holds its result until its adapter is free; the FP pipeline queues results in
-its FIFO, and the FP engine runs one operation at a time and issues no more until its adapter is free.
+未被授予的完成机会会留在其 [`fu_cdb_adapter`](../fu_cdb_adapter/README.md) 状态中，并在下一个周期再次竞争。流水线式的 MUL 路径能够直接呈现结果，并且总是能够赢得一个通道。该分割器会保留其计算结果，直到其适配器空闲为止，浮点运算流水线会将计算结果排队到其 FIFO 中，而浮点运算引擎则一次只执行一个操作，直到其适配器空闲为止才会继续发射新的计算结果。
 
-The order matters for the MEM slot. Store faults, SC results, uncached-store
-completions, and loads share it; a store fault cannot wait, an SC result waits
-only behind a store fault, and an uncached-store completion waits behind store
-faults and SC results. Because only MUL outranks MEM, a MEM result that reaches the arbiter
-always wins one of the two lanes outside a full flush, so the MEM adapter is
-never left holding a result when the next one arrives. See
-[tag reuse](../README.md#cdb-priority-and-tag-reuse) in the back-end overview.
+加载、存储的顺序对 MEM 插槽非常重要。存储故障、SC 结果、未缓存存储的完成以及加载都会影响顺序，存储故障无法等待，SC 结果只能在存储故障之后等待，而未缓存存储的完成则只能在存储故障和 SC 结果之后等待。因为 MUL 的优先级高于 MEM，所以到达仲裁器的 MEM 结果总会冲刷掉外部两个通道中的结果，因此当下一个结果到达时，MEM 适配器永远不会持有结果。详见后端概述中的 [标签复用](../README.md#cdb-priority-and-tag-reuse)。
 
-## How long can the oldest result wait?
+## 最旧的结果可以等待多长时间？
 
-A continuously presented FP_ADD result at the ROB head can lose at most
-**15 consecutive clocks** without recovery. Each loss consumes two other
-completions. The head blocks retirement, so only the other 31 entries of the
-32-entry ROB can supply them, including instructions dispatched into initially
-free entries. Each allocation can win at most once. The core ties the test
-inputs low except for slot 6, whose vector completions also use ROB tags. The
-[wrapper's tag rule](../README.md#cdb-priority-and-tag-reuse) includes
-JALR links waiting in the ALU adapter.
+在 ROB 头部持续呈现 FP_ADD 结果的情况下，最多只能出现 **15 个连续的时钟** 次失败，且无法恢复。每次失败会消耗另外两个完成时间。ROB 头部会阻塞指令退休，因此只有 32 个条目中的其他 31 个条目可以承担这些指令，包括被分派到最初空闲条目的指令。每次分配最多只能成功一次。内核将测试输入绑定到低位置标签，除了第 6 个位置标签，该位置的向量完成也使用 ROB 标签。[标签规则](../README.md#cdb-priority-and-tag-reuse) 包含等待在 ALU 适配器中的 JALR 链接。
 
-A younger branch can rewind the tail and recycle tags. Even with those
-rewinds, **240 lost clocks** is a conservative ceiling for a continuous
-request at the head:
+较晚的分支可以回滚尾部并重新使用标签。即便如此，**240 个丢失的时钟** 仍然是头部连续请求的保守上限：
 
-- Start with at most 31 other live instructions that have yet to win. Each
-  loss spends two of them. At most two can enter on that edge. On a partial
-  flush `reorder_buffer.alloc_gate` and `alloc_gate_2` admit none, so the
-  supply falls by at least two. At most 15 such flushes can occur during
-  consecutive losses.
-- Each rewind retains at least the head and the resolving younger branch.
-  It can reopen at most 30 slots. Thus there can be at most
-  `floor((31 + 15 * 30) / 2)` losses. A full flush cancels the request.
+- 以最多 31 条尚未获胜的指令开始。每次失败会使其中两条指令失效。最多只有两条指令可以从该边缘进入。在部分冲刷的情况下，`reorder_buffer.alloc_gate` 和 `alloc_gate_2` 不会让任何指令进入，因此供应量至少会减少两条。在连续失败的情况下，最多只能发生 15 次这样的冲刷。
+- 每次冲刷至少会保留头部和较晚的分支。最多可以重新打开 30 个插槽。因此，最多会有 `floor((31 + 15 * 30) / 2)` 次损失。完全的冲刷会取消该请求。
 
-This counts arbitration from presentation to grant. The registered broadcast
-follows one clock later. The unit test checks both a single ROB of distinct
-tags and a synthetic stream that reuses winning tags for 2,048 clocks.
-`cpu_cdb_progress` checks a head square root against real younger execution.
+这计算了从呈现到授予的仲裁过程。已经寄存的广播在时钟后一个时钟点进行。单元测试检查了单个具有不同标签的 ROB，以及重复使用获胜标签的合成流，持续 2,048 个时钟。`cpu_cdb_progress` 则通过比较实际较晚的执行情况来检验头部平方根。
 
-In the wrapper, the FP pipeline shares slot 6 with VTOX and VTOF. A younger
-vector completion can win the slot's input mux before a queued FP result
-reaches the arbiter. Each such loss uses at least one younger ROB tag, even
-when the second lane is idle. Without a rewind, a head FP result can lose
-at most 31 clocks at that mux.
+在包装器中，FP 流水线与 VTOX 和 VTOF 共享第 6 个通道。较晚的向量完成可以在排队中的 FP 结果到达仲裁器之前，抢占该通道的输入多路复用器。每次这样的抢占至少会使用一个较晚的 ROB 标签，即使第二个通道处于空闲状态也是如此。如果不进行回退，该时钟的浮点计算结果在该多路复用器处最多会丢失 31 个时钟周期。
 
-## Structure
+## 结构
 
-One balanced tree computes both winners at once. It merges the eight inputs in
-priority-ordered pairs, then fours, then a root. Each merge lists its
-higher-priority input's packets before its lower one's and keeps the first two
-valid packets, so three levels give exactly the fixed-priority result.
+一种平衡树可以同时计算出两个获胜结果。它将八个输入按优先级排序后合并，然后再合并四个输入，最后形成根节点。每次合并时，都会先列出优先级较高的输入的数据包，再列出优先级较低的输入的数据包，并保留前两个有效数据包。这样，经过三个级别的合并后，就能得到固定优先级的获胜结果。
 
-`o_grant` comes from the rule rather than from the tree: an FU is granted when
-its request is valid and fewer than two higher-priority requests are. Each
-grant then reads only the requests that outrank it, while the tree's lane-1
-selects read lower-priority requests too. The lane grants still select the
-live values.
+`o_grant` 是根据规则来分配的，而不是从树结构中获得的：当一个请求有效且优先级较高的请求数量少于两个时，就会授予该通道访问权限。每次授予权限时，只会读取那些优先级高于该通道的请求，而树结构中的 lane-1 也会选择读取优先级较低的请求。通道仍然会选择实时值。
 
 ```mermaid
 flowchart TB
-    PM["MUL / MEM pair"] --> HIGH["Higher four: top two"]
-    PA["ALU / ALU2 pair"] --> HIGH
-    PD["DIV / FP_DIV pair"] --> LOW["Lower four: top two"]
-    PF["FP_MUL / FP_ADD pair"] --> LOW
-    HIGH --> ROOT["Root: top two winners"]
+    PM["MUL / MEM 对"] --> HIGH["更高层次：前两名"]
+    PA["ALU / ALU2 对"] --> HIGH
+    PD["DIV / FP_DIV 对"] --> LOW["下四：前二"]
+    PF["FP_MUL / FP_ADD 对"] --> LOW
+    HIGH --> ROOT["冠军：前两名获胜者"]
     LOW --> ROOT
-    ROOT --> R0["Lane 0 value restore"]
-    ROOT --> R1["Lane 1 value restore"]
-    LIVE["Live ALU and ALU2 values"] -.-> R0
+    ROOT --> R0["通道 0 值恢复"]
+    ROOT --> R1["通道 1 值恢复"]
+    LIVE["实时 ALU 与 ALU2 数值"] -.-> R0
     LIVE -.-> R1
-    R0 --> C0["CDB lane 0"]
-    R1 --> C1["CDB lane 1"]
+    R0 --> C0["CDB 通道 0"]
+    R1 --> C1["CDB 通道 1"]
 ```
 
-Solid arrows carry packets. Dashed arrows carry live ALU values around the
-tree.
+实线箭头携带数据包。虚线箭头在树结构中传递当前的 ALU 值。
 
-## Live ALU values
+<a id="live-alu-values"></a>
 
-The path from the INT RS through an ALU to the CDB is timing-critical, so the
-value of a live ALU result (one passing straight through its adapter) skips
-the tree. Its valid bit, tag, and other fields go through the tree like any
-packet, and each lane output restores the value with a small mux
-(`cdb_live_value_restore`) selected by the grants. Held and test-injected ALU
-values go through the tree normally.
+## 实时 ALU 值
 
-For each ALU slot the wrapper supplies three extra inputs and must keep this
-rule:
+从 INT RS 通过 ALU 到达 CDB 的路径对时间有严格要求，因此，直接通过适配器传递的 ALU 结果值可以跳过这一路径。它的有效位、标签以及其他字段像任何数据包一样通过树状结构传输，每个通道的输出都会恢复由授权机制选定的小多路复用器（`cdb_live_value_restore`）所赋予的值。被保留和测试注入的算术逻辑单元值则正常通过树状结构传输。
 
-- When `i_alu*_value_is_live` is set, the packet is valid and
-  `i_alu*_live_value` equals its value.
-- Otherwise `i_alu*_tree_fallback_value` equals its value.
+对于每个 ALU 插槽，封装器需要提供三个额外的输入，并且必须遵循这一规则：
 
-The `tomasulo_wrapper` formal target proves the rule; the standalone arbiter
-proof assumes it (`FORMAL_ASSUME_VALUE_SOURCE_CONTRACT`, which the wrapper
-sets to 0).
+- 当 `i_alu*_value_is_live` 被设置时，数据包是有效的，且 `i_alu*_live_value` 的值与其值相等。
+- 否则，`i_alu*_tree_fallback_value` 将保持其当前值。
 
-The arbiter also exports each lane's pre-restore value
-(`o_lane*_tree_fallback_value`) and live selects (`o_lane*_select_alu*_live`).
-The wrapper registers these with the CDB and repeats the restore after the
-register. It reads the live value from the ALU adapter's `held_result`, which
-captures every result that passes through the adapter, so it needs no second
-wide register for the value.
+形式验证中的 `tomasulo_wrapper` 目标证明了该规则，独立的仲裁证明也假设了这一点（`FORMAL_ASSUME_VALUE_SOURCE_CONTRACT`，包装器将其设置为 0）。
 
-## Full-flush kill
+该仲裁器还会输出每个通道在恢复前的数值（`o_lane*_tree_fallback_value`）以及当前选中的数值（`o_lane*_select_alu*_live`）。该封装器将这些数值寄存到 CDB 中，并在寄存完成后重复恢复操作。它从 ALU 适配器的 `held_result` 中读取实时值，该适配器会捕获所有通过它的结果，因此不需要第二个宽寄存器来存储该值。
 
-`i_kill` clears `valid` on both lanes and clears `o_grant`. It does not change
-which packets are selected; `o_grant_raw` shows the grants before the kill,
-and the wrapper leaves it unconnected. The wrapper drives `i_kill` on every
-full flush, including commit-time misprediction recovery
-(`speculative_flush_all`). The same signal clears every adapter, so a
-completion the kill suppresses is discarded, not retried.
+## 完全冲刷
 
-## Verification
+`i_kill` 会冲刷两条通道上的 `valid`，并清除 `o_grant`。它不会改变被选择的数据包，`o_grant_raw` 显示了在提交之前获得的许可，而包装器则使其保持未连接状态。包装器在每次完全冲刷时都会驱动 `i_kill`，包括提交时间误预测恢复（`speculative_flush_all`）。相同的信号会清除所有适配器，因此，如果某个操作失败，该操作将被丢弃，不会重新尝试。
 
-The `cdb_arbiter` cocotb and formal targets check priority, grants, payload
-selection, and the kill against reference models; the formal target compares
-the tree and the grants with an independent flat priority encoder. The
-unit bench also checks the lane selects and fallback words that the wrapper
-registers, for every request mask, both kill states and each valid
-combination of live and held ALU results. Wrapper tests cover live, held,
-and injected ALU packets.
+<a id="verification"></a>
 
-See the [test runner](../../../../../../tests/README.md) for commands and the
-[formal guide](../../../../../../formal/README.md) for proof scope and assumptions.
+## 验证
+
+`cdb_arbiter` cocotb 和形式验证的目标会检查优先级、权限授予、有效载荷选择，以及与参考模型进行比对以判断是否成功，形式验证将目标与由独立扁平优先级编码器生成的授权文件进行比较。该测试平台还会检查通道选择和备用词汇，这些词汇是由包装器经寄存的，对于每个请求掩码，包括两种终止状态以及所有有效的“活”和“保持”的 ALU 结果组合。包装器测试涵盖了“活”、“保持”和“注入”的 ALU 数据包。
+
+有关命令的详细信息，请参阅 [测试运行器](../../../../../../tests/README.md)，有关证明范围与假设的信息，请参阅 [形式验证指南](../../../../../../formal/README.md)。
